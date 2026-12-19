@@ -412,6 +412,51 @@ def headline(measurement: dict[str, Any], run_date: str) -> dict[str, Any]:
     return out
 
 
+#: The corpus as the accuracy summary page (docs/explanation/accuracy.md) names it.
+SUMMARY_CORPUS = "MaliciousSkillBench source-disjoint test"
+SUMMARY_NOTE = (
+    "AAK rules only, no model; each record scanned as a Claude Code project skill. Describes the "
+    "split's three held-out sources, not malicious skills in general."
+)
+
+
+def summary_rows(measurement: dict[str, Any], run_date: str) -> list[dict[str, Any]]:
+    """One row per published rate, in the schema the accuracy page's generator reads
+    (`scripts/gen_accuracy_page.py`): the four pre-registered primary figures."""
+    rows: list[dict[str, Any]] = []
+    for label, metric, unit in (
+        ("malicious", "recall", "malicious skills"), ("benign", "benign flag rate", "benign skills"),
+    ):
+        for f in PRIMARY_FLOORS:
+            x = measurement[label]["at_or_above"][f]
+            rows.append({
+                "corpus": SUMMARY_CORPUS,
+                "metric": f"{metric} at {FLOOR_LABEL[f]}, rules only",
+                "status": "measured",
+                "run_date": run_date,
+                "n": x["n"],
+                "unit": unit,
+                "numerator": x["k"],
+                "denominator": x["n"],
+                "value": x["rate"],
+                "ci_low": x["wilson95"][0],
+                "ci_high": x["wilson95"][1],
+                "held_out": True,
+                "tuned": False,
+                "note": SUMMARY_NOTE,
+            })
+    return rows
+
+
+def derived(results: dict[str, Any]) -> dict[str, Any]:
+    """The blocks computed from the measurement and the run date alone, for other pages."""
+    run_date = results["provenance"]["run_date"]
+    return {
+        "headline": headline(results["measurement"], run_date),
+        "summary_rows": summary_rows(results["measurement"], run_date),
+    }
+
+
 def build_results(recs: list[dict[str, str]], network: str | None, prereg_sha256: str) -> dict[str, Any]:
     prov = provenance(network)
     measurement = measure(recs)
@@ -426,12 +471,13 @@ def build_results(recs: list[dict[str, str]], network: str | None, prereg_sha256
         "dataset": dataset_block(recs),
         "measurement": measurement,
         "headline": headline(measurement, prov["run_date"]),
+        "summary_rows": summary_rows(measurement, prov["run_date"]),
     }
 
 
 def comparable(results: dict[str, Any]) -> dict[str, Any]:
     """What a re-run must reproduce: everything but when and where it ran."""
-    return {k: v for k, v in results.items() if k not in ("provenance", "headline")}
+    return {k: v for k, v in results.items() if k not in ("provenance", "headline", "summary_rows")}
 
 
 def dump(results: dict[str, Any]) -> str:
@@ -616,10 +662,10 @@ def results_problems(results: dict[str, Any]) -> list[str]:
                 check(x, f"{src} {label} at {f}")
                 if x["n"] != expected["by_source"][src][label]:
                     problems.append(f"{src} {label}: n {x['n']} != {expected['by_source'][src][label]}")
-    for key, h in results["headline"].items():
-        source = m[h["records"]]["at_or_above"][h["floor"]]
-        if {k: h[k] for k in source} != source or h["run_date"] != results["provenance"]["run_date"]:
-            problems.append(f"headline {key} disagrees with the measurement")
+    want = derived(results)
+    for block in ("headline", "summary_rows"):
+        if results.get(block) != want[block]:
+            problems.append(f"{block} is not what the measurement and the run date give (run.py --render rebuilds it)")
     lock = load_lock()
     if lock is not None and results["preregistration_sha256"] != lock["sha256"]:
         problems.append("results.json was not measured under the locked pre-registration")
@@ -728,12 +774,21 @@ def _check(offline: bool) -> int:
 
 
 def _render() -> int:
-    """Re-render the page's Results section from the committed results.json, for a change to
-    the page's wording only; the measurement is never touched."""
+    """Rebuild results.json's derived blocks (`headline`, `summary_rows`) and re-render the
+    page's Results section from the committed measurement. For a change to how the run is
+    presented only: the measurement, provenance and every other block are left as they are."""
     if not RESULTS_JSON.is_file():
         print("results.json is missing: there is nothing to render")
         return 1
-    results = json.loads(RESULTS_JSON.read_text(encoding="utf-8"))
+    before = RESULTS_JSON.read_text(encoding="utf-8")
+    results = json.loads(before)
+    kept = comparable(results), results["provenance"]
+    results.update(derived(results))
+    assert (comparable(results), results["provenance"]) == kept
+    after = dump(results)
+    if after != before:
+        RESULTS_JSON.write_text(after, encoding="utf-8")
+        print(f"rebuilt the derived blocks of {RESULTS_JSON.relative_to(REPO_ROOT)}")
     page = RESULTS_MD.read_text(encoding="utf-8")
     RESULTS_MD.write_text(replace_section(page, RESULTS_HEADING, render_results(results)), encoding="utf-8")
     print(f"rendered the Results section of {RESULTS_MD.relative_to(REPO_ROOT)} from results.json")

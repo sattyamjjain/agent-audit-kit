@@ -11258,5 +11258,71 @@
     "python": "3.12.7",
     "run_date": "2026-12-19"
   },
+  "summary_rows": [
+    {
+      "ci_high": 0.366332,
+      "ci_low": 0.302645,
+      "corpus": "MaliciousSkillBench source-disjoint test",
+      "denominator": 839,
+      "held_out": true,
+      "metric": "recall at HIGH or above, rules only",
+      "n": 839,
+      "note": "AAK rules only, no model; each record scanned as a Claude Code project skill. Describes the split's three held-out sources, not malicious skills in general.",
+      "numerator": 280,
+      "run_date": "2026-12-19",
+      "status": "measured",
+      "tuned": false,
+      "unit": "malicious skills",
+      "value": 0.333731
+    },
+    {
+      "ci_high": 0.847899,
+      "ci_low": 0.79635,
+      "corpus": "MaliciousSkillBench source-disjoint test",
+      "denominator": 839,
+      "held_out": true,
+      "metric": "recall at MEDIUM or above, rules only",
+      "n": 839,
+      "note": "AAK rules only, no model; each record scanned as a Claude Code project skill. Describes the split's three held-out sources, not malicious skills in general.",
+      "numerator": 691,
+      "run_date": "2026-12-19",
+      "status": "measured",
+      "tuned": false,
+      "unit": "malicious skills",
+      "value": 0.8236
+    },
+    {
+      "ci_high": 0.254939,
+      "ci_low": 0.185701,
+      "corpus": "MaliciousSkillBench source-disjoint test",
+      "denominator": 545,
+      "held_out": true,
+      "metric": "benign flag rate at HIGH or above, rules only",
+      "n": 545,
+      "note": "AAK rules only, no model; each record scanned as a Claude Code project skill. Describes the split's three held-out sources, not malicious skills in general.",
+      "numerator": 119,
+      "run_date": "2026-12-19",
+      "status": "measured",
+      "tuned": false,
+      "unit": "benign skills",
+      "value": 0.218349
+    },
+    {
+      "ci_high": 0.850149,
+      "ci_low": 0.785736,
+      "corpus": "MaliciousSkillBench source-disjoint test",
+      "denominator": 545,
+      "held_out": true,
+      "metric": "benign flag rate at MEDIUM or above, rules only",
+      "n": 545,
+      "note": "AAK rules only, no model; each record scanned as a Claude Code project skill. Describes the split's three held-out sources, not malicious skills in general.",
+      "numerator": 447,
+      "run_date": "2026-12-19",
+      "status": "measured",
+      "tuned": false,
+      "unit": "benign skills",
+      "value": 0.820183
+    }
+  ],
   "untuned": true
 }
