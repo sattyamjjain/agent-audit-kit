@@ -24,6 +24,7 @@ RESULTS  := $(RESEARCH)/results.json
         registry-parity cve-deferral-check
 .PHONY: neutral-shootout neutral-shootout-check neutral-shootout-fetch
 .PHONY: neutral-msb neutral-msb-check neutral-msb-fetch
+.PHONY: accuracy-page accuracy-page-check neutral-fudan-cve-check
 
 ## report: regenerate results.json from the corpus + manifest (offline, deterministic)
 ## Also re-renders the human PDF, because the docs site serves it at a stable URL
@@ -145,6 +146,22 @@ mcptox:
 mcptox-check:
 	@python scripts/check_mcptox_results_page.py
 	@python benchmarks/mcptox/run.py --check
+
+## neutral-fudan-cve-check: the Fudan CVE corpus (W4 part c) waits for its server list, so there
+## is no run to compare; its RESULTS.md and results.json must agree on status, date and the CVE
+## table, and the pre-registered analysis plan must still hash to what results.json recorded.
+neutral-fudan-cve-check:
+	@PYTHONPATH=. python benchmarks/neutral/fudan_cve/check.py
+
+## accuracy-page: write docs/explanation/accuracy.md, the one table of every published accuracy
+## figure, from the results files (the FP benchmark, MCPTox and every benchmarks/neutral/*/results.json).
+accuracy-page:
+	PYTHONPATH=. python scripts/gen_accuracy_page.py
+
+## accuracy-page-check: fail if the page is not what the results files give, or a neutral
+## results.json breaks the summary-row schema in scripts/gen_accuracy_page.py.
+accuracy-page-check:
+	@PYTHONPATH=. python scripts/gen_accuracy_page.py --check
 
 ## large-repo-bench: time `aak scan` over the synthetic 200-package monorepo of
 ## benchmarks/large_repo/generate.py (offline; three runs with the [taint] grammars and three
