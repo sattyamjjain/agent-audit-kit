@@ -186,6 +186,10 @@ report ([how to cite](https://sattyamjjain.github.io/agent-audit-kit/docs/resear
 These regenerate from `results.json`, and CI asserts them so they cannot
 drift.
 
+How often the rules flag what they should, on corpora AAK's authors did not build, is on the
+[accuracy page](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/explanation/accuracy.md):
+each rate with its denominator, 95% interval and run date, and whether the rules were tuned on it.
+
 Coverage: [Identity Briefing interviewed Sattyam](https://www.identitybriefing.com/p/ai-agent-security-mcp-permissions-testing) about the <!-- report:corpus -->2,303<!-- /report -->-config census and the live authentication probe (Danny Perry, November 2026).
 
 ## Compliance evidence
@@ -275,7 +279,7 @@ published malware, and `known_vulns` checks them against OSV's and NVD's advisor
 refreshes both feeds, and scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,098<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,179<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->281<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->833<!-- /rule-count --> rules
