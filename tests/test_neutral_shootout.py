@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from benchmarks.false_positive.stats import wilson_interval  # noqa: E402
 from benchmarks.neutral.shootout import fetch, run  # noqa: E402
 from benchmarks.shootout import adapter  # noqa: E402
 
@@ -230,6 +231,60 @@ def test_the_page_says_whose_harness_scored_each_figure() -> None:
     block = run.render(_results())
     assert "AAK's re-implementation of the shootout harness, not by the shootout's own harness" in block
     assert "their run, their harness" in block and run.UPSTREAM_READ in block
+
+
+# --- the accuracy page's rows -----------------------------------------------------
+
+_ROW_KEYS = {"corpus", "metric", "status", "run_date", "n", "unit", "numerator", "denominator",
+             "held_out", "tuned", "note"}
+
+
+def test_summary_rows_give_the_default_rule_rates_of_each_version() -> None:
+    results = _results()
+    rows = results["summary_rows"]
+    assert rows == run.summary_rows(results)
+    assert [(r["corpus"], r["metric"].split(" ")[0]) for r in rows] == [
+        ("mcp-scanner-shootout v1", "malicious"), ("mcp-scanner-shootout v1", "benign"),
+        ("mcp-scanner-shootout v1.1", "malicious"), ("mcp-scanner-shootout v1.1", "benign")]
+    for row in rows:
+        assert _ROW_KEYS <= set(row)
+        assert row["status"] == "measured" and row["tuned"] is False and row["held_out"] is True
+        version = row["corpus"].rsplit(" ", 1)[1]
+        rate = results["measurement"][version]["rules"]["default"]["tpr" if "malicious" in row["metric"] else "fpr"]
+        k, d = row["numerator"], row["denominator"]
+        assert (k, d) == (rate["k"], rate["n"]) and d == row["n"] > 0
+        assert row["value"] == k / d and (row["ci_low"], row["ci_high"]) == wilson_interval(k, d)
+        assert row["run_date"] == results["environment"]["started_utc"][:10]
+    # The note reconciles the page's "held out" with the pre-registered wording, so that wording must stay.
+    assert "not held out in the strict sense" in run.SUMMARY_NOTE
+    assert "**Not held out in the strict sense.**" in run.preregistered_part(run.RESULTS_MD.read_text(encoding="utf-8"))
+
+
+def test_a_doctored_or_missing_summary_row_is_caught() -> None:
+    results = _results()
+    results["summary_rows"][1]["numerator"] -= 1
+    assert any("summary_rows" in p for p in run.results_problems(results))
+    del results["summary_rows"]
+    assert any("summary_rows" in p for p in run.results_problems(results))
+
+
+def test_a_broken_run_or_an_empty_rate_still_gives_rows_that_say_why() -> None:
+    results = _results()
+    results["measurement"]["v1"].update(valid=False, status="BROKEN")
+    results["measurement"]["v1.1"]["rules"]["default"]["fpr"] = {"k": 0, "n": 0, "p": None, "lo": None, "hi": None}
+    by = {(r["corpus"].rsplit(" ", 1)[1], r["metric"].split(" ")[0]): r for r in run.summary_rows(results)}
+    assert len(by) == 4
+    for key in (("v1", "malicious"), ("v1", "benign")):
+        assert by[key]["status"] == "failed" and "not valid" in by[key]["note"]
+        assert by[key]["numerator"] is None and "value" not in by[key]
+    assert by[("v1.1", "benign")]["status"] == "null" and by[("v1.1", "benign")]["denominator"] is None
+    assert by[("v1.1", "malicious")]["status"] == "measured"
+
+
+def test_summary_rows_meet_the_accuracy_page_schema() -> None:
+    gen = pytest.importorskip("scripts.gen_accuracy_page",
+                              reason="the accuracy page generator arrives with its own lane")
+    assert len(gen.summary_rows(_results(), "benchmarks/neutral/shootout/results.json")) == 4
 
 
 def test_results_json_holds_ids_and_counts_never_sample_text_or_local_paths() -> None:
