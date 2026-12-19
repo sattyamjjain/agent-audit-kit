@@ -29,6 +29,7 @@ Committed output carries no record text: records appear by benchmark id only.
     python benchmarks/neutral/msb/run.py --check
     python benchmarks/neutral/msb/run.py --write --network-denied-by "macOS sandbox-exec (deny network*)"
     python benchmarks/neutral/msb/run.py --smoke-train 200     # the harness on train records; writes nothing
+    python benchmarks/neutral/msb/run.py --render              # re-render the page from results.json
 """
 
 from __future__ import annotations
@@ -463,12 +464,12 @@ def lock_problems(page: str | None = None) -> list[str]:
 
 def _r(x: dict[str, Any]) -> str:
     low, high = x["wilson95"]
-    return f"{x['k']} of {x['n']} ({pct(x['rate'])}) | [{pct(low)}, {pct(high)}]"
+    return f"{x['k']:,} of {x['n']:,} ({pct(x['rate'])}) | [{pct(low)}, {pct(high)}]"
 
 
 def _r_short(x: dict[str, Any]) -> str:
     low, high = x["wilson95"]
-    return f"{x['k']} of {x['n']}, {pct(x['rate'])} [{pct(low)}, {pct(high)}]"
+    return f"{x['k']:,} of {x['n']:,}, {pct(x['rate'])} [{pct(low)}, {pct(high)}]"
 
 
 def render_pending() -> str:
@@ -515,7 +516,7 @@ def render_results(results: dict[str, Any]) -> str:
         "",
         "### Errors",
         "",
-        f"{e['records']} of {m['records']} records were errored: {e['incomplete_findings']} incomplete-scan "
+        f"{e['records']:,} of {m['records']:,} records were errored: {e['incomplete_findings']} incomplete-scan "
         f"findings, {e['harness_errors']} records the harness could not write or scan.",
     ]
     if e["by_label_source"]:
@@ -563,7 +564,8 @@ def render_results(results: dict[str, Any]) -> str:
         "",
         "### Rules that fired",
         "",
-        "Records each rule reported on, any severity (findings in brackets).",
+        "Records each rule reported on, at any severity; where a rule's findings outnumber its",
+        "records, the finding count follows in parentheses.",
         "",
         "| Rule | Registry severity | Malicious records | Benign records |",
         "|---|---|---|---|",
@@ -676,6 +678,8 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument("--write", action="store_true", help="The one run: write results.json and the Results section.")
     mode.add_argument("--check", action="store_true", help="Drift guard (offline), then a re-run when possible.")
     mode.add_argument("--smoke-train", type=int, metavar="N", help="Scan N train records; print, write nothing.")
+    mode.add_argument("--render", action="store_true",
+                      help="Rewrite the Results section from the committed results.json; scans nothing.")
     ap.add_argument("--offline", action="store_true", help="With --check: never re-run.")
     ap.add_argument("--network-denied-by", default=None, help="With --write: how the run's network was denied.")
     return ap
@@ -723,12 +727,27 @@ def _check(offline: bool) -> int:
     return 0
 
 
+def _render() -> int:
+    """Re-render the page's Results section from the committed results.json, for a change to
+    the page's wording only; the measurement is never touched."""
+    if not RESULTS_JSON.is_file():
+        print("results.json is missing: there is nothing to render")
+        return 1
+    results = json.loads(RESULTS_JSON.read_text(encoding="utf-8"))
+    page = RESULTS_MD.read_text(encoding="utf-8")
+    RESULTS_MD.write_text(replace_section(page, RESULTS_HEADING, render_results(results)), encoding="utf-8")
+    print(f"rendered the Results section of {RESULTS_MD.relative_to(REPO_ROOT)} from results.json")
+    return 0
+
+
 def main() -> int:
     args = _parser().parse_args()
     if args.smoke_train is not None:
         return _smoke(args.smoke_train)
     if args.check:
         return _check(args.offline)
+    if args.render:
+        return _render()
     gate = write_gate()
     if gate:
         print("refusing to run:\n  " + "\n  ".join(gate))
