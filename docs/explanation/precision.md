@@ -7,6 +7,10 @@ Each says how and when it was run, and a rate comes with its sample size and a W
 day a benchmark is re-run, and the `RESULTS.md` is the one the checks hold to its
 data. This page says what each measures and where it stands.
 
+The rates themselves are in one generated table on
+[Accuracy: every figure in one table](accuracy.md), read from the results files and checked
+against them, with each rate's denominator, interval, and whether it is held out or tuned.
+
 ## How a number gates a rule
 
 A rule whose precision has not been measured can still report, but it does not fail
@@ -33,6 +37,8 @@ publishes its number.
 | [Settings helpers](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/settings_helpers/RESULTS.md) | reach and precision of the rules on settings keys that run a command or skip an approval prompt | reach measured; precision not yet |
 | [CVE pre-screen](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/cve_prescreen/RESULTS.md) | a backtest of the model-assisted pre-screen that sorts new CVE records for a maintainer to read | measured |
 | [Determinism](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md) | whether repeated scans of the same files give the same findings | measured |
+| [Fudan CVE ground truth](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/neutral/fudan_cve/RESULTS.md) | recall on the ten CVEs an outside study (arXiv 2607.11086) used as ground truth, with AAK's CVE pins on and off | waiting: the paper names no affected server; the analysis plan is pre-registered |
+| [Real MCP configs](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/neutral/real_configs/RESULTS.md) | precision of HIGH and CRITICAL findings on MCP client configs from public repositories outside the State of MCP crawl, drawn after the rules were frozen, each finding judged by hand | waiting: the decision rule awaits approval, and the blind sheet hand verdicts |
 | [Large-repo timing](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/large_repo/RESULTS.md) | wall time and memory on a generated monorepo of about 15,000 files | measured |
 
 A "pending" or "not run yet" row means the page states no rate. For the

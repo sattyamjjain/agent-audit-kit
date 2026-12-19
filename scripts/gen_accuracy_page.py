@@ -181,8 +181,16 @@ def _load(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as fh:
         data = json.load(fh)
     if not isinstance(data, dict):
-        raise ValueError(f"{path.relative_to(REPO_ROOT)}: not a JSON object")
+        raise ValueError(f"{_shown(path)}: not a JSON object")
     return data
+
+
+def _shown(path: Path) -> str:
+    """A path relative to the repository when it is inside it, for messages."""
+    try:
+        return path.resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return str(path)
 
 
 def run_date_of(page: Path) -> str:
@@ -193,13 +201,15 @@ def run_date_of(page: Path) -> str:
     """
     m = _RUN_DATE_RE.search(page.read_text(encoding="utf-8"))
     if m is None:
-        raise ValueError(f"{page.relative_to(REPO_ROOT)}: no 'Run date **YYYY-MM-DD**' line")
+        raise ValueError(f"{_shown(page)}: no 'Run date **YYYY-MM-DD**' line")
     return m.group(1)
 
 
 def _require_sentence(page: Path, sentence: str, claim: str) -> None:
-    if sentence not in " ".join(page.read_text(encoding="utf-8").split()):
-        raise ValueError(f"{page.relative_to(REPO_ROOT)} no longer says {sentence!r}, which is what "
+    """Fail unless the page still says ``sentence`` (whitespace and blockquote marks ignored)."""
+    lines = (re.sub(r"^\s*>\s?", "", line) for line in page.read_text(encoding="utf-8").splitlines())
+    if sentence not in " ".join(" ".join(lines).split()):
+        raise ValueError(f"{_shown(page)} no longer says {sentence!r}, which is what "
                          f"the accuracy page relies on to call it {claim}; re-read it and update EXISTING")
 
 
@@ -215,7 +225,7 @@ def _fp_rows(root: Path) -> list[Row]:
     tuned = adjudication["tuned"]
     if not isinstance(tuned, bool):
         raise ValueError("benchmarks/false_positive/adjudication.json: tuned is not true or false")
-    common = dict(corpus="Benign MCP Registry configs (AAK's own slice)",
+    common = dict(corpus="Benign MCP Registry configs (AAK's benign slice)",
                   link=BLOB + "benchmarks/false_positive/RESULTS.md", run_date=run_date_of(page),
                   n=results["benign_slice_n"], unit="configs", status="measured", held_out=False,
                   tuned=tuned, note="")
