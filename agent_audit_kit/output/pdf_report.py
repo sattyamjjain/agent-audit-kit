@@ -41,6 +41,9 @@ def _title(framework: str) -> str:
 #: findings, because a finding can evidence more than one control.
 _MULTI_CONTROL_NOTE = "A finding that evidences more than one control is listed under each."
 
+#: The heading over a framework's `not_evidenced` clauses in the text and the PDF.
+_NOT_EVIDENCED_HEADING = "Not evidenced by a scan of files (judge these from the records named)"
+
 
 def _severity_summary(findings: Iterable) -> str:
     c = {s: 0 for s in Severity}
@@ -76,7 +79,23 @@ def _text_report(result: ScanResult, framework: str) -> str:
             if f.remediation:
                 lines.append(f"    fix: {f.remediation}")
         lines.append("")
+    lines.extend(_not_evidenced_text(framework))
     return "\n".join(lines)
+
+
+def _not_evidenced(framework: str) -> tuple[tuple[str, str], ...]:
+    entry = FRAMEWORKS.get(framework)
+    return entry.not_evidenced if entry else ()
+
+
+def _not_evidenced_text(framework: str) -> list[str]:
+    """The clauses no rule judges, after the controls, as `aak scan --compliance` prints them."""
+    clauses = _not_evidenced(framework)
+    if not clauses:
+        return []
+    lines = [_NOT_EVIDENCED_HEADING, "-" * 60]
+    lines.extend(f"- {clause}: {where}" for clause, where in clauses)
+    return lines + [""]
 
 
 def emit_pdf(result: ScanResult, framework: str, output_path: Path) -> tuple[bool, str]:
@@ -216,6 +235,13 @@ def _build_pdf(result: ScanResult, framework: str, target: str | IO[bytes]) -> b
         )
         story.append(tbl)
         story.append(Spacer(1, 0.15 * inch))
+
+    clauses = _not_evidenced(framework)
+    if clauses:
+        from xml.sax.saxutils import escape
+
+        story.append(Paragraph(f"<b>{_NOT_EVIDENCED_HEADING}</b>", styles["Heading3"]))
+        story.extend(Paragraph(f"<b>{escape(clause)}</b>: {escape(where)}", body_style) for clause, where in clauses)
 
     doc.build(story)
     return True

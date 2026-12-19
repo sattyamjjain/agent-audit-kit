@@ -1265,6 +1265,14 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "A watch item.",
         "Publication.",
     ),
+    OutOfScope(
+        "waiting",
+        "A mapping to the proposed 2027 SOC 2 criteria",
+        "They are proposed, not final, and a mapping to a draft would have to be redone, "
+        "with any audit evidence filed under it.",
+        "The `soc2` framework maps the Trust Services Criteria in use today (CC6, CC7 and CC8).",
+        "The final criteria are published.",
+    ),
 )
 
 

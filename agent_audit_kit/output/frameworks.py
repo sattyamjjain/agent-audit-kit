@@ -31,6 +31,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Iterable
 
+from agent_audit_kit.output.auditor_index import (
+    APPROVAL_GATE_RULES,
+    CHANGE_CONTROL_RULES,
+    INVENTORY_RULES,
+    LEAST_PRIVILEGE_RULES,
+    TOOL_CALL_LOG_RULES,
+)
+
 if TYPE_CHECKING:
     from agent_audit_kit.models import Finding
 
@@ -67,6 +75,10 @@ class Framework:
     source: dict[str, str] = field(default_factory=dict)
     #: Categories no control covers by design; their findings go to `UNMAPPED`.
     unmapped_categories: tuple[str, ...] = ()
+    #: Clauses of the framework that no file can evidence, each with where the
+    #: evidence lives instead. Both reports print them apart from the controls,
+    #: never as PASS and never in "Controls met", because no rule judged them.
+    not_evidenced: tuple[tuple[str, str], ...] = ()
 
 
 def _asi(*tokens: str) -> ControlSpec:
@@ -298,6 +310,117 @@ _RBI_MRM_CONTROLS = {
         rule_ids=("AAK-CUSTOMER-AI-002",),
     ),
 }
+
+_CERT_IN_SOURCE = {
+    "doc_id": "CISG-2026-04 (CERT-In's list of guidelines); the document itself reads "
+              "AI Security Auditing Guidelines v1.0",
+    "title": "Artificial Intelligence (AI) Security Auditing Guidelines",
+    "publisher": "Indian Computer Emergency Response Team (CERT-In)",
+    "published": "Version 1.0, 04 November 2026",
+    "url": "https://www.cert-in.org.in/PDF/AI_Security_Auditing_Guidelines.pdf",
+    "mapping": "Derived: AAK's reading of the clauses by section number, reviewed by neither CERT-In "
+               "nor an auditor. Control names are AAK's own short words, not the document's text; read "
+               "each clause in the document. Every row is evidence of configured design, never of "
+               "operating effectiveness (s.7.5).",
+}
+
+# CERT-In, Artificial Intelligence (AI) Security Auditing Guidelines, Version 1.0,
+# 04 November 2026, numbered CISG-2026-04 in CERT-In's list of guidelines; read in
+# full on 2026-12-19 from the URL in `_CERT_IN_SOURCE` (107 pages, SHA-256
+# 38eb1fa895f8b356acd8cc28f79c6e13259b35fd5bc9ac4f9237470fd637d0a5).
+#
+# The document carries no licence, and CERT-In's copyright policy allows
+# reproduction only with permission, so no clause text is copied here: each
+# control is a section number and a short name in AAK's words. Cite sections,
+# never table numbers, which the document repeats and skips.
+#
+# Only clauses a read of files can bear on are controls, and each maps the rules
+# that read that clause's configured design. s.9.7 is the agentic clause: its
+# inventory, least-privilege, approval-gate, logging and new-connection
+# sentences map the five rule lists the evidence bundle's auditor index uses
+# (`output/auditor_index.py`), so the two never disagree. Clauses that need run-time
+# records, testing or judgement are `not_evidenced`, printed apart and never PASS.
+_CERT_IN_SERVICE_AUTH_RULES = (
+    "AAK-AGENT-SERVER-NOAUTH-001", "AAK-AUTH-PREFIX-001", "AAK-AZURE-MCP-NOAUTH-001",
+    "AAK-MCP-001", "AAK-MCP-011", "AAK-MCP-020", "AAK-MCP-HTTP-NOAUTH-SERVER-001",
+    "AAK-MCP-META-001", "AAK-MCP-META-002", "AAK-MCP-NOAUTH-DEFAULT", "AAK-MCP-SIDECAR-NOAUTH-001",
+    "AAK-MCP-TRANSPORT-SESSION-UNAUTH-001",
+)
+
+# Rule ids, not the secret-exposure category: that category also holds the
+# India PII rules and a cache-scope rule, which are not s.10.3's secrets.
+_CERT_IN_SECRET_RULES = (
+    "AAK-AUTH-PLACEHOLDER-KEY-001", "AAK-GHA-SECRET-DUMP-001", "AAK-LLMGW-001", "AAK-MCP-003",
+    "AAK-MCP-ENV-DUMP-001", "AAK-MCP-ENV-PLACEHOLDER-EXFIL-001", "AAK-MCP-SCHEMA-002",
+    "AAK-SECRET-001", "AAK-SECRET-002", "AAK-SECRET-003", "AAK-SECRET-004", "AAK-SECRET-005",
+    "AAK-SECRET-006", "AAK-SECRET-007", "AAK-SECRET-008", "AAK-SECRET-009", "AAK-SECRET-010",
+    "AAK-SECRET-011", "AAK-SPLUNK-MCP-TOKEN-LEAK-001", "AAK-SPLUNK-TOKLOG-001",
+)
+
+# Rule ids, not the transport-security category: that category also holds DNS
+# rebinding, SSRF and denial-of-service rules, and the post-quantum key-exchange
+# rules, which ask for more than s.10.3's TLS 1.2 floor.
+_CERT_IN_TRANSIT_RULES = (
+    "AAK-A2A-004", "AAK-A2A-017", "AAK-MCP-017", "AAK-TRANSPORT-001", "AAK-TRANSPORT-002", "AAK-TRUST-008",
+)
+
+_CERT_IN_CONTROLS = {
+    "s.8.6 Supply-chain security: vulnerable or malicious third-party components": ControlSpec(
+        categories=("supply-chain",),
+    ),
+    "s.9.2 Improper output handling: model-chosen input reaching code, shell, SQL or file sinks": ControlSpec(
+        categories=("taint-analysis",),
+    ),
+    "s.9.7 Approved inventory of permitted connections (configured servers, hosts and packages)": ControlSpec(
+        rule_ids=INVENTORY_RULES,
+    ),
+    "s.9.7 Tool and service identities authenticated (as configured)": ControlSpec(
+        rule_ids=_CERT_IN_SERVICE_AUTH_RULES,
+    ),
+    "s.9.7 Least privilege, no inherited permissions (configured grants)": ControlSpec(
+        rule_ids=LEAST_PRIVILEGE_RULES,
+    ),
+    "s.9.7 Human approval gates for consequential actions (as configured)": ControlSpec(
+        rule_ids=APPROVAL_GATE_RULES,
+    ),
+    "s.9.7 Tool descriptions and connection metadata validated": ControlSpec(
+        categories=("tool-poisoning",), rule_ids=("AAK-MCP-CARD-001", "AAK-MCP-CARD-002"),
+    ),
+    "s.9.7 Security-relevant tool calls logged (logging as configured)": ControlSpec(
+        rule_ids=TOOL_CALL_LOG_RULES,
+    ),
+    "s.9.7 New tool connections assessed before production use (pins and exact versions)": ControlSpec(
+        rule_ids=CHANGE_CONTROL_RULES,
+    ),
+    "s.9.9 Multi-agent: authenticated agents, bounded delegation, untrusted messages": ControlSpec(
+        categories=("a2a-protocol",),
+    ),
+    "s.10.3 Secrets management: credentials hard-coded or exposed in files (s.9.4 instructions included)":
+        ControlSpec(rule_ids=_CERT_IN_SECRET_RULES),
+    "s.10.3 Encryption in transit: cleartext transports, disabled certificate checks, CA overrides": ControlSpec(
+        rule_ids=_CERT_IN_TRANSIT_RULES,
+    ),
+}
+
+_CERT_IN_NOT_EVIDENCED: tuple[tuple[str, str], ...] = (
+    ("s.5 Risk tier", "A judgement on impact, autonomy, data, scale and reversibility. Findings show some "
+     "of what an agent can do; a scan sets no tier."),
+    ("s.7.5 Operating effectiveness of each control", "The rows above read configured design. Whether a "
+     "control operated through the audit period takes run-time records and testing."),
+    ("s.8.3 AI bill of materials", "Not judged as findings. An evidence bundle's aibom.cdx.json lists what "
+     "the files declare; datasets, risk tier, validation status and owner are not in files."),
+    ("s.9.7 Execution chain logged and protected from change", "Whether a log was written and kept "
+     "unaltered: the agent host's audit log, or an MCP gateway's or proxy's call log."),
+    ("s.9.7 Approval given for a consequential action", "The approval record of the agent host or a "
+     "policy enforcement point at run time; the row above shows only whether a gate is configured."),
+    ("s.9.7 Emergency interruption, credential revocation and rollback", "A run-time capability; test it "
+     "(s.10.4)."),
+    ("s.9.9 Cascading failure, action traceability and emergency containment", "Behaviour of running "
+     "agents and their logs."),
+    ("s.10.4 Agentic security testing", "Approval-gate bypass, permission abuse and emergency stop are "
+     "tested, not read; the findings above can scope the test."),
+    ("s.10.5 Detection of unusual tool invocation", "Monitoring at run time, in the SOC."),
+)
 
 _FRAMEWORK_LIST: tuple[Framework, ...] = (
     Framework(
@@ -577,6 +700,18 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
                 "transport-security", "a2a-protocol",
             ) + _LATER_CATEGORIES
         ),
+    ),
+    Framework(
+        key="cert-in-ai-audit-2026",
+        title="CERT-In AI Security Auditing Guidelines v1.0 (CISG-2026-04): clauses a scan of files "
+              "bears on (derived mapping; design evidence, not effectiveness)",
+        kind="standard",
+        source=_CERT_IN_SOURCE,
+        controls=_CERT_IN_CONTROLS,
+        not_evidenced=_CERT_IN_NOT_EVIDENCED,
+        # Licence and privacy-statute rules are not s.8.6's third-party
+        # components, and composition chains are not a clause of their own.
+        unmapped_categories=("legal-compliance", "composition"),
     ),
     Framework(
         key="mcp-2026-roadmap",
