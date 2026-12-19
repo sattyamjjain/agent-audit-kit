@@ -19,6 +19,7 @@ RESULTS  := $(RESEARCH)/results.json
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
+        neutral-msb neutral-msb-check neutral-msb-fetch \
         large-repo-bench large-repo-bench-check \
         bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
@@ -185,6 +186,28 @@ neutral-shootout:
 ## recomputed), and RESULTS.md's Results section is the block results.json renders.
 neutral-shootout-check:
 	@python -I benchmarks/neutral/shootout/run.py --check
+
+## neutral-msb: the one run of AAK's rules (no model) on MaliciousSkillBench's held-out split
+## (benchmarks/neutral/msb). Offline once the cache is filled, about a minute; reading the
+## Parquet file needs pyarrow, a benchmark-only dependency. It refuses unless the
+## pre-registration lock holds, the measured code is committed and no results.json exists:
+## a re-measure is a new, separately recorded run. Run it with the network denied.
+neutral-msb:
+	python benchmarks/neutral/msb/run.py --write
+
+## neutral-msb-check: the pre-registration is still the locked text, results.json is
+## consistent, and RESULTS.md's Results section is what it renders (offline, always runs);
+## then a fresh run compared with results.json. Without the cache or pyarrow that part says
+## NOT CHECKED, and once agent_audit_kit/ has changed it says NOT COMPARED. Neither is a pass.
+neutral-msb-check:
+	@python benchmarks/neutral/msb/run.py --check
+
+## neutral-msb-fetch: (network, once) download the files manifest.json pins from the Hugging
+## Face dataset at its pinned revision and verify each SHA-256. The skill texts keep their
+## upstream terms and live only in a user cache outside the repo
+## ($XDG_CACHE_HOME/agent-audit-kit/msb, or AAK_MSB_CACHE).
+neutral-msb-fetch:
+	python benchmarks/neutral/msb/fetch.py
 
 ## count-check: fail if ANY rendered count is stale. Two guards, because they cover
 ## different halves and each one alone gives a false all-clear:
