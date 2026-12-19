@@ -192,10 +192,10 @@ each weekly snapshot until someone re-renders it.
 
 - `benchmarks/neutral/shootout/` runs AAK 0.7.0 on the shootout's two frozen corpora exactly as
   `benchmarks/shootout/flag_rules.proposal.yaml` fixed it in that release: the PyPI wheel in its own
-  environment, 3 runs each, network off, an empty HOME. Run 19 Dec 2026, valid, untuned. Its RESULTS.md
-  calls it not held out in the strict sense (the corpus was public before 0.7.0's rules were final, and
-  three samples were seen while the adapter was written); the accuracy page marks it held out in that
-  page's sense, no rule changed with the corpus in view, and each row's note says both.
+  environment, 3 runs each, network off, an empty HOME. Run 19 Dec 2026, valid, untuned (no rule
+  changed with the corpus in view) and not held out (the corpus was public before 0.7.0's rules were
+  final, and the canaries and three v1.1 samples were seen while the adapter was written). RESULTS.md,
+  results.json and the accuracy page's rows all say so.
   Default rule: v1 36 of 64 malicious flagged, 56.2% [44.1%, 67.7%], and 19 of 78 benign, 24.4%
   [16.2%, 34.9%]; v1.1 20 of 54, 37.0% [25.4%, 50.4%], and 12 of 56, 21.4% [12.7%, 33.8%]. Quote it
   with the benign rate and say it was scored by AAK's re-implementation of the shootout harness.
