@@ -265,6 +265,8 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     _cli_only("extra-report", "extra_report", "list", UNRELEASED,
               "It writes files, and a scanned repository must not choose where `aak scan` writes one",
               default=()),
+    _cli_only("airlock-policy-out", "airlock_policy_out", "str", "0.7.13",
+              "It writes a file, and a scanned repository must not choose where `aak scan` writes one"),
     _cli_only("show-suppressed", "show_suppressed", "bool", UNRELEASED,
               "A console listing for the person running the scan", default=False),
     _cli_only("org-policy", "org_policy", "str", UNRELEASED,

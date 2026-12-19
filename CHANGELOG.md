@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `GOVERNANCE.md` has a "Review wanted" section: the areas where an outside review helps most, and a statement that no bot, AI assistant session or second account approves a pull request. (#1514)
+- `aak scan --airlock-policy-out FILE` writes a starter policy for agent-airlock, which checks an agent's tool calls while it runs, from the findings the scan reports. A tool that a tool-description finding names goes in `denied_tools`; the shell rules turn on a shell-command policy whose default is deny; the shell and SSRF rules deny the matching capabilities; flagged servers and every other finding are listed in comments. The allowlist is left empty for the user to fill, and nothing in the file allows a tool or a server: AAK parses the file before writing it and refuses anything but deny entries. FILE must not exist, so a policy someone edited is never overwritten. The tests validate the output against the `policy_v1` schema of agent-airlock 1.3.5, vendored and pinned by SHA-256. [docs/how-to/airlock-starter-policy.md](docs/how-to/airlock-starter-policy.md) says what maps and what does not. (#1518)
 
 ### Changed
 

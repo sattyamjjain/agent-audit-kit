@@ -44,6 +44,7 @@ nav:
       - Suppress, waive and baseline: how-to/suppress-and-baseline.md
       - Gate PRs on new findings only: how-to/new-findings-only.md
       - Fix findings: fix.md
+      - Start an agent-airlock policy from a scan: how-to/airlock-starter-policy.md
       - Pin and verify MCP tools: how-to/pin-and-verify.md
       - "Scan your machine's AI clients": discover.md
       - Apply an org policy: how-to/org-policy.md
