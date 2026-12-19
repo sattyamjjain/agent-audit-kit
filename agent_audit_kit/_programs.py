@@ -2,10 +2,9 @@
 
 `find_program` looks the name up in PATH's absolute directories only, in order, and
 returns the first match as an absolute path, which is what AAK then starts. An empty
-entry, `.` or any other relative entry is skipped, so where AAK is run from never
-decides which program file runs. On Windows a name with no extension is looked up
-with the extensions given (`.exe` alone unless the caller passes more), and a name that
-already ends in one of them is looked up as written.
+entry, `.` or any other relative entry is skipped. On Windows a name with no extension
+is looked up with the extensions given (`.exe` alone unless the caller passes more), and
+a name that already ends in one of them is looked up as written.
 """
 
 from __future__ import annotations
