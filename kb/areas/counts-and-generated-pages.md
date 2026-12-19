@@ -99,6 +99,14 @@ per-CVE version pins beside it, and never as the lead claim
 `scripts/sync_rule_count.py`, beside `RULE_COUNT`, and be guarded like the total; a hand-written copy of
 either is a bug.
 
+- `DETECTION_RULE_COUNT` and `PIN_RULE_COUNT` sit beside `RULE_COUNT` in `agent_audit_kit/__init__.py`,
+  from `rules.pins.rule_split()`. `sync_rule_count.py` writes them, the `rule-count:detection` and
+  `rule-count:pins` markers (README, `docs/index.md`, `docs/launch/CHECKLIST.md`), `docs/rules.md`
+  and `funding.json`; `render_repo_metadata.py` fills the About template's `{DETECTION_RULE_COUNT}`
+  and `{PIN_RULE_COUNT}`. `check_counts.py` reads "N detection rules" as the detection half and
+  "N per-CVE version pins" as the pins, so a hand-written total phrased as "N detection rules"
+  fails. `tests/test_rule_split.py` asserts the two add up to `RULE_COUNT`.
+
 ## The GitHub About text
 
 - `make repo-description` renders it from the counts. Never retype it: a hand-typed version once

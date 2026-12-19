@@ -90,7 +90,7 @@ def render() -> str:
     if str(_REPO) not in sys.path:
         sys.path.insert(0, str(_REPO))
 
-    from agent_audit_kit import RULE_COUNT
+    from agent_audit_kit import DETECTION_RULE_COUNT, PIN_RULE_COUNT, RULE_COUNT
     from agent_audit_kit.models import Category
     from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
 
@@ -98,6 +98,8 @@ def render() -> str:
     return (
         template
         .replace("{RULE_COUNT}", str(RULE_COUNT))
+        .replace("{DETECTION_RULE_COUNT}", str(DETECTION_RULE_COUNT))
+        .replace("{PIN_RULE_COUNT}", str(PIN_RULE_COUNT))
         .replace("{CATEGORY_COUNT}", str(len(list(Category))))
         .replace("{FRAMEWORK_COUNT}", str(FRAMEWORK_COUNT))
     )
