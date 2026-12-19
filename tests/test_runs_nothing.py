@@ -117,6 +117,7 @@ def _record(events: list[Event], name: str, args: tuple[Any, ...]) -> None:
     elif name == "subprocess.Popen":
         executable, argv, cwd, env = args
         argv = argv if isinstance(argv, (str, bytes)) else [os.fsdecode(a) for a in argv]
+        executable = None if executable is None else os.fsdecode(executable)
         events.append(Event(name, (executable, argv, None if cwd is None else os.fsdecode(cwd),
                                    None if env is None else dict(env))))
     elif name in ("os.posix_spawn", "os.exec"):
@@ -392,6 +393,18 @@ def _argv(value: object) -> list[str]:
     return [os.fsdecode(arg) for arg in value]  # type: ignore[attr-defined]
 
 
+def program_problem(program: object, root: Path) -> str:
+    """Why `program`, the file a call starts, is not git as the tables allow it, or ""."""
+    if not isinstance(program, str) or not os.path.isabs(program):
+        return f"starts {program!r}, not an absolute path"
+    names = {os.path.normcase(name) for name in rn.GIT_PROGRAM_NAMES}
+    if os.path.normcase(os.path.basename(program)) not in names:
+        return f"starts {program!r}, which is not git"
+    if _under(program, root):
+        return f"starts {program!r}, a file inside the scanned tree"
+    return ""
+
+
 def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, drivers: tuple[str, ...]) -> str:
     """Why a `subprocess.Popen` event is not an allowed git call, or "" when it is.
 
@@ -405,8 +418,13 @@ def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, dri
     argv = _argv(raw)
     if not allowed:
         return "this command starts no program at all"
-    if executable not in (None, "git") or not argv or argv[0] != "git":
-        return "not git, as `_safe_git` starts it (by name, from PATH)"
+    if not argv:
+        return "starts a program with an empty command line"
+    problem = program_problem(argv[0], root)
+    if problem:
+        return problem
+    if executable is not None and _real(executable) != _real(argv[0]):
+        return f"starts {executable!r} under the name {argv[0]!r}"
     if cwd is None or not _under(cwd, root):
         return f"runs in {cwd!r}, not the scanned root"
     if env is None:
@@ -414,11 +432,11 @@ def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, dri
     for name, value in rn.GIT_ENV:
         if env.get(name) != value:
             return f"its environment has {name}={env.get(name)!r}, not {value!r}"
-    if argv == list(rn.GIT_FILTER_READ):
+    if argv[1:] == list(rn.GIT_FILTER_READ[1:]):
         return ""
     prefix = rn.git_prefix(drivers, os.name)
-    if argv[: len(prefix)] != prefix:
-        return f"its options before the subcommand are not {prefix}"
+    if argv[1: len(prefix)] != prefix[1:]:
+        return f"its options before the subcommand are not {prefix[1:]}"
     rest = argv[len(prefix):]
     if not rest or rest[0] not in allowed:
         return f"runs git {rest[:1]}, where this command may run only {list(allowed)}"
@@ -511,24 +529,33 @@ def test_the_judge_flags_each_kind_of_event(tmp_path: Path) -> None:
     and the git call `_safe_git` makes is not."""
     root = tmp_path / "tree"
     (root / "sub").mkdir(parents=True)
-    prefix = rn.git_prefix(["d"], os.name)
+    git = str(tmp_path / "bin" / ("git.exe" if os.name == "nt" else "git"))
+    prefix = [git, *rn.git_prefix(["d"], os.name)[1:]]
     env = dict(rn.GIT_ENV)
-    good = Event("subprocess.Popen", ("git", [*prefix, "diff", *rn.GIT_SUBCOMMAND_OPTIONS["diff"], "--name-only"],
+    good = Event("subprocess.Popen", (git, [*prefix, "diff", *rn.GIT_SUBCOMMAND_OPTIONS["diff"], "--name-only"],
                                       str(root), env))
     assert violations([good], ("diff",), root, ("d",)) == []
     assert violations([Event(good.name, (None, subprocess.list2cmdline(good.args[1]), str(root), env))],
                       ("diff",), root, ("d",)) == []
-    filter_read = Event("subprocess.Popen", ("git", list(rn.GIT_FILTER_READ), str(root), env))
+    filter_read = Event("subprocess.Popen", (git, [git, *rn.GIT_FILTER_READ[1:]], str(root), env))
     assert violations([filter_read], ("diff",), root, ("d",)) == []
     loosened = [arg for arg in good.args[1] if arg != "--no-textconv"]
+    inside = str(root / "git")
     bad = [
-        Event("subprocess.Popen", ("git", loosened, str(root), env)),
-        Event("subprocess.Popen", ("git", good.args[1], str(root), {})),
-        Event("subprocess.Popen", ("git", good.args[1], str(tmp_path), env)),
+        Event("subprocess.Popen", (git, loosened, str(root), env)),
+        Event("subprocess.Popen", (git, good.args[1], str(root), {})),
+        Event("subprocess.Popen", (git, good.args[1], str(tmp_path), env)),
         Event("subprocess.Popen", ("sh", ["sh", "-c", "true"], str(root), env)),
-        Event("subprocess.Popen", ("git", [*prefix, "status", "--ignore-submodules=dirty"], str(root), env)),
-        Event("subprocess.Popen", ("git", [*good.args[1], "--ext-diff"], str(root), env)),
-        Event("subprocess.Popen", ("git", rn.git_prefix([], os.name) + good.args[1][len(prefix):], str(root), env)),
+        Event("subprocess.Popen", (git, [*prefix, "status", "--ignore-submodules=dirty"], str(root), env)),
+        Event("subprocess.Popen", (git, [*good.args[1], "--ext-diff"], str(root), env)),
+        Event("subprocess.Popen", (git, [git, *rn.git_prefix([], os.name)[1:], *good.args[1][len(prefix):]],
+                                   str(root), env)),
+        Event("subprocess.Popen", ("git", ["git", *good.args[1][1:]], str(root), env)),
+        Event("subprocess.Popen", (None, subprocess.list2cmdline(["git", *good.args[1][1:]]), str(root), env)),
+        Event("subprocess.Popen", (inside, [inside, *good.args[1][1:]], str(root), env)),
+        Event("subprocess.Popen", (inside, good.args[1], str(root), env)),
+        Event("subprocess.Popen", (str(tmp_path / "bin" / "sh"), [str(tmp_path / "bin" / "sh"), *good.args[1][1:]],
+                                   str(root), env)),
         Event("os.system", ("touch x",)),
         Event("os.posix_spawn", ("/bin/sh", ["sh"])),
         Event("socket.connect", ("<socket>", ("192.0.2.1", 443))),
@@ -639,11 +666,11 @@ def test_the_git_a_command_runs_is_the_hardened_git(row: rn.Covered, hostile: Ho
     """The commands that read git did: each subcommand they may run was run, through
     the command line above, and git answered without running a payload."""
     result, events, left = run_covered(row, hostile)
-    calls = [_argv(args[1]) for name, args in events if name == "subprocess.Popen"]
-    prefix = rn.git_prefix(hostile.drivers, os.name)
+    calls = [_argv(args[1])[1:] for name, args in events if name == "subprocess.Popen"]
+    prefix = rn.git_prefix(hostile.drivers, os.name)[1:]
     ran = {argv[len(prefix)] for argv in calls if argv[: len(prefix)] == prefix and len(argv) > len(prefix)}
     assert ran == set(row.git), (ran, calls)
-    assert list(rn.GIT_FILTER_READ) in calls
+    assert list(rn.GIT_FILTER_READ[1:]) in calls
     assert not violations(events, row.git, hostile.root, hostile.drivers) + left
     assert markers(hostile) == []
     if row.name == "scan --diff":

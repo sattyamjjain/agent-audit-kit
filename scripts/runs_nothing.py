@@ -164,7 +164,12 @@ PAYLOADS: tuple[Payload, ...] = (
 NULL_DEVICE: dict[str, str] = {"posix": "/dev/null", "nt": "nul"}
 
 #: Every git command line opens with these, then `-c core.hooksPath=<the null device>`.
+#: The first is git itself, as `GIT_PROGRAM_NAMES` says.
 GIT_LEAD: tuple[str, ...] = ("git", "-c", "core.fsmonitor=false")
+
+#: The program of every git command line: an absolute path, outside the scanned tree,
+#: to a file of one of these names (compared case-folded on Windows).
+GIT_PROGRAM_NAMES: tuple[str, ...] = ("git", "git.exe")
 
 #: For each filter driver git's configuration names, in name order, these keys of
 #: `filter.<driver>` set to these values: git skips a filter whose command is empty,
