@@ -45,6 +45,7 @@ no invented titles.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -78,6 +79,14 @@ AST_PAGE = COVERAGE_DIR / "owasp-agentic-skills-top10.md"
 OUT_OF_SCOPE_PAGE = COVERAGE_DIR / "out-of-scope.md"
 AICM_PAGE = COVERAGE_DIR / "csa-aicm.md"
 SPEC_FEATURES_PAGE = COVERAGE_DIR / "mcp-spec-features.md"
+
+# The rules-only measurement on malicious skills (programme order W5): the AST
+# page quotes it from the committed results, so the page and the run cannot drift.
+MSB_RESULTS = REPO_ROOT / "benchmarks" / "neutral" / "msb" / "results.json"
+MSB_PAGE_URL = "https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/neutral/msb/RESULTS.md"
+LLM_EVAL_PAGE_URL = "https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/llm_scan_eval/RESULTS.md"
+# The one `--llm-scan` evaluation there is, as its RESULTS.md states it.
+LLM_EVAL_RUN = ("2026-10-20", "0.6.23")
 
 # How many rules map to an entry, bucketed. This says nothing about how much of
 # the entry a scan can judge; the Detection column does (coverage_boundaries).
@@ -264,8 +273,45 @@ def render_ast() -> str:
         "",
     ]
     lines += _table(OWASP_AST, cov)
+    lines += _rules_only_section()
     lines += _detection_section(OWASP_AST)
     return "\n".join(lines)
+
+
+def _pct_interval(row: dict) -> str:
+    low, high = row["wilson95"]
+    return f"{row['rate'] * 100:.1f}%, 95% interval {low * 100:.1f}% to {high * 100:.1f}%"
+
+
+def _rules_only_section() -> list[str]:
+    """What AAK's rules alone flag on held-out malicious skills, from results.json."""
+    data = json.loads(MSB_RESULTS.read_text(encoding="utf-8"))
+    head = data["headline"]
+    rec_h, ben_h = head["recall_high_or_above"], head["benign_flag_rate_high_or_above"]
+    rec_m, ben_m = head["recall_medium_or_above"], head["benign_flag_rate_medium_or_above"]
+    day = rec_h["run_date"]
+    version = data["aak"]["version"]
+    llm_day, llm_version = LLM_EVAL_RUN
+    return [
+        "## What the rules alone catch",
+        "",
+        "On the held-out split "
+        f"of MaliciousSkillBench, AAK's rules with no model flagged {rec_h['k']:,} of "
+        f"{rec_h['n']:,} malicious skills at HIGH or above ({_pct_interval(rec_h)}), and "
+        f"{ben_h['k']:,} of {ben_h['n']:,} benign ones ({_pct_interval(ben_h)}). At MEDIUM or "
+        f"above they flagged {rec_m['k']:,} of {rec_m['n']:,} malicious and {ben_m['k']:,} of "
+        f"{ben_m['n']:,} benign, so that floor does not tell the two apart. One run on {day}, "
+        f"of AAK {version}, untuned: no rule was changed for this split. The figures describe "
+        "the split's three sources, not malicious skills in general "
+        f"([method and per-source figures]({MSB_PAGE_URL})).",
+        "",
+        "`--llm-scan` is the opt-in for this class: it sends each `SKILL.md`'s description "
+        "and instructions to a model you choose, and a skill it could not analyze is reported "
+        "as not analyzed (AAK-LLM-002), never as clean. Its one evaluation so far is on MCP "
+        f"tool descriptions, not skills: MCPTox, run on {llm_day} against AAK {llm_version} "
+        f"([results]({LLM_EVAL_PAGE_URL})). No figure for it on skills exists yet.",
+        "",
+    ]
 
 
 def render_out_of_scope() -> str:
