@@ -61,7 +61,7 @@ def test_bundle_count_matches_code() -> None:
 
 def test_readme_badge_matches() -> None:
     text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    m = re.search(r"img\.shields\.io/badge/rules-(\d+)-[a-z]+\.svg", text)
+    m = re.search(r"img\.shields\.io/badge/rules-(\d+)(?:%20\(\d+%20detection%2C%20\d+%20version%20pins\))?-[a-z]+\.svg", text)
     assert m, "rules badge missing from README.md"
     assert int(m.group(1)) == _actual_rule_count()
 
@@ -240,7 +240,7 @@ def test_rule_count_is_canonical() -> None:
 
     # 1. Authoritative current-state surfaces must all equal len(RULES).
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    badge = re.search(r"img\.shields\.io/badge/rules-(\d+)-[a-z]+\.svg", readme)
+    badge = re.search(r"img\.shields\.io/badge/rules-(\d+)(?:%20\(\d+%20detection%2C%20\d+%20version%20pins\))?-[a-z]+\.svg", readme)
     assert badge and int(badge.group(1)) == count, "README badge != len(RULES)"
     anchors = re.findall(
         r"<!--\s*rule-count:total\s*-->(\d+)<!--\s*/rule-count\s*-->", readme

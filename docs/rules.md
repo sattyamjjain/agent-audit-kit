@@ -22,6 +22,8 @@
 | Composition | 3 |
 | **Total** | **833** |
 
+Of the 833 rules, 420 are detection rules and 413 are per-CVE version pins. A version pin reports a declared, locked or installed release inside the affected range of the CVE records it cites; it is every rule a pin table emits and the version checks `agent_audit_kit/rules/pins.py` lists. A rule with a version arm beside a code arm counts as a pin, so the detection number holds no rule that can fire on a version alone.
+
 <!-- END rules-summary -->
 
 _Counts are generated from the rule registry; run `agent-audit-kit export-rules` for the authoritative machine-readable list, `agent-audit-kit rule list` to filter the rules by category, severity, OWASP id, CVE or text, and `agent-audit-kit rule show <ID>` to read one offline._

@@ -180,6 +180,27 @@ the tier applies on every report is on [scan-and-outputs](scan-and-outputs.md).
 - Evidence that names a key literally avoids the `name: value` shape: the redactor masks
   `<word>-token: value`. Write "the `id-token` permission set to `write`".
 
+## Detection rules and version pins
+
+The rule total is always shown with its split ([counts](counts-and-generated-pages.md)), and
+`agent_audit_kit/rules/pins.py` says which side a rule is on. A per-CVE version pin is a rule with
+an arm that reports a declared, locked or installed release of a named product inside the affected
+range of the CVE records it cites, and needs nothing else from the project to fire. That is every
+rule a pin-table row emits (`mcp_cve_pins_2026_07._PINS` and `_REPO_PINS`,
+`container_image_pins._PINS`, `jvm_mcp_sdk_pins._PINS`, read from the tables), plus the
+hand-coded version checks in `HAND_CODED_PINS`. Everything else is a detection rule.
+
+- A rule with a version arm and a code arm counts as a pin. A detection rule can never fire on a
+  version alone; the pins number is the one that leans high.
+- The id is not the test. A `-CVE-` id can be a code check (the CrewAI rules), and a pin can
+  have no CVE in its id (AAK-DORIS-001).
+- Feed rules (AAK-KNOWN-VULN-*) match whatever advisory the feed holds and cite no record of their
+  own, so they are detection rules. The runtime-advisory rules (AAK-RUNTIME-ADV-*) cite their
+  records and fire on a version, so they are pins.
+- A new version check written outside the tables goes in `HAND_CODED_PINS`.
+  `tests/test_rule_split.py` fails on a rule that cites a CVE and reads like a version check until
+  it is in that list or in `DETECTION_DESPITE_VERSION_WORDS` with its reason.
+
 ## If you are changing this
 
 - Run the full suite after any `builtin.py` text edit, then regenerate `rules.json`. During the 6 Dec
