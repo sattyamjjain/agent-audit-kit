@@ -5,14 +5,14 @@ protocol stateless by default:
 
 * SEP-2567: the protocol-level session and `Mcp-Session-Id` header are
   removed and replaced with explicit server-minted state handles, so any
-  MCP request can land on any server instance. SEP-1442 / SEP-2575 make the
-  initialization handshake optional so stateless is the default.
+  MCP request can land on any server instance. SEP-2575 removes the
+  `initialize` handshake: each request carries its version and capabilities.
 * The experimental Tasks primitive (SEP-1686), including `tasks/list`, moves
   out of the core specification into the Extensions framework (redesigned as
   SEP-2663), so core `tasks/list` is removed.
 
-Server / client code that assumes the pre-RC stateful protocol will
-silently break once the final spec lands on 2026-07-28. This scanner
+Server / client code that assumes the earlier stateful protocol does not
+work against a 2026-07-28 peer. This scanner
 surfaces four migration smells:
 
 * 001 (HIGH) — code reads / asserts / constants the `Mcp-Session-Id`
@@ -346,7 +346,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             "AAK-MCP-STATELESS-001",
             rel,
             "References the `Mcp-Session-Id` header / protocol-level session id, "
-            "which is removed in the 2026-07-28 MCP RC.",
+            "which MCP 2026-07-28 removed.",
             line,
         ))
 
@@ -356,8 +356,8 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         findings.append(make_finding(
             "AAK-MCP-STATELESS-002",
             rel,
-            "Uses the `tasks/list` JSON-RPC method, which is removed in the "
-            "2026-07-28 MCP RC (can't be scoped safely without sessions).",
+            "Uses the `tasks/list` JSON-RPC method, which MCP 2026-07-28 removed "
+            "(it can't be scoped safely without sessions).",
             line,
         ))
 

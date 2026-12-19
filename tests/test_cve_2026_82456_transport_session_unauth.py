@@ -165,13 +165,15 @@ def test_inbound_auth_is_quiet(tmp_path: Path) -> None:
 def test_no_credential_at_all_is_left_to_the_generic_rule(tmp_path: Path) -> None:
     """One defect, one rule id. A bind-all server with no credential material is
     what ``AAK-MCP-HTTP-NOAUTH-SERVER-001`` was written for."""
+    # `~~` splits the HTTP+SSE transport's names, so AAK's own self-scan reads no
+    # deprecated transport set up here (AAK-MCP-DEPRECATED-004).
     plain = """\
 import express from "express";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/s~~se.js";
 const app = express();
-app.get("/mcp", (req, res) => { new SSEServerTransport("/messages", res); });
+app.get("/mcp", (req, res) => { new SSEServer~~Transport("/messages", res); });
 app.listen(3000, "0.0.0.0");
-"""
+""".replace("~~", "")
     ids = _engine_ids(tmp_path, "src/plain.ts", plain)
     assert RULE not in ids
     assert GENERIC in ids

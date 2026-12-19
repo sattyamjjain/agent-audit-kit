@@ -1,4 +1,4 @@
-"""MCP 2026-07-28 deprecated-feature scanner — AAK-MCP-DEPRECATED-001..003.
+"""MCP 2026-07-28 deprecated-feature scanner — AAK-MCP-DEPRECATED-001..005.
 
 The ratified MCP 2026-07-28 spec ships the protocol's first formal
 deprecation policy (SEP-2596: a minimum 12-month window between deprecation and
@@ -19,7 +19,14 @@ stdlib ``logging`` / ``logger.setLevel``): the MCP method strings
 type names are MCP-unique and fire on their own; the softer markers (SDK method
 aliases, a ``capabilities`` object key) require an MCP context in the file.
 
+Two INFO notices read source only, and only what the revision's deprecated-features
+registry lists: the HTTP+SSE transport (AAK-MCP-DEPRECATED-004, SEP-2596; client
+configs that name it are AAK-TRANSPORT-003's) and Dynamic Client Registration with no
+Client ID Metadata Document anywhere in the project (AAK-MCP-DEPRECATED-005, PR #2858).
+A report-only rule is INFO, so neither fails a build.
+
 Source: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+        https://modelcontextprotocol.io/specification/2026-07-28/deprecated
 """
 
 from __future__ import annotations
@@ -103,10 +110,53 @@ _WEAK = {
     ),
 }
 
+# AAK-MCP-DEPRECATED-004: the HTTP+SSE transport set up in source. An import of
+# the SDKs' SSE modules or a construction of their SSE classes fires alone; the
+# softer calls need the MCP hint above in the same file. A class only named (in a
+# comment, a docstring or a pattern) sets nothing up and is not read.
+_SSE_STRONG = re.compile(
+    r"\bfrom\s+mcp\.(?:server|client)\.sse\s+import\b"
+    r"|\bimport\s+mcp\.(?:server|client)\.sse\b"
+    r"|\bSseServerTransport\s*\("
+    r"|\bnew\s+SSE(?:Server|Client)Transport\s*\("
+    r"""|["']@modelcontextprotocol/sdk/(?:server|client)/sse(?:\.js)?["']"""
+)
+_SSE_WEAK = re.compile(
+    r"""\btransport\s*=\s*["']sse["']\s*[,)]"""
+    r"""|\btransportType\s*:\s*["']sse["']"""
+    r"""|\.run\s*\(\s*["']sse["']"""
+    r"""|\.sse_app\s*\(|\brun_sse_async\s*\(|\bsse_client\s*\("""
+)
+
+# AAK-MCP-DEPRECATED-005: registering through Dynamic Client Registration. An
+# endpoint read is a subscript, `.get(...)` or attribute, never an assignment.
+_DCR_CALL = re.compile(
+    r"\bregisterClient\s*\(|\bOAuthClientProvider\s*\("
+    r"""|\[\s*["']registration_endpoint["']\s*\](?!\s*=(?!=))"""
+    r"""|\.get\(\s*["']registration_endpoint["']"""
+    r"|\.registration_endpoint\b(?!\s*=(?!=))"
+    r"|\bClientRegistrationOptions\s*\(\s*enabled\s*=\s*True\b"
+)
+# A TypeScript `OAuthClientProvider` that stores what registration returns.
+_TS_PROVIDER = re.compile(r"\bOAuthClientProvider\b")
+_SAVES_CLIENT = re.compile(r"\bsaveClientInformation\b")
+# Any of these in any file read: the project offers a Client ID Metadata Document.
+_CIMD = re.compile(
+    r"\bclientMetadataUrl\b|\bclient_metadata_url\b"
+    r"|\bclient_id_metadata_document_supported\b|\bclientIdMetadataDocumentSupported\b"
+)
+
+_SSE_RULE = "AAK-MCP-DEPRECATED-004"
+_DCR_RULE = "AAK-MCP-DEPRECATED-005"
+
 _EVIDENCE = {
     "AAK-MCP-DEPRECATED-001": "Deprecated MCP `roots` capability in use (SEP-2577) — migrate to tool params / config before removal.",
     "AAK-MCP-DEPRECATED-002": "Deprecated MCP `sampling` capability in use (SEP-2577) — call the LLM provider API directly before removal.",
     "AAK-MCP-DEPRECATED-003": "Deprecated MCP `logging` capability in use (SEP-2577) — use stderr / OpenTelemetry before removal.",
+    _SSE_RULE: "HTTP+SSE transport set up in code (`{match}`); the 2026-07-28 registry lists it as Deprecated "
+               "(SEP-2596): migrate to Streamable HTTP.",
+    _DCR_RULE: "Dynamic Client Registration in use (`{match}`) and no file here offers a Client ID Metadata "
+               "Document; the 2026-07-28 registry lists registration as Deprecated (PR #2858).",
 }
 
 
@@ -173,6 +223,22 @@ def _check_text(text: str, has_hint: bool, jsonc: bool = False, path: Path | Non
     return out
 
 
+def _source_notices(text: str, has_hint: bool) -> dict[str, tuple[int, str]]:
+    """{rule_id: (line, matched text)} for AAK-MCP-DEPRECATED-004 and -005 in one
+    source file. -005 is kept by `scan` only when no file offers a metadata document."""
+    out: dict[str, tuple[int, str]] = {}
+    sse = _SSE_STRONG.search(text) or (_SSE_WEAK.search(text) if has_hint else None)
+    if sse is not None:
+        out[_SSE_RULE] = (_line_of(text, sse.start()), sse.group(0))
+    if has_hint:
+        dcr = _DCR_CALL.search(text)
+        if dcr is None and _SAVES_CLIENT.search(text) and _TS_PROVIDER.search(text):
+            dcr = _SAVES_CLIENT.search(text)
+        if dcr is not None:
+            out[_DCR_RULE] = (_line_of(text, dcr.start()), dcr.group(0))
+    return out
+
+
 def _candidate_files(project_root: Path) -> list[Path]:
     out: list[Path] = []
     seen: set[Path] = set()
@@ -196,7 +262,8 @@ def _candidate_files(project_root: Path) -> list[Path]:
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
-    """Scan for MCP 2026-07-28 deprecated features (roots / sampling / logging).
+    """Scan for MCP 2026-07-28 deprecated features: roots, sampling and logging,
+    the HTTP+SSE transport and Dynamic Client Registration.
 
     Args:
         project_root: The root directory of the project to scan.
@@ -205,6 +272,8 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         A tuple of (list of findings, set of scanned file relative paths).
     """
     findings: list[Finding] = []
+    registrations: list[Finding] = []
+    offers_cimd = False
     scanned: set[str] = set()
 
     for path in _candidate_files(project_root):
@@ -220,5 +289,12 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         jsonc = path.suffix == ".json" and path.name != "package.json"
         for rule_id, line in _check_text(text, has_hint, jsonc, path).items():
             findings.append(make_finding(rule_id, rel, _EVIDENCE[rule_id], line))
+        offers_cimd = offers_cimd or _CIMD.search(text) is not None
+        if path.suffix in _LANG_EXTS:
+            for rule_id, (line, match) in _source_notices(text, has_hint).items():
+                finding = make_finding(rule_id, rel, _EVIDENCE[rule_id].format(match=match.strip()), line)
+                (registrations if rule_id == _DCR_RULE else findings).append(finding)
 
+    if not offers_cimd:
+        findings.extend(registrations)
     return findings, scanned

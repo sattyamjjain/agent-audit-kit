@@ -1998,7 +1998,9 @@
       "rule_ids": [
         "AAK-MCP-SCHEMA-001",
         "AAK-MCP-SCHEMA-002",
-        "AAK-MCP-SCHEMA-003"
+        "AAK-MCP-SCHEMA-003",
+        "AAK-MCP-SCHEMA-004",
+        "AAK-MCP-SCHEMA-005"
       ],
       "status": "covered",
       "surface": "JSON-Schema-2020-12 tool schemas"
@@ -16406,6 +16408,56 @@
     },
     {
       "category": "mcp-config",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-DEPRECATED-004",
+      "severity": "info",
+      "title": "MCP server or client code sets up the deprecated HTTP+SSE transport"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [],
+      "owasp_agentic": [],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-DEPRECATED-005",
+      "severity": "info",
+      "title": "MCP OAuth code uses deprecated Dynamic Client Registration and offers no Client ID Metadata Document"
+    },
+    {
+      "category": "mcp-config",
       "cosai_mcp": [
         "MCP-T3"
       ],
@@ -27295,6 +27347,96 @@
       "title": "MCP tool schema nests more than 32 levels or composes more than 1,000 subschemas"
     },
     {
+      "category": "tool-poisoning",
+      "cosai_mcp": [
+        "MCP-T4"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L7"
+      ],
+      "mitre_atlas": [
+        "AML.T0110.000"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09",
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM01:2025",
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP03:2025 Tool Poisoning"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-SCHEMA-004",
+      "severity": "medium",
+      "title": "MCP tool parameter's `x-mcp-header` name is empty, holds a control character or is not an HTTP token"
+    },
+    {
+      "category": "tool-poisoning",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L7"
+      ],
+      "mitre_atlas": [
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-MCP-SCHEMA-005",
+      "severity": "low",
+      "title": "MCP tool schema puts `x-mcp-header` on a parameter the specification does not allow it on"
+    },
+    {
       "category": "supply-chain",
       "cosai_mcp": [
         "MCP-T1",
@@ -32408,6 +32550,90 @@
       "rule_id": "AAK-OAUTH-008",
       "severity": "low",
       "title": "MCP OAuth surface with no RFC 9728 Protected Resource Metadata discovery"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-OAUTH-009",
+      "severity": "medium",
+      "title": "OAuth client uses authorization server metadata without checking its `issuer` (RFC 8414)"
+    },
+    {
+      "category": "mcp-config",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L4"
+      ],
+      "mitre_atlas": [
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-09"
+      ],
+      "nsa_mcp_csi": [
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse"
+      ],
+      "owasp_llm_2025": [],
+      "owasp_mcp": [
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived"
+      },
+      "rule_id": "AAK-OAUTH-010",
+      "severity": "medium",
+      "title": "OAuth client normalizes `iss` before comparing it, or skips the check when `iss` is absent (RFC 9207)"
     },
     {
       "category": "supply-chain",
@@ -40549,10 +40775,12 @@
     {
       "feature": "`x-mcp-header` and `Mcp-Param-*` headers",
       "held_rule_ids": [],
-      "reason": "",
+      "reason": "The integer safe range (up to 2^53 - 1) is not checked.",
       "revision": "2026-07-28",
       "rule_ids": [
         "AAK-MCP-SCHEMA-002",
+        "AAK-MCP-SCHEMA-004",
+        "AAK-MCP-SCHEMA-005",
         "AAK-MCP-PARAM-HEADER-AUTHZ-001"
       ],
       "status": "covered",
@@ -40665,13 +40893,77 @@
       "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#extension-negotiation"
     },
     {
+      "feature": "Authorization server `issuer` check and `iss` validation (SEP-2468)",
+      "held_rule_ids": [],
+      "reason": "Whether an authorization server sends `iss` and advertises it is the server's run-time answer, not read.",
+      "revision": "2026-07-28",
+      "rule_ids": [
+        "AAK-OAUTH-006",
+        "AAK-OAUTH-009",
+        "AAK-OAUTH-010"
+      ],
+      "status": "covered",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#authorization-response-validation"
+    },
+    {
       "feature": "Client credentials keyed by issuer (SEP-2352)",
       "held_rule_ids": [],
-      "reason": "Clients key stored credentials by the authorization server's issuer at run time, in their own credential stores. No client config format was found that keeps a static OAuth client secret for a remote server, the one place a scan of files could check the binding.",
+      "reason": "The two rules report an official MCP SDK release whose OAuth client did not bind credentials to their authorization server. How any other client keys its credential store is decided at run time, and Gemini CLI's documentation does not say whether a configured `oauth.clientSecret` is bound to the discovered issuer, so neither is judged.",
       "revision": "2026-07-28",
-      "rule_ids": [],
-      "status": "boundary",
+      "rule_ids": [
+        "AAK-MCP-TSSDK-CVE-2026-104850-001",
+        "AAK-MCP-SDK-CVE-2026-115563-001"
+      ],
+      "status": "covered",
       "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#authorization-server-binding"
+    },
+    {
+      "feature": "Protocol-level sessions removed (SEP-2567)",
+      "held_rule_ids": [],
+      "reason": "The server-minted handles that replace sessions are not judged: whether one is checked against its caller is decided at run time.",
+      "revision": "2026-07-28",
+      "rule_ids": [
+        "AAK-MCP-STATELESS-001",
+        "AAK-MCP-STATELESS-003"
+      ],
+      "status": "covered",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    {
+      "feature": "Roots, Sampling and Logging (deprecated, SEP-2577)",
+      "held_rule_ids": [],
+      "reason": "",
+      "revision": "2026-07-28",
+      "rule_ids": [
+        "AAK-MCP-DEPRECATED-001",
+        "AAK-MCP-DEPRECATED-002",
+        "AAK-MCP-DEPRECATED-003"
+      ],
+      "status": "covered",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/deprecated"
+    },
+    {
+      "feature": "HTTP+SSE transport (deprecated, SEP-2596)",
+      "held_rule_ids": [],
+      "reason": "",
+      "revision": "2026-07-28",
+      "rule_ids": [
+        "AAK-TRANSPORT-003",
+        "AAK-MCP-DEPRECATED-004"
+      ],
+      "status": "covered",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/deprecated"
+    },
+    {
+      "feature": "Dynamic Client Registration (deprecated, PR #2858)",
+      "held_rule_ids": [],
+      "reason": "A registration endpoint served by an authorization server other than the Python SDK's is not read.",
+      "revision": "2026-07-28",
+      "rule_ids": [
+        "AAK-MCP-DEPRECATED-005"
+      ],
+      "status": "covered",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#dynamic-client-registration"
     },
     {
       "feature": "`application_type` in Dynamic Client Registration (SEP-837)",
@@ -40691,23 +40983,23 @@
       "composition": 3,
       "hook-injection": 22,
       "legal-compliance": 21,
-      "mcp-config": 78,
+      "mcp-config": 82,
       "mcp-server-card": 4,
       "secret-exposure": 28,
       "supply-chain": 455,
       "taint-analysis": 49,
-      "tool-poisoning": 41,
+      "tool-poisoning": 43,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 222,
+      "MCP-T1": 225,
       "MCP-T10": 7,
       "MCP-T11": 353,
       "MCP-T12": 5,
-      "MCP-T2": 210,
+      "MCP-T2": 213,
       "MCP-T3": 220,
-      "MCP-T4": 26,
+      "MCP-T4": 27,
       "MCP-T5": 29,
       "MCP-T6": 6,
       "MCP-T7": 15,
@@ -40715,20 +41007,20 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 491,
+      "Art. 10 - Data Governance": 492,
       "Art. 13 - Transparency": 49,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 654,
+      "Art. 15 - Robustness & Security": 658,
       "Art. 9 - Risk Management": 451
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
       "MAESTRO-L3": 595,
-      "MAESTRO-L4": 137,
+      "MAESTRO-L4": 141,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
-      "MAESTRO-L7": 73
+      "MAESTRO-L7": 75
     },
     "by_mitre_atlas": {
       "AML.T0010": 26,
@@ -40749,8 +41041,8 @@
       "AML.T0105": 1,
       "AML.T0109": 3,
       "AML.T0110": 5,
-      "AML.T0110.000": 18,
-      "AML.T0132": 32,
+      "AML.T0110.000": 19,
+      "AML.T0132": 35,
       "AML.T0142": 15,
       "AML.T0148": 1
     },
@@ -40760,25 +41052,25 @@
       "NIST-600-1-06": 5,
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
-      "NIST-600-1-09": 352,
-      "NIST-600-1-12": 505
+      "NIST-600-1-09": 358,
+      "NIST-600-1-12": 506
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 487,
+      "Choose supported MCP projects when possible (p.10)": 488,
       "Constrain and sandbox tool execution (p.11)": 425,
-      "Design for boundaries (p.10)": 648,
+      "Design for boundaries (p.10)": 651,
       "Filter and monitor output pipelines and chained execution (p.12)": 219,
       "Instrument for logging and detection (p.13)": 40,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 586,
-      "Sign and verify MCP messages (p.12)": 613,
-      "Track and patch MCP related vulnerabilities (p.13)": 492,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 590,
+      "Sign and verify MCP messages (p.12)": 617,
+      "Track and patch MCP related vulnerabilities (p.13)": 493,
       "Validate parameters (p.11)": 429
     },
     "by_owasp_agentic": {
       "ASI01": 27,
       "ASI02": 239,
-      "ASI03": 269,
-      "ASI04": 485,
+      "ASI03": 272,
+      "ASI04": 486,
       "ASI05": 198,
       "ASI06": 12,
       "ASI07": 43,
@@ -40787,9 +41079,9 @@
       "ASI10": 8
     },
     "by_owasp_llm_2025": {
-      "LLM01:2025": 51,
+      "LLM01:2025": 52,
       "LLM02:2025": 98,
-      "LLM03:2025": 485,
+      "LLM03:2025": 486,
       "LLM04:2025": 1,
       "LLM05:2025": 224,
       "LLM06:2025": 254,
@@ -40800,11 +41092,11 @@
     "by_owasp_mcp": {
       "MCP01:2025": 70,
       "MCP02:2025": 49,
-      "MCP03:2025": 24,
+      "MCP03:2025": 25,
       "MCP04:2025": 355,
       "MCP05:2025": 224,
       "MCP06:2025": 7,
-      "MCP07:2025": 184,
+      "MCP07:2025": 187,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
       "MCP10:2025": 29
@@ -40812,34 +41104,34 @@
     "by_severity": {
       "critical": 148,
       "high": 367,
-      "info": 12,
-      "low": 46,
-      "medium": 260
+      "info": 14,
+      "low": 47,
+      "medium": 263
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1104,
+        "derived": 1111,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 845,
+        "derived": 851,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 237,
+        "derived": 241,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 928,
+        "derived": 935,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1145,
+        "derived": 1147,
         "reviewed": 0
       }
     },
     "total_cves_covered": 874,
-    "total_rules": 833
+    "total_rules": 839
   },
   "tool": "agent-audit-kit"
 }

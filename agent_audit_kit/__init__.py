@@ -11,11 +11,11 @@ import importlib
 from typing import TYPE_CHECKING, Any
 
 __version__ = "0.7.13"
-RULE_COUNT = 833
+RULE_COUNT = 839
 # RULE_COUNT split as agent_audit_kit/rules/pins.py defines it: rules that fire on
 # code, configuration or layout, and per-CVE version pins. Both written by
 # scripts/sync_rule_count.py; tests/test_rule_split.py holds them to the registry.
-DETECTION_RULE_COUNT = 420
+DETECTION_RULE_COUNT = 426
 PIN_RULE_COUNT = 413
 SCANNER_COUNT = 156
 # Distinct public MCP server configs in the State-of-MCP-2026 corpus, measured from
