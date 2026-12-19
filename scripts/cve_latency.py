@@ -563,6 +563,13 @@ def render(
     )
     add("")
     add(
+        "Each row's days run from the CVE's NVD publication date to the date of the "
+        "`CHANGELOG.cves.md` section that disposes it, the day its rule or ruling merged "
+        "to `main`; releases are monthly, so the release in the Release column can "
+        "come weeks after that date."
+    )
+    add("")
+    add(
         "AgentAuditKit publishes no fixed CVE-response SLA; the 48-hour commitment "
         "was retired in PR #432. This is a measurement of what happened, not a "
         "promise about what will."
