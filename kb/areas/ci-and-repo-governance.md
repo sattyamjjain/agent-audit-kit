@@ -128,7 +128,9 @@ Scorecard sat at 6.5 on 2026-12-05 and reached 7.7 to 7.8 by 10 Dec. Fuzzing and
   The alerts left are intentionally unpinned fixtures, dismissed as "used in tests", so 10/10 is out of reach
   by design ([why](../decisions/2026-12-10-fixture-pin-alerts-dismissed.md)). A fixture Dockerfile with a comment
   after a `LABEL` once made that check error out; `tests/test_dockerfiles_parse.py` now parses every one.
-- Code-Review stays red until a second person reviews PRs. Branch-Protection, CII Best Practices, CI Tests, SAST
+- Code-Review stays red until a second person reviews PRs. No Claude session, bot or second account
+  approves a PR to move it; only a real outside reviewer does
+  ([why](../decisions/2026-12-19-no-review-theatre.md)). Branch-Protection, CII Best Practices, CI Tests, SAST
   and Code-Review alerts were still open on 10 Dec; the Best Practices passing badge was earned that day.
 - The lock files raised about 150 Dependabot alerts on the Python 3.9 and 3.10 pins that no fixed release
   supports; they were dismissed ([why](../decisions/2026-12-10-dismiss-old-python-lock-alerts.md)).

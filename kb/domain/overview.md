@@ -93,9 +93,12 @@ measure, and many rules are CVE version pins that overlap with dependency scanne
 - **Opt-in network modes**: `--live` lists a running server's tools after consent, `aak proxy`
   logs MCP traffic, plus `--llm-scan` and `--probe-tls`
   ([runtime-and-live](../areas/runtime-and-live.md)).
-- **Releases**: patch releases from `main`, often daily, to PyPI, GHCR, standalone binaries and
-  package managers, signed and verified. A minor release only when a default changes or a
-  deprecated surface goes ([releases](../areas/releases.md)).
+- **Releases**: one planned release a month from `main`, cut in the first week, to PyPI, GHCR,
+  standalone binaries and package managers, signed and verified. A patch goes out between cuts
+  only for a security fix in AAK, a KEV-listed or CRITICAL disposition, or a bug that breaks
+  scanning, the Action or installation
+  ([why](../decisions/2026-12-19-monthly-release-cadence.md)). A minor release only when a default
+  changes or a deprecated surface goes ([releases](../areas/releases.md)).
 - **Generated surfaces**: counts, the About text, coverage pages and the docs site, all held to
   the registry by checks ([counts-and-generated-pages](../areas/counts-and-generated-pages.md)).
 - **Published research**: the State of MCP report (a census of public MCP configs), the MCP
@@ -113,7 +116,14 @@ measure, and many rules are CVE version pins that overlap with dependency scanne
 - The completeness audit of 6 Dec 2026. It judged AAK about 48% complete against that day's
   market: detection led every peer compared, while install, delivery and trust lagged. Sattyam
   had the whole plan built, and it shipped as 0.7.0 on 7 Dec 2026
-  ([scope](../decisions/2026-12-06-completeness-build-scope.md)).
+  ([scope](../decisions/2026-12-06-completeness-build-scope.md)). That build is closed.
+- The programme order of 19 Dec 2026, in force until 31 Mar 2027. Proof, trust and distribution
+  come first: a truth pass on every public claim, accuracy on corpora AAK did not build, a test
+  that a scan runs nothing from the tree it scans, and room for a second maintainer. No new
+  command, output format, compliance framework, CI template, editor integration or agent
+  platform is added unless the order names it or an outside user asks for it in an issue
+  ([why](../decisions/2026-12-19-programme-q1-2027-proof-before-features.md)). The order and its
+  ledger are kept in the session notes; `docs/roadmap.md` publishes the plan.
 
 ## What AAK will not do
 

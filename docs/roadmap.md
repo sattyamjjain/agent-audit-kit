@@ -1,11 +1,208 @@
 # Roadmap
 
-**Written 2026-12-06, updated 2026-12-07 when the build it describes closed.**
-This is the plan AAK was built against. It gives no dates. Each phase has a goal
-and a list of checks anyone can run. A check that needs an account, a live
+**Written 2026-12-06, updated 2026-12-07 when the build it describes closed,
+and on 2026-12-19 when the programme below was set.**
+This is the plan AAK is built against. The phases of the 2026 build give no
+dates; the programme has an end date. Each part has a goal and a list of checks
+anyone can run. A check that needs an account, a live
 service or a person's verdict is recorded as waiting, never as passed. The
 [CHANGELOG](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.md)
 records every change as it lands.
+
+## Programme: proof over features (Q1 2027)
+
+Set on 2026-12-19, in force until 2027-03-31. An outside review of AAK, its
+rivals and the market found that what holds AAK back is not how much it
+detects. It is whether a stranger can check what AAK says, and whether anyone
+besides its author can work on it. Until the end of March, proof, trust and
+distribution come before new detections. CVE dispositions, feed refreshes, bug
+fixes and security fixes go on as before. A new command, output format,
+compliance framework, CI template, editor integration or agent platform waits,
+unless an item below names it or a user asks for it in an issue.
+
+Releases slow down with it. There is at most one planned release a month, cut
+in the first week, the first on or after 2027-01-05. A patch goes out between
+cuts only for a security fix in AAK, a CVE whose record is on CISA's exploited
+list or rated CRITICAL, or a bug that breaks `aak scan`, the GitHub Action or
+installation. Between cuts, `aak update` and the Action's `update-feeds` input
+keep the feeds current, as the [versioning policy](trust/versioning.md)
+describes.
+
+Status on 2026-12-19: started. Each item gets a status line as its work merges.
+
+### Every public claim matches the code
+
+Each place that says something about AAK is checked against the code or the
+RESULTS.md behind it: the README, the PyPI page, the repository description,
+`funding.json`, the docs site, the launch notes, `benchmarks/README.md`, the
+Action, and the plugin, extension and MCP Registry manifests. A figure that
+nothing checked gets a check.
+
+Done when:
+
+- `make count-check` and the test suite pass, and a wrong figure planted in
+  `benchmarks/README.md` fails a test.
+- Every statement about another tool on the [comparison page](comparisons.md)
+  carries the date it was checked and a link, and every statement about AAK
+  points at a fixture or a generated page.
+
+Waiting: the GitHub repository description, which only the owner edits.
+
+### The rule total comes with its split
+
+Wherever the rule total appears outside a generated table, the number of
+detection rules and the number of per-CVE version pins appear beside it. Both
+are generated from the registry.
+
+Done when:
+
+- A test asserts that detection rules plus pins equal the total.
+- `scripts/check_counts.py` reads the split's phrasing, so a stale copy fails
+  `make count-check`.
+
+### One planned release a month
+
+Done when:
+
+- `docs/RELEASING.md` and the [versioning policy](trust/versioning.md) state
+  the cadence, and `tests/test_releasing_doc.py` passes.
+- The [CVE latency page](cve-latency.md) says in one sentence what its dates
+  measure. The measure itself does not change.
+
+### Accuracy on corpora AAK did not build
+
+AAK's own false-positive figure rests on one finding, and its MCPTox recall was
+measured after tuning. This item measures AAK on corpora other people built and
+publishes the first result whatever it shows.
+
+Every run follows the same rules. The decision rule and the analysis plan are
+fixed by hash before the run. No rule changes in response until the result is
+merged. Corpora are fetched by checksum into a local cache and never committed,
+and the harness reads the frozen feed snapshot, not the live feeds. Public pages
+name no server. Every rate has its denominator and a Wilson interval. Another
+tool's figure appears only as that tool published it, with a link and a date.
+
+- The mcp-scanner-shootout: AAK's entry, run by the protocol its proposal file
+  pre-registers. Submitting it upstream is the owner's.
+- MaliciousSkillBench: AAK's skill and instruction-file rules, rules only, on
+  the held-out split. Recall at HIGH and above and at MEDIUM and above, and the
+  flag rate on the benign records.
+- The CVE list of a Fudan University study of eight MCP scanners: recall twice,
+  with the CVE version pins and without them, since a pin for a known CVE is a
+  hit by construction.
+- Precision on real configs: the blind sheet and the decision rule are written,
+  and the number waits on hand verdicts.
+
+Done when:
+
+- Each corpus has `benchmarks/neutral/<corpus>/` with its harness,
+  `results.json`, RESULTS.md and a `make` check, or a recorded reason it is
+  waiting.
+- One accuracy page lists every run, failed and null runs included: corpus,
+  date, n, metric, value, interval, held-out or not, tuned or not.
+
+Waiting: hand verdicts on the precision sheet, and any data a study's authors
+have not published.
+
+### What rules alone miss, with its number
+
+The measured rules-only figure for malicious skills goes on the Agentic Skills
+coverage page and in the README's limitations, with its denominator and date.
+It says that `--llm-scan` is the opt-in for that class and how far that mode's
+own evaluation has got.
+
+Done when: a test ties the stated figure to its `results.json`.
+
+### A scan runs nothing from the tree it scans
+
+0.7.9 could run a hostile repository's git configuration during
+`aak scan --diff`, and 0.7.10 fixed it. This item proves the whole class is
+closed.
+
+Done when:
+
+- A test runs `scan`, `scan --diff`, `discover`, `score`, `vet`, `pin`,
+  `verify`, `fix --dry-run`, `evidence create` and `check-file` over a
+  hostile-repository fixture set under a Python audit hook. It fails on any
+  process start other than git through AAK's hardened wrapper, on any socket
+  connection, and on any import from the scanned tree. It runs on every CI leg.
+- A trust page generated from that test's allow-list says which commands start
+  a process or connect by design (`--live` after consent, `aak proxy`, the
+  opt-in network flags) and which never do.
+
+### MCP 2026-07-28, and the next specification
+
+Done when:
+
+- Every item of the 2026-07-28 changelog that a static read can judge has a
+  rule with a firing and a quiet fixture, or an entry in
+  [what AAK does not do](coverage/out-of-scope.md) saying why not. A
+  deprecation is reported at INFO.
+- A tracking page lists the security changes targeted for the next
+  specification release (DPoP, workload identity federation, ID-JAG, token
+  exchange), says that no rule ships before a change is final, and gives the
+  checklist for the day the release lands.
+
+### Evidence an auditor can use
+
+The evidence bundle gets an index in the order auditors read: an inventory of
+agents, tools and servers, least-privilege evidence, human-approval gates,
+per-call logs, and change control. For each, it says what AAK shows from files
+and what it cannot, and names the runtime layer that covers the rest. AAK cannot
+show that a log was written or an approval given at run time.
+
+Done when:
+
+- The bundle stays byte-identical under `SOURCE_DATE_EPOCH`, and a page for
+  auditors in `docs/for/` explains it.
+- CERT-In's AI security auditing guidelines are mapped only from their primary
+  text, labelled as derived. Until that text is read, the mapping is waiting.
+
+Waiting: questions for an empanelled auditor, which the owner sends.
+
+### The Index: method, and how to dispute a grade
+
+Done when: the [disclosure policy](disclosure-policy.md) has a section on
+disputing a grade, and a method page says how a grade is computed, where the
+crawl comes from, and what a grade does and does not mean.
+
+Waiting: any change to what the Index shows, and any private notice. Both are
+the owner's decisions.
+
+### Identity checks a static read can decide
+
+The candidates: one credential reused across several servers in a config; a
+long-lived static key where the same config shows the server offers OAuth; and a
+client that stores credentials without the issuer they came from. Each one a
+static read decides gets a rule with both fixtures, and the rest go on the
+out-of-scope list. DPoP waits for the next specification.
+
+Done when: each candidate has a rule or an out-of-scope entry.
+
+### From a scan to a starter runtime policy
+
+A scan's findings become a starter policy file for agent-airlock, a runtime
+policy tool by the same author. The file can only refuse or tighten: deny and
+restrict entries for what the scan flagged, and an empty allowlist for the user
+to fill.
+
+Done when: the emitted file validates against agent-airlock's published
+`policy_v1` schema, pinned by hash in a test, and a test proves no allow entry
+can be emitted.
+
+### Room for a second person
+
+Done when:
+
+- Eight to ten `good first issue` issues are open, each small enough for an
+  evening and pointing at the files involved.
+- GOVERNANCE.md says which areas most need an outside reviewer.
+
+The OpenSSF Scorecard Code-Review check moves only when an outside reviewer
+reviews. No bot, Claude session or second account approves a pull request to
+move it.
+
+Waiting: reaching out to possible contributors, which is the owner's.
 
 ## Complete as of 2026-12-07
 

@@ -130,6 +130,16 @@ each weekly snapshot until someone re-renders it.
   ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)).
 - Verdicts are blind. Tooling never edits Sattyam's verdict files. Name the rater; when it is Claude
   reading once, RESULTS.md says so.
+- A neutral corpus (one AAK's authors did not build) gets its decision rule and analysis plan locked by
+  hash before the run, and its result is published whatever it shows: denominator, Wilson interval, and
+  a held-out or not label. No rule changes in response until that result is merged to `main`, so the
+  first number published is the untuned one. Failed and null runs go on the record too
+  ([why](../decisions/2026-12-19-neutral-corpus-results-published-untuned.md)).
+- Another tool's figure appears only as its own published figure, with the link and the date it was
+  read, labelled as their run on their harness. Never present it as measured here unless it was.
+- No API credits and no paid model runs until 31 Mar 2027. A run that needs one is prepared (harness,
+  fixed prompt, pinned model, cost estimate) and parked for Sattyam
+  ([why](../decisions/2026-12-19-no-paid-model-runs-in-programme.md)).
 - Freeze the code before fetching a held-out slice, and report the held-out number on its own: guards
   fitted on a design sample looked like 11 of 13, the post-freeze slice gave 2 of 4.
 - Read every hit before writing "none": a 15-hit sample once said "no true positive" when the full list
@@ -151,6 +161,9 @@ each weekly snapshot until someone re-renders it.
 
 - A server's findings go public only 90 days after a private notice, or once a fix ships
   (`benchmarks/index_builder.py`, `EMBARGO_DAYS`). The ledger is `benchmarks/disclosure_ledger.json`.
+- What the MCP Security Index shows does not change until Sattyam decides, after legal advice. Work on
+  it (method page, dispute route, notice drafts, a held draft PR) is preparation only, and notice drafts
+  stay in the session folder ([why](../decisions/2026-12-19-index-output-unchanged.md)).
 - Committed verdict samples for taint findings carry counts and checksums only
   ([why](../decisions/2026-12-09-taint-verdict-samples-counts-only.md)).
 - A public study names no server. Repo names, commits and per-server notes stay in a private file;

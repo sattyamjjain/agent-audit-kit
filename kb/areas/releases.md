@@ -17,11 +17,12 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (13 Dec 2026)
+## Where things stand (19 Dec 2026)
 
-- 0.7.4 is the latest release. It was tagged on 12 Dec from #1427, published, and passed a 35-of-35 hand
-  check. Homebrew and Scoop pushed after the `distribution` approval; winget skipped. Open VSX got it on
-  13 Dec, once its trusted publisher was registered.
+- 0.7.12 is the latest release, cut on 19 Dec out of band under the monthly cadence's KEV-or-CRITICAL
+  case (below). The next planned cut is in the first week of January 2027, on or after 5 Jan.
+- Between 0.7.4 (12 Dec) and 0.7.12 a patch went out almost daily. That pace is what the cadence ruling
+  ended.
 - 0.6.32 and 0.6.33 were tagged but never published. 0.6.34 was the first installable version after
   0.6.31 (see "When a tag publishes nothing").
 
@@ -30,6 +31,7 @@ the rulings behind them, who made them, and the traps. Related pages:
 - Since 8 Dec the session merges on green and cuts, tags and verifies patch releases without asking,
   then reports ([why](../decisions/2026-12-08-standing-merge-and-patch-tag-ownership.md)). Before that,
   release tags needed his OK ([superseded](../decisions/2026-12-06-release-tags-need-owner-ok.md)).
+  Since 19 Dec that covers the monthly cut and the three out-of-band cases below, nothing else.
 - Still Sattyam's: a minor release tag, moving a published tag, secrets and account setup, outside
   submissions in his name, and the About text, which changes only on his yes
   ([why](../decisions/2026-12-11-about-edits-on-owner-yes.md)).
@@ -38,6 +40,25 @@ the rulings behind them, who made them, and the traps. Related pages:
 - Trap: the auto-mode classifier has refused `gh pr merge` and pushes to `main` until Sattyam types
   "merge" in the session itself; a yes relayed by ForMe was not accepted (11 Dec). Tag pushes went
   through.
+
+## Release cadence
+
+Sattyam's ruling of 19 Dec 2026 ([why](../decisions/2026-12-19-monthly-release-cadence.md)):
+
+- At most one planned release a calendar month, cut in the first week. The first is on or after
+  5 Jan 2027.
+- A patch goes out between cuts only for (a) a security fix in AAK itself, (b) a disposition whose
+  record is KEV-listed or CRITICAL, or (c) a bug that breaks `aak scan`, the GitHub Action or
+  installation. Name the case and the record or issue in the release PR.
+- Everything else, disposition batches included, merges to `main` and waits for the next cut. Between
+  cuts users get current feeds through `aak update` and the Action's `update-feeds` input.
+- The CVE-latency page keeps measuring what it measured. Its release dates now move in monthly steps,
+  and no measure on it is redefined to hide that.
+- Record each skipped cut and each out-of-band cut, with its reason, in the order's ledger.
+- Until 31 Mar 2027 no minor release is cut. A change that needs one under `docs/trust/versioning.md`
+  is held and the tag left for Sattyam
+  ([why](../decisions/2026-12-19-programme-q1-2027-proof-before-features.md)).
+- The rest of this page still applies to every cut: the feed refresh, the gates, the hand check.
 
 ## Versioning
 
