@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.12] - 2026-12-19
+
 ### Added
 
 - AAK-AUTH-PLACEHOLDER-KEY-001 reports a server key that falls back to a placeholder anyone can read, such as os.getenv("AGENTA_AUTH_KEY") or "replace-me", and an env file that a compose service loads with such a key still at its placeholder. Agenta 0.133.1 did both. Its API fell back to replace-me when AGENTA_AUTH_KEY was unset, its example env file shipped replace-me, and a request carrying that key could reset passwords and take over an organization through the admin routes (CVE-2026-155908, CRITICAL under CVSS 4.0, NVD 18 December 2026). On 0.7.11, Agenta 0.133.1's env.py and an env file copied from its example got no finding on that key. The rule is CRITICAL for a name holding auth, admin, master or root, and HIGH at most for an env file no service in its compose file publishes beyond loopback. (#1497)
+
+### Changed
+
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-19): the advisory feed holds 3,846 OSV entries for 648 packages, 901 NVD and 39 launch entries (2.0 MB), among them the Sandcastle and MemPalace records this release pins, which AAK-KNOWN-VULN-001 reports only where the pins do not; the KEV catalog is CISA's 2026.12.18; and the malicious-release feed checked the 169 packages named by malware advisories since its last check and kept none, 193 entries in all. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`. (#1499)
 
 ### Fixed
 
