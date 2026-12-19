@@ -1,0 +1,7 @@
+{
+ "file": "benchmarks/neutral/shootout/RESULTS.md",
+ "part": "every character before the line '## Results', CRLF read as LF, UTF-8",
+ "sha256": "79597b7a1ff3dbf835f7b4e960f75b32a036c7cdfe1e0f4dc3a30229f19db629",
+ "commit": "9a420ef5d152ee99dfb74c4a0e4c8f01f8078b93",
+ "locked_at_utc": "2026-12-19T15:29:56Z"
+}
