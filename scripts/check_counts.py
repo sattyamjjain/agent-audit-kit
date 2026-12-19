@@ -64,7 +64,7 @@ EXCLUDE_PREFIX: tuple[str, ...] = (
 # tuple is never looked at, and rots silently while `make count-check` reports clean.
 # When prose needs a new count phrasing, reuse one below or add it here.
 PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\*\*(\d+)\s+(?:deterministic |detection )?rules?\*\*\s+across", re.I), "rules"),
+    (re.compile(r"\*\*(\d+)\s+(?:deterministic )?rules?\*\*\s+across", re.I), "rules"),
     (re.compile(r"\ball (\d+) rules\b", re.I), "rules"),
     (re.compile(r"\b(\d+)\s+RuleDefinition entries\b"), "rules"),
     (re.compile(r"\b(\d+)\s+deterministic rules\b", re.I), "rules"),
@@ -77,7 +77,10 @@ PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # one of them guarded, is the same blind spot as an unguarded phrasing.
     (re.compile(r"\b(\d+)\s+rules across (\d+)\s+(?:security\s+)?categor(?:y|ies)\b", re.I),
      "rules+categories"),
-    (re.compile(r"\b(\d+)\s+detection rules\b", re.I), "rules"),
+    # The rule total's split (R3, 19 Dec 2026). "N detection rules" said the total
+    # until then; it now names the detection half, so the total is "N rules" again.
+    (re.compile(r"\b(\d+)\s+detection rules\b", re.I), "detection_rules"),
+    (re.compile(r"\b(\d+)\s+per-CVE version pins\b", re.I), "version_pins"),
     (re.compile(r"with (\d+) rules\b", re.I), "rules"),
     # "understand the N existing rules" (a root planning prompt, since removed) — the phrasing that
     # drifted to 289 two rules after the v0.3.72 sweep, because no pattern matched it.
@@ -146,9 +149,13 @@ def canonical_counts() -> dict[str, int]:
     from agent_audit_kit.models import Category
     from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
     from agent_audit_kit.rules.builtin import RULES
+    from agent_audit_kit.rules.pins import rule_split
 
+    detection, pins = rule_split()
     return {
         "rules": len(RULES),
+        "detection_rules": detection,
+        "version_pins": pins,
         "scanners": SCANNER_COUNT,
         "commands": len(cli.commands),
         # Every framework in output/frameworks.py but the conformance kind.
@@ -365,6 +372,8 @@ def find_uncorroborated_counts() -> list[str]:
                         continue
                     claimed = int(m.group(1).replace(",", ""))
                     if claimed == counts[key]:
+                        continue
+                    if key == "rules" and "detection" in text.lower() and claimed == counts["detection_rules"]:
                         continue
                     if key == "rules" and any(
                         name in lowered and claimed == n for name, n in categories.items()

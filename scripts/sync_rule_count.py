@@ -6,7 +6,9 @@ every place in the repo that advertises a specific rule count:
 
     - README.md            shields.io badge
     - action.yml           description:
-    - agent_audit_kit/__init__.py  RULE_COUNT constant
+    - agent_audit_kit/__init__.py  RULE_COUNT, DETECTION_RULE_COUNT and PIN_RULE_COUNT
+    - funding.json         the "N rules across M categories (D detection rules and P
+                           per-CVE version pins)" sentence
 
 Idempotent. Exits 0 when nothing needs changing, 0 when files were updated.
 Exits 1 if the bundle can't be read or the regex anchor isn't found.
@@ -34,8 +36,10 @@ import sys
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_BUNDLE = REPO_ROOT / "rules.json"
 
+# The badge carries the split (R3): "833 (420 detection, 413 version pins)". The
+# split half is optional in the pattern so a bare `rules-320-blue.svg` is still owned.
 _README_BADGE_RE = re.compile(
-    r"(img\.shields\.io/badge/rules-)\d+(-[a-z]+\.svg)"
+    r"(img\.shields\.io/badge/rules-)\d+(?:%20\(\d+%20detection%2C%20\d+%20version%20pins\))?(-[a-z]+\.svg)"
 )
 # HTML-comment anchors are the canonical place the badge/phrase/total
 # writes hit. Anything NOT inside an anchor is manual prose that we will
@@ -69,6 +73,18 @@ _FRAMEWORK_ANCHOR_RE = re.compile(
 _INIT_CONSTANT_RE = re.compile(
     r"^(RULE_COUNT\s*[:=]\s*)\d+(.*)$",
     re.MULTILINE,
+)
+
+# The rule total's split (R3, 19 Dec 2026): detection rules and per-CVE version pins,
+# as `agent_audit_kit.rules.pins` defines them. Same anchor shape as the total, so
+# a number between the markers is always this script's, never a hand-typed copy.
+_SPLIT_ANCHOR_RE = re.compile(
+    r"(<!--\s*rule-count:(detection|pins)\s*-->)(.*?)(<!--\s*/rule-count\s*-->)",
+    re.DOTALL,
+)
+_FUNDING = "funding.json"
+_FUNDING_SPLIT_RE = re.compile(
+    r"\b(\d+) rules across (\d+) categories \((\d+) detection rules and (\d+) per-CVE version pins\)"
 )
 
 # State of MCP Security report headline numbers. Driven from
@@ -439,6 +455,9 @@ _TOTAL_ANCHOR_DOCS = (
     # drift and preventing it are different jobs -- every literal that a human
     # has to retype is a literal that eventually disagrees with the registry.
     "docs/index.md",
+    # 19 Dec 2026: the launch checklist's rule cell, with its split (R3), and its
+    # framework cell, which read 14 against a live 15 with every guard clean.
+    "docs/launch/CHECKLIST.md",
 )
 
 # docs/rules.md ships a per-category Summary table. It is regenerated wholesale
@@ -529,6 +548,59 @@ def _load_rule_count(bundle: pathlib.Path, regenerate: bool) -> int:
     return len(rules)
 
 
+def _rule_split(count: int) -> tuple[int, int]:
+    """(detection rules, version pins) from the live registry; refuses a split that
+    does not add up to the bundle's count (a stale rules.json)."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from agent_audit_kit.rules.pins import rule_split
+
+    detection, pins = rule_split()
+    if detection + pins != count:
+        raise SystemExit(
+            f"sync_rule_count: {detection} detection rules + {pins} version pins != "
+            f"{count} rules in the bundle; run with --regenerate"
+        )
+    return detection, pins
+
+
+def _sub_split_anchors(text: str, split: tuple[int, int]) -> str:
+    detection, pins = split
+
+    def _sub(match: re.Match) -> str:
+        n = detection if match.group(2) == "detection" else pins
+        return f"{match.group(1)}{n}{match.group(4)}"
+
+    return _SPLIT_ANCHOR_RE.sub(_sub, text)
+
+
+def _update_funding(count: int, split: tuple[int, int], *, check: bool) -> bool:
+    """Rewrite funding.json's one rule-total sentence with its split. JSON holds no
+    comment, so the sentence's own shape is the anchor; a funding.json without it fails
+    loudly rather than going unwritten."""
+    from agent_audit_kit.models import Category
+
+    path = REPO_ROOT / _FUNDING
+    text = path.read_text(encoding="utf-8")
+    if not _FUNDING_SPLIT_RE.search(text):
+        raise SystemExit(
+            f"sync_rule_count: {_FUNDING} has no 'N rules across M categories "
+            "(D detection rules and P per-CVE version pins)' sentence"
+        )
+    detection, pins = split
+    new = _FUNDING_SPLIT_RE.sub(
+        f"{count} rules across {len(list(Category))} categories "
+        f"({detection} detection rules and {pins} per-CVE version pins)",
+        text,
+    )
+    if new == text:
+        return False
+    if check:
+        return True
+    path.write_text(new, encoding="utf-8")
+    return True
+
+
 def _update_readme(count: int, *, check: bool) -> bool:
     """Rewrite the badge URL + every `<!-- rule-count:total -->...<!-- /rule-count -->`
     anchor + every `<!-- category-count:NAME -->...<!-- /category-count -->`
@@ -536,13 +608,21 @@ def _update_readme(count: int, *, check: bool) -> bool:
     readme = REPO_ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")
     original = text
-    text = _README_BADGE_RE.sub(rf"\g<1>{count}\g<2>", text)
-    text = re.sub(r"alt=\"Rules:\s*\d+\"", f'alt="Rules: {count}"', text)
+    detection, pins = _rule_split(count)
+    text = _README_BADGE_RE.sub(
+        rf"\g<1>{count}%20({detection}%20detection%2C%20{pins}%20version%20pins)\g<2>", text
+    )
+    text = re.sub(
+        r"alt=\"Rules:[^\"]*\"",
+        f'alt="Rules: {count} ({detection} detection rules, {pins} per-CVE version pins)"',
+        text,
+    )
 
     def _sub_total_anchor(match: re.Match) -> str:
         return f"{match.group(1)}{count}{match.group(3)}"
 
     text = _README_ANCHOR_RE.sub(_sub_total_anchor, text)
+    text = _sub_split_anchors(text, _rule_split(count))
 
     # Per-category anchors — fail loudly if the README references a
     # Category name the registry doesn't have. That catches typos and
@@ -594,9 +674,10 @@ def _update_action_yml(count: int, *, check: bool) -> bool:
     action = REPO_ROOT / "action.yml"
     text = action.read_text(encoding="utf-8")
     original = text
+    detection, pins = _rule_split(count)
     new_desc = (
-        f"'AgentAuditKit — MCP Security Scan ({count} rules, "
-        "OWASP Agentic Top 10 + MCP Top 10)'"
+        f"'AgentAuditKit — MCP Security Scan ({count} rules: {detection} detection "
+        f"rules, {pins} per-CVE version pins)'"
     )
     # Only rewrite the top-level `description:` line (the first one we see).
     pattern = re.compile(r"^description:\s*.+$", re.MULTILINE)
@@ -616,10 +697,13 @@ def _update_init_py(count: int, *, check: bool) -> bool:
     init = REPO_ROOT / "agent_audit_kit" / "__init__.py"
     text = init.read_text(encoding="utf-8")
     original = text
-    if _INIT_CONSTANT_RE.search(text):
-        text = _INIT_CONSTANT_RE.sub(rf"\g<1>{count}\g<2>", text)
-    else:
-        text = text.rstrip() + f"\nRULE_COUNT = {count}\n"
+    detection, pins = _rule_split(count)
+    for name, value in (("RULE_COUNT", count), ("DETECTION_RULE_COUNT", detection), ("PIN_RULE_COUNT", pins)):
+        constant = re.compile(rf"^({name}\s*[:=]\s*)\d+(.*)$", re.MULTILINE)
+        if constant.search(text):
+            text = constant.sub(rf"\g<1>{value}\g<2>", text)
+        else:
+            text = text.rstrip() + f"\n{name} = {value}\n"
     if text == original:
         return False
     if check:
@@ -641,6 +725,7 @@ def _update_total_anchor_doc(rel: str, count: int, *, check: bool) -> bool:
         return f"{match.group(1)}{count}{match.group(3)}"
 
     new = _README_ANCHOR_RE.sub(_sub, text)
+    new = _sub_split_anchors(new, _rule_split(count))
 
     def _sub_frameworks(match: re.Match) -> str:
         from agent_audit_kit.output.frameworks import FRAMEWORK_COUNT
@@ -675,6 +760,16 @@ def _render_rules_summary(count: int) -> str:
             )
         lines.append(f"| {_CATEGORY_DISPLAY[name]} | {n} |")
     lines.append(f"| **Total** | **{count}** |")
+    detection, pins = _rule_split(count)
+    lines.extend([
+        "",
+        f"Of the {count} rules, {detection} are detection rules and {pins} are per-CVE "
+        "version pins. A version pin reports a declared, locked or installed release "
+        "inside the affected range of the CVE records it cites; it is every rule a pin "
+        "table emits and the version checks `agent_audit_kit/rules/pins.py` lists. A rule "
+        "with a version arm beside a code arm counts as a pin, so the detection number "
+        "holds no rule that can fire on a version alone.",
+    ])
     lines.extend(["", _RULES_SUMMARY_END])
     return "\n".join(lines)
 
@@ -719,6 +814,7 @@ def main() -> int:
     changed_action = _update_action_yml(count, check=args.check)
     changed_init = _update_init_py(count, check=args.check)
     changed_rules_md = _update_docs_rules_md(count, check=args.check)
+    changed_funding = _update_funding(count, _rule_split(count), check=args.check)
     changed_docs = [
         _update_total_anchor_doc(rel, count, check=args.check)
         for rel in _TOTAL_ANCHOR_DOCS
@@ -735,6 +831,7 @@ def main() -> int:
             changed_action,
             changed_init,
             changed_rules_md,
+            changed_funding,
             *changed_docs,
             *changed_report,
         )

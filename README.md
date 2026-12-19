@@ -11,7 +11,7 @@
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0"></a>
-  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-833-blue.svg" alt="Rules: 833"></a>
+  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-833%20(420%20detection%2C%20413%20version%20pins)-blue.svg" alt="Rules: 833 (420 detection rules, 413 per-CVE version pins)"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sattyamjjain/agent-audit-kit"><img src="https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/17948"><img src="https://www.bestpractices.dev/projects/17948/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v1.9-informational.svg" alt="Cite the State of MCP Security 2026 report, version 1.9"></a>
@@ -117,7 +117,9 @@ Code and Codex only.
 
 ## What it finds
 
-<!-- rule-count:total -->833<!-- /rule-count --> rules across 14 security categories:
+<!-- rule-count:total -->833<!-- /rule-count --> rules across 14 security categories: <!-- rule-count:detection -->420<!-- /rule-count --> detection rules and
+<!-- rule-count:pins -->413<!-- /rule-count --> per-CVE version pins, which report a release inside a CVE's affected range
+([how a pin is counted](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/#summary)).
 
 | Category | Rules | What it detects |
 |----------|:-----:|-----------------|
@@ -279,7 +281,7 @@ published malware, and `known_vulns` checks them against OSV's and NVD's advisor
 refreshes both feeds, and scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,188<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,196<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->281<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->833<!-- /rule-count --> rules

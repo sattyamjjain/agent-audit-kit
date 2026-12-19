@@ -73,13 +73,14 @@ def test_the_badge_is_a_generated_surface_not_prose() -> None:
 
 
 def test_the_badge_in_the_readme_matches_the_registry() -> None:
-    from agent_audit_kit import RULE_COUNT  # noqa: PLC0415
+    from agent_audit_kit import DETECTION_RULE_COUNT, PIN_RULE_COUNT, RULE_COUNT  # noqa: PLC0415
 
     text = README.read_text(encoding="utf-8")
-    found = re.search(r"img\.shields\.io/badge/rules-(\d+)-", text)
-    assert found, "README has no rules badge"
-    assert int(found.group(1)) == RULE_COUNT
-    assert f'alt="Rules: {RULE_COUNT}"' in text, "badge alt text drifted from the badge"
+    found = re.search(r"img\.shields\.io/badge/rules-(\d+)%20\((\d+)%20detection%2C%20(\d+)%20version%20pins\)-", text)
+    assert found, "README has no rules badge with its split"
+    assert tuple(int(n) for n in found.groups()) == (RULE_COUNT, DETECTION_RULE_COUNT, PIN_RULE_COUNT)
+    alt = f'alt="Rules: {RULE_COUNT} ({DETECTION_RULE_COUNT} detection rules, {PIN_RULE_COUNT} per-CVE version pins)"'
+    assert alt in text, "badge alt text drifted from the badge"
 
 
 def test_ci_runs_the_count_guard_under_its_own_name() -> None:

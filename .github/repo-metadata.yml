@@ -21,7 +21,8 @@
 # description is deliberately dropped.
 description_template: >-
   Static scanner for MCP-connected AI agent pipelines. {RULE_COUNT} rules across
-  {CATEGORY_COUNT} categories, {FRAMEWORK_COUNT} compliance frameworks, rules
+  {CATEGORY_COUNT} categories ({DETECTION_RULE_COUNT} detection rules and
+  {PIN_RULE_COUNT} per-CVE version pins), {FRAMEWORK_COUNT} compliance frameworks, rules
   mapped to every OWASP Agentic and MCP Top 10 entry, GitHub Action, SARIF,
   public CVE-to-rule ledger.
 

@@ -16,7 +16,7 @@
 ## Tool name and one-line
 
 AgentAuditKit — an offline, deterministic security scanner for MCP-connected AI
-agent pipelines (833 detection rules, SARIF + auditor-ready compliance evidence).
+agent pipelines (SARIF output and compliance mappings).
 
 ## Abstract (prose block)
 
