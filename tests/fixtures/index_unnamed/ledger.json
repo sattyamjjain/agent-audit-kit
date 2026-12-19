@@ -1,0 +1,13 @@
+{
+  "_about": "Synthetic ledger for tests/test_index_unnamed.py. Every name is under example.invalid.",
+  "notices": {
+    "example_invalid__delta-notified": {
+      "notified_at": "2026-12-01",
+      "channel": "private-advisory"
+    },
+    "example_invalid__foxtrot-notified": {
+      "notified_at": "2026-12-01",
+      "channel": "email"
+    }
+  }
+}
