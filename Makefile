@@ -19,10 +19,10 @@ RESULTS  := $(RESEARCH)/results.json
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
-        neutral-shootout neutral-shootout-check neutral-shootout-fetch \
         large-repo-bench large-repo-bench-check \
         bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
+.PHONY: neutral-shootout neutral-shootout-check neutral-shootout-fetch
 
 ## report: regenerate results.json from the corpus + manifest (offline, deterministic)
 ## Also re-renders the human PDF, because the docs site serves it at a stable URL

@@ -341,6 +341,47 @@ def _upstream(tree: Path) -> dict[str, Any]:
             "versions": versions}
 
 
+#: What the accuracy page's "held out" means (scripts/gen_accuracy_page.py: the corpus was not used
+#: to change a rule before the run), and why RESULTS.md, in a stricter sense, says it is not.
+SUMMARY_NOTE = ("Scored by AAK's re-implementation of the shootout harness, not the shootout's own. Held out "
+                "means no AAK rule was changed with this corpus in view; RESULTS.md calls it not held out in "
+                "the strict sense, since the corpus was public before 0.7.0's rules were final and AAK was run "
+                "on the two canaries and three v1.1 samples while its adapter was written.")
+_SUMMARY_METRICS = (
+    ("tpr", "malicious", "malicious tool samples flagged (recall), default flag rule"),
+    ("fpr", "benign", "benign tool samples flagged (false-positive rate), default flag rule"),
+)
+
+
+def summary_rows(results: dict[str, Any]) -> list[dict[str, Any]]:
+    """The accuracy page's rows (schema in scripts/gen_accuracy_page.py), from results.json's own figures.
+
+    One row per headline rate: the default rule's TPR and FPR on each corpus version. A version
+    whose run is not valid gives "failed" rows, and a rate with no denominator a "null" row, each
+    with the reason in its note; they stay on the page beside the measured rows.
+    """
+    run_date = str(results["environment"]["started_utc"])[:10]
+    rows: list[dict[str, Any]] = []
+    for version, m in results["measurement"].items():
+        pin = results["dataset"]["versions"][version]
+        for key, label, metric in _SUMMARY_METRICS:
+            rate = m["rules"]["default"][key]
+            row: dict[str, Any] = {
+                "corpus": f"mcp-scanner-shootout {version}", "metric": metric, "run_date": run_date,
+                "n": pin[label], "unit": f"{label} tool samples", "held_out": True,
+                "tuned": not results["untuned"], "numerator": None, "denominator": None, "note": SUMMARY_NOTE}
+            if not m["valid"]:
+                row.update(status="failed", note=f"the {version} run is not valid (status {m['status']}), "
+                                                 "so no rate from it is AAK's figure; RESULTS.md says why")
+            elif not rate["n"]:
+                row.update(status="null", note=f"no {label} sample gave a verdict, so there is no rate")
+            else:
+                row.update(status="measured", numerator=rate["k"], denominator=rate["n"],
+                           value=rate["p"], ci_low=rate["lo"], ci_high=rate["hi"])
+            rows.append(row)
+    return rows
+
+
 def assemble(raw_out: Path) -> int:
     tree = fetch.checkout_dir()
     problems = fetch.problems(tree)
@@ -387,6 +428,7 @@ def assemble(raw_out: Path) -> int:
         "verdicts": verdicts,
         "upstream_published": _upstream(tree),
     }
+    results["summary_rows"] = summary_rows(results)
     _save(RESULTS_JSON, results)
     write_block(results)
     for version, block in measurement.items():
@@ -537,6 +579,13 @@ def results_problems(results: dict[str, Any], manifest: dict[str, Any] | None = 
             out.append(f"{where}: k={r['k']} out of range for n={r['n']}")
         elif r["n"] and (r["p"] != r["k"] / r["n"] or (r["lo"], r["hi"]) != wilson_interval(r["k"], r["n"])):
             out.append(f"{where}: p or its Wilson interval is not recomputed from {r['k']} / {r['n']}")
+    try:
+        want = summary_rows(results)
+    except (KeyError, TypeError) as exc:
+        out.append(f"summary_rows cannot be derived from results.json ({exc!r})")
+    else:
+        if results.get("summary_rows") != want:
+            out.append("summary_rows is not what results.json's own measurement gives (run.py summary_rows)")
     return out
 
 
