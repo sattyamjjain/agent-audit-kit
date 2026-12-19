@@ -1,6 +1,6 @@
 {
   "benign_slice_predicate": "listed in the SENTINEL bench manifests (main or held-out) at commit 2b70c363512d AND public, not archived, not a fork at pin time AND SENTINEL-recorded stars >= 1000 AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names) AND at least one instruction file fetched at the pinned commit",
-  "files_scanned": 1419,
+  "files_scanned": 1417,
   "finding_set_digest": "a38af99cdd18d7c09256ecdaadd74f157a6585e5eba98d89a63d0ea0c659a1e6",
   "findings_by_rule": {
     "AAK-AGENT-001": 12,
@@ -300,10 +300,10 @@
     "low": 892,
     "medium": 444
   },
-  "slice_n": 889,
+  "slice_n": 888,
   "slice_n_by_split": {
     "heldout": 322,
-    "main": 567
+    "main": 566
   },
   "tool": "agent-audit-kit",
   "total_findings": 1366

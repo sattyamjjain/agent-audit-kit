@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - AAK-AGENTA-CVE-2026-155908-001 (CRITICAL): the `ghcr.io/agenta-ai/agenta-api` image from v0.49.0 below v0.133.2, the Agenta flaw described under Added. The range starts at v0.49.0, whose example env files first ship replace-me, a case the advisory names, not at v0.78.0, where the fallback arrives. PyPI's `agenta` is the SDK and carries no API code, so it is not pinned. (#1497)
+- AAK-MCP-MEMPALACE-CVE-2026-155676-001 (MEDIUM): mempalace on PyPI from 3.5.0, whose loopback HTTP MCP server takes tool calls with no bearer token, so a local process can mine any directory and read the files back (CVE-2026-155676). No release is fixed: 3.12.0 is the newest, so an unversioned reference is reported too and `aak fix` writes nothing. AAK-SANDCASTLE-CVE-2026-155656-001 (LOW): @ai-hero/sandcastle on npm from 0.7.0 below 0.20.0, where a session id the sandboxed agent reports with `../` writes its session log outside the sessions directory (CVE-2026-155656). (#1497)
+- Ten more records published on 18 December are disposed in CHANGELOG.cves.md. Nothing reports llama.cpp's, LlamaFactory's, OpenPanel's or deepseek-harness's records, which name no package AAK reads. Two JetBrains IDEs, HCL's AppScan VS Code MCP extension and the LobsterAI desktop app ship on no registry AAK reads, ComfyUI-Easy-Use installs into ComfyUI by `git clone`, and Vertex AI is a hosted service, so those six are out of scope. (#1497)
 
 ## [0.7.11] - 2026-12-18
 

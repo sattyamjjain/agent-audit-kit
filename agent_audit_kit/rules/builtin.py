@@ -417,6 +417,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001": ["IAM-01", "I&S-04", "STA-08"],
     "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-MCP-CONCORD-CVE-2026-154435-001": ["DSP-17", "STA-08"],
+    "AAK-MCP-MEMPALACE-CVE-2026-155676-001": ["IAM-02", "DSP-17", "STA-08"],
+    "AAK-SANDCASTLE-CVE-2026-155656-001": ["I&S-04", "STA-08"],
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-114612-001": ["IAM-01", "STA-08"],
@@ -9792,7 +9794,7 @@ _r(
         "is one of nine words (`patient`, `clinical`, `medical`, `mental health`, "
         "`therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its "
         "plural, except `diagnoses`, which is also a verb, and `symptoms`: on the "
-        "889-repo instruction-file slice its only match was engineering prose. A "
+        "888-repo instruction-file slice its only match was engineering prose. A "
         "persona about a nurse, a prescription or a dosage is skipped, as is one "
         "that names only `diagnoses` or `symptoms`. The file must also read as a "
         "conversational surface, which is one word or phrase anywhere in it "
@@ -36128,6 +36130,84 @@ _r(
         "AAK-KNOWN-VULN-001 also reports the release, at MEDIUM, the floor the feed gives a LOW "
         "score; on a line this rule reports, that finding stands down for this rule's LOW one, "
         "so the flaw is reported once. "
+        + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-MEMPALACE-CVE-2026-155676-001",
+    "mempalace from 3.5.0, no fixed release: its loopback HTTP MCP server takes tool calls with no token",
+    "MemPalace (PyPI `mempalace`, MemPalace/mempalace), an agent memory store, serves its "
+    "tools as an HTTP MCP server on loopback through `mempalace serve` and checks a bearer "
+    "token only when one is set, so any local process lists its tools, mines a directory it "
+    "names with `mempalace_mine`, reads the files back through `mempalace_search` and writes "
+    "the agent's memory through `mempalace_diary_write`, `mempalace_kg_add` and "
+    "`mempalace_artifact_put` (CVE-2026-155676, CVSS 3.1 6.1, CVSS 4.0 6.9, CWE-306, "
+    "GHSA-q7rp-3gf7-6524). Read in PyPI's wheels: 3.4.1 has no HTTP server; 3.5.0 adds it, "
+    "with the token read from `MEMPALACE_MCP_HTTP_TOKEN` and checked only when that is set; "
+    "3.12.0, the newest, lets a loopback bind run with none.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists. Run MemPalace over stdio rather than `mempalace serve`, or set "
+    "`MEMPALACE_MCP_HTTP_TOKEN` to a long random value and require it, on a host where no "
+    "untrusted local user or process runs.",
+    sarif_name="MemPalaceLoopbackHttpNoAuth",
+    cve_references=["CVE-2026-155676"],
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `mempalace` from 3.5.0 where a requirements*.txt entry at any depth, or "
+        "at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP "
+        "config, states the version, judging a range by the versions it admits. No release is fixed, so a reference that states no version is reported "
+        "too, and the rule needs a floor at the fix once one ships. It reads the release, not "
+        "how it is started: a server run over stdio, or with `MEMPALACE_MCP_HTTP_TOKEN` set, "
+        "is reported the same. NVD's record names `pkg:pypi/mempalace`, so after `aak update` "
+        "AAK-KNOWN-VULN-001 holds it at MEDIUM and stands down for this rule on the same line. "
+        "A pyproject.toml, Pipfile or lockfile in a sub-directory "
+        "(`services/memory/pyproject.toml`) is not read. "
+        + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-SANDCASTLE-CVE-2026-155656-001",
+    "@ai-hero/sandcastle from 0.7.0 below 0.20.0: a session id the agent reports writes its log outside the sessions directory",
+    "Sandcastle (npm `@ai-hero/sandcastle`, mattpocock/sandcastle) runs coding agents in a "
+    "sandbox and copies each agent's session log to the host, naming the file after the "
+    "session id the agent reports. Before 0.20.0 the id was joined into the host path "
+    "unchecked, so a prompt-injected agent that reports a `session_id` or `thread_id` holding "
+    "`../` writes sandbox-controlled `.jsonl` content outside the sessions directory "
+    "(CVE-2026-155656, CVSS 3.1 3.8, CVSS 4.0 4.8, CWE-22). Read in npm's tarballs: 0.6.0 "
+    "captures no session; 0.7.0 adds `captureToHost`, which takes the id as reported; 0.19.0 "
+    "does the same through `captureSessionFile`; 0.20.0 refuses an id that is not plain "
+    "(`isPlainSessionId`, mattpocock/sandcastle#1909).",
+    Severity.LOW,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@ai-hero/sandcastle` to 0.20.0 or later and pin it. Until then, turn session "
+    "capture off for agents that read untrusted content.",
+    sarif_name="SandcastleSessionIdPathTraversal",
+    cve_references=["CVE-2026-155656"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-PATH-01"],
+    limitations=(
+        "Reports npm `@ai-hero/sandcastle` from 0.7.0 below 0.20.0 where package.json, a "
+        "lockfile or an `npx` launch in an MCP config at the project root states the version, "
+        "judging a range by the versions it admits. `latest` was 0.20.0 on 2026-12-19, fixed, so "
+        "a reference that states no version is not reported. The 108 `1.0.0-v1-next.*` "
+        "pre-releases, published from 2026-11-04 under the `v1-next` tag, fold into 1.0.0, "
+        "above the floor, and are not reported; they were not read, and those published before "
+        "the fix may carry the flaw. It reads the release, not whether session capture is on. "
+        "Not an MCP surface. NVD's record names the npm package below 0.20.0, so after `aak "
+        "update` AAK-KNOWN-VULN-001 also reports the release, at MEDIUM, the floor the feed gives "
+        "a LOW score; on a line this rule reports, that finding stands down for this rule's LOW "
+        "one, so the flaw is reported once, and it alone reports the releases below 0.7.0. "
         + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
         "still judged, and reported without a line; a lockfile entry keeps its line at any "

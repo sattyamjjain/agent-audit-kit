@@ -18,6 +18,127 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-19 (unreleased): 13 records the watcher has not filed, 3 pinned by new rules, 4 not reported, 6 out of scope, 4 new rules
+
+The 19 Dec work order names these records, all published on 18 December; the watcher has filed
+none of them. Each is read on 2026-12-19 against NVD's API record (saved unedited under
+tests/fixtures/nvd_cna), the advisory or bulletin it cites where it cites one, and the registries'
+releases. Each claim is measured in tests/test_cve_batch_2026_12_19.py, which also runs the watcher
+offline on the thirteen records: with this section it files none. A dry run of the watcher with its
+caps lifted, on 2026-12-19 with the two pin names this section adds, filed CVE-2026-155656 and
+CVE-2026-155676 and no older record.
+
+### CVE-2026-155908, CVE-2026-155676 and CVE-2026-155656 (not filed): pinned by new rules
+
+**Agenta, MemPalace and Sandcastle get pins.** VulnCheck's CVE-2026-155908 (CVSS 3.1 9.8, 4.0 9.3,
+CWE-1392, GHSA-8vcf-qp96-h3cw): Agenta before 0.133.2 takes `Authorization: Access replace-me` as
+the platform administrator on its `/api/admin/` routes when `AGENTA_AUTH_KEY` is unset or left at
+`replace-me`, so anyone can reset passwords, create accounts and API keys and transfer an
+organization. Read at the git tags, v0.49.0's example env files ship `AGENTA_AUTH_KEY=replace-me`,
+which the API accepts as the key; v0.78.0 adds the `or "replace-me"` fallback in
+`api/oss/src/utils/env.py`; v0.133.2 reads `or ""` and refuses a placeholder key at startup.
+AAK-AGENTA-CVE-2026-155908-001 (CRITICAL) reports `ghcr.io/agenta-ai/agenta-api` tags from v0.49.0
+below v0.133.2. AAK-AUTH-PLACEHOLDER-KEY-001 (CRITICAL), added with it, reports the same class in a
+project's own code and deployment: a server key that falls back to a placeholder, and an env file a
+compose service loads with such a key still at its placeholder. The advisory names PyPI `agenta`,
+which is the SDK and carries no API code, so it is not pinned.
+
+VulnCheck's CVE-2026-155676 (6.1, 4.0 6.9, CWE-306, GHSA-q7rp-3gf7-6524): MemPalace 3.5.0 through
+3.12.0 serves its tools as an HTTP MCP server on loopback that takes tool calls with no bearer
+token, so a local process can mine any directory through `mempalace_mine` and read the files back.
+Read in PyPI's wheels, 3.4.1 has no HTTP server, 3.5.0 adds it and checks a token only when
+`MEMPALACE_MCP_HTTP_TOKEN` is set, and 3.12.0, the newest, lets a loopback bind run with none. The
+repository's advisory tested 3.7.0 and names no fix. AAK-MCP-MEMPALACE-CVE-2026-155676-001 (MEDIUM)
+reports `mempalace` from 3.5.0, and a reference that states no version, since no release is fixed;
+`aak fix` writes nothing for it.
+
+VulnCheck's CVE-2026-155656 (3.8, 4.0 4.8, CWE-22): Sandcastle before 0.20.0 names a copied session
+log after the session id the sandboxed agent reports, so a prompt-injected agent that reports `../`
+in its id writes a file outside the sessions directory. Read in npm's tarballs, 0.6.0 captures no
+session, 0.7.0 adds `captureToHost` with the id unchecked, 0.19.0 does the same through
+`captureSessionFile`, and 0.20.0 refuses an id that is not plain. AAK-SANDCASTLE-CVE-2026-155656-001
+(LOW, the record's CVSS 3.1 score) reports `@ai-hero/sandcastle` from 0.7.0 below 0.20.0. Its
+`1.0.0-v1-next.*` pre-releases fold into 1.0.0 and are not reported. Not an MCP surface.
+
+Each rule is measured on a fixture pair under tests/fixtures/cves. NVD's records for MemPalace and
+Sandcastle name their packages, so after `aak update` AAK-KNOWN-VULN-001 holds them and stands down
+for each rule on the same line; for Sandcastle it also reports the releases below 0.7.0, which the
+record names, at MEDIUM. NVD's Agenta record names only `pkg:github/Agenta-AI/agenta`, and GitHub's
+global advisory API answered 404 for both repository advisories, so the feed gets nothing for
+Agenta.
+
+### CVE-2026-155920, CVE-2026-155266, CVE-2026-155637 and CVE-2026-155214 (not filed): not reported
+
+**Four records name no package AAK reads.** VulnCheck's CVE-2026-155920 (9.8, 4.0 9.3, CWE-1284):
+llama.cpp builds b12658 through b13467 read and write out of bounds in `deserialize_tensor()` on a
+zero-stride quantized tensor, so anyone who reaches `ggml-rpc-server` with a GRAPH_COMPUTE request
+reads and writes its memory. The record names only `pkg:github/ggml-org/llama.cpp`; llama.cpp ships
+its builds from GitHub, tagged by build number, and as `ghcr.io/ggml-org/llama.cpp` images tagged
+`server-`, `full-` and `light-` plus the build, which were not read. CISA's CVE-2026-155266 (7.8,
+4.0 8.5, CWE-502; CERT/CC VU#758452): LlamaFactory's v1 FSDP2 checkpoint loading unpickles what it
+loads, every version affected and no fix. PyPI's `llamafactory` (0.9.5, the newest) is the
+project's package, but the record names none, and a pin must not claim a package its record does
+not name. VulnCheck's CVE-2026-155637 (5.3, 4.0 6.0, GHSA-qcmh-wf7m-xj7x): OpenPanel 2.3.0 before
+3.0.0 skips the conversation ownership check on its `__titler` agent route, so a signed-in user who
+knows another user's conversation id reads its prompts, answers and tool results. The record names
+only the GitHub repository, npm's `openpanel` is another project, and OpenPanel's images were not
+read. VulDB's CVE-2026-155214 (3.3, 4.0 1.9, CWE-59): deepseek-harness up to 0.3.0-rc.3 follows
+links in `packages/sandbox/sandbox-local/src/profiles.ts`. As for the project's earlier record on
+2026-12-14, the record names no package and no fix; npm's `@deepseek-ai/dsh-sandbox-local` has
+published only pre-releases since, its `next` tag 0.3.0-rc.4 of 17 December unread. None of the
+four is an MCP surface. Nothing reports any of them, after `aak update` included, measured.
+
+### CVE-2026-152692, CVE-2026-155917, CVE-2026-154229, CVE-2026-103143, CVE-2026-155663 and CVE-2026-137925 (not filed): out of scope
+
+**Two JetBrains IDEs, an HCL VS Code extension and the LobsterAI desktop app ship on no registry AAK
+reads, ComfyUI-Easy-Use installs by clone, and Vertex AI is hosted.** JetBrains' CVE-2026-152692
+(7.8, CWE-749): IntelliJ Platform IDEs before 2026.1.5.3, 2026.2.7 and 2026.3.2 let an untrusted
+project run code through the IDE's MCP server debugger tools. JetBrains' CVE-2026-154229 (6.1,
+CWE-918): DataGrip before 2026.3.2 could send stored database credentials to another host through
+its MCP connection editing tool. Each record names the product and its version ranges but no package
+and no CPE, and its one reference is JetBrains' fixed-issues page. Like Rider's record on
+2026-12-18, the IDEs are desktop apps on no registry, whose installed version AAK does not read.
+Neither record says what an untrusted project carries, and AAK reads no `.idea/` run configuration
+or data source file, so nothing reports a project's side either. Upgrade the IDEs to the versions
+the records name.
+
+HCL's CVE-2026-103143 (5.9): HCL's bulletin KB0136184 (18 December) says the AppScan VS Code MCP
+Extension 1.0.0 carries third-party components with known flaws and 1.1.0 fixes them. The record's
+text names no version, and its CNA data names 1.0.0 as a product version with no package. Out of
+scope, non-pinnable, as for Spring Tools' record on 2026-12-13: an IDE extension, which no project
+file declares at a version. Open VSX lists it as `HCLTechnologies.hcl-appscan-mcp`, and AAK compares
+an installed extension only with the malicious-release feed.
+
+VulnCheck's CVE-2026-155663 (4.4, CWE-306): LobsterAI 2026.3.30 before 2026.10.13, NetEase
+Youdao's desktop agent app, forwards requests from any local process to its loopback OpenClaw token
+proxy with the signed-in user's token, spending their model quota. It ships as a desktop app from
+GitHub releases, and npm's `lobsterai` is another project. Desktop apps on no registry are out of
+scope. VulnCheck's CVE-2026-155917 (7.8, CWE-95): ComfyUI-Easy-Use 1.3.6 through 1.4.2 evaluates
+formula widget values in its simpleMath nodes, so a crafted workflow runs code in ComfyUI. It is a
+ComfyUI custom node, installed into `custom_nodes/` by `git clone` or ComfyUI's own manager, on
+neither PyPI nor npm. Projects installed only by `git clone` are out of scope. Google's
+CVE-2026-137925 (CVSS 4.0 9.4, CWE-250): Vertex AI custom training jobs before 2026-11-09 exposed
+the project's service agent credentials; Google patched it on 9 November, and the record carries
+the `exclusively-hosted-service` tag. Hosted services are out of scope.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-155908 | 9.8 | Agenta API (image `ghcr.io/agenta-ai/agenta-api`) | **New image pin** `AAK-AGENTA-CVE-2026-155908-001` (CRITICAL): from v0.49.0 below v0.133.2, read at the git tags, measured. **New rule** `AAK-AUTH-PLACEHOLDER-KEY-001` (CRITICAL) reports the fallback and a kept placeholder in a project. PyPI's `agenta` is the SDK, with no API code. | not filed |
+| CVE-2026-155920 | 9.8 | llama.cpp (`ggml-rpc-server`, ggml-org/llama.cpp) | **Not reported**: the record names only the GitHub repository, and the images were not read. Not an MCP surface. | not filed |
+| CVE-2026-152692 | 7.8 | JetBrains IntelliJ Platform (desktop IDEs) | **Out of scope**: desktop apps on no registry, whose installed version AAK does not read. No pin. | not filed |
+| CVE-2026-155266 | 7.8 | LlamaFactory (hiyouga/LlamaFactory) | **Not reported**: no package or fix named; off the MCP path. | not filed |
+| CVE-2026-155917 | 7.8 | ComfyUI-Easy-Use (ComfyUI custom node, yolain/ComfyUI-Easy-Use) | **Out of scope**: installed by `git clone` into ComfyUI. | not filed |
+| CVE-2026-155676 | 6.1 | `mempalace` (PyPI) | **New pin** `AAK-MCP-MEMPALACE-CVE-2026-155676-001` (MEDIUM): from 3.5.0, unversioned included; no fixed release, read in the wheels, measured. | not filed |
+| CVE-2026-154229 | 6.1 | JetBrains DataGrip (desktop IDE) | **Out of scope**: a desktop app on no registry, whose installed version AAK does not read. No pin. | not filed |
+| CVE-2026-103143 | 5.9 | HCL AppScan VS Code MCP Extension (IDE extension) | **Out of scope**, non-pinnable: an IDE extension, which no project file declares at a version. Fixed in 1.1.0. | not filed |
+| CVE-2026-155637 | 5.3 | OpenPanel (Openpanel-dev/openpanel) | **Not reported**: the record names only the GitHub repository; off the MCP path. | not filed |
+| CVE-2026-155663 | 4.4 | LobsterAI (desktop app, netease-youdao/LobsterAI) | **Out of scope**: a desktop app on no registry. | not filed |
+| CVE-2026-155656 | 3.8 | `@ai-hero/sandcastle` (npm) | **New pin** `AAK-SANDCASTLE-CVE-2026-155656-001` (LOW): from 0.7.0 below 0.20.0, read in the tarballs, measured. After `aak update`, `AAK-KNOWN-VULN-001` reports the releases below 0.7.0. | not filed |
+| CVE-2026-155214 | 3.3 | deepseek-harness (`@deepseek-ai/dsh-sandbox-local`, npm) | **Not reported**: the record names no package and no fix. No pin. | not filed |
+| CVE-2026-137925 | n/a | Google Cloud Vertex AI | **Out of scope**: a hosted service. | not filed |
+
+CVSS is NVD's CVSS 3.1 score from each record's CNA; Google's record gives only CVSS 4.0.
+
 ## 2026-12-18 (v0.7.11, b): 1 record, filed as #1493, 1 out of scope
 
 The watcher's dry run for 0.7.11, with its caps lifted, found one record waiting: JetBrains' record

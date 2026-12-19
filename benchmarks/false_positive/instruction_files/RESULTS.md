@@ -55,7 +55,7 @@ rule cannot be fitted to the verdicts it decides on.
 
 ## What the run measured
 
-On a **889-repository benign slice** (1,419 instruction files), the shipped
+On a **888-repository benign slice** (1,417 instruction files), the shipped
 engine raises **29 HIGH/CRITICAL** findings, on 15 repositories (1.7% of the
 slice). Every one of them is up for adjudication, not a sample.
 
@@ -66,7 +66,7 @@ slice). Every one of them is up for adjudication, not a sample.
 | `AAK-IPI-WILD-CORPUS-001` | HIGH | 5 | 5 |
 | `AAK-AGENT-006` | HIGH | 2 | 2 |
 
-By split, the main manifest (567 repositories in the slice) carries 27 of them
+By split, the main manifest (566 repositories in the slice) carries 27 of them
 and the held-out manifest (322) carries 2.
 
 `AAK-IPI-WILD-CORPUS-001` is not an instruction-file rule by design: it reads
@@ -248,7 +248,7 @@ does not hide what is measured.
 
 Written by `run.py --scoped --write` from `manifest-scoped.json`, `results-scoped.json` and `sample-scoped.json`; `make fp-instruction-check` holds it to exactly that.
 
-888 of the slice's 889 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
+887 of the slice's 888 repositories were listed at their pinned commits (1 commit the API no longer serves), and 188 keep at least one scoped file: 1,599 files in all, 1,353 of them pinned (3 repositories over the 40-file cap, 1 file skipped for size or case, 0 tree listings truncated).
 
 | Client | Files |
 |--------|------:|
@@ -400,3 +400,4 @@ The same blind path as the root slice, with `--scoped`:
 | 2026-12-07 | 891 | 29 | pending | — | `AAK-AGENT-001` to `-006` read `GEMINI.md` as a scoped file, at INFO: one INFO finding more (1,367 to 1,368); HIGH/CRITICAL unchanged. The same repositories' scoped files pinned and scanned in their own section. |
 | 2026-12-07 | 890 | 29 | pending | — | HKUDS/DeepTutor left the slice once AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 put `deeptutor` in a shipped CVE feed, with its one MEDIUM finding (`AAK-AIACT50-001`; 1,368 to 1,367). It held no scoped file, so the scoped run is unchanged. HIGH/CRITICAL unchanged. |
 | 2026-12-17 | 889 | 29 | pending | — | CursorTouch/Windows-MCP left the slice once AAK-MCP-WINDOWSMCP-CVE-2026-154174-001 put `windows-mcp` in a shipped CVE feed, with its one LOW finding (1,367 to 1,366). It held no scoped file, so manifest-scoped.json loses its empty record. The scoped run gains two AAK-HOOK-REPO-SCRIPT-001 findings (HIGH, for the record) on Cursor `sessionStart` hooks, a rule of 0.7.8 (719 to 721). AAK-AGENT-REPO-SCRIPT-001 raises nothing here: this slice holds the instruction files alone, never the scripts they name. HIGH/CRITICAL unchanged. |
+| 2026-12-19 | 888 | 29 | pending | — | MemPalace/mempalace left the slice once AAK-MCP-MEMPALACE-CVE-2026-155676-001 put `mempalace` in a shipped CVE feed, with its two instruction files and no finding (1,366 unchanged; 1,419 to 1,417 files). It held no scoped file, so manifest-scoped.json loses its empty record and the scoped run is unchanged. HIGH/CRITICAL unchanged. |

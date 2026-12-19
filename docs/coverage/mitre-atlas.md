@@ -26,7 +26,7 @@ ATLAS describes what an adversary does. A version pin for a published vulnerabil
 
 ## Reviewed and derived
 
-**237 references on 181 of the 831 rules: 0 reviewed by a person, 237 derived.**
+**237 references on 181 of the 833 rules: 0 reviewed by a person, 237 derived.**
 
 A derived reference was not judged rule by rule. `agent_audit_kit/rules/taxonomy_map.py` gives it from the rule's category, from the rule's OWASP references (which a person reviewed), or from a per-rule row nobody has reviewed yet. A reference becomes reviewed when a person confirms it there (`REVIEWED`). Each rule's page says which kind its references are, and `rules.json` carries the same answer as `reference_provenance`.
 

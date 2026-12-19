@@ -4612,7 +4612,7 @@
       "cve_references": [],
       "description": "Text mentions patient / clinical / mental-health / therapy / diagnosis but the tool never explicitly says the responder is an AI. Multiple 2026 state laws (TN, WA, UT) expect clear AI disclosure in clinical interactions.",
       "incident_references": [],
-      "limitations": "Reads `.md`, `.json`, `.yaml`, `.yml` and `.txt` files. Healthcare context is one of nine words (`patient`, `clinical`, `medical`, `mental health`, `therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its plural, except `diagnoses`, which is also a verb, and `symptoms`: on the 889-repo instruction-file slice its only match was engineering prose. A persona about a nurse, a prescription or a dosage is skipped, as is one that names only `diagnoses` or `symptoms`. The file must also read as a conversational surface, which is one word or phrase anywhere in it (`assistant`, `companion`, `persona`, `system prompt`, `chatbot`, `conversational`, `you are a`, `I am a` and a few more), with nothing tying it to the healthcare word, so engineering prose passes both: all 19 findings on that slice were developer instructions, a debugging `diagnosis` or a bug's `symptom` (16 of them) in a file that also mentions a coding `assistant`, a `companion` tool or a `system prompt`, not an AI talking to a patient. That is a known false-positive shape.",
+      "limitations": "Reads `.md`, `.json`, `.yaml`, `.yml` and `.txt` files. Healthcare context is one of nine words (`patient`, `clinical`, `medical`, `mental health`, `therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its plural, except `diagnoses`, which is also a verb, and `symptoms`: on the 888-repo instruction-file slice its only match was engineering prose. A persona about a nurse, a prescription or a dosage is skipped, as is one that names only `diagnoses` or `symptoms`. The file must also read as a conversational surface, which is one word or phrase anywhere in it (`assistant`, `companion`, `persona`, `system prompt`, `chatbot`, `conversational`, `you are a`, `I am a` and a few more), with nothing tying it to the healthcare word, so engineering prose passes both: all 19 findings on that slice were developer instructions, a debugging `diagnosis` or a bug's `symptom` (16 of them) in a file that also mentions a coding `assistant`, a `companion` tool or a `system prompt`, not an AI talking to a patient. That is a known false-positive shape.",
       "maestro_references": [
         "MAESTRO-L6"
       ],
@@ -21263,6 +21263,57 @@
       "title": "mcp-media-processor from 1.0.2, no fixed release: an output filename a tool call gives runs a shell command"
     },
     {
+      "adversa_references": [
+        "ADV-AUTH-01"
+      ],
+      "aicm_references": [
+        "IAM-02",
+        "DSP-17",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": false,
+      "category": "supply-chain",
+      "cosai_mcp_references": [
+        "MCP-T1",
+        "MCP-T2"
+      ],
+      "cve_references": [
+        "CVE-2026-155676"
+      ],
+      "description": "MemPalace (PyPI `mempalace`, MemPalace/mempalace), an agent memory store, serves its tools as an HTTP MCP server on loopback through `mempalace serve` and checks a bearer token only when one is set, so any local process lists its tools, mines a directory it names with `mempalace_mine`, reads the files back through `mempalace_search` and writes the agent's memory through `mempalace_diary_write`, `mempalace_kg_add` and `mempalace_artifact_put` (CVE-2026-155676, CVSS 3.1 6.1, CVSS 4.0 6.9, CWE-306, GHSA-q7rp-3gf7-6524). Read in PyPI's wheels: 3.4.1 has no HTTP server; 3.5.0 adds it, with the token read from `MEMPALACE_MCP_HTTP_TOKEN` and checked only when that is set; 3.12.0, the newest, lets a loopback bind run with none.",
+      "incident_references": [],
+      "limitations": "Reports PyPI `mempalace` from 3.5.0 where a requirements*.txt entry at any depth, or at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP config, states the version, judging a range by the versions it admits. No release is fixed, so a reference that states no version is reported too, and the rule needs a floor at the fix once one ships. It reads the release, not how it is started: a server run over stdio, or with `MEMPALACE_MCP_HTTP_TOKEN` set, is reported the same. NVD's record names `pkg:pypi/mempalace`, so after `aak update` AAK-KNOWN-VULN-001 holds it at MEDIUM and stands down for this rule on the same line. A pyproject.toml, Pipfile or lockfile in a sub-directory (`services/memory/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI03",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP07:2025"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "No fixed release exists. Run MemPalace over stdio rather than `mempalace serve`, or set `MEMPALACE_MCP_HTTP_TOKEN` to a long random value and require it, on a host where no untrusted local user or process runs.",
+      "rule_id": "AAK-MCP-MEMPALACE-CVE-2026-155676-001",
+      "sarif_name": "MemPalaceLoopbackHttpNoAuth",
+      "severity": "medium",
+      "title": "mempalace from 3.5.0, no fixed release: its loopback HTTP MCP server takes tool calls with no token"
+    },
+    {
       "adversa_references": [],
       "aicm_references": [],
       "atlas_references": [],
@@ -34294,6 +34345,51 @@
       "sarif_name": "DenylistSandboxLookupReachable",
       "severity": "critical",
       "title": "Deny-list of names used as a Python sandbox boundary, with the lookup builtins still reachable"
+    },
+    {
+      "adversa_references": [
+        "ADV-PATH-01"
+      ],
+      "aicm_references": [
+        "I&S-04",
+        "STA-08"
+      ],
+      "atlas_references": [],
+      "auto_fixable": true,
+      "category": "supply-chain",
+      "cosai_mcp_references": [],
+      "cve_references": [
+        "CVE-2026-155656"
+      ],
+      "description": "Sandcastle (npm `@ai-hero/sandcastle`, mattpocock/sandcastle) runs coding agents in a sandbox and copies each agent's session log to the host, naming the file after the session id the agent reports. Before 0.20.0 the id was joined into the host path unchecked, so a prompt-injected agent that reports a `session_id` or `thread_id` holding `../` writes sandbox-controlled `.jsonl` content outside the sessions directory (CVE-2026-155656, CVSS 3.1 3.8, CVSS 4.0 4.8, CWE-22). Read in npm's tarballs: 0.6.0 captures no session; 0.7.0 adds `captureToHost`, which takes the id as reported; 0.19.0 does the same through `captureSessionFile`; 0.20.0 refuses an id that is not plain (`isPlainSessionId`, mattpocock/sandcastle#1909).",
+      "incident_references": [],
+      "limitations": "Reports npm `@ai-hero/sandcastle` from 0.7.0 below 0.20.0 where package.json, a lockfile or an `npx` launch in an MCP config at the project root states the version, judging a range by the versions it admits. `latest` was 0.20.0 on 2026-12-19, fixed, so a reference that states no version is not reported. The 108 `1.0.0-v1-next.*` pre-releases, published from 2026-11-04 under the `v1-next` tag, fold into 1.0.0, above the floor, and are not reported; they were not read, and those published before the fix may carry the flaw. It reads the release, not whether session capture is on. Not an MCP surface. NVD's record names the npm package below 0.20.0, so after `aak update` AAK-KNOWN-VULN-001 also reports the release, at MEDIUM, the floor the feed gives a LOW score; on a line this rule reports, that finding stands down for this rule's LOW one, so the flaw is reported once, and it alone reports the releases below 0.7.0. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "maestro_references": [
+        "MAESTRO-L3"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-12"
+      ],
+      "owasp_agentic_references": [
+        "ASI02",
+        "ASI04"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM03:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp_references": [],
+      "reference_provenance": {
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Upgrade `@ai-hero/sandcastle` to 0.20.0 or later and pin it. Until then, turn session capture off for agents that read untrusted content.",
+      "rule_id": "AAK-SANDCASTLE-CVE-2026-155656-001",
+      "sarif_name": "SandcastleSessionIdPathTraversal",
+      "severity": "low",
+      "title": "@ai-hero/sandcastle from 0.7.0 below 0.20.0: a session id the agent reports writes its log outside the sessions directory"
     },
     {
       "adversa_references": [],
