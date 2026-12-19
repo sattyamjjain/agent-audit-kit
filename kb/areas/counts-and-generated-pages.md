@@ -91,6 +91,14 @@ The root `CLAUDE.md` lists the regenerate commands. The traps around them:
   snapshot older than 10 days fails regardless.
 - Headline report figures sit inside `report:` markers and are generated from `results.json`.
 
+## The rule total and its split
+
+Outside a generated table, the rule total is shown with the number of detection rules and the number of
+per-CVE version pins beside it, and never as the lead claim
+([why](../decisions/2026-12-19-rule-total-shown-with-its-split.md)). Both numbers must come from
+`scripts/sync_rule_count.py`, beside `RULE_COUNT`, and be guarded like the total; a hand-written copy of
+either is a bug.
+
 ## The GitHub About text
 
 - `make repo-description` renders it from the counts. Never retype it: a hand-typed version once
