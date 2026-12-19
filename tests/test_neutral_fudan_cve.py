@@ -75,7 +75,7 @@ def test_a_run_py_while_waiting_is_caught(tmp_path: Path) -> None:
 def test_a_summary_row_with_a_rate_while_waiting_is_caught() -> None:
     doc = copy.deepcopy(RESULTS)
     doc["summary_rows"][0].update(numerator=3, denominator=10)
-    assert any("waiting row has no numerator" in p for p in check.problems(PAGE, doc))
+    assert any("no counts that give a rate" in p for p in check.problems(PAGE, doc))
 
 
 def test_the_page_names_no_affected_package() -> None:

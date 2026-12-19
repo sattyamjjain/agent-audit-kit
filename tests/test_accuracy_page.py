@@ -96,8 +96,9 @@ def test_a_new_neutral_corpus_appears_by_itself(tmp_path: Path) -> None:
     (_measured(run_date="19 Dec"), "YYYY-MM-DD"),
     (_measured(held_out="yes"), "held_out"),
     (_measured(status="done"), "status"),
-    (_waiting(numerator=3), "waiting row has no numerator"),
-    (_waiting(run_date="2026-12-19"), "waiting row has no run_date"),
+    (_waiting(numerator=3), "no counts that give a rate"),
+    (_waiting(numerator=0, denominator=4), "no counts that give a rate"),
+    (_waiting(run_date="19 Dec"), "YYYY-MM-DD"),
     (_waiting(note=""), "says why"),
     (_waiting(value=0.4), "carries no value"),
     (_measured(corpus=""), "corpus"),
@@ -135,3 +136,45 @@ def test_blockquote_wrapping_does_not_hide_a_sentence(tmp_path: Path) -> None:
 def test_the_page_is_in_the_nav_and_ascii() -> None:
     assert "explanation/accuracy.md" in (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     assert gen.PAGE.read_text(encoding="utf-8").isascii()
+
+
+def _lead_schema(**over: Any) -> dict[str, Any]:
+    """A row as the programme lead's schema writes it: no status, no unit."""
+    lo, hi = wilson_interval(45, 100)
+    row = {"corpus": "Some corpus", "run_date": "2026-12-19", "n": 100, "metric": "recall",
+           "value": 0.45, "numerator": 45, "denominator": 100, "ci_low": round(lo, 4),
+           "ci_high": round(hi, 4), "held_out": True, "tuned": False}
+    row.update(over)
+    return row
+
+
+def test_rows_in_the_lead_schema_are_read_without_status_or_unit(tmp_path: Path) -> None:
+    corpus = tmp_path / "benchmarks" / "neutral" / "leadschema"
+    corpus.mkdir(parents=True)
+    rows = [_lead_schema(note="their harness, our run"),
+            _lead_schema(value=None, numerator=None, denominator=None, ci_low=None, ci_high=None,
+                         note="the corpus terms forbid this use"),
+            _lead_schema(value=None, numerator=0, denominator=0, ci_low=None, ci_high=None, n=0,
+                         note="no findings to judge")]
+    assert [gen.row_problems(r) for r in rows] == [[], [], []]
+    (corpus / "results.json").write_text(json.dumps({"summary_rows": rows}), encoding="utf-8")
+    found = gen.neutral_rows(tmp_path)
+    assert [r.status for r in found] == ["measured", "no rate", "no rate"]
+    text = gen.render(found)
+    lo, hi = wilson_interval(45, 100)
+    assert f"| 2026-12-19 | 100 | recall | 45 / 100 = 45.0% | [{pct(lo)}, {pct(hi)}] |" in text
+    assert "no rate: the corpus terms forbid this use" in text
+
+
+def test_lead_schema_rows_that_contradict_themselves_are_refused() -> None:
+    assert any("no counts that give a rate" in p for p in gen.row_problems(_lead_schema(value=None)))
+    assert any("ci_low" in p for p in gen.row_problems(_lead_schema(ci_low=0.2)))
+    assert any("value" in p for p in gen.row_problems(_lead_schema(value=0.5)))
+    assert any("says why" in p for p in gen.row_problems(
+        _lead_schema(value=None, numerator=None, denominator=None, ci_low=None, ci_high=None)))
+
+
+def test_a_waiting_row_with_a_check_date_says_it_did_not_run() -> None:
+    row = gen.Row(corpus="c", link="l", run_date="2026-12-19", n=None, unit="", metric="m", status="waiting",
+                  numerator=None, denominator=None, held_out=True, tuned=False, note="no list yet")
+    assert "| not run (checked 2026-12-19) |" in gen.render([row])
