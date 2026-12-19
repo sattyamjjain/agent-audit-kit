@@ -1,8 +1,9 @@
 # ottosulin/awesome-ai-security
 
 Target: [ottosulin/awesome-ai-security](https://github.com/ottosulin/awesome-ai-security),
-section "MCP Security" of its `README.md`. Submit after 0.6.40 is on PyPI
-(step 5 of [`launch/repo-controls.md`](../repo-controls.md)).
+section "MCP Security" of its `README.md`. The release this waited for, 0.7.0,
+has been out since 2026-12-07, so submit any time (step 5 of
+[`launch/repo-controls.md`](../repo-controls.md)).
 
 ## Contribution rule, read on 2026-12-06 (commit 74c756168a98)
 

@@ -127,9 +127,12 @@ Report: <report link>
 
 ## 4. awesome-mcp-security PR
 
-- [ ] `Puliczek/awesome-mcp-security` already has an agent-audit-kit entry (PR
-      submitted earlier). **Check its status first** — if merged, do nothing; if
-      open, nudge; only submit elsewhere if genuinely absent.
+- [ ] `Puliczek/awesome-mcp-security` has no agent-audit-kit entry. The pull
+      request for the scanner,
+      https://github.com/Puliczek/awesome-mcp-security/pull/217, was closed
+      without merging on 2026-11-30, and the list wants 50 stars before it
+      takes a tool. `launch/awesome-list-prs/puliczek-awesome-mcp-security.md`
+      submits this report instead, which has no star bar.
 - [ ] If adding to another list, one factual line, follow that repo's
       CONTRIBUTING (dated template / alphabetical / new-on-top as required):
       *"agent-audit-kit — offline SAST scanner for MCP/agent pipelines; OWASP

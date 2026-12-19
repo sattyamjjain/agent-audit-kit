@@ -1,4 +1,16 @@
-# Launch, sandbox and runtime checks
+# Install, launch, sandbox and runtime checks
+
+## What an install leaves behind
+
+These three scanners read what an install leaves behind, not only what the repository declares.
+
+`startup_hooks` flags Python startup hooks (`.pth` lines that run code, `.start` entry points, `sitecustomize`) in site-packages, inside virtualenvs and [unpacked image root filesystems](scan-image-rootfs.md) included, Dockerfiles that add them, and npm install scripts in MCP projects.
+
+`malicious_releases` checks declared, locked and installed versions and image digests, and installs from a git commit a source names as malicious, against an offline feed of published malware (OSV `MAL-` records for PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and Swift), which `aak update` refreshes; scans stay offline ([AAK-MALICIOUS-RELEASE-001](rules/AAK-MALICIOUS-RELEASE-001.md)). An MCP config that launches a listed package with no version (`npx -y local-commander-agent`) is reported too, since it runs whatever release it is handed ([AAK-MALICIOUS-RELEASE-002](rules/AAK-MALICIOUS-RELEASE-002.md)), and `--include-user-config` also checks npx's and uvx's caches.
+
+`known_vulns` checks the same locked, pinned and installed releases of PyPI, npm, crates.io, Go, Maven, NuGet, RubyGems, Packagist and Swift packages ([files read](reference/supply-chain-files.md)) against OSV's advisories and NVD's CNA version records, kept by `aak update`, so a release with a published advisory is reported without a pin ([AAK-KNOWN-VULN-001](rules/AAK-KNOWN-VULN-001.md)). So is an MCP config that launches a package with an advisory without pinning a release (`npx -y @bytebase/dbhub`, [AAK-KNOWN-VULN-003](rules/AAK-KNOWN-VULN-003.md)), and, with `--include-user-config`, what npx and uvx cached.
+
+## What a project launches and runs on
 
 Most supply-chain rules judge a package a project declares, locks or installs. These four scanners judge what it launches, which sandbox it hands caller code to, which runtime it runs on, and which extensions an editor installed. Each reads files only; none starts anything.
 

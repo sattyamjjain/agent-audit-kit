@@ -119,8 +119,10 @@ each weekly snapshot until someone re-renders it.
   quoting the slice size).
 - Before assuming a change cannot move the report, check whether an affected package appears in the local
   crawl's 748 configs.
-- `benchmarks/README.md` still describes the old 368-config slice with a 2 of 4 rate and a `triage.md` that
-  no longer exists. Quote `benchmarks/false_positive/RESULTS.md`, not the README (open question).
+- `benchmarks/README.md` repeats each measurement's headline inside a `benchmark-headlines` block, and
+  `tests/test_benchmarks_readme.py` fails on any number or date there that its own results file does not
+  hold. Change the RESULTS.md first, then the block. `benchmarks/false_positive/triage.md` holds only the
+  July and August 2026 adjudications; `adjudication.json` is the current record.
 
 ## Running a measurement honestly
 

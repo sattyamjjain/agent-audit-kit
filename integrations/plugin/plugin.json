@@ -24,7 +24,7 @@
       "interface": {
         "displayName": "AgentAuditKit",
         "shortDescription": "Offline security checks for MCP servers, hooks, skills and agent config",
-        "longDescription": "Scans the project's agent configuration with AgentAuditKit's rules, vets a package or MCP server before it is added, and explains each finding with its fix. Runs a pinned release offline; nothing leaves the machine.",
+        "longDescription": "Scans the project's agent configuration with AgentAuditKit's rules, vets a package or MCP server before it is added, and explains each finding with its fix. Runs a pinned release, which uv downloads from PyPI on first use; after that every check runs offline.",
         "developerName": "Sattyam Jain",
         "category": "Developer Tools",
         "websiteURL": "https://sattyamjjain.github.io/agent-audit-kit/docs/agent-plugin/"

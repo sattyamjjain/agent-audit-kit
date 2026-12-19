@@ -11,7 +11,7 @@ Step B). `gh api repos/sattyamjjain/agent-audit-kit/rules/branches/main --jq '.[
 prints `deletion`, `non_fast_forward`, `pull_request` and
 `required_status_checks`.
 
-## 1. Main ruleset, Step A (before tagging 0.6.40)
+## 1. Main ruleset, Step A (applied 2026-12-09)
 
 Step A blocks force-pushes to `main` and deleting it, nothing else. It has no
 pull-request or status-check rule, because a ruleset's required checks also
@@ -43,7 +43,7 @@ Done on 2026-12-10: [project 17948](https://www.bestpractices.dev/projects/17948
 is at the passing level, and `python scripts/add_best_practices_badge.py 17948`
 put the badge after the Scorecard badge in the README.
 
-## 3. Discussions (after 0.6.40 is on PyPI)
+## 3. Discussions (after 0.7.0, out since 2026-12-07)
 
 Discussions is on, with Announcements and Q&A categories and no threads yet.
 Post the two seeds in [`launch/community-seeds.md`](community-seeds.md) and pin
@@ -51,17 +51,17 @@ the Announcements one. The issue chooser already sends questions to Q&A.
 
 ## 4. Good first issues
 
-Nothing to label yet: the only open issues are the `cve-response` queue. The
+Nothing to label yet: no issue was open on 2026-12-19. The
 `good first issue` label exists. File the four example issues in
 [`launch/community-seeds.md`](community-seeds.md) with that label.
 
-## 5. Lists (after 0.6.40 is on PyPI)
+## 5. Lists (after 0.7.0, out since 2026-12-07)
 
 [`launch/awesome-list-prs/`](awesome-list-prs/) has one file per list, with
 its contribution rule as read and the text to paste: ottosulin/awesome-ai-security
 (submit), Puliczek/awesome-mcp-security (submit the State of MCP report; the
-scanner waits for 50 stars) and punkpeye/awesome-mcp-servers (on hold for
-the new `mcp serve` command).
+scanner waits for 50 stars) and punkpeye/awesome-mcp-servers (on hold until
+the server has a glama.ai listing; `aak mcp serve` shipped in 0.7.0).
 
 The repository website needs no step: it is already set to
 https://www.sattyamjjain.in/oss/agent-audit-kit, the same page as PyPI's Homepage.

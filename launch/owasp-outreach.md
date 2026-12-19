@@ -9,7 +9,7 @@ Hi,
 
 I built AgentAuditKit — an open-source security scanner (Apache-2.0 licensed) that maps detection rules to all 10 risks in the OWASP Top 10 for Agentic Applications (Version 2026).
 
-833 rules across 156 scanners cover:
+Risk by risk, the rules cover:
 - ASI01 (Agent Goal Hijack) → injection and download-and-run directives in AGENTS.md / CLAUDE.md / .cursorrules, known indirect-injection payloads, PR titles fed straight to an LLM
 - ASI02 (Tool Misuse and Exploitation) → poisoned tool descriptions, SSRF and path traversal through tool arguments, over-broad tool permissions, source-plus-sink tool chains
 - ASI03 (Identity and Privilege Abuse) → hardcoded keys and tokens, missing or fail-open auth on MCP servers, OAuth flaws, token passthrough
@@ -41,7 +41,7 @@ https://github.com/sattyamjjain
 
 Hi,
 
-I built AgentAuditKit, an open-source (Apache-2.0) security scanner for MCP-connected AI agent pipelines. Its 833 detection rules map to all 10 risks in the OWASP MCP Top 10 (v0.1), some much more thinly than others:
+I built AgentAuditKit, an open-source (Apache-2.0) security scanner for MCP-connected AI agent pipelines. Its rules map to all 10 risks in the OWASP MCP Top 10 (v0.1), some much more thinly than others:
 
 - MCP01 (Token Mismanagement & Secret Exposure) → hardcoded keys in MCP configs and env blocks, tokens in URLs and in logs
 - MCP02 (Privilege Escalation via Scope Creep) → filesystem-root servers, wildcard tool permissions, command tools on by default, read-only-mode bypasses
@@ -50,7 +50,7 @@ I built AgentAuditKit, an open-source (Apache-2.0) security scanner for MCP-conn
 - MCP05 (Command Injection & Execution) → tool arguments reaching shell, eval, SQL and file paths, shell expansion in server commands. Our SSRF rules sit here too, since MCP05 covers API requests built from untrusted input; I saw https://github.com/OWASP/www-project-mcp-top-10/issues/20 is still open on where SSRF belongs
 - MCP06 (Intent Flow Subversion) → sampling with no consent gate, servers that relay injected content
 - MCP07 (Insufficient Authentication & Authorization) → remote servers with no auth, fail-open auth, OAuth flaws, cleartext transport, DNS rebinding
-- MCP08 (Lack of Audit and Telemetry) → one rule so far: forged log entries in MCP tool logs. Nothing yet detects a missing audit trail
+- MCP08 (Lack of Audit and Telemetry) → forged log entries in MCP tool logs, Docker's MCP Gateway run with tool-call logging off, MCP servers launched with OpenTelemetry export off, and two CVE version pins. Nothing yet reads a server's own code for a missing audit trail
 - MCP09 (Shadow MCP Servers) → auto-approved project servers, no server allowlist, workspace servers that start before the trust prompt
 - MCP10 (Context Injection & Over-Sharing) → cross-session and cross-tenant data access, task state with no expiry
 
@@ -60,7 +60,7 @@ GitHub: https://github.com/sattyamjjain/agent-audit-kit
 
 Would the project be interested in referencing this as an implementation tool? I'm also happy to contribute to the MCP Top 10 documentation.
 
-I also just published a short data report from statically scanning 2,303 public MCP server configs, which found more than half declare no credential or recognised auth header for a remote server in the config: https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/
+I also published a short data report from statically scanning 2,303 public MCP server configs, which found more than half declare no credential or recognised auth header for a remote server in the config: https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/
 
 Best,
 Sattyam Jain
@@ -70,13 +70,16 @@ https://github.com/sattyamjjain
 
 ## Discord Messages
 
+Set the Action pin to the newest release tag before you post. The release sync
+leaves `launch/` alone, so it will not move on its own.
+
 ### LangChain Discord (#general or #showcase)
 
-Hey everyone — I built an open-source security scanner for MCP agent configs. 833 detection rules that catch hardcoded secrets, shell injection, tool poisoning (invisible Unicode in tool descriptions), and rug pull attacks.
+Hey everyone, I built an open-source security scanner for MCP agent configs. Its rules catch hardcoded secrets, shell injection, tool poisoning (invisible Unicode in tool descriptions), and rug pull attacks.
 
 If you're using MCP tools with LangChain/LangGraph, it also does Python AST taint analysis on `@tool` functions — tracks parameter flow to dangerous sinks like eval, subprocess, SQL.
 
-One-line GitHub Action: `uses: sattyamjjain/agent-audit-kit@v0.3.41`
+One-line GitHub Action: `uses: sattyamjjain/agent-audit-kit@v0.7.12`
 CLI: `pip install agent-audit-kit && agent-audit-kit scan .`
 
 GitHub: https://github.com/sattyamjjain/agent-audit-kit
