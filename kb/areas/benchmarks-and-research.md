@@ -188,6 +188,24 @@ each weekly snapshot until someone re-renders it.
 - Re-measure on an extracted copy of the release tag, never the working tree, so the committed results
   file is untouched.
 
+## Neutral corpora
+
+`benchmarks/neutral/<corpus>/` holds runs on corpora AAK's authors did not build. One is
+MaliciousSkillBench's held-out (Source-Disjoint test) split, in `benchmarks/neutral/msb/`: rules
+only, untuned, run once on 19 Dec 2026 with the network denied, each record written as a Claude
+Code project skill. Its RESULTS.md is the one home for the figures and for how "skill and
+instruction-file rules" was read (the rules AAK applies to a skill's text; no record was also
+written as `AGENTS.md`). Other pages cite `results.json`'s `headline` block, which carries each
+figure's numerator, denominator, Wilson interval and run date. Quote the split's figures as
+describing its three sources, never as out-of-distribution generalization (the dataset card's
+term), and quote Cisco's skill-scanner figures only as Cisco's run on Cisco's harness. Under R6 no
+rule changes in response before the result merges; after that, a re-measure is a new, separately
+recorded run, and `run.py --write` refuses to overwrite `results.json`. The pre-registration is
+locked by hash in `preregistration.lock.json`; `run.py --render` re-renders only the page's wording.
+Reading the corpus needs `pyarrow`, a benchmark-only dependency; `make neutral-msb-check` needs
+neither it nor the cache for its offline part, and re-runs the scan (about 2.5 minutes) when both
+are there.
+
 ## Neutral shootout (mcp-scanner-shootout)
 
 - `benchmarks/neutral/shootout/` runs AAK 0.7.0 on the shootout's two frozen corpora exactly as
