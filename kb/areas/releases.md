@@ -59,6 +59,9 @@ Sattyam's ruling of 19 Dec 2026 ([why](../decisions/2026-12-19-monthly-release-c
   is held and the tag left for Sattyam
   ([why](../decisions/2026-12-19-programme-q1-2027-proof-before-features.md)).
 - The rest of this page still applies to every cut: the feed refresh, the gates, the hand check.
+- The public statement of the cadence is `docs/trust/versioning.md` (Release cadence) and
+  `docs/RELEASING.md`; the CVE watcher's issue checklist and `docs/cve-latency.md` say the same. Change
+  them together.
 
 ## Versioning
 

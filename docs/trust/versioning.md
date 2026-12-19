@@ -20,6 +20,23 @@ Every release lists its changes in
 [CHANGELOG.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.md)
 under the Keep a Changelog headings.
 
+## Release cadence
+
+There is one planned release a month, cut in the first week of the month. The
+first under this cadence is on or after 5 January 2027. Between cuts, a patch
+release goes out only for:
+
+- a security fix in AgentAuditKit itself;
+- a CVE disposition whose record is on CISA's Known Exploited Vulnerabilities
+  list or rated CRITICAL;
+- a bug that breaks `aak scan`, the GitHub Action or installation.
+
+Everything else, new CVE pins included, merges to `main` and ships in the next
+monthly release. The feeds do not wait for it: `aak update` and the Action's
+`update-feeds` input fetch them fresh between releases. The
+[CVE-to-rule latency page](../cve-latency.md) measures to the day a rule merged,
+and its Release column names the release that first shipped it.
+
 **A patch release can fail a build that passed.** A new rule, a new CVE pin, a
 severity change or a fresher feed can report a CRITICAL finding the previous
 release did not, and `aak scan` fails on CRITICAL by default. Pin the version
