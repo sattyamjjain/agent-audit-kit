@@ -198,6 +198,10 @@ changes a promise, so it needs Sattyam's yes.
 - A new maintainer gets merge rights first, and release rights after shadowing two releases
   (`GOVERNANCE.md`, `MAINTAINERS.md`). Until a second maintainer joins, Sattyam holds every right.
   `docs/trust/succession.md` names no successor yet; finding one is an open question.
+- `GOVERNANCE.md`'s "Review wanted" section names the areas that most need an outside reviewer
+  and says no bot, AI assistant session or second account approves a pull request
+  ([why](../decisions/2026-12-19-no-review-theatre.md)). The `good first issue` issues are the
+  way in for a newcomer; keep the section's paths real (`tests/test_trust_docs.py` checks them).
 - The 90-day disclosure clock runs only from a recorded notice in the disclosure ledger
   (`docs/disclosure-policy.md`); see [benchmarks-and-research](benchmarks-and-research.md) for how
   the index publishes a server's findings.

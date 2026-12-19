@@ -29,6 +29,36 @@ released (SECURITY.md).
   three maintainers; from three, a majority of maintainers decides. The same
   rule decides a nomination ([MAINTAINERS.md](MAINTAINERS.md)).
 
+## Review wanted
+
+With one maintainer, most changes merge without a second reader. An outside
+review helps most in these areas:
+
+- Readers of scanned files (`agent_audit_kit/scanners/_helpers.py` and the
+  scanners that call it): a crafted file must cost only itself.
+  `tests/test_stalls_line_lookups.py` holds the cases found so far.
+- The config-gate decisions (`agent_audit_kit/gate/protect.py`), which run
+  inside an assistant before each edit.
+- Evidence redaction (`agent_audit_kit/redaction.py`): no report may carry a
+  credential.
+- Data flow in Go, Java, Kotlin, C#, Ruby, PHP and Swift
+  (`agent_audit_kit/scanners/_taint/`), held out of build gates until measured.
+  If you write MCP servers in one of these languages, you can tell us whether
+  the handler shapes match real code.
+- The release workflows (`.github/workflows/release.yml`,
+  `.github/workflows/build-and-attest.yml`): what gets signed, attested and
+  published.
+- The benchmark method (the RESULTS.md page in each `benchmarks/` folder, and
+  `benchmarks/adjudication.py`): the pre-registered decision rules and the
+  statistics.
+
+A review means someone who did not write the change reads it and leaves what
+they found on the pull request. No bot, AI assistant session or second account
+approves a pull request here.
+
+To start smaller, pick an issue labelled
+[good first issue](https://github.com/sattyamjjain/agent-audit-kit/labels/good%20first%20issue).
+
 ## Releases
 
 Only a maintainer pushes a release tag. The release workflow

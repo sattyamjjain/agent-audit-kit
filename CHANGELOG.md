@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `GOVERNANCE.md` has a "Review wanted" section: the areas where an outside review helps most, and a statement that no bot, AI assistant session or second account approves a pull request. (#1514)
+
 ## [0.7.13] - 2026-12-19
 
 ### Changed
