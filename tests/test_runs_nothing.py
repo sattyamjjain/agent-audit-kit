@@ -479,11 +479,19 @@ def violations(events: list[Event], allowed: tuple[str, ...], root: Path, driver
             started = None if problem else _argv(args[1])
             if problem:
                 found.append(f"{name} {args[1]!r}: {problem}")
-        elif name in ("os.posix_spawn", "os.exec", "_winapi.CreateProcess"):
+        elif name in ("os.posix_spawn", "os.exec"):
             # The start an allowed Popen makes underneath: the same command line.
             line = args[1]
             if started is None or _argv(line) != started:
                 found.append(f"{name} {line!r}: no allowed git call made it")
+            started = None
+        elif name == "_winapi.CreateProcess":
+            # Windows: the start an allowed Popen makes underneath. This event's
+            # command line is not the command line (CI's Python 3.12.10 recorded
+            # '\x03'), so it pairs by order: one start right after each allowed Popen,
+            # whose own event carried the program, arguments, directory and environment.
+            if started is None:
+                found.append(f"{name}: no allowed git call made it")
             started = None
         elif name in STARTS:
             found.append(f"{name} {args!r}: a process start")
@@ -594,6 +602,13 @@ def test_the_judge_flags_each_kind_of_event(tmp_path: Path) -> None:
     for event in bad:
         assert violations([event], ("diff",), root, ("d",)), event
     assert violations([good], (), root, ("d",)), "a command with no git allowed may not start git"
+    # Windows: the process start right after an allowed Popen is that Popen's, whatever
+    # command line the event carries; a start with no allowed Popen before it is not.
+    created = Event("_winapi.CreateProcess", (None, "\x03", None))
+    assert violations([good, created], ("diff",), root, ("d",)) == []
+    assert violations([created], ("diff",), root, ("d",))
+    assert violations([good, created, created], ("diff",), root, ("d",))
+    assert violations([bad[0], created], ("diff",), root, ("d",))
 
 
 def test_the_recorder_sees_what_the_judge_judges(tmp_path: Path) -> None:

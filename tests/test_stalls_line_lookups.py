@@ -3157,8 +3157,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "command": "node", "tools": [{"name": "t", "inputSchema": {"type": "object", "properties": {
             f"p{i}": {"type": "string", "x-mcp-header": f"Bad Name {i}"} for i in range(k)}}}]}}}, indent=1)},
         500, True),
+    # Two JSON levels a step, so the large file nests about 405 deep: under the readers'
+    # JSON_MAX_NESTING (500), so both sizes are walked, not refused, and under the
+    # 1,000-frame limit `json.dumps` and `json.loads` recurse against on 3.9 to 3.11.
     "schema-deep-headers": (mcp_tool_schema.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
-        "command": "node", "tools": [{"name": "t", "inputSchema": _nested_headers(k)}]}}})}, 100, False),
+        "command": "node", "tools": [{"name": "t", "inputSchema": _nested_headers(k)}]}}})}, 20, False),
     "icons-many": (mcp_tool_schema.scan, lambda k: {"s.ts": _TS_MCP_HEAD + "server.registerTool('t', { icons: [\n"
         + "".join(f'  {{ src: "javascript:a{i}" }},\n' for i in range(k)) + "] });\n"}, 500, True),
     # AAK-OAUTH-009 and -010, before they were released: the `iss` lines are read once
