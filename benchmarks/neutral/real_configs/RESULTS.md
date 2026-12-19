@@ -111,7 +111,8 @@ so in the History table.
    repositories and of rows per file are published too: the interval treats rows as independent,
    and rows cluster by file.
 8. **What follows.** A rule with 10 or more judged rows whose point precision is below 80%
-   (ambiguous counted against, the house bar for a rule that gates) is listed on this page as
+   (ambiguous counted against: the bar decision 2026-12-06 set for instruction-file and settings
+   rules, borrowed here for config rules) is listed on this page as
    failing the bar, and moves to `HELD` in `agent_audit_kit/rules/gating.py` (it reports, it does
    not fail a build) in a change made after this result is merged, until it is fixed and the same
    sample re-measured with before and after counts. A rule with fewer than 10 rows is reported with
@@ -127,3 +128,5 @@ so in the History table.
 | Date | Status | Note |
 |---|---|---|
 | 2026-12-19 | waiting | Decision rule and plan pre-registered before the draw. |
+| 2026-12-19 | waiting | Sample drawn and scanned: 500 files, 74 sheet rows. |
+| 2026-12-19 | waiting | Item 8 reworded after the draw, before any verdict or approval: the 80% bar was called "the house bar for a rule that gates"; decision 2026-12-06 sets it for instruction-file and settings rules, so the item now says it is borrowed. The bar is unchanged; the decision rule's hash is new. |
