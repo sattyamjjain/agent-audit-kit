@@ -3,6 +3,15 @@
 Questions nobody has answered yet, each with who must answer it. When one is
 answered, record the answer as a decision and delete the question here.
 
+## Waiting on a decision
+
+- **Should the MCP Security Index leave out a file at its maintainer's request, or a file that is not a
+  config anyone runs?** The crawl's filename search also returns `.mcp.json.template`, `.example`,
+  `.bak` and the like, and the Index grades them like any other file; it has no list of files it leaves
+  out, so a dispute can correct a wrong finding but cannot take a file off the Index. Ruling R4 of
+  19 Dec holds the Index's output as it is until Sattyam decides after legal advice. Ask: Sattyam.
+  Raised 2026-12-19 by sattyamjjain.
+
 ## Where the code and a ruling disagree
 
 - **Should a scanned repository's own config be able to switch on network use?** The 6 Dec 2026
