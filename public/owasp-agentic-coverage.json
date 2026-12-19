@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-19T18:37:04Z",
+  "last_updated": "2026-12-19T19:02:00Z",
   "aak_version": "0.7.12",
-  "rule_count": 839,
+  "rule_count": 840,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2793,7 +2793,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 272,
+      "rule_density": 273,
       "detection": [
         {
           "mode": "static",
@@ -5499,6 +5499,15 @@
         },
         {
           "id": "AAK-OAUTH-010",
+          "severity": "medium",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01",
+            "IAM-16"
+          ]
+        },
+        {
+          "id": "AAK-OAUTH-011",
           "severity": "medium",
           "cve_references": [],
           "aicm_references": [

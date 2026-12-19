@@ -1109,6 +1109,19 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
     ),
     OutOfScope(
         "runtime",
+        "Whether a client's own credential store keeps the issuer beside each saved OAuth "
+        "token and checks it before the token is used again (a custom `TokenStorage` or "
+        "`OAuthClientProvider`)",
+        "The fixed MCP SDK releases record the issuer and drop credentials saved for another "
+        "one when they load them, at run time. A custom store keys its entries in code that "
+        "seldom names the issuer, and Claude Code keeps the OAuth client secret out of "
+        "`.mcp.json`, so a config shows a client id and nothing about how tokens are kept.",
+        "AAK-MCP-TSSDK-CVE-2026-104850-001 and AAK-MCP-SDK-CVE-2026-115563-001 report the "
+        "SDK releases that did not bind credentials to their issuer.",
+        "A precise shape is found: a custom store that drops the issuer the SDK hands it.",
+    ),
+    OutOfScope(
+        "runtime",
         "Shared caches that key a `cacheScope: \"private\"` result without the caller "
         "(MCP 2026-07-28, SEP-2549)",
         "The key is built in a cache or gateway that is set up per deployment and seldom names "
@@ -1272,6 +1285,17 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "with any audit evidence filed under it.",
         "The `soc2` framework maps the Trust Services Criteria in use today (CC6, CC7 and CC8).",
         "The final criteria are published.",
+    ),
+    OutOfScope(
+        "waiting",
+        "The same credential value, or the same credential variable, given to two or more "
+        "servers in one MCP config",
+        "A file decides it, but a rule would report configs that the MCP Security Index grades "
+        "and the State of MCP report counts, and what the Index shows does not change until "
+        "its owner decides (kb/decisions/2026-12-19-index-output-unchanged.md).",
+        "AAK-MCP-003 and AAK-SECRET-007 report each literal secret in a server's `env` block, "
+        "however many servers repeat it.",
+        "The owner decides what the Index may show.",
     ),
 )
 

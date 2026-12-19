@@ -31584,6 +31584,55 @@
       "title": "OAuth client normalizes `iss` before comparing it, or skips the check when `iss` is absent (RFC 9207)"
     },
     {
+      "adversa_references": [
+        "ADV-TOKEN-09"
+      ],
+      "aicm_references": [
+        "IAM-01",
+        "IAM-16"
+      ],
+      "atlas_references": [
+        "AML.T0055"
+      ],
+      "auto_fixable": false,
+      "category": "mcp-config",
+      "cosai_mcp_references": [
+        "MCP-T1"
+      ],
+      "cve_references": [],
+      "description": "An MCP server entry sends a credential header with a fixed value (`Authorization`, `X-API-Key` or another header AAK-MCP-001 counts as authentication), written in the config or read from a variable, while the same config sets up OAuth for that server: the entry's own `oauth` object (Claude Code's `clientId` and `callbackPort`, Gemini CLI's `oauth` block) or Gemini CLI's `authProviderType`, or another entry at the same URL that does. The server takes OAuth access tokens, which expire and are issued for one resource, yet a key that does neither travels with the requests as well. Gemini CLI merges the config's `headers` into every request and sets `Authorization` from OAuth only once it holds a token, so a key under another header name is always sent. Anyone who copies the config or the environment can use the key until someone revokes it.",
+      "incident_references": [],
+      "limitations": "Reads the server entries of the MCP configs AAK-MCP-001 reads, in the same dialects, and only entries with a URL. An entry sets up OAuth when its `oauth` value is an object that is not empty and whose `enabled` is not `false`, or when it has an `authProviderType`; a server whose OAuth support the file does not show (only in its protected-resource metadata, another config file, or a token the client already stored) is not reported. Another entry counts as the same server only in the same server map and when its URL is the same once the scheme and host are lowercased and a fragment and a trailing slash are dropped, so the same server under another path, port or redirecting address is not matched. The headers read are the ones AAK-MCP-001 counts as authentication, `X-Payment` and the CSRF token headers left out, with a value that is not blank; a key sent under another header name, in the URL, or in `env` for a local process is not read. A value from a variable counts as fixed, so a variable that a script refills with a short-lived token is still reported.",
+      "maestro_references": [
+        "MAESTRO-L4"
+      ],
+      "nist_ai_600_1_references": [
+        "NIST-600-1-09"
+      ],
+      "owasp_agentic_references": [
+        "ASI03"
+      ],
+      "owasp_ast_references": [],
+      "owasp_llm_references": [
+        "LLM02:2025"
+      ],
+      "owasp_mcp_references": [
+        "MCP01:2025"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "remediation": "Remove the credential header from the entry and let the client's OAuth flow authorize the server. If the key was ever committed or shared, revoke it at the service. Keep a static key only for a server that offers no OAuth, and then read it from a variable, never a literal in `headers`.",
+      "rule_id": "AAK-OAUTH-011",
+      "sarif_name": "StaticKeyBesideOAuth",
+      "severity": "medium",
+      "title": "MCP server sends a fixed credential header although the same config sets up OAuth for it"
+    },
+    {
       "adversa_references": [],
       "aicm_references": [
         "STA-08"
