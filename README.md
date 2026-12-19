@@ -192,6 +192,12 @@ How often the rules flag what they should, on corpora AAK's authors did not buil
 [accuracy page](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/explanation/accuracy.md):
 each rate with its denominator, 95% interval and run date, and whether the rules were tuned on it.
 
+Rules alone are weak on malicious skills. On the held-out split of MaliciousSkillBench they flagged
+280 of 839 malicious skills at HIGH or above, and 119 of 545 benign ones, in one untuned run on
+2026-12-19; at MEDIUM or above they flag most of both. `--llm-scan` is the opt-in for that class,
+and has been measured only on MCP tool descriptions so far
+([what the rules alone catch](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-agentic-skills-top10.md#what-the-rules-alone-catch)).
+
 Coverage: [Identity Briefing interviewed Sattyam](https://www.identitybriefing.com/p/ai-agent-security-mcp-permissions-testing) about the <!-- report:corpus -->2,303<!-- /report -->-config census and the live authentication probe (Danny Perry, November 2026).
 
 ## Compliance evidence
@@ -281,7 +287,7 @@ published malware, and `known_vulns` checks them against OSV's and NVD's advisor
 refreshes both feeds, and scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,259<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,266<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->281<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->839<!-- /rule-count --> rules
