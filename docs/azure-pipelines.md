@@ -17,7 +17,7 @@ resources:
       type: github
       endpoint: my-github-connection
       name: sattyamjjain/agent-audit-kit
-      ref: refs/tags/v0.7.11
+      ref: refs/tags/v0.7.12
 
 pool:
   vmImage: ubuntu-latest
@@ -36,7 +36,7 @@ agent with Docker, which Microsoft-hosted Ubuntu agents have.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.7.11` | The image the scan runs; pin a digest here |
+| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.7.12` | The image the scan runs; pin a digest here |
 | `path` | `.` | The directory to scan, below the checkout |
 | `failOn` | `high` | The gate (`critical`, `high`, `medium`, `low` or `none`) |
 | `severity` | `low` | Lowest severity reported |

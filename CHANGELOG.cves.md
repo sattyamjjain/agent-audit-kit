@@ -18,7 +18,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-19 (unreleased): 13 records the watcher has not filed, 3 pinned by new rules, 4 not reported, 6 out of scope, 4 new rules
+## 2026-12-19 (v0.7.12): 13 records the watcher has not filed, 3 pinned by new rules, 4 not reported, 6 out of scope, 4 new rules
 
 The 19 Dec work order names these records, all published on 18 December; the watcher has filed
 none of them. Each is read on 2026-12-19 against NVD's API record (saved unedited under

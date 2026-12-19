@@ -296,7 +296,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: sattyamjjain/agent-audit-kit@v0.7.11
+  - uses: sattyamjjain/agent-audit-kit@v0.7.12
     id: scan
     with:
       fail-on: high
