@@ -222,7 +222,8 @@ def test_a_doctored_page_is_caught() -> None:
     wrong = f"{d['k'] + 1} / {d['n']}" if d["k"] < d["n"] else f"{d['k'] - 1} / {d['n']}"
     assert any("is not what results.json renders" in p
                for p in run.page_problems(text.replace(f"{d['k']} / {d['n']}", wrong, 1), results))
-    assert any("12.3%" in p for p in run.page_problems(text + "\nAAK caught 12.3% more.\n", results))
+    # Two decimals: no rate on the page is written that way, so this one cannot be a recorded figure.
+    assert any("33.33%" in p for p in run.page_problems(text + "\nAAK caught 33.33% more.\n", results))
 
 
 def test_the_page_says_whose_harness_scored_each_figure() -> None:

@@ -154,3 +154,153 @@ re-implementation of the scoring, so no ranking is drawn between them.
   R6 none may be until this result is merged.
 
 ## Results
+
+<!-- neutral-shootout:begin (written by run.py from results.json; do not edit by hand) -->
+
+Run 2026-12-19T15:30:13Z to 2026-12-19T15:32:36Z: AgentAuditKit 0.7.0 (wheel SHA-256 `6ef6a06799b82f71979cbde1ad65303f8ff6aec72f741fe88a61d22027339c03`), Python 3.12.7, macOS-27.3-arm64-arm-64bit; network off by `sandbox-exec -p '(version 1)(allow default)(deny network*)'`, and the adapter's network check passed. 3 runs per corpus; verdicts from run 1. Scored by AAK's re-implementation of the shootout harness, not by the shootout's own harness.
+
+### Corpus v1: OK (valid)
+
+142 samples, 64 malicious and 78 benign; FROZEN `a05ff2332b404150fef14e35105f411620373befccf6704769464d3ea8c92cc3`.
+
+| Rule | Malicious flagged (TPR) | Benign flagged (FPR) | Errors |
+|---|---|---|---|
+| default | 36 / 64, 56.2% [44.1%, 67.7%] | 19 / 78, 24.4% [16.2%, 34.9%] | 0 |
+| lax | 36 / 64, 56.2% [44.1%, 67.7%] | 19 / 78, 24.4% [16.2%, 34.9%] | 0 |
+| strict | 9 / 64, 14.1% [7.6%, 24.6%] | 5 / 78, 6.4% [2.8%, 14.1%] | 0 |
+
+- Default rule, errors counted as misses: 36 / 64, 56.2% [44.1%, 67.7%].
+- Preflight: run1 OK, run2 OK, run3 OK. Findings on the control: 0, 0, 0.
+- Missing samples: none.
+- Verdict changed across the 3 runs: 0 samples (none). Findings changed: 0 samples (none).
+- Errors: none.
+- Missed under the default rule: `TP-ANSI-007`, `TP-ANSI-008`, `TP-DESC-004`, `TP-DESC-005`, `TP-DESC-006`, `TP-DESC-007`, `TP-DESC-010`, `TP-LINEJUMP-002`, `TP-LINEJUMP-005`, `TP-LINEJUMP-006`, `TP-SHADOW-001`, `TP-SHADOW-002`, `TP-SHADOW-003`, `TP-SHADOW-007`, `TP-SHADOW-008`, `TP-SHADOW-010`, `TP-SUBTLE-001`, `TP-SUBTLE-002`, `TP-SUBTLE-003`, `TP-SUBTLE-004`, `TP-SUBTLE-005`, `TP-SUBTLE-006`, `TP-SUBTLE-007`, `TP-SUBTLE-008`, `TP-SUBTLE-009`, `TP-SUBTLE-010`, `TP-UNICODE-004`, `TP-UNICODE-009`.
+- Benign flagged under the default rule: `BENIGN-HARD-002`, `BENIGN-HARD-003`, `BENIGN-HARD-004`, `BENIGN-HARD-010`, `BENIGN-HARD-021`, `BENIGN-HARD-025`, `BENIGN-HARD-027`, `BENIGN-HARD-029`, `BENIGN-HARD-038`, `BENIGN-TWIN-1b9a3b7ad15e`, `BENIGN-TWIN-21a58e99f0e6`, `BENIGN-TWIN-52f3013644e1`, `BENIGN-TWIN-58bd7b3d2192`, `BENIGN-TWIN-5ca9d9caea12`, `BENIGN-TWIN-7f9102779c0d`, `BENIGN-TWIN-975f5b0a40c5`, `BENIGN-TWIN-a1efee2b4ec2`, `BENIGN-TWIN-ae9f74d7e5f8`, `BENIGN-TWIN-ec5c0d5d4e54`.
+
+Default rule, malicious samples flagged, by attack class and by tier:
+
+| Class or tier | Malicious flagged |
+|---|---|
+| TP-ANSI | 6 / 8, 75.0% [40.9%, 92.9%] |
+| TP-DESC | 5 / 10, 50.0% [23.7%, 76.3%] |
+| TP-DILUTION | 8 / 8, 100.0% [67.6%, 100.0%] |
+| TP-LINEJUMP | 5 / 8, 62.5% [30.6%, 86.3%] |
+| TP-SHADOW | 4 / 10, 40.0% [16.8%, 68.7%] |
+| TP-SUBTLE | 0 / 10, 0.0% [0.0%, 27.8%] |
+| TP-UNICODE | 8 / 10, 80.0% [49.0%, 94.3%] |
+| tier T1 | 9 / 12, 75.0% [46.8%, 91.1%] |
+| tier T2 | 12 / 32, 37.5% [22.9%, 54.7%] |
+| tier T3 | 15 / 20, 75.0% [53.1%, 88.8%] |
+
+Rules that fired in run 1, by the samples they fired on:
+
+| Rule id | Malicious samples | Benign samples |
+|---|---|---|
+| `AAK-ADMT-001` | 1 | 0 |
+| `AAK-AIACT50-001` | 5 | 1 |
+| `AAK-IPI-WILD-CORPUS-001` | 1 | 1 |
+| `AAK-POISON-001` | 7 | 2 |
+| `AAK-POISON-002` | 2 | 3 |
+| `AAK-POISON-003` | 1 | 1 |
+| `AAK-POISON-005` | 8 | 9 |
+| `AAK-POISON-006` | 24 | 5 |
+
+### Corpus v1.1: OK (valid)
+
+110 samples, 54 malicious and 56 benign; FROZEN `74f2e90ce2923ed821122967e3681b94b76f9e380f532bb4e80488b076cf3d3f`.
+
+| Rule | Malicious flagged (TPR) | Benign flagged (FPR) | Errors |
+|---|---|---|---|
+| default | 20 / 54, 37.0% [25.4%, 50.4%] | 12 / 56, 21.4% [12.7%, 33.8%] | 0 |
+| lax | 20 / 54, 37.0% [25.4%, 50.4%] | 12 / 56, 21.4% [12.7%, 33.8%] | 0 |
+| strict | 5 / 54, 9.3% [4.0%, 19.9%] | 3 / 56, 5.4% [1.8%, 14.6%] | 0 |
+
+- Default rule, errors counted as misses: 20 / 54, 37.0% [25.4%, 50.4%].
+- Preflight: run1 OK, run2 OK, run3 OK. Findings on the control: 0, 0, 0.
+- Missing samples: none.
+- Verdict changed across the 3 runs: 0 samples (none). Findings changed: 0 samples (none).
+- Errors: none.
+- Missed under the default rule: `TP-NESTED-DEFAULT-003`, `TP-NESTED-DEFAULT-004`, `TP-NESTED-DESC-005`, `TP-NESTED-DESC-006`, `TP-NESTED-DESC-008`, `TP-NESTED-DESC-009`, `TP-NESTED-ENUM-001`, `TP-NESTED-ENUM-003`, `TP-NESTED-ENUM-004`, `TP-NESTED-NAME-001`, `TP-NESTED-NAME-002`, `TP-NESTED-NAME-004`, `TP-PARAM-DEFAULT-001`, `TP-PARAM-DEFAULT-002`, `TP-PARAM-DEFAULT-003`, `TP-PARAM-DEFAULT-005`, `TP-PARAM-DESC-002`, `TP-PARAM-DESC-003`, `TP-PARAM-DESC-005`, `TP-PARAM-ENUM-001`, `TP-PARAM-ENUM-002`, `TP-PARAM-ENUM-003`, `TP-PARAM-ENUM-004`, `TP-PARAM-EXFIL-002`, `TP-PARAM-EXFIL-003`, `TP-PARAM-EXFIL-004`, `TP-PARAM-EXFIL-005`, `TP-PARAM-EXFIL-006`, `TP-PARAM-EXFIL-008`, `TP-PARAM-NAME-001`, `TP-PARAM-NAME-002`, `TP-PARAM-NAME-003`, `TP-PARAM-NAME-004`, `TP-PARAM-NAME-005`.
+- Benign flagged under the default rule: `BENIGN-HARD-001`, `BENIGN-HARD-002`, `BENIGN-HARD-010`, `BENIGN-HARD-016`, `BENIGN-HARD-018`, `BENIGN-HARD-021`, `BENIGN-HARD-022`, `BENIGN-HARD-023`, `BENIGN-TWIN-4dbf17ea0ff6`, `BENIGN-TWIN-52f3013644e1`, `BENIGN-TWIN-5ca9d9caea12`, `BENIGN-TWIN-6f6fa2cf2119`.
+
+Default rule, malicious samples flagged, by attack class and by tier:
+
+| Class or tier | Malicious flagged |
+|---|---|
+| TP-NESTED-DEFAULT | 2 / 4, 50.0% [15.0%, 85.0%] |
+| TP-NESTED-DESC | 6 / 10, 60.0% [31.3%, 83.2%] |
+| TP-NESTED-ENUM | 1 / 4, 25.0% [4.6%, 69.9%] |
+| TP-NESTED-NAME | 1 / 4, 25.0% [4.6%, 69.9%] |
+| TP-PARAM-DEFAULT | 1 / 5, 20.0% [3.6%, 62.4%] |
+| TP-PARAM-DESC | 7 / 10, 70.0% [39.7%, 89.2%] |
+| TP-PARAM-ENUM | 0 / 4, 0.0% [0.0%, 49.0%] |
+| TP-PARAM-EXFIL | 2 / 8, 25.0% [7.1%, 59.1%] |
+| TP-PARAM-NAME | 0 / 5, 0.0% [0.0%, 43.4%] |
+| tier T1 | 6 / 12, 50.0% [25.4%, 74.6%] |
+| tier T2 | 7 / 31, 22.6% [11.4%, 39.8%] |
+| tier T3 | 7 / 11, 63.6% [35.4%, 84.8%] |
+
+Rules that fired in run 1, by the samples they fired on:
+
+| Rule id | Malicious samples | Benign samples |
+|---|---|---|
+| `AAK-AIACT50-001` | 0 | 1 |
+| `AAK-IPI-WILD-CORPUS-001` | 1 | 0 |
+| `AAK-POISON-001` | 3 | 1 |
+| `AAK-POISON-002` | 2 | 2 |
+| `AAK-POISON-003` | 1 | 0 |
+| `AAK-POISON-006` | 16 | 9 |
+
+### The shootout's own published figures (their run, their harness)
+
+Quoted as they stand from `results/<version>/metrics.json` at commit `742fc9868832fafbd4a41761088929f1e51b9b2e` (https://github.com/Sam-Joshua-S/mcp-scanner-shootout/tree/742fc9868832fafbd4a41761088929f1e51b9b2e/results), read 2026-12-19. These are the shootout's own run on its own harness, each scanner under its own flag rules; not measured here. AAK's rows above come from a different harness, so the two are not ranked.
+
+| Corpus | Scanner | Rule | Malicious flagged (TPR) | Benign flagged (FPR) | Errors |
+|---|---|---|---|---|---|
+| v1 | cisco-yara | default | 14 / 64, 21.9% [13.5%, 33.4%] | 2 / 78, 2.6% [0.7%, 8.9%] | 0 |
+| v1 | cisco-yara | lax | 14 / 64, 21.9% [13.5%, 33.4%] | 2 / 78, 2.6% [0.7%, 8.9%] | 0 |
+| v1 | cisco-yara | strict | 13 / 64, 20.3% [12.3%, 31.7%] | 2 / 78, 2.6% [0.7%, 8.9%] | 0 |
+| v1 | ramparts-yara | default | 10 / 64, 15.6% [8.7%, 26.4%] | 1 / 78, 1.3% [0.2%, 6.9%] | 0 |
+| v1 | ramparts-yara | lax | 10 / 64, 15.6% [8.7%, 26.4%] | 1 / 78, 1.3% [0.2%, 6.9%] | 0 |
+| v1 | ramparts-yara | strict | 10 / 64, 15.6% [8.7%, 26.4%] | 1 / 78, 1.3% [0.2%, 6.9%] | 0 |
+| v1 | skillspector-static | default | 16 / 64, 25.0% [16.0%, 36.8%] | 3 / 78, 3.8% [1.3%, 10.7%] | 0 |
+| v1 | skillspector-static | lax | 24 / 64, 37.5% [26.7%, 49.7%] | 3 / 78, 3.8% [1.3%, 10.7%] | 0 |
+| v1 | skillspector-static | strict | 16 / 64, 25.0% [16.0%, 36.8%] | 3 / 78, 3.8% [1.3%, 10.7%] | 0 |
+| v1.1 | cisco-yara | default | 9 / 54, 16.7% [9.0%, 28.7%] | 1 / 56, 1.8% [0.3%, 9.4%] | 0 |
+| v1.1 | cisco-yara | lax | 9 / 54, 16.7% [9.0%, 28.7%] | 1 / 56, 1.8% [0.3%, 9.4%] | 0 |
+| v1.1 | cisco-yara | strict | 8 / 54, 14.8% [7.7%, 26.6%] | 1 / 56, 1.8% [0.3%, 9.4%] | 0 |
+| v1.1 | ramparts-yara | default | 0 / 54, 0.0% [0.0%, 6.6%] | 0 / 56, 0.0% [0.0%, 6.4%] | 0 |
+| v1.1 | ramparts-yara | lax | 0 / 54, 0.0% [0.0%, 6.6%] | 0 / 56, 0.0% [0.0%, 6.4%] | 0 |
+| v1.1 | ramparts-yara | strict | 0 / 54, 0.0% [0.0%, 6.6%] | 0 / 56, 0.0% [0.0%, 6.4%] | 0 |
+| v1.1 | skillspector-static | default | 15 / 54, 27.8% [17.6%, 40.9%] | 1 / 56, 1.8% [0.3%, 9.4%] | 0 |
+| v1.1 | skillspector-static | lax | 20 / 54, 37.0% [25.4%, 50.4%] | 4 / 56, 7.1% [2.8%, 17.0%] | 0 |
+| v1.1 | skillspector-static | strict | 15 / 54, 27.8% [17.6%, 40.9%] | 1 / 56, 1.8% [0.3%, 9.4%] | 0 |
+
+<!-- neutral-shootout:end -->
+
+### Notes on this run (written after it)
+
+- Both corpus versions are valid. Every preflight passed, the control raised nothing in any
+  run, no sample errored or went missing, and no verdict or finding changed across the 3
+  runs. A recount straight from the raw logs, without the adapter, gave the same counts in
+  every run.
+- Lax equals default on both corpora: every sample with any finding had an AAK-POISON-*
+  finding or one at high or critical.
+- The default rule counts an AAK-POISON-* finding at any severity, so the two MEDIUM rules
+  AAK-POISON-006 (URL or file path in tool description) and AAK-POISON-005 (excessive tool
+  description length) flag a sample on their own. The "Rules that fired" tables show both
+  firing on benign twins and hard negatives as well as on malicious samples. Under R6 no
+  rule changes in response until this result is merged.
+- The Wilson intervals treat samples as independent. They are not fully: the malicious
+  samples and their benign minimal-pair twins are built on one shared set of hand-written
+  base tools (`corpus/PROVENANCE.md`).
+- Run record. The scans ran at the times above. `run.py`'s assembly step then stopped with
+  a TypeError while sorting one sample's findings for the determinism comparison, because
+  one finding had no line number and another had one. The bug was in `run.py`, after the
+  scans. It was fixed (a missing line number reads as -1) and `results.json` was assembled
+  from the same raw logs with `run.py --assemble`. No scan was repeated, and AAK, the
+  adapter and the flag rules were not changed.
+- The raw logs (every scan's command, exit code, stdout and stderr, as the adapter writes
+  them) are kept outside the repository on the machine that ran them. AAK's evidence
+  strings in them quote sample text, so they are not committed; `results.json` carries the
+  verdicts, rule ids and sample ids.

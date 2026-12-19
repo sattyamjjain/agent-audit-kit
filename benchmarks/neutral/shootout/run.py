@@ -259,7 +259,10 @@ def _finding_set(raw: dict[str, Any]) -> list[Any]:
     report, reason = adapter.read_report(raw)
     if report is None:
         return ["error", reason]
-    return sorted([str(f.get("ruleId")), str(f.get("severity")).lower(), f.get("lineNumber")]
+    # A finding may carry no line (lineNumber null) beside one that does: read that as -1,
+    # so the triples sort.
+    return sorted([str(f.get("ruleId")), str(f.get("severity")).lower(),
+                   f["lineNumber"] if isinstance(f.get("lineNumber"), int) else -1]
                   for f in report["findings"] if isinstance(f, dict))
 
 

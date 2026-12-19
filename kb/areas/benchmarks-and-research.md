@@ -188,14 +188,35 @@ each weekly snapshot until someone re-renders it.
 - Re-measure on an extracted copy of the release tag, never the working tree, so the committed results
   file is untouched.
 
+## Neutral shootout (mcp-scanner-shootout)
+
+- `benchmarks/neutral/shootout/` runs AAK 0.7.0 on the shootout's two frozen corpora exactly as
+  `benchmarks/shootout/flag_rules.proposal.yaml` fixed it in that release: the PyPI wheel in its own
+  environment, 3 runs each, network off, an empty HOME. Run 19 Dec 2026, valid, untuned, not held out.
+  Default rule: v1 36 of 64 malicious flagged, 56.2% [44.1%, 67.7%], and 19 of 78 benign, 24.4%
+  [16.2%, 34.9%]; v1.1 20 of 54, 37.0% [25.4%, 50.4%], and 12 of 56, 21.4% [12.7%, 33.8%]. Quote it
+  with the benign rate and say it was scored by AAK's re-implementation of the shootout harness.
+- Everything above `## Results` in its RESULTS.md is the pre-registration, locked by hash before the run
+  (`preregistration.lock`, pinned in `tests/test_neutral_shootout.py`). Never edit it: a new protocol is
+  a new study beside this one.
+- No code from the shootout repository runs. `fetch.py` clones it into the user cache with no hook,
+  filter or submodule and checks it against `manifest.json`; the corpus is never committed.
+- It reads the feeds bundled in the 0.7.0 wheel, not `benchmarks/feed_snapshot/`, because the protocol
+  fixes the release and an empty HOME ([why](../decisions/2026-12-19-frozen-release-run-reads-its-bundled-feeds.md)).
+  So nothing under `agent_audit_kit/` and no feed refresh can move it; only a new run of a new release can.
+- The other scanners' figures on that page are the shootout's own run on its own harness, quoted from its
+  `results/*/metrics.json` and dated. Never rank AAK against them.
+- AAK's entry in the shootout's own report needs a PR to that repository in Sattyam's name; the draft is
+  parked for him.
+
 ## Pending on Sattyam
 
 - Approval of the pre-registered decision rules, then about 596 blind verdict rows: the instruction slice
   (29), AAK-MCP-001 (150), hook files (51), SETTINGS-HELPER-002 (15), scoped instruction files (129) and
   held taint arms (222). Smallest first. They gate published precision, the held rules, the AAK-MCP-001
   OAuth split and the scoped INFO cap.
-- Outside numbers: the scanner shootout runs third-party code, so the build left it to him (a throwaway
-  VM); MCPZoo takes no submissions except by email to its authors; the awesome-mcp-security tool entry
+- Outside numbers: AAK's entry in the scanner shootout's own report (a PR there, drafted and parked);
+  MCPZoo takes no submissions except by email to its authors; the awesome-mcp-security tool entry
   needs 50 stars.
 
 ## If you are changing this
