@@ -50,6 +50,8 @@
   "status": "waiting",
   "summary_rows": [
     {
+      "ci_high": null,
+      "ci_low": null,
       "corpus": "Real MCP configs from public repositories (code-search sample)",
       "denominator": null,
       "held_out": true,
@@ -60,7 +62,8 @@
       "run_date": null,
       "status": "waiting",
       "tuned": false,
-      "unit": "configs"
+      "unit": "configs",
+      "value": null
     }
   ],
   "waiting_for": [

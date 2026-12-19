@@ -18,19 +18,26 @@ typed by hand. Each row is read, when the page is generated, from one of two pla
 
 Summary-row schema (each entry of a neutral results.json's top-level ``summary_rows``)::
 
-    corpus       str        display name; names no server
-    metric       str        what the rate measures, e.g. "recall, default flag rule"
-    status       str        "measured", "waiting", "failed" or "null"
-    run_date     str|None   YYYY-MM-DD of the run; None only while "waiting"
-    n            int|None   how many items the corpus slice holds; None only while "waiting"
-    unit         str        what n counts ("samples", "configs", ...); optional
-    numerator    int|None   the rate's k; set when "measured", else None
-    denominator  int|None   the rate's n, > 0; set when "measured", else None
-    held_out     bool       the corpus was not used to change a rule before the run
-    tuned        bool       rules were changed with this corpus in view, or match it by construction
-    note         str        why the row waits, failed or gave no rate; required unless "measured"
-    value, ci_low, ci_high  float, optional: if given, each must equal what this script
-                            computes from numerator and denominator (Wilson 95%) within 5e-4
+    corpus       str         display name; names no server
+    run_date     str|None    YYYY-MM-DD of the run (of the check, on a row with no rate); None if never run
+    n            int|None    how many items the corpus slice holds; None while not known
+    metric       str         what the rate measures, e.g. "recall, default flag rule"
+    value        float|None  numerator / denominator, 0..1; None when the row has no rate
+    numerator    int|None    the rate's k
+    denominator  int|None    the rate's n, > 0 when there is a rate
+    ci_low       float|None  Wilson 95% interval, low end; None when the row has no rate
+    ci_high      float|None  Wilson 95% interval, high end
+    held_out     bool        the corpus was not used to change a rule before the run
+    tuned        bool        rules were changed with this corpus in view, or match it by construction
+    note         str         optional on a rate; on a row with no rate, required: why there is none
+    status       str         optional: "measured", "waiting", "failed" or "null"; without it a row
+                             with a value is measured and one without is shown as "no rate"
+    unit         str         optional: what n counts ("samples", "configs", ...)
+
+A measured row needs integers 0 <= numerator <= denominator, denominator > 0, and its
+value, ci_low and ci_high, when given, must equal what this script computes from the
+two counts (Wilson 95%) within 5e-4. A row with no rate carries no value or interval
+and no counts that would give one.
 
 A "null" row is a run that ran and produced no rate (nothing to judge, say), and a
 "failed" row one that broke; both stay on the page beside the measured rows. The
@@ -62,6 +69,8 @@ PAGE = REPO_ROOT / "docs" / "explanation" / "accuracy.md"
 NEUTRAL = REPO_ROOT / "benchmarks" / "neutral"
 BLOB = "https://github.com/sattyamjjain/agent-audit-kit/blob/main/"
 STATUSES = ("measured", "waiting", "failed", "null")
+#: How a row that states no status and has no value is shown.
+NO_RATE = "no rate"
 _RUN_DATE_RE = re.compile(r"Run date \*\*(\d{4}-\d{2}-\d{2})\*\*")
 #: A recorded value or interval end may differ from the recomputed one by this much (rounding).
 TOLERANCE = 5e-4
@@ -106,7 +115,8 @@ def _date_problem(v: Any) -> str | None:
 def _figure_problems(row: dict[str, Any]) -> list[str]:
     """The numerator, denominator and any recorded value or interval of a measured row."""
     k, d = row.get("numerator"), row.get("denominator")
-    if not (_is_int(k) and _is_int(d)) or d <= 0 or not 0 <= k <= d:
+    if not (isinstance(k, int) and isinstance(d, int)) or isinstance(k, bool) or isinstance(d, bool) \
+            or d <= 0 or not 0 <= k <= d:
         return [f"a measured row needs integers 0 <= numerator <= denominator, denominator > 0 "
                 f"(got {k!r} / {d!r})"]
     low, high = wilson_interval(k, d)
@@ -120,6 +130,32 @@ def _figure_problems(row: dict[str, Any]) -> list[str]:
     return problems
 
 
+def row_status(row: dict[str, Any]) -> str:
+    """The row's status: the one it states, else measured when it has a value, else "no rate"."""
+    if "status" in row:
+        return row["status"]
+    return "measured" if row.get("value") is not None else NO_RATE
+
+
+def _no_rate_problems(row: dict[str, Any], status: str) -> list[str]:
+    """A row that states no rate: a reason, and nothing that would give one."""
+    problems = []
+    if not isinstance(row.get("note"), str) or not row["note"].strip():
+        problems.append(f"a {status} row says why in its note")
+    if any(row.get(k) is not None for k in ("value", "ci_low", "ci_high")):
+        problems.append(f"a {status} row carries no value or interval")
+    k, d = row.get("numerator"), row.get("denominator")
+    if (isinstance(d, int) and d > 0) or (k is not None and k != 0):
+        problems.append(f"a {status} row has no counts that give a rate (got {k!r} / {d!r})")
+    if row.get("run_date") is not None:
+        bad = _date_problem(row["run_date"])
+        if bad:
+            problems.append(bad)
+    if row.get("n") is not None and (not _is_int(row["n"]) or row["n"] < 0):
+        problems.append("n is not a non-negative integer")
+    return problems
+
+
 def row_problems(row: Any) -> list[str]:
     """Why a ``summary_rows`` entry breaks the schema in the module docstring (empty when it does not)."""
     if not isinstance(row, dict):
@@ -128,33 +164,23 @@ def row_problems(row: Any) -> list[str]:
     for key in ("corpus", "metric"):
         if not isinstance(row.get(key), str) or not row[key].strip():
             problems.append(f"{key} is missing or empty")
-    status = row.get("status")
-    if status not in STATUSES:
-        return problems + [f"status {status!r} is not one of {', '.join(STATUSES)}"]
+    if "status" in row and row["status"] not in STATUSES:
+        return problems + [f"status {row['status']!r} is not one of {', '.join(STATUSES)}"]
+    status = row_status(row)
     for key in ("held_out", "tuned"):
         if not isinstance(row.get(key), bool):
             problems.append(f"{key} is not true or false")
-    if "unit" in row and not isinstance(row["unit"], str):
-        problems.append("unit is not a string")
-    if status == "waiting":
-        for key in ("run_date", "numerator", "denominator"):
-            if row.get(key) is not None:
-                problems.append(f"a waiting row has no {key} (got {row[key]!r})")
-        if row.get("n") is not None and not _is_int(row["n"]):
-            problems.append("n is not an integer")
-    else:
-        bad_date = _date_problem(row.get("run_date"))
-        if bad_date:
-            problems.append(bad_date)
-        if not _is_int(row.get("n")) or row["n"] < 0:
-            problems.append("n is not a non-negative integer")
-    if status == "measured":
-        problems += _figure_problems(row)
-    elif not isinstance(row.get("note"), str) or not row["note"].strip():
-        problems.append(f"a {status} row says why in its note")
-    if status in ("waiting", "failed") and any(row.get(k) is not None for k in ("value", "ci_low", "ci_high")):
-        problems.append(f"a {status} row carries no value or interval")
-    return problems
+    for key in ("unit", "note"):
+        if row.get(key) is not None and not isinstance(row[key], str):
+            problems.append(f"{key} is not a string")
+    if status != "measured":
+        return problems + _no_rate_problems(row, status)
+    bad_date = _date_problem(row.get("run_date"))
+    if bad_date:
+        problems.append(bad_date)
+    if not _is_int(row.get("n")) or row["n"] < 0:
+        problems.append("n is not a non-negative integer")
+    return problems + _figure_problems(row)
 
 
 def summary_rows(results: dict[str, Any], label: str) -> list[dict[str, Any]]:
@@ -225,7 +251,7 @@ def _fp_rows(root: Path) -> list[Row]:
     tuned = adjudication["tuned"]
     if not isinstance(tuned, bool):
         raise ValueError("benchmarks/false_positive/adjudication.json: tuned is not true or false")
-    common = dict(corpus="Benign MCP Registry configs (AAK's benign slice)",
+    common: dict[str, Any] = dict(corpus="Benign MCP Registry configs (AAK's benign slice)",
                   link=BLOB + "benchmarks/false_positive/RESULTS.md", run_date=run_date_of(page),
                   n=results["benign_slice_n"], unit="configs", status="measured", held_out=False,
                   tuned=tuned, note="")
@@ -247,7 +273,7 @@ def _mcptox_rows(root: Path) -> list[Row]:
     if not isinstance(untuned, bool):
         raise ValueError("benchmarks/mcptox/results.json: untuned is not true or false")
     counts, m = results["dataset"]["counts"], results["measurement"]
-    common = dict(corpus="MCPTox (public poisoned-tool set)", link=BLOB + "benchmarks/mcptox/RESULTS.md",
+    common: dict[str, Any] = dict(corpus="MCPTox (public poisoned-tool set)", link=BLOB + "benchmarks/mcptox/RESULTS.md",
                   run_date=run_date_of(page), status="measured", held_out=False, tuned=not untuned, note="")
     out = []
     for block, n, unit, metric in (
@@ -285,8 +311,8 @@ def neutral_rows(root: Path) -> list[Row]:
         for r in summary_rows(_load(results_json), rel):
             out.append(Row(
                 corpus=r["corpus"], link=BLOB + rel.rsplit("/", 1)[0] + "/RESULTS.md",
-                run_date=r.get("run_date"), n=r.get("n"), unit=r.get("unit", ""), metric=r["metric"],
-                status=r["status"], numerator=r.get("numerator"), denominator=r.get("denominator"),
+                run_date=r.get("run_date"), n=r.get("n"), unit=r.get("unit") or "", metric=r["metric"],
+                status=row_status(r), numerator=r.get("numerator"), denominator=r.get("denominator"),
                 held_out=r["held_out"], tuned=r["tuned"], note=(r.get("note") or "").strip(),
             ))
     return out
@@ -314,6 +340,12 @@ def _value(row: Row) -> tuple[str, str]:
         low, high = wilson_interval(k, d)
         return f"{k:,} / {d:,} = {pct(k / d)}", f"[{pct(low)}, {pct(high)}]"
     return f"{row.status}: {_cell(row.note)}", "none"
+
+
+def _run_date(row: Row) -> str:
+    if row.run_date is None:
+        return "not run"
+    return f"not run (checked {row.run_date})" if row.status == "waiting" else row.run_date
 
 
 def render(rows: list[Row]) -> str:
@@ -345,7 +377,7 @@ def render(rows: list[Row]) -> str:
         value, interval = _value(row)
         n = "not known yet" if row.n is None else f"{row.n:,}{' ' + row.unit if row.unit else ''}"
         lines.append(
-            f"| [{_cell(row.corpus)}]({row.link}) | {row.run_date or 'not run'} | {n} | {_cell(row.metric)} "
+            f"| [{_cell(row.corpus)}]({row.link}) | {_run_date(row)} | {n} | {_cell(row.metric)} "
             f"| {value} | {interval} | {'yes' if row.held_out else 'no'} | {'yes' if row.tuned else 'no'} |"
         )
     lines += [
