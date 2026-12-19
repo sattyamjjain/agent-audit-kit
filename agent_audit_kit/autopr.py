@@ -35,6 +35,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from agent_audit_kit._programs import find_program
 from agent_audit_kit._safe_git import safe_git_argv, safe_git_env
 from agent_audit_kit.fix import FixAction, _read_bytes, run_fixes
 from agent_audit_kit.rules.builtin import RULES
@@ -170,16 +171,23 @@ def _run(args: list[str], cwd: Path, *, writes: bool = False) -> str:
     """Run `args`; a git command through `_safe_git`, so the repository's configuration
     starts no program: `core.fsmonitor` off always, and the hooks and filter drivers off
     unless the command `writes` the repository (checkout, add, commit, push), where its
-    filters must run (git-crypt's clean filter, LFS) and its hooks are the user's."""
-    if args and args[0] == "git":
-        args = safe_git_argv(cwd, *args[1:], writes=writes)
+    filters must run (git-crypt's clean filter, LFS) and its hooks are the user's.
+    git and gh start from their absolute paths (`_programs.find_program`)."""
+    name = args[0]
     try:
+        if name == "git":
+            args = safe_git_argv(cwd, *args[1:], writes=writes)
+        else:
+            program = find_program(name)
+            if program is None:
+                raise FileNotFoundError(name)
+            args = [program, *args[1:]]
         proc = subprocess.run(
             args, cwd=cwd, capture_output=True, text=True, check=False, timeout=120,
-            env=safe_git_env() if args[0] == "git" else None,
+            env=safe_git_env() if name == "git" else None,
         )
     except FileNotFoundError as exc:  # pragma: no cover - environment-specific
-        raise AutoPrError(f"{args[0]} not found on PATH") from exc
+        raise AutoPrError(f"{name} not found on PATH") from exc
     except subprocess.TimeoutExpired as exc:  # pragma: no cover - environment-specific
         raise AutoPrError(f"{' '.join(args[:2])} timed out") from exc
     if proc.returncode != 0:

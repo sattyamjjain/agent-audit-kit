@@ -21,11 +21,11 @@ match the CI environment or the CLI user's gh auth context.
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from dataclasses import dataclass
 from typing import Iterable
 
+from agent_audit_kit._programs import find_program
 from agent_audit_kit.models import Finding, Severity
 
 
@@ -108,7 +108,7 @@ def open_advisories(
     """
     qualifying = [f for f in findings if f.severity >= min_severity]
     results: list[AdvisoryResult] = []
-    gh_bin = shutil.which("gh")
+    gh_bin = find_program("gh")
     if not gh_bin and not dry_run:
         return [
             AdvisoryResult(

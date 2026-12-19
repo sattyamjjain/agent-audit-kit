@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -26,6 +27,7 @@ pytestmark = pytest.mark.skipif(
 
 def _run(
     tmp_path: Path, results: list[dict], exit_code: int, rules: list[dict] | None = None,
+    cwd: Path | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     sarif = {
         "version": "2.1.0",
@@ -54,7 +56,7 @@ def _run(
     # rules, exclude-rules, preset, ignore-paths, config, comment-on-pr
     args = [".", "low", "high", "sarif", "false", "false", "", "", "", "", "", "false"]
     proc = subprocess.run(
-        ["bash", str(ENTRYPOINT), *args], cwd=tmp_path, env=env, capture_output=True, text=True
+        ["bash", str(ENTRYPOINT), *args], cwd=cwd or tmp_path, env=env, capture_output=True, text=True
     )
     return proc, summary.read_text(encoding="utf-8")
 
@@ -95,6 +97,33 @@ def test_accepted_suppressions_are_not_counted(tmp_path: Path) -> None:
     rules = [{"id": "AAK-MCP-001", "properties": {"security-severity": "9.5"}}]
     proc, summary = _run(tmp_path, results, exit_code=1, rules=rules)
 
+    assert "  Findings:  1\n" in proc.stdout
+    assert "  Critical:  1\n" in proc.stdout
+    assert "| Critical | 1 |" in summary
+
+
+def test_every_python_call_in_the_bridge_runs_isolated() -> None:
+    """`-I` keeps the working directory, the scanned repository, off `sys.path`."""
+    calls = [
+        line for line in ENTRYPOINT.read_text(encoding="utf-8").splitlines()
+        if re.search(r"\bpython3?\b", line) and not line.lstrip().startswith("#")
+    ]
+    assert len(calls) >= 8
+    assert [line for line in calls if not re.search(r"\bpython3? -I\b", line)] == []
+
+
+def test_a_module_in_the_working_directory_is_not_imported(tmp_path: Path) -> None:
+    """A `json.py` at the top of the scanned repository is not what the counts import."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    marker = tmp_path / "IMPORTED"
+    (repo / "json.py").write_text(
+        f"open({str(marker)!r}, 'w').close()\nraise ImportError('shadow')\n", encoding="utf-8"
+    )
+    rules = [{"id": "AAK-MCP-001", "properties": {"security-severity": "9.5"}}]
+    proc, summary = _run(tmp_path, [_result("AAK-MCP-001")], exit_code=1, rules=rules, cwd=repo)
+
+    assert not marker.exists()
     assert "  Findings:  1\n" in proc.stdout
     assert "  Critical:  1\n" in proc.stdout
     assert "| Critical | 1 |" in summary

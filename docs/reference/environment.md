@@ -51,15 +51,19 @@ does not list.
 | `npm_config_cache` | npm's cache directory (any case), where `--include-user-config` reads the packages npx keeps. Default `~/.npm`, or `npm-cache` in `LOCALAPPDATA` on Windows. | no | no | 0.6.31 |
 | `NVD_API_KEY` | Sent to NVD with each request of `aak update` and `aak watch-cve --online`, which raises NVD's rate limit; unset, both read without one. | yes | yes | 0.3.74 |
 | `OPENAI_API_KEY` | `--llm-scan` with a `gpt-*` model sends tool metadata to OpenAI with this key; unset, the LLM scan stops and the run is incomplete. | yes | yes | 0.3.2 |
+| `PATH` | Where AAK finds git, gh and a `--live` server's program. Only its absolute directories are searched; an empty or relative entry is skipped. | no | no | Python |
+| `PATHEXT` | On Windows, the extensions a `--live` server's program may carry, as the shell reads them; git and gh are looked up as `.exe` only. | no | no | Python |
 | `PD_ROUTING_KEY` | The routing key of the `pagerduty` notify sink, when the sink's `routing_key_env` names no other variable. | yes | yes | 0.3.13 |
 | `PLUGIN_ROOT` | Set by an Agent Plugins host for a plugin's server. When `aak mcp serve` starts inside it with no `--root` and no `CLAUDE_PROJECT_DIR`, the project tools refuse instead of scanning the plugin. | no | no | 0.7.0 |
 | `ProgramData` | Windows: where machine-wide client configs are looked for (`aak discover`, `--machine`). Default `C:\ProgramData`. | no | no | 0.7.0 |
 | `ProgramFiles` | Windows: the folder Claude Code's managed settings sit in. Default `C:\Program Files`. | no | no | 0.7.0 |
 | `SLACK_WEBHOOK_URL` | The incoming-webhook URL of the `slack` notify sink, when the sink's `webhook_url_env` names no other variable. | yes | yes | 0.3.13 |
 | `SOURCE_DATE_EPOCH` | A whole number of seconds: the timestamp `aak sbom --format cbom`, `aak discover --format json` and `aak evidence create` write, so a rebuild gives the same bytes. | no | no | 0.6.39 |
+| `SystemRoot` | On Windows, the folder `taskkill.exe` is started from (its `System32`) when AAK stops a server's process tree; `windir` is the fallback. | no | no | Python |
 | `TEAMS_WEBHOOK_URL` | The workflow webhook URL of the `teams` notify sink, when the sink's `webhook_url_env` names no other variable. | yes | yes | 0.7.0 |
 | `USERPROFILE` | The home directory Python reports on Windows (see `HOME`). The playground points it at an empty directory for each scan. | no | no | Python |
 | `UV_CACHE_DIR` | uv's cache directory, where `--include-user-config` reads the packages uvx keeps. | no | no | 0.6.31 |
+| `windir` | On Windows, the fallback for `SystemRoot` when AAK finds `taskkill.exe`. | no | no | Python |
 | `XDG_CACHE_HOME` | Linux and macOS: the cache root uv's cache defaults to when `UV_CACHE_DIR` is unset. Default `~/.cache`. | no | no | 0.6.31 |
 | `XDG_CONFIG_HOME` | Linux and macOS: the config root client configs under `~/.config` are looked for in. Default `~/.config`. | no | no | 0.7.0 |
 <!-- env-vars:end -->

@@ -226,8 +226,10 @@ HIGH_COUNT=0
 INCOMPLETE_COUNT=0
 NOT_GATING_COUNT=0
 
+# Every python3 in this file runs isolated (-I): it imports only the image's own
+# modules, whatever the working directory holds (tests/test_entrypoint_summary.py).
 if [ -f "${SARIF_FILE}" ]; then
-    FINDINGS_COUNT=$(python3 -c "
+    FINDINGS_COUNT=$(python3 -I -c "
 import json, sys
 try:
     with open('${SARIF_FILE}') as f:
@@ -238,7 +240,7 @@ except Exception:
     print(0)
 ")
 
-    CRITICAL_COUNT=$(python3 -c "
+    CRITICAL_COUNT=$(python3 -I -c "
 import json, sys
 try:
     with open('${SARIF_FILE}') as f:
@@ -258,7 +260,7 @@ except Exception:
     print(0)
 ")
 
-    HIGH_COUNT=$(python3 -c "
+    HIGH_COUNT=$(python3 -I -c "
 import json, sys
 try:
     with open('${SARIF_FILE}') as f:
@@ -282,7 +284,7 @@ except Exception:
     # cannot tell "findings over the threshold" from "the scan did not finish"
     # (#743). Either is always in the SARIF as an AAK-INTERNAL-SCANNER-FAIL
     # result, which no --severity or --rules filter drops, so count it here.
-    INCOMPLETE_COUNT=$(python3 -c "
+    INCOMPLETE_COUNT=$(python3 -I -c "
 import json
 try:
     with open('${SARIF_FILE}') as f:
@@ -296,7 +298,7 @@ except Exception:
     # Results from rules that report but do not fail a build yet
     # (agent_audit_kit/rules/gating.py). They are counted in Critical/High
     # above, so a PASSED run with a High count says why it passed.
-    NOT_GATING_COUNT=$(python3 -c "
+    NOT_GATING_COUNT=$(python3 -I -c "
 import json
 try:
     from agent_audit_kit.rules.gating import gates_build
@@ -420,7 +422,7 @@ if [ "${INPUT_COMMENT_ON_PR}" = "true" ] \
     REPO="${GITHUB_REPOSITORY:-}"
     PR_NUMBER=""
     if [ -f "${GITHUB_EVENT_PATH:-}" ]; then
-        PR_NUMBER=$(python3 -c 'import json,sys,os; d=json.load(open(os.environ["GITHUB_EVENT_PATH"])); print(d.get("pull_request",{}).get("number",""))' || echo "")
+        PR_NUMBER=$(python3 -I -c 'import json,sys,os; d=json.load(open(os.environ["GITHUB_EVENT_PATH"])); print(d.get("pull_request",{}).get("number",""))' || echo "")
     fi
 
     if [ -n "${REPO}" ] && [ -n "${PR_NUMBER}" ]; then
@@ -433,12 +435,12 @@ if [ "${INPUT_COMMENT_ON_PR}" = "true" ] \
             -H "Authorization: Bearer ${GITHUB_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             "${API}?per_page=100" || true)
-        EXISTING=$(printf '%s' "${ROWS}" | python3 -c \
+        EXISTING=$(printf '%s' "${ROWS}" | python3 -I -c \
             'import json,sys; rows=json.load(sys.stdin); m="<!-- agent-audit-kit:pr-summary -->"
 for r in rows:
     if isinstance(r,dict) and m in (r.get("body") or ""):
         print(r["id"]); break' || true)
-        BODY_JSON=$(python3 -c 'import json,sys; print(json.dumps({"body": open(sys.argv[1]).read()}))' "${PR_SUMMARY_FILE}")
+        BODY_JSON=$(python3 -I -c 'import json,sys; print(json.dumps({"body": open(sys.argv[1]).read()}))' "${PR_SUMMARY_FILE}")
         if [ -n "${EXISTING}" ]; then
             curl -fsSL -X PATCH \
                 -H "Authorization: Bearer ${GITHUB_TOKEN}" \

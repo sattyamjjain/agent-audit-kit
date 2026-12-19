@@ -28,6 +28,8 @@ Module detail is in `agent_audit_kit/CLAUDE.md` (gate/, integrate/, mcp_server/,
   ([why](../decisions/2026-12-06-upload-sarif-deprecated-removed-in-0-9-0.md)). The published v0.7.0
   Action wrongly says "removed in 0.8.0"; later releases say 0.9.0. The removal waits in draft
   PR #1380.
+- Every `python3` in `entrypoint.sh` runs with `-I`, so it imports only the image's installed
+  modules; `tests/test_entrypoint_summary.py` fails on one without it.
 - Inputs are positional slots read by `entrypoint.sh`. A new input takes the next slot; a removed one
   leaves `''` in its slot. Never renumber (`tests/test_action_inputs.py` `SLOTS`)
   ([why](../decisions/2026-12-06-action-input-slots-never-move.md)).

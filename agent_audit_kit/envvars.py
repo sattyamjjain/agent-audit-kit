@@ -300,6 +300,18 @@ ENV_VARS: tuple[EnvVar, ...] = (
         _LLM, network=True, secret=True, since="0.3.2",
     ),
     EnvVar(
+        "PATH",
+        "Where AAK finds git, gh and a `--live` server's program. Only its absolute directories are "
+        "searched; an empty or relative entry is skipped.",
+        ("agent_audit_kit._programs",),
+    ),
+    EnvVar(
+        "PATHEXT",
+        "On Windows, the extensions a `--live` server's program may carry, as the shell reads them; git "
+        "and gh are looked up as `.exe` only.",
+        ("agent_audit_kit._programs",),
+    ),
+    EnvVar(
         "PD_ROUTING_KEY",
         "The routing key of the `pagerduty` notify sink, when the sink's `routing_key_env` names no other "
         "variable.",
@@ -335,6 +347,12 @@ ENV_VARS: tuple[EnvVar, ...] = (
         ("agent_audit_kit.discovery", "agent_audit_kit.evidence", "agent_audit_kit.output.cbom"), since="0.6.39",
     ),
     EnvVar(
+        "SystemRoot",
+        "On Windows, the folder `taskkill.exe` is started from (its `System32`) when AAK stops a server's "
+        "process tree; `windir` is the fallback.",
+        ("agent_audit_kit.mcp_wire.process",),
+    ),
+    EnvVar(
         "TEAMS_WEBHOOK_URL",
         "The workflow webhook URL of the `teams` notify sink, when the sink's `webhook_url_env` names no other "
         "variable.",
@@ -350,6 +368,11 @@ ENV_VARS: tuple[EnvVar, ...] = (
         "UV_CACHE_DIR",
         "uv's cache directory, where `--include-user-config` reads the packages uvx keeps.",
         ("agent_audit_kit.scanners._launcher_caches",), since="0.6.31",
+    ),
+    EnvVar(
+        "windir",
+        "On Windows, the fallback for `SystemRoot` when AAK finds `taskkill.exe`.",
+        ("agent_audit_kit.mcp_wire.process",),
     ),
     EnvVar(
         "XDG_CACHE_HOME",
