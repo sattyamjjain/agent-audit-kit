@@ -14,6 +14,10 @@ side. The code is Apache-2.0.
 - [Data handling](data-handling.md): what a scan reads, what each command
   writes, how secrets are kept out of reports, and every network use with its
   endpoint, what is sent and which credential is read.
+- [What a scan runs](what-runs.md): the one program a command may start on
+  a tree it did not choose (git, with that tree's programs turned off), what
+  each command starts and connects to by design, and the hostile-repository
+  test that holds this on every CI leg.
 - [Architecture and data flow](architecture.md): the parts, the steps of a
   scan in order, the exit-code order, and where the feeds live.
 - [Threat model](threat-model.md): attacks on AgentAuditKit itself, the code

@@ -13,7 +13,7 @@ MANIFEST := $(RESEARCH)/corpus/registry-manifest.json
 RESULTS  := $(RESEARCH)/results.json
 
 .PHONY: report corpus report-check report-pdf report-pdf-check report-figures-check count-check crosswalk crosswalk-check test lint typecheck repo-description \
-        cli-reference cli-reference-check reference reference-check trust-pages trust-pages-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check plugin-files plugin-files-check osquery-pack osquery-pack-check \
+        cli-reference cli-reference-check reference reference-check trust-pages trust-pages-check runs-nothing-page runs-nothing-page-check reviewed-dates-check surfaces surfaces-check editor-surfaces editor-surfaces-check plugin-files plugin-files-check osquery-pack osquery-pack-check \
         cve-latency cve-latency-check cve-latency-queue-check cve-latency-refresh \
         remediation-corpus remediation-corpus-check osv-ignores osv-ignores-check \
         fp fp-check \
@@ -302,6 +302,18 @@ trust-pages:
 
 trust-pages-check:
 	@PYTHONPATH=. python scripts/gen_trust_pages.py --check
+
+## runs-nothing-page: regenerate the tables on docs/trust/what-runs.md from scripts/runs_nothing.py
+## (the command lines tests/test_runs_nothing.py runs over a hostile repository, what it plants,
+## the one git command line they may start, and what each command starts by design) and from
+## scripts/network_surfaces.py (when each command connects; offline, deterministic).
+## runs-nothing-page-check fails when the page differs; the counts job runs it and
+## tests/test_runs_nothing.py asserts the same.
+runs-nothing-page:
+	@PYTHONPATH=. python scripts/gen_runs_nothing_page.py
+
+runs-nothing-page-check:
+	@PYTHONPATH=. python scripts/gen_runs_nothing_page.py --check
 
 ## surfaces: regenerate docs/coverage/clients.md from the per-client surface table
 ## (agent_audit_kit/surfaces.py; offline, deterministic). surfaces-check fails when the
