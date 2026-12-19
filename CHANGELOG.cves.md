@@ -18,15 +18,16 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-18 (v0.7.11, b): 1 record the watcher has not filed, 1 out of scope
+## 2026-12-18 (v0.7.11, b): 1 record, filed as #1493, 1 out of scope
 
 The watcher's dry run for 0.7.11, with its caps lifted, found one record waiting: JetBrains' record
 for Rider, published on 2026-12-18 at 17:18 UTC and not yet filed. It is read on 2026-12-18 against
 NVD's API record (saved unedited under tests/fixtures/nvd_cna). Each claim is measured in
 tests/test_cve_batch_2026_12_18_rider.py, which also runs the watcher offline on the record: with
-this section it files none.
+this section it files none. The watcher filed it as #1493 at 21:59 UTC the same day, before this
+section reached `main`.
 
-### CVE-2026-152690 (not filed): out of scope
+### CVE-2026-152690 (#1493): out of scope
 
 **JetBrains Rider is a desktop IDE that ships from JetBrains, on no registry.** JetBrains'
 CVE-2026-152690 (CVSS 3.1 7.8, CWE-829; NVD status Awaiting Analysis): "In JetBrains Rider before
@@ -46,7 +47,7 @@ The record does not say which events Rider migrates.
 
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
-| CVE-2026-152690 | 7.8 | JetBrains Rider (desktop IDE) | **Out of scope**: a desktop app on no registry, whose installed version AAK does not read. No pin. The hook a project plants is reported by AAK-HOOK-004 and AAK-HOOK-REPO-SCRIPT-001, or AAK-HOOK-001 when it downloads, measured. | not filed |
+| CVE-2026-152690 | 7.8 | JetBrains Rider (desktop IDE) | **Out of scope**: a desktop app on no registry, whose installed version AAK does not read. No pin. The hook a project plants is reported by AAK-HOOK-004 and AAK-HOOK-REPO-SCRIPT-001, or AAK-HOOK-001 when it downloads, measured. | #1493 |
 
 ## 2026-12-18 (v0.7.11): a correction, the IoTDB pin takes the score CVE-2026-135747's record now carries
 
