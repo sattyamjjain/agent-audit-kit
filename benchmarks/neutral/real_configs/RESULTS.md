@@ -7,7 +7,8 @@ AAK's other false-positive figure is measured on configs converted from MCP Regi
 it rests on one finding (`benchmarks/false_positive/`). This study asks the plainer question on
 files people actually commit: of the HIGH and CRITICAL findings AAK reports on real MCP client
 configs in public repositories, how many are right? The configs come from a fresh sample drawn
-after the rules were frozen, from repositories outside every corpus AAK's rules have been tuned on.
+after the rules were frozen, from repositories outside the State of MCP crawl, the corpus AAK's
+MCP config rules have been measured on.
 
 Part d of the W4 work item of the programme order of 19 Dec 2026. The decision rule and the
 analysis plan below were committed before the sample was drawn.
@@ -16,7 +17,18 @@ analysis plan below were committed before the sample was drawn.
 
 <!-- sample:start (run.py results --write) -->
 
-Not drawn yet.
+Drawn 2026-12-19: 500 config files from 499 repositories (manifest SHA-256 `edd0733f57305914`, kept in the user cache), 180 HIGH or CRITICAL findings.
+
+| Group | Files | Sheet rows |
+|---|---:|---:|
+| claude-code | 100 | 12 |
+| cursor | 100 | 10 |
+| vscode | 100 | 5 |
+| claude-desktop | 100 | 8 |
+| other-clients | 100 | 39 |
+| all | 500 | 74 |
+
+Sheet rows: 74 from 20 rules, 68 from detection rules and 6 from version pins (pin set: the four pin tables (agent_audit_kit/rules/pins.py absent)). Counted, not on the sheet: AAK-MCP-001 106. Scanned by AAK 0.7.12 (package digest `e350acb27184fb54`).
 
 <!-- sample:end -->
 
@@ -36,6 +48,8 @@ PYTHONPATH=. python benchmarks/neutral/real_configs/run.py fetch
 # offline: re-derive sample.json, then results.json and this page's sample block
 PYTHONPATH=. python benchmarks/neutral/real_configs/run.py scan --write
 PYTHONPATH=. python benchmarks/neutral/real_configs/run.py results --write
+# only if the pin set grew after the scan and before the first verdict (say so in History)
+PYTHONPATH=. python benchmarks/neutral/real_configs/run.py results --write --repin
 # the blind sheet, outside the repository (CSV plus a Markdown twin), values masked
 PYTHONPATH=. python benchmarks/neutral/real_configs/run.py blind-sheet /outside/real-configs-sheet.csv
 # a filled sheet's verdicts into verdicts.json (all or nothing), then the counts

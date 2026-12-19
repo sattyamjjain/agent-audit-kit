@@ -218,9 +218,31 @@ def provenance() -> dict[str, Any]:
                           capture_output=True, text=True, check=True).stdout.strip()
     manifest = css.load_json(SPEC.manifest_json)
     pins, pin_source = pin_rule_ids()
+    repos = {f["repo"] for f in manifest["files"] if f.get("role") == "sample"}
     return {"aak_version": __version__, "agent_audit_kit_tree": tree, "package_digest": package_digest(),
-            "drawn_date": manifest["drawn_at"], "pin_source": pin_source,
-            "pin_rule_ids_sha256": css.sha256("\n".join(sorted(pins)).encode("utf-8"))}
+            "drawn_date": manifest["drawn_at"], "distinct_repos": len(repos), "pin_source": pin_source,
+            "pin_rule_ids_sha256": _pin_digest(pins)}
+
+
+def _pin_digest(pins: frozenset[str]) -> str:
+    return css.sha256("\n".join(sorted(pins)).encode("utf-8"))
+
+
+def repin(results: dict[str, Any]) -> dict[str, Any]:
+    """A copy of results.json whose pin split will be re-read from today's pin set.
+
+    For one case only: the pin set gained rules (`agent_audit_kit/rules/pins.py`
+    landing, say) after the scan and before the first verdict. The scan, the sheet
+    and the rest of the provenance stay as recorded; History must say it was done.
+    """
+    if (HERE / "verdicts.json").is_file():
+        raise SystemExit("verdicts exist: the pin split is fixed now")
+    out = json.loads(json.dumps(results))
+    pins, source = pin_rule_ids()
+    (out.get("sample") or {}).pop("sheet_pin_rules", None)
+    if out.get("provenance"):
+        out["provenance"].update(pin_source=source, pin_rule_ids_sha256=_pin_digest(pins))
+    return out
 
 
 def build_results(page: str, sample: dict[str, Any] | None, previous: dict[str, Any] | None,
@@ -265,7 +287,6 @@ def build_results(page: str, sample: dict[str, Any] | None, previous: dict[str, 
                 "manifest_sha256": sample["manifest_sha256"],
                 "files": sum(sample["files_by_group"].values()),
                 "files_by_group": sample["files_by_group"],
-                "repos": sum(sample["repos_by_group"].values()),
                 "high_critical_findings": _total(sample["findings"]),
                 "off_sheet": {r: _total(sample["findings"], lambda x, r=r: x == r) for r in sorted(OFF_SHEET)},
                 "sheet_rows": sample["rows"],
@@ -294,8 +315,10 @@ def sample_block(results: dict[str, Any]) -> str:
     s = results.get("sample")
     if not s:
         return "\n".join([SAMPLE_START, "", "Not drawn yet.", "", SAMPLE_END])
+    prov = results.get("provenance") or {}
     lines = [SAMPLE_START, "",
-             f"Drawn {results['provenance']['drawn_date']}: {s['files']:,} config files from {s['repos']:,} repositories "
+             f"Drawn {prov.get('drawn_date', 'on an unrecorded date')}: {s['files']:,} config files from "
+             f"{prov.get('distinct_repos', 'an unrecorded number of')} repositories "
              f"(manifest SHA-256 `{s['manifest_sha256'][:16]}`, kept in the user cache), "
              f"{s['high_critical_findings']:,} HIGH or CRITICAL findings.", "",
              "| Group | Files | Sheet rows |", "|---|---:|---:|"]
@@ -306,9 +329,9 @@ def sample_block(results: dict[str, Any]) -> str:
     lines += ["",
               f"Sheet rows: {s['sheet_rows']:,} from {s['sheet_rules']:,} rules, "
               f"{s['sheet_rows_detection']:,} from detection rules and {s['sheet_rows_version_pins']:,} from "
-              f"version pins (pin set: {results['provenance']['pin_source']}). Counted, not on the "
-              f"sheet: {off}. Scanned by AAK {results['provenance']['aak_version']} (package digest "
-              f"`{results['provenance']['package_digest'][:16]}`).",
+              f"version pins (pin set: {prov.get('pin_source', 'unrecorded')}). Counted, not on the "
+              f"sheet: {off}. Scanned by AAK {prov.get('aak_version', 'unrecorded')} (package digest "
+              f"`{str(prov.get('package_digest', 'unrecorded'))[:16]}`).",
               "", SAMPLE_END]
     return "\n".join(lines)
 
@@ -353,6 +376,8 @@ def _results_cli(argv: list[str]) -> int:
     sample = _load(SPEC.sample_json)
     current = _load(RESULTS_JSON)
     if "--write" in argv:
+        if "--repin" in argv and current:
+            current = repin(current)
         fresh = provenance() if sample is not None and SPEC.manifest_json.is_file() else None
         doc = build_results(page, sample, current, fresh)
         RESULTS_JSON.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
