@@ -135,6 +135,7 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     "owasp_report": "Output",
     "compliance": "Output",
     "include_advisory": "Output",
+    "airlock_policy_out": "Output",
     # What to scan
     "path": "What to scan",
     "include_user_config": "What to scan",
