@@ -19,6 +19,7 @@ RESULTS  := $(RESEARCH)/results.json
         fp fp-check \
         fp-instruction fp-instruction-check fp-instruction-pin fp-instruction-pin-scoped fp-instruction-fetch \
         mcptox mcptox-check mcptox-fetch \
+        neutral-shootout neutral-shootout-check neutral-shootout-fetch \
         large-repo-bench large-repo-bench-check \
         bundled-feeds bundled-feeds-check \
         registry-parity cve-deferral-check
@@ -161,6 +162,29 @@ large-repo-bench-check:
 ## outside the repo ($XDG_CACHE_HOME/agent-audit-kit/mcptox, or AAK_MCPTOX_CACHE).
 mcptox-fetch:
 	python benchmarks/mcptox/fetch.py
+
+## neutral-shootout-fetch: (network, once) clone mcp-scanner-shootout at the commit AAK's flag
+## rules name into a user cache outside the repo ($XDG_CACHE_HOME/agent-audit-kit/shootout, or
+## AAK_SHOOTOUT_CACHE), with no hook, filter or submodule, and verify it against
+## benchmarks/neutral/shootout/manifest.json. Refuses on any mismatch. Nothing in the tree is run.
+neutral-shootout-fetch:
+	python -I benchmarks/neutral/shootout/fetch.py
+
+## neutral-shootout: the pre-registered run of benchmarks/neutral/shootout/RESULTS.md: AAK 0.7.0
+## (AAK070, the `aak` of a 0.7.0 wheel in its own virtual environment), both frozen corpora, 3 runs
+## each, network off (NEUTRAL_NETWORK_OFF), an empty HOME per scan. SHOOTOUT_RAW is a new directory
+## outside the repo for the raw logs. run.py refuses if the network is up, the pre-registration
+## changed, the cache or AAK is not the pinned one, or a result is already recorded.
+NEUTRAL_NETWORK_OFF ?= $(if $(filter Darwin,$(shell uname -s 2>/dev/null)),sandbox-exec -p '(version 1)(allow default)(deny network*)',unshare --map-root-user --net)
+neutral-shootout:
+	$(NEUTRAL_NETWORK_OFF) python -I benchmarks/neutral/shootout/run.py --run \
+	  --aak "$(AAK070)" --raw-out "$(SHOOTOUT_RAW)" --network-off "$(NEUTRAL_NETWORK_OFF)"
+
+## neutral-shootout-check: offline, no corpus needed. The pre-registered part of RESULTS.md still
+## hashes to preregistration.lock, results.json agrees with itself (every Wilson interval
+## recomputed), and RESULTS.md's Results section is the block results.json renders.
+neutral-shootout-check:
+	@python -I benchmarks/neutral/shootout/run.py --check
 
 ## count-check: fail if ANY rendered count is stale. Two guards, because they cover
 ## different halves and each one alone gives a false all-clear:
