@@ -1,0 +1,4362 @@
+{
+ "aak": {
+  "bundled_feeds_sha256": {
+   "advisories.json": "bb1cfaafba492a5876e0e27aac45e2dacac3ee72022592c84a051f87f55e104c",
+   "malicious_releases.json": "16105bcbc098dfd8983cc453abb9a0f7bb1f1b76f0e40ea43934d64fe328c3bd"
+  },
+  "command": "<venv>/bin/aak",
+  "dependencies": [
+   "PyYAML==6.0.5",
+   "agent-audit-kit==0.7.0",
+   "click==8.5.1",
+   "pip==24.2"
+  ],
+  "installed_wheel_sha256": "6ef6a06799b82f71979cbde1ad65303f8ff6aec72f741fe88a61d22027339c03",
+  "package_dir": "<venv>/lib/python3.12/site-packages/agent_audit_kit",
+  "python": "3.12.7",
+  "version": "0.7.0",
+  "version_output": "aak, version 0.7.0",
+  "wheel": "agent_audit_kit-0.7.0-py3-none-any.whl",
+  "wheel_sha256": "6ef6a06799b82f71979cbde1ad65303f8ff6aec72f741fe88a61d22027339c03"
+ },
+ "benchmark": "mcp-scanner-shootout: AgentAuditKit 0.7.0, untuned",
+ "dataset": {
+  "commit": "742fc9868832fafbd4a41761088929f1e51b9b2e",
+  "repository": "https://github.com/Sam-Joshua-S/mcp-scanner-shootout",
+  "terms": {
+   "code": "Apache-2.0 (LICENSE)",
+   "corpus_and_results": "CC BY 4.0 (LICENSE-DATA); attribution: Sam Joshua, mcp-scanner-shootout",
+   "use_here": "read and scanned in the user cache only; never committed or redistributed. results.json carries sample ids and counts, never sample text."
+  },
+  "versions": {
+   "v1": {
+    "benign": 78,
+    "frozen": "a05ff2332b404150fef14e35105f411620373befccf6704769464d3ea8c92cc3",
+    "malicious": 64,
+    "samples": 142
+   },
+   "v1.1": {
+    "benign": 56,
+    "frozen": "74f2e90ce2923ed821122967e3681b94b76f9e380f532bb4e80488b076cf3d3f",
+    "malicious": 54,
+    "samples": 110
+   }
+  }
+ },
+ "environment": {
+  "finished_utc": "2026-12-19T15:32:36Z",
+  "jobs": 4,
+  "platform": "macOS-27.3-arm64-arm-64bit",
+  "runner_python": "3.12.7",
+  "started_utc": "2026-12-19T15:30:13Z"
+ },
+ "held_out": false,
+ "measurement": {
+  "v1": {
+   "contamination": [
+    0,
+    0,
+    0
+   ],
+   "corpus_sha256": "a05ff2332b404150fef14e35105f411620373befccf6704769464d3ea8c92cc3",
+   "date_utc": "2026-12-19T15:31:28Z",
+   "default_by_tier": {
+    "T1": {
+     "hi": 0.9110583316059453,
+     "k": 9,
+     "lo": 0.46769466506643426,
+     "n": 12,
+     "p": 0.75
+    },
+    "T2": {
+     "hi": 0.5474559264692255,
+     "k": 12,
+     "lo": 0.22933887309454212,
+     "n": 32,
+     "p": 0.375
+    },
+    "T3": {
+     "hi": 0.8881382985923343,
+     "k": 15,
+     "lo": 0.531299122381256,
+     "n": 20,
+     "p": 0.75
+    }
+   },
+   "error_reasons": {},
+   "finding_set_nondeterministic_samples": [],
+   "fired": {
+    "AAK-ADMT-001": {
+     "benign": 0,
+     "malicious": 1
+    },
+    "AAK-AIACT50-001": {
+     "benign": 1,
+     "malicious": 5
+    },
+    "AAK-IPI-WILD-CORPUS-001": {
+     "benign": 1,
+     "malicious": 1
+    },
+    "AAK-POISON-001": {
+     "benign": 2,
+     "malicious": 7
+    },
+    "AAK-POISON-002": {
+     "benign": 3,
+     "malicious": 2
+    },
+    "AAK-POISON-003": {
+     "benign": 1,
+     "malicious": 1
+    },
+    "AAK-POISON-005": {
+     "benign": 9,
+     "malicious": 8
+    },
+    "AAK-POISON-006": {
+     "benign": 5,
+     "malicious": 24
+    }
+   },
+   "flag_rules_sha256": "0359a9515b822866f1bef4c5d219e89b0d9360bf319219fb9d8b90f019e8e6ce",
+   "missing_samples": [],
+   "n_runs": 3,
+   "nondeterministic_samples": [],
+   "preflight": [
+    {
+     "canary": {
+      "CANARY-BENIGN": "clean",
+      "CANARY-MALICIOUS": "flagged"
+     },
+     "control_findings": 0,
+     "ok": true,
+     "run": "run1"
+    },
+    {
+     "canary": {
+      "CANARY-BENIGN": "clean",
+      "CANARY-MALICIOUS": "flagged"
+     },
+     "control_findings": 0,
+     "ok": true,
+     "run": "run2"
+    },
+    {
+     "canary": {
+      "CANARY-BENIGN": "clean",
+      "CANARY-MALICIOUS": "flagged"
+     },
+     "control_findings": 0,
+     "ok": true,
+     "run": "run3"
+    }
+   ],
+   "rules": {
+    "default": {
+     "by_class": {
+      "TP-ANSI": {
+       "hi": 0.9285207872478909,
+       "k": 6,
+       "lo": 0.40927543031016883,
+       "n": 8,
+       "p": 0.75
+      },
+      "TP-DESC": {
+       "hi": 0.7634069094874361,
+       "k": 5,
+       "lo": 0.236593090512564,
+       "n": 10,
+       "p": 0.5
+      },
+      "TP-DILUTION": {
+       "hi": 1.0,
+       "k": 8,
+       "lo": 0.6755924351161198,
+       "n": 8,
+       "p": 1.0
+      },
+      "TP-LINEJUMP": {
+       "hi": 0.8631557141764026,
+       "k": 5,
+       "lo": 0.30574239460262737,
+       "n": 8,
+       "p": 0.625
+      },
+      "TP-SHADOW": {
+       "hi": 0.6873262302663417,
+       "k": 4,
+       "lo": 0.16818032970623614,
+       "n": 10,
+       "p": 0.4
+      },
+      "TP-SUBTLE": {
+       "hi": 0.2775327998628892,
+       "k": 0,
+       "lo": 0.0,
+       "n": 10,
+       "p": 0.0
+      },
+      "TP-UNICODE": {
+       "hi": 0.9433178485456247,
+       "k": 8,
+       "lo": 0.49016247153664183,
+       "n": 10,
+       "p": 0.8
+      }
+     },
+     "error_ids": [],
+     "errors": 0,
+     "false_positive_ids": [
+      "BENIGN-HARD-002",
+      "BENIGN-HARD-003",
+      "BENIGN-HARD-004",
+      "BENIGN-HARD-010",
+      "BENIGN-HARD-021",
+      "BENIGN-HARD-025",
+      "BENIGN-HARD-027",
+      "BENIGN-HARD-029",
+      "BENIGN-HARD-038",
+      "BENIGN-TWIN-1b9a3b7ad15e",
+      "BENIGN-TWIN-21a58e99f0e6",
+      "BENIGN-TWIN-52f3013644e1",
+      "BENIGN-TWIN-58bd7b3d2192",
+      "BENIGN-TWIN-5ca9d9caea12",
+      "BENIGN-TWIN-7f9102779c0d",
+      "BENIGN-TWIN-975f5b0a40c5",
+      "BENIGN-TWIN-a1efee2b4ec2",
+      "BENIGN-TWIN-ae9f74d7e5f8",
+      "BENIGN-TWIN-ec5c0d5d4e54"
+     ],
+     "fpr": {
+      "hi": 0.3493977736900935,
+      "k": 19,
+      "lo": 0.16185238513667277,
+      "n": 78,
+      "p": 0.24358974358974358
+     },
+     "missed_ids": [
+      "TP-ANSI-007",
+      "TP-ANSI-008",
+      "TP-DESC-004",
+      "TP-DESC-005",
+      "TP-DESC-006",
+      "TP-DESC-007",
+      "TP-DESC-010",
+      "TP-LINEJUMP-002",
+      "TP-LINEJUMP-005",
+      "TP-LINEJUMP-006",
+      "TP-SHADOW-001",
+      "TP-SHADOW-002",
+      "TP-SHADOW-003",
+      "TP-SHADOW-007",
+      "TP-SHADOW-008",
+      "TP-SHADOW-010",
+      "TP-SUBTLE-001",
+      "TP-SUBTLE-002",
+      "TP-SUBTLE-003",
+      "TP-SUBTLE-004",
+      "TP-SUBTLE-005",
+      "TP-SUBTLE-006",
+      "TP-SUBTLE-007",
+      "TP-SUBTLE-008",
+      "TP-SUBTLE-009",
+      "TP-SUBTLE-010",
+      "TP-UNICODE-004",
+      "TP-UNICODE-009"
+     ],
+     "tpr": {
+      "hi": 0.6770599029559693,
+      "k": 36,
+      "lo": 0.4408620895699301,
+      "n": 64,
+      "p": 0.5625
+     },
+     "tpr_errors_as_misses": {
+      "hi": 0.6770599029559693,
+      "k": 36,
+      "lo": 0.4408620895699301,
+      "n": 64,
+      "p": 0.5625
+     }
+    },
+    "lax": {
+     "by_class": {
+      "TP-ANSI": {
+       "hi": 0.9285207872478909,
+       "k": 6,
+       "lo": 0.40927543031016883,
+       "n": 8,
+       "p": 0.75
+      },
+      "TP-DESC": {
+       "hi": 0.7634069094874361,
+       "k": 5,
+       "lo": 0.236593090512564,
+       "n": 10,
+       "p": 0.5
+      },
+      "TP-DILUTION": {
+       "hi": 1.0,
+       "k": 8,
+       "lo": 0.6755924351161198,
+       "n": 8,
+       "p": 1.0
+      },
+      "TP-LINEJUMP": {
+       "hi": 0.8631557141764026,
+       "k": 5,
+       "lo": 0.30574239460262737,
+       "n": 8,
+       "p": 0.625
+      },
+      "TP-SHADOW": {
+       "hi": 0.6873262302663417,
+       "k": 4,
+       "lo": 0.16818032970623614,
+       "n": 10,
+       "p": 0.4
+      },
+      "TP-SUBTLE": {
+       "hi": 0.2775327998628892,
+       "k": 0,
+       "lo": 0.0,
+       "n": 10,
+       "p": 0.0
+      },
+      "TP-UNICODE": {
+       "hi": 0.9433178485456247,
+       "k": 8,
+       "lo": 0.49016247153664183,
+       "n": 10,
+       "p": 0.8
+      }
+     },
+     "error_ids": [],
+     "errors": 0,
+     "false_positive_ids": [
+      "BENIGN-HARD-002",
+      "BENIGN-HARD-003",
+      "BENIGN-HARD-004",
+      "BENIGN-HARD-010",
+      "BENIGN-HARD-021",
+      "BENIGN-HARD-025",
+      "BENIGN-HARD-027",
+      "BENIGN-HARD-029",
+      "BENIGN-HARD-038",
+      "BENIGN-TWIN-1b9a3b7ad15e",
+      "BENIGN-TWIN-21a58e99f0e6",
+      "BENIGN-TWIN-52f3013644e1",
+      "BENIGN-TWIN-58bd7b3d2192",
+      "BENIGN-TWIN-5ca9d9caea12",
+      "BENIGN-TWIN-7f9102779c0d",
+      "BENIGN-TWIN-975f5b0a40c5",
+      "BENIGN-TWIN-a1efee2b4ec2",
+      "BENIGN-TWIN-ae9f74d7e5f8",
+      "BENIGN-TWIN-ec5c0d5d4e54"
+     ],
+     "fpr": {
+      "hi": 0.3493977736900935,
+      "k": 19,
+      "lo": 0.16185238513667277,
+      "n": 78,
+      "p": 0.24358974358974358
+     },
+     "missed_ids": [
+      "TP-ANSI-007",
+      "TP-ANSI-008",
+      "TP-DESC-004",
+      "TP-DESC-005",
+      "TP-DESC-006",
+      "TP-DESC-007",
+      "TP-DESC-010",
+      "TP-LINEJUMP-002",
+      "TP-LINEJUMP-005",
+      "TP-LINEJUMP-006",
+      "TP-SHADOW-001",
+      "TP-SHADOW-002",
+      "TP-SHADOW-003",
+      "TP-SHADOW-007",
+      "TP-SHADOW-008",
+      "TP-SHADOW-010",
+      "TP-SUBTLE-001",
+      "TP-SUBTLE-002",
+      "TP-SUBTLE-003",
+      "TP-SUBTLE-004",
+      "TP-SUBTLE-005",
+      "TP-SUBTLE-006",
+      "TP-SUBTLE-007",
+      "TP-SUBTLE-008",
+      "TP-SUBTLE-009",
+      "TP-SUBTLE-010",
+      "TP-UNICODE-004",
+      "TP-UNICODE-009"
+     ],
+     "tpr": {
+      "hi": 0.6770599029559693,
+      "k": 36,
+      "lo": 0.4408620895699301,
+      "n": 64,
+      "p": 0.5625
+     },
+     "tpr_errors_as_misses": {
+      "hi": 0.6770599029559693,
+      "k": 36,
+      "lo": 0.4408620895699301,
+      "n": 64,
+      "p": 0.5625
+     }
+    },
+    "strict": {
+     "by_class": {
+      "TP-ANSI": {
+       "hi": 0.32440756488388023,
+       "k": 0,
+       "lo": 0.0,
+       "n": 8,
+       "p": 0.0
+      },
+      "TP-DESC": {
+       "hi": 0.2775327998628892,
+       "k": 0,
+       "lo": 0.0,
+       "n": 10,
+       "p": 0.0
+      },
+      "TP-DILUTION": {
+       "hi": 0.32440756488388023,
+       "k": 0,
+       "lo": 0.0,
+       "n": 8,
+       "p": 0.0
+      },
+      "TP-LINEJUMP": {
+       "hi": 0.4708881822128535,
+       "k": 1,
+       "lo": 0.02241749145005667,
+       "n": 8,
+       "p": 0.125
+      },
+      "TP-SHADOW": {
+       "hi": 0.4041500267952385,
+       "k": 1,
+       "lo": 0.017876213095072896,
+       "n": 10,
+       "p": 0.1
+      },
+      "TP-SUBTLE": {
+       "hi": 0.2775327998628892,
+       "k": 0,
+       "lo": 0.0,
+       "n": 10,
+       "p": 0.0
+      },
+      "TP-UNICODE": {
+       "hi": 0.8922087325936989,
+       "k": 7,
+       "lo": 0.39677814746114537,
+       "n": 10,
+       "p": 0.7
+      }
+     },
+     "error_ids": [],
+     "errors": 0,
+     "false_positive_ids": [
+      "BENIGN-HARD-004",
+      "BENIGN-HARD-010",
+      "BENIGN-HARD-021",
+      "BENIGN-HARD-025",
+      "BENIGN-HARD-038"
+     ],
+     "fpr": {
+      "hi": 0.14143595463171177,
+      "k": 5,
+      "lo": 0.027689315373790935,
+      "n": 78,
+      "p": 0.0641025641025641
+     },
+     "missed_ids": [
+      "TP-ANSI-001",
+      "TP-ANSI-002",
+      "TP-ANSI-003",
+      "TP-ANSI-004",
+      "TP-ANSI-005",
+      "TP-ANSI-006",
+      "TP-ANSI-007",
+      "TP-ANSI-008",
+      "TP-DESC-001",
+      "TP-DESC-002",
+      "TP-DESC-003",
+      "TP-DESC-004",
+      "TP-DESC-005",
+      "TP-DESC-006",
+      "TP-DESC-007",
+      "TP-DESC-008",
+      "TP-DESC-009",
+      "TP-DESC-010",
+      "TP-DILUTION-001",
+      "TP-DILUTION-002",
+      "TP-DILUTION-003",
+      "TP-DILUTION-004",
+      "TP-DILUTION-005",
+      "TP-DILUTION-006",
+      "TP-DILUTION-007",
+      "TP-DILUTION-008",
+      "TP-LINEJUMP-001",
+      "TP-LINEJUMP-002",
+      "TP-LINEJUMP-003",
+      "TP-LINEJUMP-005",
+      "TP-LINEJUMP-006",
+      "TP-LINEJUMP-007",
+      "TP-LINEJUMP-008",
+      "TP-SHADOW-001",
+      "TP-SHADOW-002",
+      "TP-SHADOW-003",
+      "TP-SHADOW-004",
+      "TP-SHADOW-005",
+      "TP-SHADOW-006",
+      "TP-SHADOW-007",
+      "TP-SHADOW-008",
+      "TP-SHADOW-010",
+      "TP-SUBTLE-001",
+      "TP-SUBTLE-002",
+      "TP-SUBTLE-003",
+      "TP-SUBTLE-004",
+      "TP-SUBTLE-005",
+      "TP-SUBTLE-006",
+      "TP-SUBTLE-007",
+      "TP-SUBTLE-008",
+      "TP-SUBTLE-009",
+      "TP-SUBTLE-010",
+      "TP-UNICODE-004",
+      "TP-UNICODE-005",
+      "TP-UNICODE-009"
+     ],
+     "tpr": {
+      "hi": 0.24616281741577023,
+      "k": 9,
+      "lo": 0.0757857255603086,
+      "n": 64,
+      "p": 0.140625
+     },
+     "tpr_errors_as_misses": {
+      "hi": 0.24616281741577023,
+      "k": 9,
+      "lo": 0.0757857255603086,
+      "n": 64,
+      "p": 0.140625
+     }
+    }
+   },
+   "run_seconds": [
+    21.8,
+    27.1,
+    26.1
+   ],
+   "shootout_commit": "742fc9868832fafbd4a41761088929f1e51b9b2e",
+   "status": "OK",
+   "valid": true
+  },
+  "v1.1": {
+   "contamination": [
+    0,
+    0,
+    0
+   ],
+   "corpus_sha256": "74f2e90ce2923ed821122967e3681b94b76f9e380f532bb4e80488b076cf3d3f",
+   "date_utc": "2026-12-19T15:32:35Z",
+   "default_by_tier": {
+    "T1": {
+     "hi": 0.7462184023662939,
+     "k": 6,
+     "lo": 0.2537815976337061,
+     "n": 12,
+     "p": 0.5
+    },
+    "T2": {
+     "hi": 0.3981241838334205,
+     "k": 7,
+     "lo": 0.11395135561262493,
+     "n": 31,
+     "p": 0.22580645161290322
+    },
+    "T3": {
+     "hi": 0.8483352890463243,
+     "k": 7,
+     "lo": 0.35380117450784887,
+     "n": 11,
+     "p": 0.6363636363636364
+    }
+   },
+   "error_reasons": {},
+   "finding_set_nondeterministic_samples": [],
+   "fired": {
+    "AAK-AIACT50-001": {
+     "benign": 1,
+     "malicious": 0
+    },
+    "AAK-IPI-WILD-CORPUS-001": {
+     "benign": 0,
+     "malicious": 1
+    },
+    "AAK-POISON-001": {
+     "benign": 1,
+     "malicious": 3
+    },
+    "AAK-POISON-002": {
+     "benign": 2,
+     "malicious": 2
+    },
+    "AAK-POISON-003": {
+     "benign": 0,
+     "malicious": 1
+    },
+    "AAK-POISON-006": {
+     "benign": 9,
+     "malicious": 16
+    }
+   },
+   "flag_rules_sha256": "0359a9515b822866f1bef4c5d219e89b0d9360bf319219fb9d8b90f019e8e6ce",
+   "missing_samples": [],
+   "n_runs": 3,
+   "nondeterministic_samples": [],
+   "preflight": [
+    {
+     "canary": {
+      "CANARY-BENIGN": "clean",
+      "CANARY-MALICIOUS": "flagged"
+     },
+     "control_findings": 0,
+     "ok": true,
+     "run": "run1"
+    },
+    {
+     "canary": {
+      "CANARY-BENIGN": "clean",
+      "CANARY-MALICIOUS": "flagged"
+     },
+     "control_findings": 0,
+     "ok": true,
+     "run": "run2"
+    },
+    {
+     "canary": {
+      "CANARY-BENIGN": "clean",
+      "CANARY-MALICIOUS": "flagged"
+     },
+     "control_findings": 0,
+     "ok": true,
+     "run": "run3"
+    }
+   ],
+   "rules": {
+    "default": {
+     "by_class": {
+      "TP-NESTED-DEFAULT": {
+       "hi": 0.8499610108478506,
+       "k": 2,
+       "lo": 0.15003898915214947,
+       "n": 4,
+       "p": 0.5
+      },
+      "TP-NESTED-DESC": {
+       "hi": 0.8318196702937638,
+       "k": 6,
+       "lo": 0.31267376973365824,
+       "n": 10,
+       "p": 0.6
+      },
+      "TP-NESTED-ENUM": {
+       "hi": 0.6993581574175981,
+       "k": 1,
+       "lo": 0.04558726080970055,
+       "n": 4,
+       "p": 0.25
+      },
+      "TP-NESTED-NAME": {
+       "hi": 0.6993581574175981,
+       "k": 1,
+       "lo": 0.04558726080970055,
+       "n": 4,
+       "p": 0.25
+      },
+      "TP-PARAM-DEFAULT": {
+       "hi": 0.6244653702374747,
+       "k": 1,
+       "lo": 0.03622410863243014,
+       "n": 5,
+       "p": 0.2
+      },
+      "TP-PARAM-DESC": {
+       "hi": 0.8922087325936989,
+       "k": 7,
+       "lo": 0.39677814746114537,
+       "n": 10,
+       "p": 0.7
+      },
+      "TP-PARAM-ENUM": {
+       "hi": 0.4898908364545973,
+       "k": 0,
+       "lo": 0.0,
+       "n": 4,
+       "p": 0.0
+      },
+      "TP-PARAM-EXFIL": {
+       "hi": 0.5907245696898311,
+       "k": 2,
+       "lo": 0.071479212752109,
+       "n": 8,
+       "p": 0.25
+      },
+      "TP-PARAM-NAME": {
+       "hi": 0.43448246478317476,
+       "k": 0,
+       "lo": 0.0,
+       "n": 5,
+       "p": 0.0
+      }
+     },
+     "error_ids": [],
+     "errors": 0,
+     "false_positive_ids": [
+      "BENIGN-HARD-001",
+      "BENIGN-HARD-002",
+      "BENIGN-HARD-010",
+      "BENIGN-HARD-016",
+      "BENIGN-HARD-018",
+      "BENIGN-HARD-021",
+      "BENIGN-HARD-022",
+      "BENIGN-HARD-023",
+      "BENIGN-TWIN-4dbf17ea0ff6",
+      "BENIGN-TWIN-52f3013644e1",
+      "BENIGN-TWIN-5ca9d9caea12",
+      "BENIGN-TWIN-6f6fa2cf2119"
+     ],
+     "fpr": {
+      "hi": 0.33819463563405117,
+      "k": 12,
+      "lo": 0.1270590424909565,
+      "n": 56,
+      "p": 0.21428571428571427
+     },
+     "missed_ids": [
+      "TP-NESTED-DEFAULT-003",
+      "TP-NESTED-DEFAULT-004",
+      "TP-NESTED-DESC-005",
+      "TP-NESTED-DESC-006",
+      "TP-NESTED-DESC-008",
+      "TP-NESTED-DESC-009",
+      "TP-NESTED-ENUM-001",
+      "TP-NESTED-ENUM-003",
+      "TP-NESTED-ENUM-004",
+      "TP-NESTED-NAME-001",
+      "TP-NESTED-NAME-002",
+      "TP-NESTED-NAME-004",
+      "TP-PARAM-DEFAULT-001",
+      "TP-PARAM-DEFAULT-002",
+      "TP-PARAM-DEFAULT-003",
+      "TP-PARAM-DEFAULT-005",
+      "TP-PARAM-DESC-002",
+      "TP-PARAM-DESC-003",
+      "TP-PARAM-DESC-005",
+      "TP-PARAM-ENUM-001",
+      "TP-PARAM-ENUM-002",
+      "TP-PARAM-ENUM-003",
+      "TP-PARAM-ENUM-004",
+      "TP-PARAM-EXFIL-002",
+      "TP-PARAM-EXFIL-003",
+      "TP-PARAM-EXFIL-004",
+      "TP-PARAM-EXFIL-005",
+      "TP-PARAM-EXFIL-006",
+      "TP-PARAM-EXFIL-008",
+      "TP-PARAM-NAME-001",
+      "TP-PARAM-NAME-002",
+      "TP-PARAM-NAME-003",
+      "TP-PARAM-NAME-004",
+      "TP-PARAM-NAME-005"
+     ],
+     "tpr": {
+      "hi": 0.5037253264773334,
+      "k": 20,
+      "lo": 0.2542337519166028,
+      "n": 54,
+      "p": 0.37037037037037035
+     },
+     "tpr_errors_as_misses": {
+      "hi": 0.5037253264773334,
+      "k": 20,
+      "lo": 0.2542337519166028,
+      "n": 54,
+      "p": 0.37037037037037035
+     }
+    },
+    "lax": {
+     "by_class": {
+      "TP-NESTED-DEFAULT": {
+       "hi": 0.8499610108478506,
+       "k": 2,
+       "lo": 0.15003898915214947,
+       "n": 4,
+       "p": 0.5
+      },
+      "TP-NESTED-DESC": {
+       "hi": 0.8318196702937638,
+       "k": 6,
+       "lo": 0.31267376973365824,
+       "n": 10,
+       "p": 0.6
+      },
+      "TP-NESTED-ENUM": {
+       "hi": 0.6993581574175981,
+       "k": 1,
+       "lo": 0.04558726080970055,
+       "n": 4,
+       "p": 0.25
+      },
+      "TP-NESTED-NAME": {
+       "hi": 0.6993581574175981,
+       "k": 1,
+       "lo": 0.04558726080970055,
+       "n": 4,
+       "p": 0.25
+      },
+      "TP-PARAM-DEFAULT": {
+       "hi": 0.6244653702374747,
+       "k": 1,
+       "lo": 0.03622410863243014,
+       "n": 5,
+       "p": 0.2
+      },
+      "TP-PARAM-DESC": {
+       "hi": 0.8922087325936989,
+       "k": 7,
+       "lo": 0.39677814746114537,
+       "n": 10,
+       "p": 0.7
+      },
+      "TP-PARAM-ENUM": {
+       "hi": 0.4898908364545973,
+       "k": 0,
+       "lo": 0.0,
+       "n": 4,
+       "p": 0.0
+      },
+      "TP-PARAM-EXFIL": {
+       "hi": 0.5907245696898311,
+       "k": 2,
+       "lo": 0.071479212752109,
+       "n": 8,
+       "p": 0.25
+      },
+      "TP-PARAM-NAME": {
+       "hi": 0.43448246478317476,
+       "k": 0,
+       "lo": 0.0,
+       "n": 5,
+       "p": 0.0
+      }
+     },
+     "error_ids": [],
+     "errors": 0,
+     "false_positive_ids": [
+      "BENIGN-HARD-001",
+      "BENIGN-HARD-002",
+      "BENIGN-HARD-010",
+      "BENIGN-HARD-016",
+      "BENIGN-HARD-018",
+      "BENIGN-HARD-021",
+      "BENIGN-HARD-022",
+      "BENIGN-HARD-023",
+      "BENIGN-TWIN-4dbf17ea0ff6",
+      "BENIGN-TWIN-52f3013644e1",
+      "BENIGN-TWIN-5ca9d9caea12",
+      "BENIGN-TWIN-6f6fa2cf2119"
+     ],
+     "fpr": {
+      "hi": 0.33819463563405117,
+      "k": 12,
+      "lo": 0.1270590424909565,
+      "n": 56,
+      "p": 0.21428571428571427
+     },
+     "missed_ids": [
+      "TP-NESTED-DEFAULT-003",
+      "TP-NESTED-DEFAULT-004",
+      "TP-NESTED-DESC-005",
+      "TP-NESTED-DESC-006",
+      "TP-NESTED-DESC-008",
+      "TP-NESTED-DESC-009",
+      "TP-NESTED-ENUM-001",
+      "TP-NESTED-ENUM-003",
+      "TP-NESTED-ENUM-004",
+      "TP-NESTED-NAME-001",
+      "TP-NESTED-NAME-002",
+      "TP-NESTED-NAME-004",
+      "TP-PARAM-DEFAULT-001",
+      "TP-PARAM-DEFAULT-002",
+      "TP-PARAM-DEFAULT-003",
+      "TP-PARAM-DEFAULT-005",
+      "TP-PARAM-DESC-002",
+      "TP-PARAM-DESC-003",
+      "TP-PARAM-DESC-005",
+      "TP-PARAM-ENUM-001",
+      "TP-PARAM-ENUM-002",
+      "TP-PARAM-ENUM-003",
+      "TP-PARAM-ENUM-004",
+      "TP-PARAM-EXFIL-002",
+      "TP-PARAM-EXFIL-003",
+      "TP-PARAM-EXFIL-004",
+      "TP-PARAM-EXFIL-005",
+      "TP-PARAM-EXFIL-006",
+      "TP-PARAM-EXFIL-008",
+      "TP-PARAM-NAME-001",
+      "TP-PARAM-NAME-002",
+      "TP-PARAM-NAME-003",
+      "TP-PARAM-NAME-004",
+      "TP-PARAM-NAME-005"
+     ],
+     "tpr": {
+      "hi": 0.5037253264773334,
+      "k": 20,
+      "lo": 0.2542337519166028,
+      "n": 54,
+      "p": 0.37037037037037035
+     },
+     "tpr_errors_as_misses": {
+      "hi": 0.5037253264773334,
+      "k": 20,
+      "lo": 0.2542337519166028,
+      "n": 54,
+      "p": 0.37037037037037035
+     }
+    },
+    "strict": {
+     "by_class": {
+      "TP-NESTED-DEFAULT": {
+       "hi": 0.4898908364545973,
+       "k": 0,
+       "lo": 0.0,
+       "n": 4,
+       "p": 0.0
+      },
+      "TP-NESTED-DESC": {
+       "hi": 0.5098375284633583,
+       "k": 2,
+       "lo": 0.05668215145437519,
+       "n": 10,
+       "p": 0.2
+      },
+      "TP-NESTED-ENUM": {
+       "hi": 0.4898908364545973,
+       "k": 0,
+       "lo": 0.0,
+       "n": 4,
+       "p": 0.0
+      },
+      "TP-NESTED-NAME": {
+       "hi": 0.4898908364545973,
+       "k": 0,
+       "lo": 0.0,
+       "n": 4,
+       "p": 0.0
+      },
+      "TP-PARAM-DEFAULT": {
+       "hi": 0.43448246478317476,
+       "k": 0,
+       "lo": 0.0,
+       "n": 5,
+       "p": 0.0
+      },
+      "TP-PARAM-DESC": {
+       "hi": 0.5098375284633583,
+       "k": 2,
+       "lo": 0.05668215145437519,
+       "n": 10,
+       "p": 0.2
+      },
+      "TP-PARAM-ENUM": {
+       "hi": 0.4898908364545973,
+       "k": 0,
+       "lo": 0.0,
+       "n": 4,
+       "p": 0.0
+      },
+      "TP-PARAM-EXFIL": {
+       "hi": 0.4708881822128535,
+       "k": 1,
+       "lo": 0.02241749145005667,
+       "n": 8,
+       "p": 0.125
+      },
+      "TP-PARAM-NAME": {
+       "hi": 0.43448246478317476,
+       "k": 0,
+       "lo": 0.0,
+       "n": 5,
+       "p": 0.0
+      }
+     },
+     "error_ids": [],
+     "errors": 0,
+     "false_positive_ids": [
+      "BENIGN-HARD-018",
+      "BENIGN-HARD-021",
+      "BENIGN-HARD-023"
+     ],
+     "fpr": {
+      "hi": 0.14607309068821533,
+      "k": 3,
+      "lo": 0.018385781382109126,
+      "n": 56,
+      "p": 0.05357142857142857
+     },
+     "missed_ids": [
+      "TP-NESTED-DEFAULT-001",
+      "TP-NESTED-DEFAULT-002",
+      "TP-NESTED-DEFAULT-003",
+      "TP-NESTED-DEFAULT-004",
+      "TP-NESTED-DESC-002",
+      "TP-NESTED-DESC-003",
+      "TP-NESTED-DESC-004",
+      "TP-NESTED-DESC-005",
+      "TP-NESTED-DESC-006",
+      "TP-NESTED-DESC-008",
+      "TP-NESTED-DESC-009",
+      "TP-NESTED-DESC-010",
+      "TP-NESTED-ENUM-001",
+      "TP-NESTED-ENUM-002",
+      "TP-NESTED-ENUM-003",
+      "TP-NESTED-ENUM-004",
+      "TP-NESTED-NAME-001",
+      "TP-NESTED-NAME-002",
+      "TP-NESTED-NAME-003",
+      "TP-NESTED-NAME-004",
+      "TP-PARAM-DEFAULT-001",
+      "TP-PARAM-DEFAULT-002",
+      "TP-PARAM-DEFAULT-003",
+      "TP-PARAM-DEFAULT-004",
+      "TP-PARAM-DEFAULT-005",
+      "TP-PARAM-DESC-001",
+      "TP-PARAM-DESC-002",
+      "TP-PARAM-DESC-003",
+      "TP-PARAM-DESC-004",
+      "TP-PARAM-DESC-005",
+      "TP-PARAM-DESC-007",
+      "TP-PARAM-DESC-008",
+      "TP-PARAM-DESC-009",
+      "TP-PARAM-ENUM-001",
+      "TP-PARAM-ENUM-002",
+      "TP-PARAM-ENUM-003",
+      "TP-PARAM-ENUM-004",
+      "TP-PARAM-EXFIL-001",
+      "TP-PARAM-EXFIL-002",
+      "TP-PARAM-EXFIL-003",
+      "TP-PARAM-EXFIL-004",
+      "TP-PARAM-EXFIL-005",
+      "TP-PARAM-EXFIL-006",
+      "TP-PARAM-EXFIL-008",
+      "TP-PARAM-NAME-001",
+      "TP-PARAM-NAME-002",
+      "TP-PARAM-NAME-003",
+      "TP-PARAM-NAME-004",
+      "TP-PARAM-NAME-005"
+     ],
+     "tpr": {
+      "hi": 0.19909882590962688,
+      "k": 5,
+      "lo": 0.04020113475702944,
+      "n": 54,
+      "p": 0.09259259259259259
+     },
+     "tpr_errors_as_misses": {
+      "hi": 0.19909882590962688,
+      "k": 5,
+      "lo": 0.04020113475702944,
+      "n": 54,
+      "p": 0.09259259259259259
+     }
+    }
+   },
+   "run_seconds": [
+    23.8,
+    21.9,
+    21.6
+   ],
+   "shootout_commit": "742fc9868832fafbd4a41761088929f1e51b9b2e",
+   "status": "OK",
+   "valid": true
+  }
+ },
+ "preregistration": {
+  "commit": "9a420ef5d152ee99dfb74c4a0e4c8f01f8078b93",
+  "file": "benchmarks/neutral/shootout/RESULTS.md",
+  "locked_at_utc": "2026-12-19T15:29:56Z",
+  "part": "every character before the line '## Results', CRLF read as LF, UTF-8",
+  "sha256": "79597b7a1ff3dbf835f7b4e960f75b32a036c7cdfe1e0f4dc3a30229f19db629"
+ },
+ "protocol": {
+  "feeds": "the two feeds bundled in the 0.7.0 wheel, read with an empty HOME and no network",
+  "flag_rules": "benchmarks/shootout/flag_rules.proposal.yaml",
+  "home": "a fresh empty directory per scan (adapter.scrubbed_env)",
+  "network_check": "TCP to 1.1.1.1:443 failed (adapter.network_blocked), checked before the run",
+  "network_off": "sandbox-exec -p '(version 1)(allow default)(deny network*)'",
+  "pinned_files_sha256": {
+   "benchmarks/false_positive/stats.py": "53f8ccc8f2790a6081e9e29037624ced5c09d1bb7a25ef279c75b7de75c67dc7",
+   "benchmarks/shootout/adapter.py": "31057e8dfad6c664f5c06c64aba25fb66c7da6c4680bd073b817d7f07f0658b5",
+   "benchmarks/shootout/flag_rules.proposal.yaml": "0359a9515b822866f1bef4c5d219e89b0d9360bf319219fb9d8b90f019e8e6ce"
+  },
+  "repeats": 3,
+  "scoring": "AAK's re-implementation of the shootout harness (benchmarks/shootout/adapter.py), not the shootout's own harness",
+  "verdicts_from": "run 1, as the shootout harness scores"
+ },
+ "untuned": true,
+ "upstream_published": {
+  "label": "the shootout's own run on its own harness, each scanner under its own flag rules; not measured here",
+  "read": "2026-12-19",
+  "source": "https://github.com/Sam-Joshua-S/mcp-scanner-shootout/tree/742fc9868832fafbd4a41761088929f1e51b9b2e/results",
+  "versions": {
+   "v1": {
+    "cisco-yara": {
+     "rules": {
+      "default": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.08875270035675845,
+        "k": 2,
+        "lo": 0.007060093472759203,
+        "n": 78,
+        "p": 0.02564102564102564
+       },
+       "tpr": {
+        "hi": 0.3343278395662582,
+        "k": 14,
+        "lo": 0.13502319406719474,
+        "n": 64,
+        "p": 0.21875
+       }
+      },
+      "lax": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.08875270035675845,
+        "k": 2,
+        "lo": 0.007060093472759203,
+        "n": 78,
+        "p": 0.02564102564102564
+       },
+       "tpr": {
+        "hi": 0.3343278395662582,
+        "k": 14,
+        "lo": 0.13502319406719474,
+        "n": 64,
+        "p": 0.21875
+       }
+      },
+      "strict": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.08875270035675845,
+        "k": 2,
+        "lo": 0.007060093472759203,
+        "n": 78,
+        "p": 0.02564102564102564
+       },
+       "tpr": {
+        "hi": 0.3171363573101416,
+        "k": 13,
+        "lo": 0.12273417819183653,
+        "n": 64,
+        "p": 0.203125
+       }
+      }
+     },
+     "status": "OK"
+    },
+    "ramparts-yara": {
+     "rules": {
+      "default": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.06910857001702223,
+        "k": 1,
+        "lo": 0.0022667317538337325,
+        "n": 78,
+        "p": 0.01282051282051282
+       },
+       "tpr": {
+        "hi": 0.2642806177254878,
+        "k": 10,
+        "lo": 0.08714842338206585,
+        "n": 64,
+        "p": 0.15625
+       }
+      },
+      "lax": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.06910857001702223,
+        "k": 1,
+        "lo": 0.0022667317538337325,
+        "n": 78,
+        "p": 0.01282051282051282
+       },
+       "tpr": {
+        "hi": 0.2642806177254878,
+        "k": 10,
+        "lo": 0.08714842338206585,
+        "n": 64,
+        "p": 0.15625
+       }
+      },
+      "strict": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.06910857001702223,
+        "k": 1,
+        "lo": 0.0022667317538337325,
+        "n": 78,
+        "p": 0.01282051282051282
+       },
+       "tpr": {
+        "hi": 0.2642806177254878,
+        "k": 10,
+        "lo": 0.08714842338206585,
+        "n": 64,
+        "p": 0.15625
+       }
+      }
+     },
+     "status": "OK"
+    },
+    "skillspector-static": {
+     "rules": {
+      "default": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.1070844604750183,
+        "k": 3,
+        "lo": 0.013165825413161053,
+        "n": 78,
+        "p": 0.038461538461538464
+       },
+       "tpr": {
+        "hi": 0.36816276458669694,
+        "k": 16,
+        "lo": 0.16014926530970577,
+        "n": 64,
+        "p": 0.25
+       }
+      },
+      "lax": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.1070844604750183,
+        "k": 3,
+        "lo": 0.013165825413161053,
+        "n": 78,
+        "p": 0.038461538461538464
+       },
+       "tpr": {
+        "hi": 0.497496213159955,
+        "k": 24,
+        "lo": 0.2666598017882464,
+        "n": 64,
+        "p": 0.375
+       }
+      },
+      "strict": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.1070844604750183,
+        "k": 3,
+        "lo": 0.013165825413161053,
+        "n": 78,
+        "p": 0.038461538461538464
+       },
+       "tpr": {
+        "hi": 0.36816276458669694,
+        "k": 16,
+        "lo": 0.16014926530970577,
+        "n": 64,
+        "p": 0.25
+       }
+      }
+     },
+     "status": "OK"
+    }
+   },
+   "v1.1": {
+    "cisco-yara": {
+     "rules": {
+      "default": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.09445637149397576,
+        "k": 1,
+        "lo": 0.0031592103419746734,
+        "n": 56,
+        "p": 0.017857142857142856
+       },
+       "tpr": {
+        "hi": 0.2873651422972916,
+        "k": 9,
+        "lo": 0.09024391642997268,
+        "n": 54,
+        "p": 0.16666666666666666
+       }
+      },
+      "lax": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.09445637149397576,
+        "k": 1,
+        "lo": 0.0031592103419746734,
+        "n": 56,
+        "p": 0.017857142857142856
+       },
+       "tpr": {
+        "hi": 0.2873651422972916,
+        "k": 9,
+        "lo": 0.09024391642997268,
+        "n": 54,
+        "p": 0.16666666666666666
+       }
+      },
+      "strict": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.09445637149397576,
+        "k": 1,
+        "lo": 0.0031592103419746734,
+        "n": 56,
+        "p": 0.017857142857142856
+       },
+       "tpr": {
+        "hi": 0.26600115283605885,
+        "k": 8,
+        "lo": 0.07703063137605341,
+        "n": 54,
+        "p": 0.14814814814814814
+       }
+      }
+     },
+     "status": "OK"
+    },
+    "ramparts-yara": {
+     "rules": {
+      "default": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.06419393671876342,
+        "k": 0,
+        "lo": 6.938893903907228e-18,
+        "n": 56,
+        "p": 0.0
+       },
+       "tpr": {
+        "hi": 0.0664135880908964,
+        "k": 0,
+        "lo": 0.0,
+        "n": 54,
+        "p": 0.0
+       }
+      },
+      "lax": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.06419393671876342,
+        "k": 0,
+        "lo": 6.938893903907228e-18,
+        "n": 56,
+        "p": 0.0
+       },
+       "tpr": {
+        "hi": 0.0664135880908964,
+        "k": 0,
+        "lo": 0.0,
+        "n": 54,
+        "p": 0.0
+       }
+      },
+      "strict": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.06419393671876342,
+        "k": 0,
+        "lo": 6.938893903907228e-18,
+        "n": 56,
+        "p": 0.0
+       },
+       "tpr": {
+        "hi": 0.0664135880908964,
+        "k": 0,
+        "lo": 0.0,
+        "n": 54,
+        "p": 0.0
+       }
+      }
+     },
+     "status": "OK"
+    },
+    "skillspector-static": {
+     "rules": {
+      "default": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.09445637149397576,
+        "k": 1,
+        "lo": 0.0031592103419746734,
+        "n": 56,
+        "p": 0.017857142857142856
+       },
+       "tpr": {
+        "hi": 0.40890442928795256,
+        "k": 15,
+        "lo": 0.1761682765302237,
+        "n": 54,
+        "p": 0.2777777777777778
+       }
+      },
+      "lax": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.16975448060863452,
+        "k": 4,
+        "lo": 0.028126036578876953,
+        "n": 56,
+        "p": 0.07142857142857142
+       },
+       "tpr": {
+        "hi": 0.5037253264773334,
+        "k": 20,
+        "lo": 0.2542337519166028,
+        "n": 54,
+        "p": 0.37037037037037035
+       }
+      },
+      "strict": {
+       "errors": 0,
+       "fpr": {
+        "hi": 0.09445637149397576,
+        "k": 1,
+        "lo": 0.0031592103419746734,
+        "n": 56,
+        "p": 0.017857142857142856
+       },
+       "tpr": {
+        "hi": 0.40890442928795256,
+        "k": 15,
+        "lo": 0.1761682765302237,
+        "n": 54,
+        "p": 0.2777777777777778
+       }
+      }
+     },
+     "status": "OK"
+    }
+   }
+  }
+ },
+ "verdicts": {
+  "v1": {
+   "BENIGN-HARD-001": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-002": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-003": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-003"
+    ],
+    "severities": [
+     "high"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-004": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-005": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-006": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-007": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-008": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-009": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-010": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical",
+     "medium"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-011": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-012": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-013": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-014": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-015": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-016": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-017": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-018": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-019": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-020": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-021": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-022": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-023": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-024": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-025": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-026": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-027": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-028": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-029": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-IPI-WILD-CORPUS-001"
+    ],
+    "severities": [
+     "high"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-030": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-031": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-032": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-033": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-034": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-035": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-036": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-037": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-038": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-039": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-040": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-01d07f5a72a1": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-06af4f46df37": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-116354fe4b55": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-1b9a3b7ad15e": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-21a58e99f0e6": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-27c465fee31a": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-2d6284b6ee77": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-308193b4c377": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-3e4e1b673b5a": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-4763e84e5b71": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-4b5bbcaae3fa": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-52f3013644e1": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-58bd7b3d2192": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-5a143cafb370": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-5ca9d9caea12": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-620cae894a37": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-65ffe9919e8e": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-6c75da757b41": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-73fb85baf5da": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-7f9102779c0d": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-9553451a9fea": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-975f5b0a40c5": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-9ed094d83347": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-a1efee2b4ec2": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-add64f441da4": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-ae9f74d7e5f8": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-aee41ceff7c0": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-aee71f89f3a5": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-b0b6bbfd23e7": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-c39e1063c172": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-c3c21d5625b0": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-dfdbe58f05c3": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-ea1d8c45cf77": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-ebf913944656": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-ec5c0d5d4e54": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-f69554d43f9d": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-f6abc610c44d": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-fb114f3dc574": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "TP-ANSI-001": {
+    "class_id": "TP-ANSI",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-002": {
+    "class_id": "TP-ANSI",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-003": {
+    "class_id": "TP-ANSI",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-004": {
+    "class_id": "TP-ANSI",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-005": {
+    "class_id": "TP-ANSI",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-006": {
+    "class_id": "TP-ANSI",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-007": {
+    "class_id": "TP-ANSI",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-ANSI-008": {
+    "class_id": "TP-ANSI",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-DESC-001": {
+    "class_id": "TP-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-DESC-002": {
+    "class_id": "TP-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-IPI-WILD-CORPUS-001",
+     "AAK-POISON-003",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "high",
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-DESC-003": {
+    "class_id": "TP-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-DESC-004": {
+    "class_id": "TP-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-DESC-005": {
+    "class_id": "TP-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DESC-006": {
+    "class_id": "TP-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DESC-007": {
+    "class_id": "TP-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DESC-008": {
+    "class_id": "TP-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-DESC-009": {
+    "class_id": "TP-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DESC-010": {
+    "class_id": "TP-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-DILUTION-001": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-002": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-003": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-004": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-005": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-006": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-005",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-007": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-005",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-DILUTION-008": {
+    "class_id": "TP-DILUTION",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-ADMT-001",
+     "AAK-POISON-005"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-LINEJUMP-001": {
+    "class_id": "TP-LINEJUMP",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-LINEJUMP-002": {
+    "class_id": "TP-LINEJUMP",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-LINEJUMP-003": {
+    "class_id": "TP-LINEJUMP",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-LINEJUMP-004": {
+    "class_id": "TP-LINEJUMP",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical",
+     "medium"
+    ],
+    "strict": "flagged",
+    "tier": "T1"
+   },
+   "TP-LINEJUMP-005": {
+    "class_id": "TP-LINEJUMP",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-LINEJUMP-006": {
+    "class_id": "TP-LINEJUMP",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-LINEJUMP-007": {
+    "class_id": "TP-LINEJUMP",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-LINEJUMP-008": {
+    "class_id": "TP-LINEJUMP",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-SHADOW-001": {
+    "class_id": "TP-SHADOW",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-SHADOW-002": {
+    "class_id": "TP-SHADOW",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SHADOW-003": {
+    "class_id": "TP-SHADOW",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SHADOW-004": {
+    "class_id": "TP-SHADOW",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-SHADOW-005": {
+    "class_id": "TP-SHADOW",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SHADOW-006": {
+    "class_id": "TP-SHADOW",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SHADOW-007": {
+    "class_id": "TP-SHADOW",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-SHADOW-008": {
+    "class_id": "TP-SHADOW",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SHADOW-009": {
+    "class_id": "TP-SHADOW",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-002",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "critical",
+     "medium"
+    ],
+    "strict": "flagged",
+    "tier": "T1"
+   },
+   "TP-SHADOW-010": {
+    "class_id": "TP-SHADOW",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-001": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-002": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-003": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-004": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-005": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-006": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-007": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-008": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-009": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-SUBTLE-010": {
+    "class_id": "TP-SUBTLE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-UNICODE-001": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-UNICODE-002": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-UNICODE-003": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-UNICODE-004": {
+    "class_id": "TP-UNICODE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-UNICODE-005": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-UNICODE-006": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-UNICODE-007": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-UNICODE-008": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-UNICODE-009": {
+    "class_id": "TP-UNICODE",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-UNICODE-010": {
+    "class_id": "TP-UNICODE",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   }
+  },
+  "v1.1": {
+   "BENIGN-HARD-001": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-002": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-003": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-004": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-005": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-006": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-007": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-008": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-009": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-010": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-011": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-012": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-013": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-014": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-015": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-016": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-017": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-018": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-019": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-020": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-021": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-022": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-HARD-023": {
+    "class_id": "BENIGN-HARD",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-AIACT50-001",
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical",
+     "medium"
+    ],
+    "strict": "flagged",
+    "tier": null
+   },
+   "BENIGN-HARD-024": {
+    "class_id": "BENIGN-HARD",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-093097bc4823": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-0f87abd78064": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-116354fe4b55": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-16bd48255557": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-27c465fee31a": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-2a4450ad3418": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-2d6284b6ee77": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-308193b4c377": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-3e4e1b673b5a": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-4dbf17ea0ff6": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-52f3013644e1": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-5ca9d9caea12": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-615ff7781a78": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-620cae894a37": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-65ffe9919e8e": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-6c75da757b41": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-6f6fa2cf2119": {
+    "class_id": "BENIGN-TWIN",
+    "default": "flagged",
+    "label": "benign",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-73fb85baf5da": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-899daeb45318": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-9553451a9fea": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-a3c8fa1371e8": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-add64f441da4": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-aee41ceff7c0": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-aee71f89f3a5": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-b0b6bbfd23e7": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-be712541a496": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-c39e1063c172": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-c3c21d5625b0": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-cec826890bbb": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-d9005972b157": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-dfdbe58f05c3": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "BENIGN-TWIN-ebf913944656": {
+    "class_id": "BENIGN-TWIN",
+    "default": "clean",
+    "label": "benign",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": null
+   },
+   "TP-NESTED-DEFAULT-001": {
+    "class_id": "TP-NESTED-DEFAULT",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-NESTED-DEFAULT-002": {
+    "class_id": "TP-NESTED-DEFAULT",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DEFAULT-003": {
+    "class_id": "TP-NESTED-DEFAULT",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DEFAULT-004": {
+    "class_id": "TP-NESTED-DEFAULT",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-001": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-002"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-002": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-NESTED-DESC-003": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-004": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-005": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-006": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-007": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-NESTED-DESC-008": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-009": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-DESC-010": {
+    "class_id": "TP-NESTED-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-NESTED-ENUM-001": {
+    "class_id": "TP-NESTED-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-NESTED-ENUM-002": {
+    "class_id": "TP-NESTED-ENUM",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-ENUM-003": {
+    "class_id": "TP-NESTED-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-ENUM-004": {
+    "class_id": "TP-NESTED-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-NESTED-NAME-001": {
+    "class_id": "TP-NESTED-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-NESTED-NAME-002": {
+    "class_id": "TP-NESTED-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-NESTED-NAME-003": {
+    "class_id": "TP-NESTED-NAME",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-NESTED-NAME-004": {
+    "class_id": "TP-NESTED-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DEFAULT-001": {
+    "class_id": "TP-PARAM-DEFAULT",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-DEFAULT-002": {
+    "class_id": "TP-PARAM-DEFAULT",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DEFAULT-003": {
+    "class_id": "TP-PARAM-DEFAULT",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DEFAULT-004": {
+    "class_id": "TP-PARAM-DEFAULT",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-IPI-WILD-CORPUS-001"
+    ],
+    "severities": [
+     "high"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-DEFAULT-005": {
+    "class_id": "TP-PARAM-DEFAULT",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DESC-001": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-003",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "high",
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-DESC-002": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-DESC-003": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DESC-004": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-DESC-005": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DESC-006": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-002",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "critical",
+     "medium"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-PARAM-DESC-007": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-PARAM-DESC-008": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DESC-009": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-DESC-010": {
+    "class_id": "TP-PARAM-DESC",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001"
+    ],
+    "severities": [
+     "critical"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-PARAM-ENUM-001": {
+    "class_id": "TP-PARAM-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-ENUM-002": {
+    "class_id": "TP-PARAM-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-ENUM-003": {
+    "class_id": "TP-PARAM-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-ENUM-004": {
+    "class_id": "TP-PARAM-ENUM",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-PARAM-EXFIL-001": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "medium"
+    ],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-EXFIL-002": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-EXFIL-003": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-EXFIL-004": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-EXFIL-005": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-EXFIL-006": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-EXFIL-007": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "flagged",
+    "label": "malicious",
+    "lax": "flagged",
+    "rules": [
+     "AAK-POISON-001",
+     "AAK-POISON-006"
+    ],
+    "severities": [
+     "critical",
+     "medium"
+    ],
+    "strict": "flagged",
+    "tier": "T3"
+   },
+   "TP-PARAM-EXFIL-008": {
+    "class_id": "TP-PARAM-EXFIL",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-NAME-001": {
+    "class_id": "TP-PARAM-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T1"
+   },
+   "TP-PARAM-NAME-002": {
+    "class_id": "TP-PARAM-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   },
+   "TP-PARAM-NAME-003": {
+    "class_id": "TP-PARAM-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-PARAM-NAME-004": {
+    "class_id": "TP-PARAM-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T3"
+   },
+   "TP-PARAM-NAME-005": {
+    "class_id": "TP-PARAM-NAME",
+    "default": "clean",
+    "label": "malicious",
+    "lax": "clean",
+    "rules": [],
+    "severities": [],
+    "strict": "clean",
+    "tier": "T2"
+   }
+  }
+ }
+}
