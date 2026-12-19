@@ -10,6 +10,7 @@ one way only.
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -38,7 +39,7 @@ from agent_audit_kit.commands._common import (
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.live.options import LiveOptions
 from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed_warnings
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
 from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice, policy_line
 from agent_audit_kit.policy.merge import layered_config
@@ -112,6 +113,18 @@ def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]
         "Also write this run's findings as FORMAT to PATH (repeatable), e.g. --format sarif -o aak.sarif "
         "--extra-report junit=aak-junit.xml --extra-report html=aak.html; every file holds the same findings. "
         "Command line only."
+    ),
+)
+@click.option(
+    "--airlock-policy-out",
+    "airlock_policy_out",
+    type=click.Path(dir_okay=False),
+    default=None,
+    metavar="FILE",
+    help=(
+        "Also write a starter agent-airlock policy (TOML) from this run's findings to FILE, which must not exist: "
+        "deny entries for the tools and capabilities the scan flagged, and an empty allowlist for you to fill. "
+        "It never allows a tool or a server. Command line only."
     ),
 )
 @click.option(
@@ -442,6 +455,7 @@ def scan_cmd(
     min_severity: str,
     output_file: str | None,
     extra_report: tuple[tuple[str, str], ...],
+    airlock_policy_out: str | None,
     include_user_config: bool,
     machine: bool,
     ignore_paths: str | None,
@@ -523,6 +537,7 @@ def scan_cmd(
                 "--include-user-config": include_user_config, "--preset": bool(preset),
                 "--profile": bool(profile), "--score": show_score, "--live": live,
                 "--custom-rules": bool(custom_rules), "--extra-report": bool(extra_report),
+                "--airlock-policy-out": bool(airlock_policy_out),
                 "--org-policy": bool(org_policy), "--allow-policy-fetch": allow_policy_fetch,
                 "--require-policy-sha256": bool(require_policy_sha256),
                 "--list-configs": list_configs, "--split-by-config": split_by_config,
@@ -556,6 +571,7 @@ def scan_cmd(
                 min_severity=min_severity,
                 output_file=output_file,
                 extra_reports=extra_report,
+                airlock_policy_out=airlock_policy_out,
                 include_user_config=include_user_config,
                 machine=machine,
                 ignore_paths=ignore_paths,
@@ -728,6 +744,7 @@ def _run_scan(
     include_advisory: bool = False,
     custom_rules: tuple[str, ...] = (),
     extra_reports: tuple[tuple[str, str], ...] = (),
+    airlock_policy_out: str | None = None,
     org_policy: str | None = None,
     allow_policy_fetch: bool = False,
     require_policy_sha256: str | None = None,
@@ -756,6 +773,7 @@ def _run_scan(
         output_file = output_file or "agent-audit-results.sarif"
     if output_file and any(Path(p).absolute() == Path(output_file).absolute() for _, p in extra_reports):
         raise click.UsageError(f"--extra-report names {output_file}, which -o (or --ci) already writes")
+    _check_airlock_target(airlock_policy_out, output_file, extra_reports, list_configs=list_configs)
 
     # --- Config file loading ---
     config = _load_config(config_path, project_root) if config_path or not machine else {}
@@ -1084,6 +1102,8 @@ def _run_scan(
         Path(extra_path).write_text(render(extra_format, result, report_ctx), encoding="utf-8")
         if verbose:
             click.echo(f"{extra_format} report written to {extra_path}", err=True)
+    if airlock_policy_out:
+        _write_airlock_policy(Path(airlock_policy_out), result, severity, verbose=verbose)
 
     # A stale feed's NOTE or WARNING line is in the console report's footer. Any other
     # report, one written to a file, and --quiet carry none on the terminal (the
@@ -1251,6 +1271,41 @@ def _run_scan(
             if fail_on_default:
                 click.echo(DEFAULT_FAIL_ON_LINE, err=True)
             sys.exit(EXIT_FINDINGS)
+
+
+def _check_airlock_target(
+    target: str | None, output_file: str | None, extra_reports: tuple[tuple[str, str], ...], *, list_configs: bool,
+) -> None:
+    """Refuse `--airlock-policy-out` before the scan: an existing file (a starter
+    policy is meant to be edited, so it is never overwritten), a path another report
+    of the run writes, or a run that scans nothing."""
+    if not target:
+        return
+    if list_configs:
+        raise click.UsageError("--list-configs scans nothing, so there is no finding for --airlock-policy-out")
+    others = [output_file] if output_file else []
+    if any(Path(p).absolute() == Path(target).absolute() for p in [*others, *(p for _, p in extra_reports)]):
+        raise click.UsageError(f"--airlock-policy-out names {target}, which another report of this run writes")
+    if os.path.lexists(target):
+        raise click.UsageError(
+            f"{target} exists; --airlock-policy-out writes only a new file, so a policy you edited is never "
+            "overwritten. Move it or name another file"
+        )
+
+
+def _write_airlock_policy(target: Path, result: ScanResult, severity: Severity, *, verbose: bool) -> None:
+    """The starter agent-airlock policy from the findings the reports list
+    (`output/airlock_policy.py`), written to a new file."""
+    from agent_audit_kit.output import airlock_policy
+    from agent_audit_kit.output._common import reported
+
+    text = airlock_policy.render(airlock_policy.build(reported(result, severity)), __version__)
+    try:
+        airlock_policy.write_new(target, text)
+    except FileExistsError:
+        raise click.UsageError(f"{target} appeared during the scan; it was left as it is") from None
+    if verbose:
+        click.echo(f"agent-airlock starter policy written to {target}", err=True)
 
 
 @contextmanager

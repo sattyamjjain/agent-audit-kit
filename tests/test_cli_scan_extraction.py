@@ -97,6 +97,8 @@ EXPECTED_PARAMS = {
     "custom_rules",
     # More reports from the same run (tests/test_scan_extra_reports.py).
     "extra_report",
+    # A starter agent-airlock policy from the same run (tests/test_airlock_policy.py).
+    "airlock_policy_out",
     # An org policy, its download and its pinned hash (tests/test_policy.py).
     "org_policy", "allow_policy_fetch", "require_policy_sha256",
     # Nested configs in a monorepo: list them, and a SARIF run per config

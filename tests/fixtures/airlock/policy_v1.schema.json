@@ -1,0 +1,1970 @@
+{
+  "$defs": {
+    "Env": {
+      "additionalProperties": false,
+      "properties": {
+        "env": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "env"
+      ],
+      "type": "object"
+    },
+    "GuardEntry": {
+      "additionalProperties": false,
+      "description": "One ``[[guards]]`` entry: a registered preset (with ``args``) or a ref'd guard.",
+      "properties": {
+        "args": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Args"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "enforce",
+                "shadow"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tools"
+        }
+      },
+      "title": "GuardEntry",
+      "type": "object"
+    },
+    "Ref": {
+      "additionalProperties": false,
+      "description": "``{ ref = \"name\" }``: an object the loading code passes in ``refs``.",
+      "properties": {
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "RefValue",
+      "type": "object"
+    },
+    "RefValue": {
+      "additionalProperties": false,
+      "description": "``{ ref = \"name\" }``: an object the loading code passes in ``refs``.",
+      "properties": {
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "RefValue",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A policy file, as parsed. Fields left out keep ``SecurityPolicy``'s defaults.",
+  "properties": {
+    "action_contradiction_gate": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "block",
+                    "warn"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "marker_regex": {
+              "anyOf": [
+                {
+                  "format": "regex",
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "predicate": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "privileged_sinks": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "session_key_kind": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "agent_id",
+                    "session_id"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "signal_field_key": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "airlock": {
+      "description": "An AirlockConfig, as AirlockConfig.from_toml reads its [airlock] table.",
+      "type": "object"
+    },
+    "allowed_roles": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Allowed Roles"
+    },
+    "allowed_tools": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Allowed Tools"
+    },
+    "amplification_budget": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "block",
+                    "warn"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "baseline_calls_per_run": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "max_amplification_ratio": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "max_calls_per_run": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "max_sessions": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "max_wall_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "approval_ledger": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RefValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "approver": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RefValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "argument_secret_guard": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "detectors": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "email",
+                      "phone",
+                      "ssn",
+                      "credit_card",
+                      "ip_address",
+                      "aadhaar",
+                      "pan",
+                      "upi_id",
+                      "ifsc",
+                      "personal_name_devanagari",
+                      "india_mobile",
+                      "api_key",
+                      "password",
+                      "aws_key",
+                      "private_key",
+                      "jwt",
+                      "connection_string",
+                      "env_dump",
+                      "bearer_token"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "free_text_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "block",
+                    "mask"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "pii_locales": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "tools": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "capability_policy": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "denied": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "DANGEROUS",
+                      "DATABASE_READ",
+                      "DATABASE_WRITE",
+                      "DATA_PII",
+                      "DATA_SECRETS",
+                      "FILESYSTEM_ALL",
+                      "FILESYSTEM_DELETE",
+                      "FILESYSTEM_READ",
+                      "FILESYSTEM_WRITE",
+                      "NETWORK_ALL",
+                      "NETWORK_ARBITRARY",
+                      "NETWORK_HTTP",
+                      "NETWORK_HTTPS",
+                      "NONE",
+                      "PROCESS_EXEC",
+                      "PROCESS_SHELL",
+                      "SAFE_READ"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "granted": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "DANGEROUS",
+                      "DATABASE_READ",
+                      "DATABASE_WRITE",
+                      "DATA_PII",
+                      "DATA_SECRETS",
+                      "FILESYSTEM_ALL",
+                      "FILESYSTEM_DELETE",
+                      "FILESYSTEM_READ",
+                      "FILESYSTEM_WRITE",
+                      "NETWORK_ALL",
+                      "NETWORK_ARBITRARY",
+                      "NETWORK_HTTP",
+                      "NETWORK_HTTPS",
+                      "NONE",
+                      "PROCESS_EXEC",
+                      "PROCESS_SHELL",
+                      "SAFE_READ"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "model_tier": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "standard",
+                    "offensive_cyber_capable",
+                    "zero_day_capable"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "require_sandbox_for": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "DANGEROUS",
+                      "DATABASE_READ",
+                      "DATABASE_WRITE",
+                      "DATA_PII",
+                      "DATA_SECRETS",
+                      "FILESYSTEM_ALL",
+                      "FILESYSTEM_DELETE",
+                      "FILESYSTEM_READ",
+                      "FILESYSTEM_WRITE",
+                      "NETWORK_ALL",
+                      "NETWORK_ARBITRARY",
+                      "NETWORK_HTTP",
+                      "NETWORK_HTTPS",
+                      "NONE",
+                      "PROCESS_EXEC",
+                      "PROCESS_SHELL",
+                      "SAFE_READ"
+                    ]
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "data_flow_policy": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "batch_wait_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "on_sink_after_source": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "deny",
+                    "escalate"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "serialize_batch": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "default_deny": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Default Deny"
+    },
+    "denied_tools": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Denied Tools"
+    },
+    "deserialization_guard": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "advisory": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "advisory_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "extra_markers": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "require_authenticated_transport": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "transport_metadata_key": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "effect_guard": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ambiguous_errors": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/Ref"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "require_approval_for_irreversible": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "require_tool_call_id": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "store": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "store_path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "target_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "enforcement": {
+      "anyOf": [
+        {
+          "enum": [
+            "enforce",
+            "shadow"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Enforcement"
+    },
+    "escalate_tools": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Escalate Tools"
+    },
+    "escalation_channel": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Escalation Channel"
+    },
+    "escalation_timeout_seconds": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Escalation Timeout Seconds"
+    },
+    "freeze": {
+      "default": true,
+      "title": "Freeze",
+      "type": "boolean"
+    },
+    "guards": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/GuardEntry"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Guards"
+    },
+    "model_tier_budget": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "strict_tier": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "tier_resolver": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "tiers": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "max_cost_cents": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "$ref": "#/$defs/Ref"
+                          },
+                          {
+                            "$ref": "#/$defs/Env"
+                          }
+                        ]
+                      },
+                      "max_output_tokens": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "$ref": "#/$defs/Ref"
+                          },
+                          {
+                            "$ref": "#/$defs/Env"
+                          }
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "object"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "rate_limit_mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "most_specific",
+            "all"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rate Limit Mode"
+    },
+    "rate_limit_scope": {
+      "anyOf": [
+        {
+          "enum": [
+            "policy",
+            "agent"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rate Limit Scope"
+    },
+    "rate_limits": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rate Limits"
+    },
+    "reauth_on_untrusted_reinvocation": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reauth On Untrusted Reinvocation"
+    },
+    "require_agent_id": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Require Agent Id"
+    },
+    "require_pq_key_exchange": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Require Pq Key Exchange"
+    },
+    "run_guard": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "detect_loops": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "halt_on": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "irreversible_tools": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "loop_repeats": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "max_loop_period": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sequence_guard": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "block",
+                    "warn"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "baseline_path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "dag": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "low_probability_threshold": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "max_sessions": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "min_baseline_samples": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "declared",
+                    "baseline"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "session_key_kind": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "agent_id",
+                    "session_id"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "shell_command_policy": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "allow": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "allow_internal_hosts": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "ask": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "command_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "default": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "ask",
+                    "deny"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "deny": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "git_remotes": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "internal_urls": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ask",
+                    "deny"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "quantum_vulnerable": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ask",
+                    "deny"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "read_allow": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "read_deny": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "redirect_allow": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "redirect_deny": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "tools": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "standing_grants": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments": {
+            "anyOf": [
+              {
+                "additionalProperties": {},
+                "type": "object"
+              },
+              {
+                "$ref": "#/$defs/Ref"
+              },
+              {
+                "$ref": "#/$defs/Env"
+              }
+            ]
+          },
+          "grant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/Ref"
+              },
+              {
+                "$ref": "#/$defs/Env"
+              }
+            ]
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/Ref"
+              },
+              {
+                "$ref": "#/$defs/Env"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "stdio_mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "allowlist",
+            "manifest_only",
+            "disabled"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stdio Mode"
+    },
+    "time_restrictions": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Time Restrictions"
+    },
+    "tool_arg_sink_guard": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "dispatch_args": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "extra_metachars": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "free_text_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "installer_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "deny",
+                    "warn"
+                  ]
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "option_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "screen_all_str_args": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "shell_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "trace_redaction": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "classifier": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "enabled": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "placeholder": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "preserved_fields": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "protected_patterns": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "prefixItems": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "enum": [
+                          "tuned_threshold",
+                          "tool_call_args",
+                          "recovered_strategy",
+                          "generic_protected"
+                        ]
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "tenant_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            },
+            "watermark_secret": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "$ref": "#/$defs/Env"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/Ref"
+        }
+      ]
+    },
+    "untrusted_reinvocation_threshold": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Untrusted Reinvocation Threshold"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "agent-airlock policy file (v1)",
+  "type": "object"
+}
