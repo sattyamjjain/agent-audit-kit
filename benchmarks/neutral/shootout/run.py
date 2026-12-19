@@ -341,12 +341,11 @@ def _upstream(tree: Path) -> dict[str, Any]:
             "versions": versions}
 
 
-#: What the accuracy page's "held out" means (scripts/gen_accuracy_page.py: the corpus was not used
-#: to change a rule before the run), and why RESULTS.md, in a stricter sense, says it is not.
-SUMMARY_NOTE = ("Scored by AAK's re-implementation of the shootout harness, not the shootout's own. Held out "
-                "means no AAK rule was changed with this corpus in view; RESULTS.md calls it not held out in "
-                "the strict sense, since the corpus was public before 0.7.0's rules were final and AAK was run "
-                "on the two canaries and three v1.1 samples while its adapter was written.")
+#: The note on each accuracy-page row: why it is untuned and why it is not held out, the same
+#: facts as RESULTS.md's pre-registered "Held out or not, tuned or not" and results.json's top level.
+SUMMARY_NOTE = ("Untuned: no rule changed with the corpus in view; not held out, since the corpus was public "
+                "before 0.7.0's rules were final and AAK was run on the two canaries and three v1.1 samples "
+                "while its adapter was written.")
 _SUMMARY_METRICS = (
     ("tpr", "malicious", "malicious tool samples flagged (recall), default flag rule"),
     ("fpr", "benign", "benign tool samples flagged (false-positive rate), default flag rule"),
@@ -368,7 +367,7 @@ def summary_rows(results: dict[str, Any]) -> list[dict[str, Any]]:
             rate = m["rules"]["default"][key]
             row: dict[str, Any] = {
                 "corpus": f"mcp-scanner-shootout {version}", "metric": metric, "run_date": run_date,
-                "n": pin[label], "unit": f"{label} tool samples", "held_out": True,
+                "n": pin[label], "unit": f"{label} tool samples", "held_out": results["held_out"],
                 "tuned": not results["untuned"], "numerator": None, "denominator": None, "note": SUMMARY_NOTE}
             if not m["valid"]:
                 row.update(status="failed", note=f"the {version} run is not valid (status {m['status']}), "

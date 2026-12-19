@@ -248,15 +248,16 @@ def test_summary_rows_give_the_default_rule_rates_of_each_version() -> None:
         ("mcp-scanner-shootout v1.1", "malicious"), ("mcp-scanner-shootout v1.1", "benign")]
     for row in rows:
         assert _ROW_KEYS <= set(row)
-        assert row["status"] == "measured" and row["tuned"] is False and row["held_out"] is True
+        assert row["status"] == "measured" and row["tuned"] is False and row["held_out"] is False
+        assert row["held_out"] == results["held_out"] and row["note"] == run.SUMMARY_NOTE
         version = row["corpus"].rsplit(" ", 1)[1]
         rate = results["measurement"][version]["rules"]["default"]["tpr" if "malicious" in row["metric"] else "fpr"]
         k, d = row["numerator"], row["denominator"]
         assert (k, d) == (rate["k"], rate["n"]) and d == row["n"] > 0
         assert row["value"] == k / d and (row["ci_low"], row["ci_high"]) == wilson_interval(k, d)
         assert row["run_date"] == results["environment"]["started_utc"][:10]
-    # The note reconciles the page's "held out" with the pre-registered wording, so that wording must stay.
-    assert "not held out in the strict sense" in run.SUMMARY_NOTE
+    # The rows say what the pre-registration says: untuned, and not held out.
+    assert run.SUMMARY_NOTE.startswith("Untuned: ") and "; not held out, since" in run.SUMMARY_NOTE
     assert "**Not held out in the strict sense.**" in run.preregistered_part(run.RESULTS_MD.read_text(encoding="utf-8"))
 
 
