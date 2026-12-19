@@ -377,6 +377,10 @@ _CRAFTED_CONFIGS = {
     "quoted-flags": '"disable_auth"' * 70_000,
     "quoted-enabled": '{"auth": {"enabled"' * 52_000,
     "quoted-enabled-run": '{"auth": {' + '"enabled"' * 110_000,
+    # The placeholder words joined the value alternation (19 Dec): a run of one, and
+    # keys whose value just misses one at the boundary.
+    "placeholder-run": "replace-me" * 99_000,
+    "placeholder-near-misses": "auth_key=replace-mex " * 47_000,
 }
 
 
@@ -430,3 +434,54 @@ def test_a_stop_named_at_the_end_of_any_callee_is_read_as_one(tmp_path: Path, st
     _write(tmp_path, "server.py", _CONDITIONAL_STOP.format(stop=stop))
     findings, _ = scan(tmp_path)
     assert ("Missing-secret check only logs a warning" in " ".join(f.evidence for f in findings)) is warn_only
+
+
+# ---------------------------------------------------------------------------
+# Env files named `.env`: Python gives the name no suffix, so 0.7.11 skipped it
+# while it read prod.env. Built at run time: the repository refuses `.env*` files.
+# ---------------------------------------------------------------------------
+
+_ENV_TEXT = "# mcp server\nHOST={host}\nAUTH_KEY={key}\n"
+
+
+@pytest.mark.parametrize("key", ["changeme", "replace-me", "Your-Key-Here", '"change-this"'])
+def test_a_file_named_dot_env_is_read(tmp_path: Path, key: str) -> None:
+    _write(tmp_path, ".env", _ENV_TEXT.format(host="0.0.0.0", key=key))
+    findings, scanned = scan(tmp_path)
+    assert [(f.file_path, f.line_number, f.severity.value) for f in _hits(findings)] == [(".env", 3, "high")]
+    assert scanned == {".env"}
+
+
+def test_a_dot_env_with_a_loopback_host_is_silent(tmp_path: Path) -> None:
+    _write(tmp_path, ".env", _ENV_TEXT.format(host="127.0.0.1", key="changeme"))
+    assert _hits(scan(tmp_path)[0]) == []
+
+
+@pytest.mark.parametrize(("name", "read"), [
+    (".env.local", True),
+    (".env.production", True),
+    ("prod.env", True),
+    (".env.example", False),
+    (".env.sample", False),
+    (".env.template", False),
+    (".env.dist", False),
+    (".ENV.EXAMPLE", False),
+    ("env", False),
+    (".envrc", False),
+])
+def test_which_env_file_names_are_read(tmp_path: Path, name: str, read: bool) -> None:
+    _write(tmp_path, name, _ENV_TEXT.format(host="0.0.0.0", key="replace-me"))
+    assert bool(_hits(scan(tmp_path)[0])) is read
+
+
+@pytest.mark.parametrize("word", ["replace-me", "REPLACE_ME", "replaceme", "change-this", "changethis",
+                                  "your-key-here"])
+def test_the_placeholder_words_count_in_python_too(tmp_path: Path, word: str) -> None:
+    _write(tmp_path, "server.py", f'from mcp.server.fastmcp import FastMCP\nAUTH_TOKEN = "{word}"\n')
+    assert [f.line_number for f in _hits(scan(tmp_path)[0])] == [2]
+
+
+def test_a_word_inside_a_longer_value_is_not_a_placeholder(tmp_path: Path) -> None:
+    _write(tmp_path, ".env", _ENV_TEXT.format(host="0.0.0.0", key="replace-me-with-a-real-key"))
+    _write(tmp_path, "server.py", 'from mcp import Server\nAUTH_TOKEN = "replace-me-with-a-real-key"\n')
+    assert _hits(scan(tmp_path)[0]) == []

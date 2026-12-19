@@ -3432,3 +3432,31 @@ def is_loopback_bind(host: str) -> bool:
     if "${" in low:
         return any(name in low for name in ("127.", "::1", "localhost"))
     return bool(low) and low.startswith(LOOPBACK_BIND_PREFIXES)
+
+
+#: Values that announce themselves as placeholders, compared case-insensitively with
+#: the whole value. AAK-AUTH-PLACEHOLDER-KEY-001 reports a secret-named key that falls
+#: back to one, and AAK-MCP-NOAUTH-DEFAULT counts them among its weak values. `secret`,
+#: `password`, `admin`, `test` and the empty string stay out: they are the MCP rule's
+#: alone, since a development settings file falls back to `secret` too often to report
+#: it everywhere.
+PLACEHOLDER_SECRET_WORDS: frozenset[str] = frozenset({
+    "replace-me", "replace_me", "replaceme", "change-me", "change_me", "changeme", "change-this",
+    "changethis", "your-secret-here", "your_secret_here", "your-key-here", "your-token-here",
+    "placeholder",
+})
+
+
+#: Endings of an env file kept as a template for people to copy (`.env.example`,
+#: `env.oss.gh.example`): the vendor's documentation, never a deployment, so the rules
+#: that read env files for a live key skip them.
+ENV_TEMPLATE_SUFFIXES: tuple[str, ...] = (".example", ".sample", ".template", ".dist")
+
+
+def is_env_file_name(name: str) -> bool:
+    """`.env`, `.env.<anything>` (`.env.local`) or `<anything>.env` (`prod.env`).
+
+    `Path(".env").suffix` is "", so a reader that keeps files by suffix skips the most
+    common env file of all; ask this instead.
+    """
+    return name == ".env" or name.startswith(".env.") or name.endswith(".env")

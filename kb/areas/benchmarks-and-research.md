@@ -21,7 +21,7 @@ honestly, and the traps. Related pages: [rule-registry](rule-registry.md) (held 
 |---|---|---|
 | State of MCP Security 2026 | `research/state-of-mcp-2026/` (REPORT.md, PREVALENCE.md, `results.json`, the PDF and its stamp) | Report v1.9. Of 2,303 public MCP server configs, 1,166 (50.6%) declare no credential or recognised auth header for a remote server. Corpus collected 2026-07-26. |
 | Benign-slice false positives | `benchmarks/false_positive/` | 535 configs, 1 HIGH/CRITICAL finding, hand-judged a true positive: 0 of 1, Wilson 95% [0.0%, 79.3%]. |
-| Instruction-file slice | `benchmarks/false_positive/instruction_files/` | 889 repos, 1,419 files, 29 HIGH/CRITICAL findings on 15 repos, awaiting Sattyam's blind verdicts. No rate yet. |
+| Instruction-file slice | `benchmarks/false_positive/instruction_files/` | 888 repos, 1,417 files, 29 HIGH/CRITICAL findings on 15 repos, awaiting Sattyam's blind verdicts. No rate yet. |
 | MCPTox recall | `benchmarks/mcptox/` | Post-tuning: 926 of 1,348 poisoned tools (68.7%) get a finding; 63 of 353 clean tools (17.8%) do too. |
 | AAK-MCP-001 wire probe | `benchmarks/aak_mcp_001/` | Run 2026-10-11 over report v1.0's 1,311 hits. No true-positive rate yet. |
 | PQC precision | `benchmarks/pq_readiness/` | 888 files from 184 repos, 149 findings, every one read. |

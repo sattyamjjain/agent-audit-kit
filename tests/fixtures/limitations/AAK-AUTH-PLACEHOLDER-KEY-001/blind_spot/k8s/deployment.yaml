@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          image: example.invalid/api:1
+          env:
+            - name: AUTH_KEY
+              value: replace-me

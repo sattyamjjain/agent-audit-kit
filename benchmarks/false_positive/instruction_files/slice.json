@@ -3,17 +3,17 @@
     "archived": 1,
     "below the star floor": 0,
     "fork": 0,
-    "in a shipped CVE/advisory feed": 15,
+    "in a shipped CVE/advisory feed": 16,
     "no instruction file fetched": 23,
     "not found on GitHub at pin time": 2,
     "private": 0
   },
-  "files": 1419,
+  "files": 1417,
   "files_by_path": {
     ".cursorrules": 22,
     ".github/copilot-instructions.md": 108,
-    "AGENTS.md": 713,
-    "CLAUDE.md": 552,
+    "AGENTS.md": 712,
+    "CLAUDE.md": 551,
     "GEMINI.md": 24
   },
   "instruction_paths": [
@@ -27,10 +27,10 @@
     "CLAUDE.md",
     "GEMINI.md"
   ],
-  "n": 889,
+  "n": 888,
   "n_by_split": {
     "heldout": 322,
-    "main": 567
+    "main": 566
   },
   "pinned_at": "2026-10-10",
   "predicate": "listed in the SENTINEL bench manifests (main or held-out) at commit 2b70c363512d AND public, not archived, not a fork at pin time AND SENTINEL-recorded stars >= 1000 AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names) AND at least one instruction file fetched at the pinned commit",
@@ -911,16 +911,6 @@
       "repo": "MarkPDFdown/markpdfdown",
       "split": "heldout",
       "stars_source": 2230
-    },
-    {
-      "commit": "741254421c31fb8e511c429133f5148d29bd4073",
-      "files": [
-        "AGENTS.md",
-        "CLAUDE.md"
-      ],
-      "repo": "MemPalace/mempalace",
-      "split": "main",
-      "stars_source": 59114
     },
     {
       "commit": "f9f4843c2d86fcf6d716f876ef20e119ef97b155",

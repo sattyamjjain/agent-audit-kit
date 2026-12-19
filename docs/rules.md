@@ -6,13 +6,13 @@
 
 | Category | Rules |
 |----------|-------|
-| Supply Chain | 452 |
+| Supply Chain | 455 |
 | MCP Configuration | 78 |
 | Trust Boundaries | 50 |
 | Taint Analysis | 49 |
 | Tool Poisoning | 41 |
+| Secret Exposure | 28 |
 | Agent Config | 27 |
-| Secret Exposure | 27 |
 | Transport Security | 27 |
 | Hook Injection | 22 |
 | Legal Compliance | 21 |
@@ -20,7 +20,7 @@
 | Agentic Skills (AST10) | 8 |
 | MCP Server Card | 4 |
 | Composition | 3 |
-| **Total** | **829** |
+| **Total** | **833** |
 
 <!-- END rules-summary -->
 

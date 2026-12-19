@@ -60,6 +60,7 @@ from agent_audit_kit.models import Finding, Severity
 from ._helpers import (
     CONFIG_MAX_BYTES,
     SOURCE_MAX_BYTES,
+    is_env_file_name,
     kept_dirs,
     make_finding,
     parse_python,
@@ -797,10 +798,6 @@ def _is_migration(rel_path: Path) -> bool:
     return rel_path.suffix in _MIGRATION_SUFFIXES and any(_MIGRATION_PART_RE.search(p) for p in rel_path.parts[:-1])
 
 
-def _env_like(name: str) -> bool:
-    return name == ".env" or name.startswith(".env.") or name.endswith(".env")
-
-
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     """Report database-login authentication, password-free pg_hba lines and AIDB's MCP endpoint.
 
@@ -828,7 +825,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             is_sql = suffix == ".sql" or _is_migration(rel_path)
             is_conf = suffix == ".conf" or filename == "postgresql.auto.conf"
             is_script = (suffix in _SCRIPT_SUFFIXES or filename.startswith(("Dockerfile", "Containerfile"))
-                         or filename.endswith(".dockerfile") or _env_like(filename))
+                         or filename.endswith(".dockerfile") or is_env_file_name(filename))
             if not (is_py or is_hba or is_sql or is_conf or is_script):
                 continue
             try:

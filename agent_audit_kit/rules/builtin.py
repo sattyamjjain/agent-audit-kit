@@ -417,6 +417,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001": ["IAM-01", "I&S-04", "STA-08"],
     "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-MCP-CONCORD-CVE-2026-154435-001": ["DSP-17", "STA-08"],
+    "AAK-MCP-MEMPALACE-CVE-2026-155676-001": ["IAM-02", "DSP-17", "STA-08"],
+    "AAK-SANDCASTLE-CVE-2026-155656-001": ["I&S-04", "STA-08"],
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-114612-001": ["IAM-01", "STA-08"],
@@ -518,6 +520,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-PDFREADER-CVE-2026-138030-001": ["I&S-04", "STA-08"],
     "AAK-MCP-AGENTCREW-CVE-2026-144453-001": ["I&S-04", "DSP-17", "STA-08"],
     "AAK-AGENTA-CVE-2026-142652-001": ["AIS-07", "DSP-17", "STA-08"],
+    "AAK-AGENTA-CVE-2026-155908-001": ["AIS-07", "IAM-02", "STA-08"],
     "AAK-AGENTCI-CVE-2026-77418-001": ["AIS-07", "I&S-04", "STA-08"],
     "AAK-KIROCREW-CVE-2026-144226-001": ["DSP-17", "STA-08"],
     "AAK-MCP-LANGBOT-CVE-2026-144586-001": ["AIS-07", "I&S-04", "STA-08"],
@@ -819,6 +822,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-LLMGW-003": ["I&S-09"],
     "AAK-RAG-VECTORDB-001": ["IAM-16", "I&S-09"],
     "AAK-DB-DEFAULT-CRED-001": ["IAM-02", "I&S-09"],
+    "AAK-AUTH-PLACEHOLDER-KEY-001": ["IAM-02", "AIS-04"],
     "AAK-PROMPT-TEMPLATE-001": ["AIS-09"],
     "AAK-GUARDRAIL-001": ["AIS-09"],
 }
@@ -9790,7 +9794,7 @@ _r(
         "is one of nine words (`patient`, `clinical`, `medical`, `mental health`, "
         "`therapy`, `diagnosis`, `symptom`, `treatment`, `medication`) or its "
         "plural, except `diagnoses`, which is also a verb, and `symptoms`: on the "
-        "889-repo instruction-file slice its only match was engineering prose. A "
+        "888-repo instruction-file slice its only match was engineering prose. A "
         "persona about a nurse, a prescription or a dosage is skipped, as is one "
         "that names only `diagnoses` or `symptoms`. The file must also read as a "
         "conversational surface, which is one word or phrase anywhere in it "
@@ -14653,7 +14657,8 @@ _r(
         "password, passwd, auth_key (also authkey) or auth_token when it is set to one "
         "of '', changeme, change-me, change_me, secret, password, passwd, admin, "
         "default, token, test, placeholder, xxx, none, your-secret-here, "
-        "your_secret_here, your-token-here or example (any case) or read from the "
+        "your_secret_here, your-token-here, example, replace-me, replace_me, replaceme, "
+        "change-this, changethis or your-key-here (any case, the whole value) or read from the "
         "environment with an empty default, second or as `default=` "
         "(`os.environ.get(\"X\", \"\")`, `os.getenv(\"X\", default=\"\")`), a "
         "function named is_authorized, authorize, check_auth, verify_token, "
@@ -14668,11 +14673,15 @@ _r(
         "`.error(...)` on a name containing parser (argparse) or `.fail(...)` on a "
         "name containing ctx or context (click), in a file "
         "that contains `0.0.0.0`, `[::]` or a quoted `::`. In files whose extension is "
-        ".json, .yaml, .yml, .toml or .env that mention MCP in the same way and "
+        ".json, .yaml, .yml, .toml or .env, and in a file named `.env` or starting "
+        "`.env.` (`.env.local`) but not one ending .example, .sample, .template or .dist, "
+        "that mention MCP in the same way (a `# mcp server` comment counts) and "
         "contain one of those addresses it flags a key containing secret, token, "
         "api_key (also api-key, apikey), password or auth_key (also auth-key, authkey) "
         "set to '' or one of changeme, change-me, change_me, secret, password, admin, "
-        "default, placeholder, xxx, example, token or test (any case), and auth "
+        "default, placeholder, xxx, example, token, test, replace-me, replace_me, "
+        "replaceme, change-this, changethis, your-secret-here, your_secret_here, "
+        "your-key-here or your-token-here (any case), and auth "
         "switched off by a flag: auth, authentication, authorization, auth_config, "
         "require_auth, requireauth, security or governance set to false, 0, no, "
         "none, off or disabled, directly or through an enabled, is_enabled, required "
@@ -14684,7 +14693,9 @@ _r(
         "(`AUTH_ENABLED=false`, `mcp_auth_enabled: false`) and a TOML table header "
         "(`[auth]`, then `enabled = false`) are not read as auth off. A weak "
         "non-empty default "
-        "(`os.environ.get(\"X\", \"changeme\")`) is not flagged, and neither is the "
+        "(`os.environ.get(\"X\", \"changeme\")`) is not flagged here "
+        "(AAK-AUTH-PLACEHOLDER-KEY-001 reports it, and an `or \"changeme\"` fallback, "
+        "when the word is one of its placeholders), and neither is the "
         "same pattern in a file "
         "that mentions none of the MCP words above or, for the warning check and the "
         "config files, contains none of those addresses, which covers a loopback bind "
@@ -33384,6 +33395,56 @@ _r(
 
 
 _r(
+    "AAK-AGENTA-CVE-2026-155908-001",
+    "Agenta API image from v0.49.0 below v0.133.2: the admin routes accept the replace-me placeholder as the platform key",
+    "Agenta (Agenta-AI/agenta), an open-source LLMOps platform for building, evaluating and "
+    "tracing LLM agents, serves its API as the image `ghcr.io/agenta-ai/agenta-api`. The API "
+    "takes `Authorization: Access <AGENTA_AUTH_KEY>` as the platform administrator on its "
+    "`/admin/` routes and signs `Secret` tokens with the same key, and it accepted the "
+    "`replace-me` placeholder there, so whoever reaches a deployment that kept it resets "
+    "passwords, creates accounts and API keys, transfers organization ownership and signs "
+    "`Secret` tokens for any user (CVE-2026-155908, CVSS 4.0 9.3, CVSS 3.1 9.8, CWE-1392, "
+    "CWE-1188, GHSA-8vcf-qp96-h3cw). Read in the source at the release tags: v0.49.0's example "
+    "env files ship `AGENTA_AUTH_KEY=replace-me`; v0.78.0 adds the fallback "
+    "`os.getenv(\"AGENTA_AUTH_KEY\") or \"replace-me\"` in `api/oss/src/utils/env.py`, so an unset "
+    "key is the placeholder too; v0.133.2 (fa27d6f2be) reads `or \"\"` and refuses a "
+    "placeholder key at startup. The image's Dockerfile copies `api/oss` into it.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/agenta-ai/agenta-api` v0.133.2 or later, pinned by tag or digest, and set "
+    "`AGENTA_AUTH_KEY` and `AGENTA_CRYPT_KEY` to long random values (`openssl rand -hex 32`). "
+    "Until then, set both keys and block `/api/admin/` at the reverse proxy if it is not used, "
+    "as the advisory suggests.",
+    sarif_name="AgentaAdminPlaceholderKey",
+    cve_references=["CVE-2026-155908"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-04"],
+    limitations=(
+        "Reads image references only: an `image:` value or any other mention of "
+        "`ghcr.io/agenta-ai/agenta-api:TAG` in YAML (compose files, Kubernetes manifests, MCP "
+        "configs), a Helm values mapping of `repository` and `tag`, Dockerfile and "
+        "Containerfile `FROM`, and `docker run` arguments in `*mcp*.json`, "
+        "`claude_desktop_config.json`, `.gemini/settings.json` and `.continue/config.json` (the "
+        "last two at the project root). Tags from v0.49.0, where the example env files first "
+        "ship the placeholder, below v0.133.2 are reported; v0.45.3's env files carried "
+        "`change-me`, a value the record does not name, and the record and the advisory name no "
+        "lower bound. `latest` was the v0.133.7 image on 2026-12-19, so it and an untagged "
+        "reference are not reported. The vendor's compose files name the tag through "
+        "`AGENTA_API_IMAGE_TAG`, an interpolated tag that states no version, so a deployment is "
+        "reported only where the tag is written out; `pr-` and `buildcache-` tags state no "
+        "version either. It reads the tag, not the key a deployment sets: a deployment that set "
+        "a strong key is reported too, and AAK-AUTH-PLACEHOLDER-KEY-001 reports a key left at "
+        "the placeholder in the project's own files. The enterprise image "
+        "`ghcr.io/agenta-ai/internal-ee-agenta-api` is not public and not matched, and PyPI's "
+        "`agenta`, the SDK, carries no API code and is not read. The record names the product "
+        "with no package coordinate, so AAK-KNOWN-VULN-001 does not report it. Not an MCP "
+        "surface. Mirrors under another registry are not matched, and commented-out lines are "
+        "skipped."
+    ),
+)
+
+
+_r(
     "AAK-AGENTCI-CVE-2026-77418-001",
     "Agent CI (dtu-github-actions, @redwoodjs/agent-ci) from 0.8.0 below 0.17.0: the local GitHub API server runs the compare route's refs through a shell",
     "Agent CI (redwoodjs/local-ci) runs a repository's GitHub Actions workflows on the "
@@ -36077,6 +36138,84 @@ _r(
 )
 
 _r(
+    "AAK-MCP-MEMPALACE-CVE-2026-155676-001",
+    "mempalace from 3.5.0, no fixed release: its loopback HTTP MCP server takes tool calls with no token",
+    "MemPalace (PyPI `mempalace`, MemPalace/mempalace), an agent memory store, serves its "
+    "tools as an HTTP MCP server on loopback through `mempalace serve` and checks a bearer "
+    "token only when one is set, so any local process lists its tools, mines a directory it "
+    "names with `mempalace_mine`, reads the files back through `mempalace_search` and writes "
+    "the agent's memory through `mempalace_diary_write`, `mempalace_kg_add` and "
+    "`mempalace_artifact_put` (CVE-2026-155676, CVSS 3.1 6.1, CVSS 4.0 6.9, CWE-306, "
+    "GHSA-q7rp-3gf7-6524). Read in PyPI's wheels: 3.4.1 has no HTTP server; 3.5.0 adds it, "
+    "with the token read from `MEMPALACE_MCP_HTTP_TOKEN` and checked only when that is set; "
+    "3.12.0, the newest, lets a loopback bind run with none.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No fixed release exists. Run MemPalace over stdio rather than `mempalace serve`, or set "
+    "`MEMPALACE_MCP_HTTP_TOKEN` to a long random value and require it, on a host where no "
+    "untrusted local user or process runs.",
+    sarif_name="MemPalaceLoopbackHttpNoAuth",
+    cve_references=["CVE-2026-155676"],
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `mempalace` from 3.5.0 where a requirements*.txt entry at any depth, or "
+        "at the project root a pyproject.toml, Pipfile, lockfile or `uvx` launch in an MCP "
+        "config, states the version, judging a range by the versions it admits. No release is fixed, so a reference that states no version is reported "
+        "too, and the rule needs a floor at the fix once one ships. It reads the release, not "
+        "how it is started: a server run over stdio, or with `MEMPALACE_MCP_HTTP_TOKEN` set, "
+        "is reported the same. NVD's record names `pkg:pypi/mempalace`, so after `aak update` "
+        "AAK-KNOWN-VULN-001 holds it at MEDIUM and stands down for this rule on the same line. "
+        "A pyproject.toml, Pipfile or lockfile in a sub-directory "
+        "(`services/memory/pyproject.toml`) is not read. "
+        + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
+    "AAK-SANDCASTLE-CVE-2026-155656-001",
+    "@ai-hero/sandcastle from 0.7.0 below 0.20.0: a session id the agent reports writes its log outside the sessions directory",
+    "Sandcastle (npm `@ai-hero/sandcastle`, mattpocock/sandcastle) runs coding agents in a "
+    "sandbox and copies each agent's session log to the host, naming the file after the "
+    "session id the agent reports. Before 0.20.0 the id was joined into the host path "
+    "unchecked, so a prompt-injected agent that reports a `session_id` or `thread_id` holding "
+    "`../` writes sandbox-controlled `.jsonl` content outside the sessions directory "
+    "(CVE-2026-155656, CVSS 3.1 3.8, CVSS 4.0 4.8, CWE-22). Read in npm's tarballs: 0.6.0 "
+    "captures no session; 0.7.0 adds `captureToHost`, which takes the id as reported; 0.19.0 "
+    "does the same through `captureSessionFile`; 0.20.0 refuses an id that is not plain "
+    "(`isPlainSessionId`, mattpocock/sandcastle#1909).",
+    Severity.LOW,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@ai-hero/sandcastle` to 0.20.0 or later and pin it. Until then, turn session "
+    "capture off for agents that read untrusted content.",
+    sarif_name="SandcastleSessionIdPathTraversal",
+    cve_references=["CVE-2026-155656"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-PATH-01"],
+    limitations=(
+        "Reports npm `@ai-hero/sandcastle` from 0.7.0 below 0.20.0 where package.json, a "
+        "lockfile or an `npx` launch in an MCP config at the project root states the version, "
+        "judging a range by the versions it admits. `latest` was 0.20.0 on 2026-12-19, fixed, so "
+        "a reference that states no version is not reported. The 108 `1.0.0-v1-next.*` "
+        "pre-releases, published from 2026-11-04 under the `v1-next` tag, fold into 1.0.0, "
+        "above the floor, and are not reported; they were not read, and those published before "
+        "the fix may carry the flaw. It reads the release, not whether session capture is on. "
+        "Not an MCP surface. NVD's record names the npm package below 0.20.0, so after `aak "
+        "update` AAK-KNOWN-VULN-001 also reports the release, at MEDIUM, the floor the feed gives "
+        "a LOW score; on a line this rule reports, that finding stands down for this rule's LOW "
+        "one, so the flaw is reported once, and it alone reports the releases below 0.7.0. "
+        + "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
+        "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is "
+        "still judged, and reported without a line; a lockfile entry keeps its line at any "
+        "depth."
+    ),
+)
+
+_r(
     "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",
     "markdownify-mcp below 2.0.0: its URL tools buffer a whole response with no timeout or size limit",
     "markdownify-mcp (`mcp-markdownify-server` on npm, zcaceres/markdownify-mcp) converts "
@@ -37046,6 +37185,52 @@ _r(
         "a service is still reported. A port entry that names only the container port counts as "
         "published, since Docker then publishes it on a random host port on every interface; "
         "`expose:` alone does not."
+    ),
+)
+
+_r(
+    "AAK-AUTH-PLACEHOLDER-KEY-001",
+    "Server key falls back to a placeholder anyone can read",
+    "A server key is left at a placeholder anyone can read. In Python, an assignment at a "
+    "module's top level or in a class body, to a name AAK-MCP-NOAUTH-DEFAULT's secret-name pattern "
+    "matches (`auth_key`, `API_TOKEN`, `SECRET_KEY`), falls back to a placeholder when its "
+    "environment variable is unset: `os.getenv(\"AGENTA_AUTH_KEY\") or \"replace-me\"`, or "
+    "`os.getenv(\"API_TOKEN\", \"changeme\")`. In a compose file, a service's `environment` sets "
+    "a secret-named key to a placeholder, written out or as a `${VAR:-replace-me}` fallback, or an "
+    "env file a service loads through `env_file` still holds one. The placeholders are the words "
+    "that say they are placeholders: `replace-me`, `changeme`, `change-this`, `your-secret-here`, "
+    "`your-key-here`, `your-token-here`, `placeholder` and their other spellings, compared with the "
+    "whole value, any case. Whoever has read the source or its example env file holds the key "
+    "(CWE-1392, CWE-1393 where the key is a password, CWE-1188). Agenta's API before 0.133.2 fell "
+    "back to `replace-me` for `AGENTA_AUTH_KEY`, its example env files shipped the same value, and "
+    "a request carrying that key reset passwords, created API keys and transferred organization "
+    "ownership through the admin routes (CVE-2026-155908). A name holding `auth`, `admin`, "
+    "`master` or `root` is CRITICAL, any other HIGH; a compose finding is HIGH at most when no "
+    "service in its compose file publishes a port beyond loopback or runs on the host's network.",
+    Severity.CRITICAL,
+    Category.SECRET_EXPOSURE,
+    "Require the key: read it with no fallback (`os.environ[\"AGENTA_AUTH_KEY\"]`, or "
+    "`${AGENTA_AUTH_KEY:?set AGENTA_AUTH_KEY}` in a compose file) and refuse a placeholder at "
+    "startup, as Agenta 0.133.2 does. Generate each deployment's key (`openssl rand -hex 32`) into "
+    "an env file that is never committed, and ship example files with an empty value the server "
+    "refuses.",
+    sarif_name="ServerKeyPlaceholderFallback",
+    owasp_agentic_references=["ASI03"],
+    cve_references=["CVE-2026-155908"],
+    limitations=(
+        "Reads Python files (`.py`), compose files (YAML with a `services` key) and the env files "
+        "a compose service names in `env_file`; a Python file over 512,000 bytes and a compose or "
+        "env file over 1,000,000 bytes are not read. In Python, only a fallback written in the "
+        "assignment itself is read, as `or` after `os.getenv` or `os.environ.get` (or `getenv` and "
+        "`environ.get` imported bare) or as their default argument: a fallback built any other way "
+        "(a helper function, a config loader such as a pydantic `Field(default=...)`, a constant "
+        "from a constants module) is not followed, and neither is an assignment inside a function. "
+        "A name the secret-name pattern does not match (`crypt_key`, `signing_key`) and a "
+        "placeholder outside the word list (`insecure-default`, `todo`) are not reported. An env "
+        "file no compose file names, a compose `env_file` path or a value that needs a variable "
+        "with no fallback, an env file named `*.example`, `*.sample`, `*.template` or `*.dist`, a "
+        "YAML merge key (`<<:`) in a service's `environment`, Kubernetes manifests, Helm values and "
+        "code in any language but Python are not read."
     ),
 )
 

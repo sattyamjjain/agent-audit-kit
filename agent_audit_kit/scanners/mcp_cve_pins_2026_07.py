@@ -4413,6 +4413,32 @@ _PINS: tuple[_Pin, ...] = (
          ("@agent-infra/mcp-server-filesystem",), None,
          fix_label="no release: the project is archived, and 1.2.29, the newest, has the same check",
          ecosystem="js"),
+    # --- 2026-12-19: the records the 19 Dec order names ---
+    # MemPalace (PyPI `mempalace`, MemPalace/mempalace), an agent memory store whose
+    # `mempalace serve` offers its tools as an HTTP MCP server on loopback, takes tool calls
+    # with no bearer token, so any local process mines a directory it names
+    # (`mempalace_mine`), reads the files back (`mempalace_search`) and writes the agent's
+    # memory (CVE-2026-155676, CVSS 3.1 6.1, VulnCheck: 3.5.0 through 3.12.0, no fix). Read in
+    # PyPI's wheels: 3.4.1 has no HTTP server; 3.5.0 adds `_build_http_server`, which checks a
+    # token only when `MEMPALACE_MCP_HTTP_TOKEN` is set; 3.12.0, the newest (2026-11-12), lets
+    # a loopback bind run with none. The repository's advisory, GHSA-q7rp-3gf7-6524, tested
+    # 3.7.0. So the floor is the next release, which no release yet names.
+    _Pin("AAK-MCP-MEMPALACE-CVE-2026-155676-001", "mempalace", ("mempalace",),
+         (3, 12, 1), introduced=(3, 5, 0),
+         fix_label="no PyPI release: 3.12.0, the newest, serves loopback HTTP with no token "
+                   "(affected from 3.5.0)",
+         ecosystem="py", no_release=True),
+    # Sandcastle (npm `@ai-hero/sandcastle`, mattpocock/sandcastle) runs coding agents in a
+    # sandbox and copies each agent's session log to the host under the session id the agent
+    # reports, so a prompt-injected agent that reports `../` in its id writes a `.jsonl` file
+    # outside the sessions directory (CVE-2026-155656, CVSS 3.1 3.8). Read in npm's tarballs:
+    # 0.6.0 captures no session; 0.7.0 (2026-05-30) adds `captureToHost`, which joins the id
+    # into the host path unchecked; 0.19.0 does the same through `captureSessionFile`; 0.20.0
+    # (2026-12-17) refuses an id that is not plain (`isPlainSessionId`, 431582a). The 108
+    # `1.0.0-v1-next.*` pre-releases fold into 1.0.0, above the floor, and were not read.
+    _Pin("AAK-SANDCASTLE-CVE-2026-155656-001", "@ai-hero/sandcastle", ("@ai-hero/sandcastle",),
+         (0, 20, 0), introduced=(0, 7, 0), fix_label="0.20.0 (affected from 0.7.0)",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
