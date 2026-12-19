@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- AAK starts git, gh and a `--live` server's command from the absolute path it finds in PATH's absolute directories, and taskkill from the Windows system folder, never by a bare program name. An empty or relative PATH entry is skipped, so the folder AAK runs from never chooses which git runs. With no git in an absolute PATH directory, `scan --diff`, `evidence create` and `suggest --auto-pr` read git as missing.
+
 ## [0.7.12] - 2026-12-19
 
 ### Added

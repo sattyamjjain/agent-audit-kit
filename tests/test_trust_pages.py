@@ -79,8 +79,8 @@ def network_reasons(tree: ast.AST) -> list[str]:
         elif isinstance(node, ast.Call):
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-            if name == "which" and node.args and _const(node.args[0]) == "gh":
-                reasons.append("which('gh')")
+            if name in ("which", "find_program") and node.args and _const(node.args[0]) == "gh":
+                reasons.append(f"{name}('gh')")
             for arg in node.args:
                 if not isinstance(arg, (ast.List, ast.Tuple)) or not arg.elts:
                     continue
@@ -121,6 +121,7 @@ _FLAGGED = {
     "gh": "import subprocess\nsubprocess.run(['gh', 'api', 'x'])",
     "git-push": "import subprocess\nsubprocess.run(['git', 'push', 'origin', 'b'])",
     "which-gh": "import shutil\nshutil.which('gh')",
+    "find-program-gh": "from agent_audit_kit._programs import find_program\nfind_program('gh')",
 }
 _NOT_FLAGGED = {
     "names-as-text": "SINKS = ('urllib.request.urlopen', 'socket.socket')",

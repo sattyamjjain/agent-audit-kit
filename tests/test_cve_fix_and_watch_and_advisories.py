@@ -290,7 +290,7 @@ def test_advisory_severity_mapping() -> None:
 
 def test_open_advisories_handles_missing_gh(monkeypatch) -> None:
     # Simulate `gh` not on PATH
-    monkeypatch.setattr(advisories.shutil, "which", lambda _b: None)
+    monkeypatch.setattr(advisories, "find_program", lambda _b: None)
     results = advisories.open_advisories(
         [_finding("AAK-MCP-001", Severity.CRITICAL)],
         "acme/repo",
@@ -303,7 +303,7 @@ def test_open_advisories_handles_missing_gh(monkeypatch) -> None:
 
 def test_open_advisories_posts_via_gh(monkeypatch) -> None:
     # Simulate gh on PATH + successful POST
-    monkeypatch.setattr(advisories.shutil, "which", lambda _b: "/usr/local/bin/gh")
+    monkeypatch.setattr(advisories, "find_program", lambda _b: "/usr/local/bin/gh")
 
     class Result:
         def __init__(self) -> None:

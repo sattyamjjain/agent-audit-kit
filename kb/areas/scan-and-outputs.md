@@ -84,6 +84,10 @@ starts or connects to, or that its findings are ignored.
   fsmonitor, hooks, filters, external diff and textconv drivers and submodule status; `--auto-pr`'s
   checkout, add, commit and push keep the repository's filters and hooks
   ([why](../decisions/2026-12-18-auto-pr-writes-keep-repository-filters-and-hooks.md)).
+- A program AAK starts by name (git, gh, a `--live` server's command) starts from the absolute path
+  `agent_audit_kit/_programs.find_program` finds in PATH's absolute entries, never from its bare
+  name; taskkill starts from the Windows system folder. `tests/test_programs.py` fails on a
+  `subprocess` call whose program is a literal name.
 
 ## Org policy
 

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_audit_kit import __version__
+from agent_audit_kit._programs import find_program, path_extensions
 from agent_audit_kit.live import consent, findings as live_findings, inventory
 from agent_audit_kit.live.guard import LiveProtocolError
 from agent_audit_kit.live.http import HttpTransport
@@ -265,7 +266,7 @@ def _start_stdio(plan: Plan, options: LiveOptions, *, interactive: bool, echo: C
     if not os.path.isabs(program) and ("/" in program or "\\" in program):
         return Outcome(plan, FAILED, f"its command {program!r} is a relative path, and a live server runs in a "
                                      "temporary directory")
-    resolved = shutil.which(program, path=env.get("PATH"))
+    resolved = find_program(program, path=env.get("PATH"), extensions=path_extensions())
     if resolved is None:
         return Outcome(plan, FAILED, f"its command {program!r} was not found on PATH")
     workdir = tempfile.mkdtemp(prefix="aak-live-")

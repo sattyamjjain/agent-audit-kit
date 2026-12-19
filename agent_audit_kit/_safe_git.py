@@ -27,6 +27,9 @@ git before 2.31 rejects that option, so the command fails rather than runs the f
 repository, where an emptied clean filter would commit what it exists to keep out
 (git-crypt's plaintext, a large file LFS stores as a pointer) and the user's own hooks
 are theirs to run. Those calls still turn `core.fsmonitor` off.
+
+Every argv starts with `git_program()`, git's absolute path from PATH's absolute
+entries (`_programs.find_program`), never the bare name.
 """
 
 from __future__ import annotations
@@ -34,6 +37,8 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
+
+from agent_audit_kit._programs import find_program
 
 #: The environment variables `--config-env` reads its values from.
 SAFE_GIT_EMPTY = "AAK_SAFE_GIT_EMPTY"
@@ -44,6 +49,19 @@ _FILTER_KEYS = ("clean", "smudge", "process")
 _NO_DRIVERS = frozenset({"diff", "log", "show"})
 _NO_SUBMODULES = frozenset({"diff", "status"})
 _FILTER_KEY_RE = r"^filter\..+\.(clean|smudge|process|required)$"
+
+
+def git_program() -> str:
+    """git's absolute path (`_programs.find_program`).
+
+    Raises:
+        FileNotFoundError: no absolute PATH entry holds git, which every caller reads
+            as git missing.
+    """
+    program = find_program("git")
+    if program is None:
+        raise FileNotFoundError("git not found on PATH")
+    return program
 
 
 def safe_git_env() -> dict[str, str]:
@@ -58,7 +76,7 @@ def filter_drivers(cwd: Path) -> list[str]:
     is missing, fails, or `cwd` is in no repository."""
     try:
         proc = subprocess.run(
-            ["git", "-c", "core.fsmonitor=false", "config", "--null", "--get-regexp", _FILTER_KEY_RE],
+            [git_program(), "-c", "core.fsmonitor=false", "config", "--null", "--get-regexp", _FILTER_KEY_RE],
             cwd=str(cwd), env=safe_git_env(), capture_output=True, text=True, timeout=_TIMEOUT_SECONDS,
         )
     except (OSError, subprocess.SubprocessError):
@@ -93,8 +111,11 @@ def safe_git_argv(cwd: Path, *args: str, writes: bool = False) -> list[str]:
 
     Returns:
         The argv to run with `safe_git_env()`.
+
+    Raises:
+        FileNotFoundError: git is not on PATH (`git_program`).
     """
-    argv = ["git", "-c", "core.fsmonitor=false"]
+    argv = [git_program(), "-c", "core.fsmonitor=false"]
     if not writes:
         argv += ["-c", f"core.hooksPath={os.devnull}"]
         for driver in filter_drivers(cwd):
@@ -114,7 +135,7 @@ def safe_git_argv(cwd: Path, *args: str, writes: bool = False) -> list[str]:
 
 def git_subcommand(argv: list[str]) -> list[str]:
     """The subcommand and its arguments in an argv `safe_git_argv` built: what follows
-    `git` and the `-c` and `--config-env` options it puts first."""
+    git's path and the `-c` and `--config-env` options it puts first."""
     index = 1
     while index < len(argv) and (argv[index] == "-c" or argv[index].startswith("--config-env=")):
         index += 2 if argv[index] == "-c" else 1

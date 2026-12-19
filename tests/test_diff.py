@@ -100,7 +100,7 @@ class TestGetChangedFiles:
         # The first git call lists the filter drivers to empty (`_safe_git`); the diff follows.
         calls = [call[0][0] for call in mock_run.call_args_list]
         diff_args = next(argv for argv in calls if git_subcommand(argv)[:1] == ["diff"])
-        assert diff_args[:3] == ["git", "-c", "core.fsmonitor=false"]
+        assert os.path.isabs(diff_args[0]) and diff_args[1:3] == ["-c", "core.fsmonitor=false"]
         assert "main" in diff_args
         assert "--relative" in diff_args
 
