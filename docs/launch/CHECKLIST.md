@@ -17,7 +17,7 @@ original was drafted.
 |---|---|
 | Version | whatever `pyproject.toml` declares (PyPI, GHCR, GitHub Releases, Sigstore-signed bundle) |
 | Rules / scanners | **<!-- rule-count:total -->839<!-- /rule-count --> rules** across 14 security categories (<!-- rule-count:detection -->426<!-- /rule-count --> detection rules and <!-- rule-count:pins -->413<!-- /rule-count --> per-CVE version pins), 156 scanner modules |
-| Compliance frameworks | **<!-- framework-count:total -->15<!-- /framework-count -->** |
+| Compliance frameworks | **<!-- framework-count:total -->16<!-- /framework-count -->** |
 | CVE-to-rule latency | generated in `docs/cve-latency.md`; quote it from there, never from memory |
 | Stars | read the repository page on the day you post |
 | Licence | Apache-2.0 |
@@ -102,7 +102,7 @@ comment.
 
 The honest differentiators, in the order they hold up to scrutiny:
 
-1. **Compliance-evidence output.** 15 compliance frameworks, among them EU AI
+1. **Compliance-evidence output.** 16 compliance frameworks, among them EU AI
    Act Article 50 (transparency), which has applied since 2026-08-02, and
    Colorado SB 26-189 ADMT, which takes effect on 2027-01-01. Microsoft AGT
    maps the EU AI Act too, but no peer on `docs/comparisons.md` maps regional

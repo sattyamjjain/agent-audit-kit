@@ -5,8 +5,9 @@ config and hands every report it already writes elsewhere to this module: the
 scan's JSON, SARIF and HTML, the SBOM, AI-BOM and CBOM `aak sbom` writes, the OpenVEX
 document `aak vex` writes, the framework reports `aak scan --compliance` prints,
 the rule bundle `aak export-rules` writes, the pins `aak verify` compares, and the
-feed provenance a scan records. Nothing here writes a report of its own; this
-module adds the manifest, the zip and the check.
+feed provenance a scan records, and `output/auditor_index.py`'s index of them by
+the five records an auditor asks for. Nothing here writes a report of its own;
+this module adds the manifest, the zip and the check.
 
 The archive
 -----------
@@ -196,6 +197,8 @@ and, when manifest.json.sigstore.json is present, who signed it with:
 
 Files
 -----
+auditor-index.md            Start here: the bundle sorted by the five records auditors
+                            ask for, what each file shows and what no file can show
 scan.json, scan.sarif,      The scan: findings at every severity, suppressed ones
 scan.html                   marked; scanDurationMs is 0 so two bundles of one tree match
 sbom.cdx.json               CycloneDX SBOM of the MCP server packages (aak sbom)

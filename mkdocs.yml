@@ -133,7 +133,8 @@ nav:
       - Developers: for/developers.md
       - MCP server authors: for/mcp-server-authors.md
       - Platform teams: for/platform-teams.md
-      - Security reviewers and auditors: for/security-reviewers.md
+      - Security reviewers: for/security-reviewers.md
+      - Auditors: for/auditors.md
       - Procurement and vendor review: for/procurement.md
   - Trust & security:
       - Overview: trust/index.md
