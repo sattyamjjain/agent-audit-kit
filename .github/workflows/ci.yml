@@ -257,6 +257,13 @@ jobs:
       - name: Report figures are marker-driven, not hand-typed
         run: make report-figures-check
 
+      # docs/explanation/accuracy.md is the one table of every accuracy figure AAK
+      # publishes, written from the benchmarks' results files. A results.json that
+      # moves without the page, or a neutral corpus whose results.json breaks the
+      # summary-row schema in scripts/gen_accuracy_page.py, fails here by name.
+      - name: Accuracy page matches the results files
+        run: make accuracy-page-check
+
       # The scanner constant must equal the real registry size, not the number of
       # files in scanners/. Cheap, and it is the invariant that decoupled once.
       - name: Scanner count matches the registry
