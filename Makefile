@@ -24,7 +24,7 @@ RESULTS  := $(RESEARCH)/results.json
         registry-parity cve-deferral-check
 .PHONY: neutral-shootout neutral-shootout-check neutral-shootout-fetch
 .PHONY: neutral-msb neutral-msb-check neutral-msb-fetch
-.PHONY: accuracy-page accuracy-page-check neutral-fudan-cve-check
+.PHONY: accuracy-page accuracy-page-check neutral-fudan-cve-check neutral-real-configs-check neutral-real-configs-fetch
 
 ## report: regenerate results.json from the corpus + manifest (offline, deterministic)
 ## Also re-renders the human PDF, because the docs site serves it at a stable URL
@@ -152,6 +152,18 @@ mcptox-check:
 ## table, and the pre-registered analysis plan must still hash to what results.json recorded.
 neutral-fudan-cve-check:
 	@PYTHONPATH=. python benchmarks/neutral/fudan_cve/check.py
+
+## neutral-real-configs-check: the real-config precision sample (W4 part d) waits on hand
+## verdicts; results.json, RESULTS.md's sample block and sample.json must agree, and the
+## pre-registered decision rule must still hash to what results.json recorded. Re-deriving
+## sample.json needs the private manifest and the cache; without them it says NOT CHECKED.
+neutral-real-configs-check:
+	@PYTHONPATH=. python benchmarks/neutral/real_configs/run.py check
+
+## neutral-real-configs-fetch: (network) refill the cache from the private manifest in the user
+## cache, verifying every SHA-256. Third-party files live only there, never in a commit.
+neutral-real-configs-fetch:
+	PYTHONPATH=. python benchmarks/neutral/real_configs/run.py fetch
 
 ## accuracy-page: write docs/explanation/accuracy.md, the one table of every published accuracy
 ## figure, from the results files (the FP benchmark, MCPTox and every benchmarks/neutral/*/results.json).
