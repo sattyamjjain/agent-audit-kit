@@ -112,6 +112,7 @@ names the flag:
 | `--no-suppressions` | It exists to ignore what the repository's own comments and config accept |
 | `--create-baseline FILE` | It writes a file and changes the exit code; it is an adoption step, not a setting |
 | `--extra-report FORMAT=PATH` | It writes files, and a scanned repository must not choose where `aak scan` writes one |
+| `--airlock-policy-out FILE` | It writes a file, and a scanned repository must not choose where `aak scan` writes one |
 | `--show-suppressed` | A console listing for the person running the scan |
 | `--org-policy SOURCE` | The org policy is the platform team's, set outside the repository (`AAK_ORG_POLICY` too); the config's `extends` is the form a repository can delete |
 | `--allow-policy-fetch` | It downloads the policy a URL names, and the repository's `extends` may name the URL |
