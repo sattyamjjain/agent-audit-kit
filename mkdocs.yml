@@ -139,6 +139,7 @@ nav:
   - Trust & security:
       - Overview: trust/index.md
       - Data handling: trust/data-handling.md
+      - What a scan runs: trust/what-runs.md
       - Threat model: trust/threat-model.md
       - Support: trust/support.md
       - Versioning and deprecation: trust/versioning.md
