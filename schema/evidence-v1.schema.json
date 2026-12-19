@@ -128,6 +128,28 @@
         "notRecorded": {"type": "string"}
       }
     },
+    "auditorIndex": {
+      "type": "object",
+      "description": "Added within evidence-v1 (bundles made before it have none): auditor-index.md, the bundle sorted by the five records an auditor asks for. For each record, the bundle files that bear on it, how many rules read it, and the open and suppressed findings of those rules in this scan.",
+      "required": ["path", "artefacts"],
+      "properties": {
+        "path": {"const": "auditor-index.md"},
+        "artefacts": {
+          "type": "object",
+          "required": ["inventory", "least-privilege", "approval-gates", "tool-call-logs", "change-control"],
+          "additionalProperties": {
+            "type": "object",
+            "required": ["files", "rules", "openFindings", "suppressed"],
+            "properties": {
+              "files": {"type": "array", "items": {"type": "string"}, "description": "Members of this bundle that bear on the record."},
+              "rules": {"type": "integer", "minimum": 0, "description": "How many rules read the record (auditor-index.md lists them)."},
+              "openFindings": {"type": "integer", "minimum": 0},
+              "suppressed": {"type": "integer", "minimum": 0, "description": "Findings of those rules a waiver, comment or baseline accepted."}
+            }
+          }
+        }
+      }
+    },
     "dataFeeds": {"type": "object", "description": "ScanResult.data_feeds: which copy of each offline feed the scan read, as scan.json's dataFeeds."},
     "analysis": {"type": "object", "description": "Which analysis decided each language's code-flow rules, as scan.json's analysis."},
     "files": {

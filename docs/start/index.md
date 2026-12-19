@@ -17,7 +17,8 @@ on one pasted file first.
 | A developer using an AI coding assistant | [For developers](../for/developers.md) |
 | Someone who publishes an MCP server | [For MCP server authors](../for/mcp-server-authors.md) |
 | A platform or DevSecOps team running it across repositories and machines | [For platform teams](../for/platform-teams.md) |
-| A security reviewer, an auditor or a compliance owner | [For security reviewers](../for/security-reviewers.md) |
+| A security reviewer or a compliance owner | [For security reviewers](../for/security-reviewers.md) |
+| An auditor handed an evidence bundle | [For auditors](../for/auditors.md) |
 | Deciding whether it may run in your environment | [For procurement](../for/procurement.md) |
 
 ## By assistant

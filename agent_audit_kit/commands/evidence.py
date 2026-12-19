@@ -6,8 +6,10 @@ other commands already write, each through its own writer: the scan's json-v1,
 SARIF and HTML reports (`SCAN_REPORTS`), `aak sbom`'s SBOM, AI-BOM and CBOM, `aak
 vex`'s OpenVEX document, each framework's `aak scan --compliance` report, `aak
 export-rules`' rule bundle, the pins `aak verify` compares, and the feed
-provenance a scan records. `agent_audit_kit/evidence.py` adds the manifest and
-packs the zip; `docs/evidence.md` lists the contents.
+provenance a scan records. `output/auditor_index.py` adds `auditor-index.md`, the
+bundle sorted by the five records an auditor asks for, and
+`agent_audit_kit/evidence.py` adds the manifest and packs the zip;
+`docs/evidence.md` lists the contents.
 
 It is offline: the config's `verify-secrets` and `llm-scan` are not run. `--sign`
 is the one network use (Sigstore, as `aak update --export --sign` signs), and
@@ -161,6 +163,7 @@ def evidence_create_cmd(path: str, output_file: str | None, config_path: str | N
         facts["host"] = evidence.host_identity()
     facts["invocation"] = _invocation(setup, frameworks, sign, include_host)
     members["README.txt"] = evidence.readme(created).encode("utf-8")
+    _add_auditor_index(members, facts, result, signed=sign)
     manifest = evidence.manifest_for(facts, members, created)
     blob = evidence.manifest_bytes(manifest)
     signed = {evidence.SIGNATURE_NAME: _sign(blob)} if sign else {}
@@ -451,6 +454,21 @@ def _feeds(result: ScanResult) -> tuple[dict[str, bytes], dict[str, Any]]:
         return {}, {"feedBundleManifest": None, "notRecorded": str(exc)}
     name = "feeds/feed-bundle-manifest.json"
     return {name: manifest_bytes(manifest)}, {"feedBundleManifest": name}
+
+
+def _add_auditor_index(members: dict[str, bytes], facts: dict[str, Any], result: ScanResult, *,
+                       signed: bool) -> None:
+    """`auditor-index.md` and the manifest's `auditorIndex`, from the settled scan
+    and the names the bundle will hold (the page, the manifest and any signature
+    included), so the page lists only files that are in it."""
+    from agent_audit_kit import evidence
+    from agent_audit_kit.output import auditor_index
+
+    names = {*members, auditor_index.INDEX_NAME, evidence.MANIFEST_NAME}
+    if signed:
+        names.add(evidence.SIGNATURE_NAME)
+    members[auditor_index.INDEX_NAME] = auditor_index.render(result, names, __version__).encode("utf-8")
+    facts["auditorIndex"] = auditor_index.summary(result, names)
 
 
 def _invocation(setup: _Setup, frameworks: tuple[str, ...], sign: bool, include_host: bool) -> dict[str, Any]:

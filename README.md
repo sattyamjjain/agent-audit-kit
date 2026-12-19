@@ -25,7 +25,7 @@
 Static security scanner for MCP-connected AI agent pipelines. It finds
 misconfigurations, hardcoded secrets, tool poisoning, rug pulls, trust-boundary
 violations and tainted data flows across **25 agent platforms**, and maps what it
-finds to the controls of 15 compliance frameworks.
+finds to the controls of 16 compliance frameworks.
 
 It runs fully offline on Linux, macOS and Windows. No account, no telemetry, no
 model in the loop.
@@ -155,7 +155,7 @@ Each rule has a page in the [rule reference](https://sattyamjjain.github.io/agen
   [20/20 identical runs, 0% variance](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/determinism/RESULTS.md).
   An LLM in the loop cannot promise that, and CI diffs need it.
 - **Compliance mapping, not just findings.** SARIF, PDF reports that map findings
-  to the controls of 15 frameworks, a CycloneDX/SPDX SBOM, and an OpenVEX document
+  to the controls of 16 frameworks, a CycloneDX/SPDX SBOM, and an OpenVEX document
   that joins to it on purl. A mapping shows which controls a finding touches; it is
   not an audit opinion.
 - **Pin and verify.** `pin` fingerprints a tool surface at approval; `verify`
@@ -196,7 +196,7 @@ Coverage: [Identity Briefing interviewed Sattyam](https://www.identitybriefing.c
 
 ## Compliance evidence
 
-PDF and text reports mapped to 15 frameworks, among them **EU AI Act Article 50**
+PDF and text reports mapped to 16 frameworks, among them **EU AI Act Article 50**
 (transparency, in force since 2026-08-02) and **Colorado SB 26-189 ADMT** (in force
 from 2027-01-01).
 
@@ -281,7 +281,7 @@ published malware, and `known_vulns` checks them against OSV's and NVD's advisor
 refreshes both feeds, and scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,235<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,259<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->281<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->839<!-- /rule-count --> rules

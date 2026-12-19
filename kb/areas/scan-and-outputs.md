@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-19
 ---
 # Scan and outputs
 
@@ -130,6 +130,10 @@ denials did not change. A new report path goes through one of the two doors name
   external format: it carries no `schemaVersion`, and any key agent-airlock does not know makes the file
   fail to load. It only denies ([integrations](integrations.md#agent-airlock-starter-policy)).
 - The PDF needs the `pdf` extra. An explicit `--format pdf` without it exits 2 with the install hint.
+- An evidence bundle's `auditor-index.md` sorts it by the five records auditors ask for and says what
+  no file can show. It reads no clock and no path, so the bundle stays byte-identical under one
+  `SOURCE_DATE_EPOCH`; the manifest's `auditorIndex` was added within evidence-v1, as an optional key
+  ([why](../decisions/2026-12-06-versioned-output-documents.md)).
 - The CBOM (`aak sbom --format cbom`) is CycloneDX 1.7 only. It never writes key bytes or PEM text. Its
   serial number is a uuid5 over the content, because CycloneDX reads the same serial as the same BOM.
   Output is byte-identical across runs and hash seeds.
@@ -153,7 +157,14 @@ denials did not change. A new report path goes through one of the two doors name
   no findings even when nothing was judged.
 - A regulator's text is quoted verbatim from its page (title, date, para, URL) in the rule text and the
   framework's `source` block. If the page refuses an automated fetch, say so; never paraphrase from
-  memory.
+  memory. The exception is CERT-In's AI Security Auditing Guidelines (`cert-in-ai-audit-2026`): no
+  licence, so rows cite section numbers and name controls in AAK's own words
+  ([why](../decisions/2026-12-19-cert-in-text-never-quoted.md)).
+- A clause no file can evidence goes in the framework's `not_evidenced`, printed apart, never as PASS
+  and not in "Controls met"; it is never made a control
+  ([why](../decisions/2026-12-19-clauses-a-scan-cannot-evidence-listed-apart.md)).
+- `cert-in-ai-audit-2026`'s s.9.7 rows read the rule lists of `output/auditor_index.py`, so the
+  framework report and the evidence bundle's `auditor-index.md` cannot disagree on a record.
 - A new framework moves the guarded framework count and the GitHub About text
   ([counts-and-generated-pages](counts-and-generated-pages.md)).
 
