@@ -136,8 +136,23 @@ def _source_header_lines(source: dict[str, str]) -> list[str]:
         out.append(f"    Published:   {source['published']}")
     if source.get("url"):
         out.append(f"    URL:         {source['url']}")
+    if source.get("mapping"):
+        out.append(f"    Mapping:     {source['mapping']}")
     out.append("")
     return out
+
+
+def _not_evidenced_lines(rows: tuple[tuple[str, str], ...]) -> list[str]:
+    """The framework's clauses no rule judges, apart from the controls: no
+    PASS, no FAIL, and not in "Controls met", because a scan of files cannot
+    decide them."""
+    if not rows:
+        return []
+    lines = ["  Not evidenced by a scan of files (judge these from the records named)"]
+    for clause, where in rows:
+        lines.append(f"    {clause}: {where}")
+    lines.append("")
+    return lines
 
 
 def _preview(ids: list[str]) -> str:
@@ -185,6 +200,7 @@ def format_results(result: ScanResult, framework_key: str) -> str:
     else:
         lines.append("    Findings: 0")
     lines.append("")
+    lines.extend(_not_evidenced_lines(framework.not_evidenced))
 
     pct = 100 * controls_met // controls_total if controls_total else 0
     lines.append(f"Controls met: {controls_met}/{controls_total} ({pct}%)")

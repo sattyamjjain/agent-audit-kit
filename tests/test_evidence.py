@@ -52,7 +52,7 @@ _MCP = {"mcpServers": {"search": {"command": "npx", "args": ["-y", "@acme/search
 
 #: Every member a bundle of `project` holds, frameworks aside.
 _MEMBERS = {
-    "README.txt", "manifest.json", "scan.json", "scan.sarif", "scan.html", "sbom.cdx.json", "aibom.cdx.json",
+    "README.txt", "auditor-index.md", "manifest.json", "scan.json", "scan.sarif", "scan.html", "sbom.cdx.json", "aibom.cdx.json",
     "cbom.cdx.json", "openvex.json", "rules.json", "config/agent-audit-kit.yml",
     "config/custom-rules/01-acme.yml", "pins/tool-pins.json", "pins/verify.json",
 }

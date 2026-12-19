@@ -29,7 +29,8 @@ holds a second version of a report.
 
 | File | What it is | Written by |
 |---|---|---|
-| `manifest.json` | Every other file's path, SHA-256 and size; the project's name and git commit; the scan's totals, suppressed and advisory-hidden counts and settings; the rule bundle's SHA-256; which copy of each offline feed the scan read and how old it was; whether the CBOM read everything; the pin comparison ([`schema/evidence-v1.schema.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/evidence-v1.schema.json)) | `aak evidence create` |
+| `auditor-index.md` | Start here: the bundle sorted by the five records auditors ask for (inventory, least privilege, human-approval gates, tool-call logs, change control), with the files and rules for each, what this scan found, what no file can show and which run-time layer holds the rest. [For auditors](for/auditors.md) explains it | `aak evidence create` |
+| `manifest.json` | Every other file's path, SHA-256 and size; the project's name and git commit; the scan's totals, suppressed and advisory-hidden counts and settings; the rule bundle's SHA-256; which copy of each offline feed the scan read and how old it was; whether the CBOM read everything; the pin comparison; the auditor index's counts per record (`auditorIndex`) ([`schema/evidence-v1.schema.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/schema/evidence-v1.schema.json)) | `aak evidence create` |
 | `scan.json` | The scan, json-v1, at every severity, suppressed findings listed apart | `aak scan --format json-v1` |
 | `scan.sarif` | The same scan as SARIF 2.1.0, suppressed findings kept with `suppressions[]` unless the config's `sarif-suppressed` is `omit` | `aak scan --format sarif` |
 | `scan.html` | The same scan as one offline page, saying which findings the project's `fail-on` (else the default) fails | `aak scan --format html` |
@@ -37,7 +38,7 @@ holds a second version of a report.
 | `aibom.cdx.json` | CycloneDX 1.7 AI-BOM, carrying the rule bundle's SHA-256 | `aak sbom --format aibom` |
 | `cbom.cdx.json` | CycloneDX 1.7 cryptographic BOM | `aak sbom --format cbom` |
 | `openvex.json` | OpenVEX statements for the SBOM's packages | `aak vex` |
-| `frameworks/<key>.txt` | Each framework's controls, PASS or FAIL; `--framework` picks some, the default is all | `aak scan --compliance <key>` |
+| `frameworks/<key>.txt` | Each framework's controls, PASS or FAIL, and for CERT-In's guidelines the clauses no file can evidence, listed apart; `--framework` picks some, the default is all | `aak scan --compliance <key>` |
 | `rules.json` | The rule bundle the scan ran | `aak export-rules` |
 | `config/agent-audit-kit.yml` | The config the scan read, when there was one | |
 | `config/custom-rules/` | Each [custom rule](custom-rules.md) file the config loaded | |

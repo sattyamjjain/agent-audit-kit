@@ -27,7 +27,8 @@ checks, how far to trust each finding, and what evidence it can hand you.
 
 - [Evidence bundles](../evidence.md): the scan's reports, SBOMs, rule bundle and pins
   in one archive with a manifest, optionally signed, and `aak evidence verify` to
-  check one.
+  check one. [For auditors](auditors.md) reads a bundle by the five records an
+  auditor asks for, and says what no file can show.
 - `aak report . --framework soc2` (or `eu-ai-act`, `iso42001`, `nist-ai-rmf` and the
   rest) writes a compliance report as PDF or text.
 - [VEX and SBOM](../vex.md): what a project ships, and whether it is exploitable.
