@@ -1,0 +1,61 @@
+{
+  "_comment": "The rules below the bar, re-measured on the same sample after a fix (run.py remeasure --write, from the user cache): tuned on the rated sample, not held out. The fix was made by reading these rows, so the after figure says the fix removed what it was aimed at, and whether it removed anything else; it releases no hold.",
+  "held_out": false,
+  "label": "tuned on the rated sample, not held out",
+  "others_moved": [],
+  "rules": {
+    "AAK-MCP-003": {
+      "after": {
+        "ambiguous": 1,
+        "false_positive": 1,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.962639,
+          "ci_low": 0.62118,
+          "denominator": 15,
+          "numerator": 13,
+          "value": 0.866667
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.987278,
+          "ci_low": 0.685313,
+          "denominator": 14,
+          "numerator": 13,
+          "value": 0.928571
+        },
+        "rows": 15,
+        "true_positive": 13
+      },
+      "before": {
+        "ambiguous": 1,
+        "false_positive": 17,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.592337,
+          "ci_low": 0.264155,
+          "denominator": 31,
+          "numerator": 13,
+          "value": 0.419355
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.608027,
+          "ci_low": 0.273775,
+          "denominator": 30,
+          "numerator": 13,
+          "value": 0.433333
+        },
+        "rows": 31,
+        "true_positive": 13
+      },
+      "meets_bar": true,
+      "new_unjudged": 0,
+      "no_longer_reported": {
+        "ambiguous": 0,
+        "false_positive": 16,
+        "true_positive": 0
+      }
+    }
+  },
+  "run_date": "2026-12-20",
+  "tuned_on_this_sample": true
+}

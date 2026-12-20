@@ -37,6 +37,7 @@ paths are kept and how a repository is scanned, and adds three things:
     python benchmarks/neutral/real_configs/run.py import-verdicts /outside/sheet.csv --rater NAME
     python benchmarks/neutral/real_configs/run.py tally
     python benchmarks/neutral/real_configs/run.py check           # make neutral-real-configs-check
+    python benchmarks/neutral/real_configs/run.py remeasure --write  # after a fix: the same rows, before and after
 
 `draw` reads the State of MCP crawl to leave its repositories out:
 `$AAK_STATE_OF_MCP_CRAWL`, else `benchmarks/data` (gitignored, local only).
@@ -78,6 +79,9 @@ DECISION_HEADING = re.compile(r"^## Decision rule and analysis plan \(pre-regist
 SAMPLE_START, SAMPLE_END = "<!-- sample:start (run.py results --write) -->", "<!-- sample:end -->"
 RESULT_START, RESULT_END = "<!-- result:start (run.py results --write) -->", "<!-- result:end -->"
 VERDICTS_JSON = HERE / "verdicts.json"
+REMEASURE_JSON = HERE / "remeasure.json"
+# How every re-measure figure is labelled: the fix was read from the rows it is measured on.
+LABEL = "tuned on the rated sample, not held out"
 #: A rater named with this text gave AI-rated verdicts, and every figure from them says so.
 AI_RATER_MARK = "AI rater"
 #: Item 7: a rule gets its own rate with this many rows; item 8: and a verdict on the bar.
@@ -358,6 +362,73 @@ def fresh_clustering() -> dict[str, Any] | None:
     return clustering(sample.get("entries") or [])
 
 
+def fresh_on_sheet_keys() -> set[tuple[str, ...]] | None:
+    """The key of every finding the current code puts on the sheet's terms (HIGH or CRITICAL,
+    AAK-MCP-001 aside) on the pinned files, or None when the cache cannot give them."""
+    if not SPEC.manifest_json.is_file():
+        return None
+    manifest = css.load_json(SPEC.manifest_json)
+    if css.cache_problems(manifest, SPEC.cache()):
+        return None
+    from benchmarks.feed_snapshot import pinned_feeds
+
+    keys: set[tuple[str, ...]] = set()
+    with css.staged(manifest, SPEC.cache()) as root, pinned_feeds():
+        for group, repo in css.projects(manifest):
+            for f in SPEC.scan(css.repo_dir(root, group, repo), group):
+                entry = {"group": group, "repo": repo, "path": f["path"], "line": int(f["line"] or 0),
+                         "rule_id": f["rule_id"], "severity": f["severity"],
+                         "evidence_sha256": f["evidence_sha256"]}
+                if SPEC.on_sheet(entry):
+                    keys.add(css._key_text(entry))
+    return keys
+
+
+def remeasure(entries: list[dict[str, Any]], verdicts: list[dict[str, Any]], rules: list[str],
+              fresh: set[tuple[str, ...]], run_date: str) -> dict[str, Any]:
+    """The plan's exit route for a rule below the bar: the same sample, scanned again by the fixed
+    code, with before and after counts.
+
+    A sampled finding the code still raises keeps its verdict; one it no longer raises leaves
+    the after counts and is counted by its verdict, so a fix that silenced a true positive shows.
+    A finding the code raises that the sheet never held (the sheet held every finding, so it is
+    new) has no verdict: a rule with one does not meet the bar until it is judged. The fix was
+    made by reading these rows, so the after counts are tuned on the rated sample, not held out,
+    and release no hold: a held rule leaves `HELD` only on a sample its fix was not tuned on. ``others_moved`` names
+    any other rule whose findings on the sample changed: its verdicts no longer describe what
+    the code raises, so the check fails until that rule is judged again.
+    """
+    by_id = {v["finding_id"]: v for v in verdicts}
+    sampled = {css._key_text(e) for e in entries}
+    rule_at = css.KEY_FIELDS.index("rule_id")
+    out: dict[str, Any] = {}
+    for rule_id in rules:
+        mine = [e for e in entries if e["rule_id"] == rule_id]
+        before = [by_id[css.finding_id(e)] for e in mine]
+        after = [by_id[css.finding_id(e)] for e in mine if css._key_text(e) in fresh]
+        gone = [by_id[css.finding_id(e)]["verdict"] for e in mine if css._key_text(e) not in fresh]
+        new = sum(1 for k in fresh if k[rule_at] == rule_id and k not in sampled)
+        a = counts(after)
+        meets = (not new and a["precision"] is not None and a["precision"]["denominator"] >= RULE_MIN_ROWS
+                 and not below_bar(a))
+        out[rule_id] = {"before": counts(before), "after": a,
+                        "no_longer_reported": {v: gone.count(v) for v in css.VERDICTS},
+                        "new_unjudged": new, "meets_bar": meets}
+    others = sorted({k[rule_at] for k in fresh ^ sampled if k[rule_at] not in rules})
+    return {
+        "others_moved": others,
+        "_comment": ("The rules below the bar, re-measured on the same sample after a fix (run.py remeasure "
+                     f"--write, from the user cache): {LABEL}. The fix was made by reading these rows, so "
+                     "the after figure says the fix removed what it was aimed at, and whether it removed anything "
+                     "else; it releases no hold."),
+        "label": LABEL,
+        "run_date": run_date,
+        "held_out": False,
+        "tuned_on_this_sample": True,
+        "rules": out,
+    }
+
+
 def _rater_label(verdicts: dict[str, Any]) -> str:
     return "AI-rated" if AI_RATER_MARK in verdicts["rater"] else f"rated by {verdicts['rater']}"
 
@@ -512,9 +583,11 @@ def _slice_row(name: str, c: dict[str, Any], empty: str = "none") -> str:
             f"| {rate} | {_ci(p)} | {second} | {_ci(q)} |")
 
 
-def result_block(results: dict[str, Any], held: frozenset[str] = frozenset()) -> str:
-    """The page's result section body, written from results.json alone; ``held`` is
-    `rules.gating.NOT_GATING`, so a failing rule reads as held once its change has merged."""
+def result_block(results: dict[str, Any], held: frozenset[str] = frozenset(),
+                 again: dict[str, Any] | None = None) -> str:
+    """The page's result section body, written from results.json and, once a failing rule was
+    fixed, remeasure.json (``again``); ``held`` is `rules.gating.NOT_GATING`, so a failing rule
+    reads as held once its change has merged, and as gating again once it leaves `HELD`."""
     prec, v = results.get("precision"), results.get("verdicts")
     if not prec or not v:
         return "\n".join([RESULT_START, "", "No verdict is imported, so there is no result yet.", "", RESULT_END])
@@ -556,16 +629,40 @@ def result_block(results: dict[str, Any], held: frozenset[str] = frozenset()) ->
     if not failing:
         lines.append(f"No rule with {RULE_MIN_ROWS} or more judged rows is below the 80% bar (item 8).")
     else:
+        again_rules = (again or {}).get("rules") or {}
         for r in failing:
-            state = ("is in `HELD` in `agent_audit_kit/rules/gating.py`: it reports at its severity and "
-                     "fails no build, until it is fixed and this sample re-measured with before and after "
-                     "counts" if r in held else
-                     "moves to `HELD` in `agent_audit_kit/rules/gating.py` in a change made after this "
-                     "result is merged")
+            if r in held and r in again_rules:
+                state = ("is in `HELD` in `agent_audit_kit/rules/gating.py`: it was fixed and this sample "
+                         f"re-measured (below), a figure {LABEL}, so it stays held, reporting at its severity "
+                         "and failing no build, until the fix is measured on a sample it was not tuned on")
+            elif r in held:
+                state = ("is in `HELD` in `agent_audit_kit/rules/gating.py`: it reports at its severity and "
+                         "fails no build, until it is fixed and this sample re-measured with before and after "
+                         "counts")
+            else:
+                state = ("moves to `HELD` in `agent_audit_kit/rules/gating.py` in a change made after this "
+                         "result is merged")
             lines.append(f"Failing the bar (item 8): `{r}`, {_pct(prec['by_rule'][r]['precision'])} on "
                          f"{prec['by_rule'][r]['precision']['denominator']} judged rows, {state}.")
+    if again:
+        lines += ["", f"Re-measured after a fix, {again['run_date']}, {LABEL}: the same rows, scanned "
+                  "again by the fixed code. The fix was made by reading these rows, so the after figure shows what "
+                  "the fix removed and whether it removed a true positive, not how the rule does on configs it "
+                  "has not seen.", "",
+                  f"| Rule | Before | 95% interval | After ({LABEL}) | 95% interval | No longer reported "
+                  "(TP / FP / ambiguous) | New, not judged | 80% bar on this sample |",
+                  "|---|---|---|---|---|---|---:|---|"]
+        for r, c in again["rules"].items():
+            b, a, g = c["before"]["precision"], c["after"]["precision"], c["no_longer_reported"]
+            lines.append(f"| `{r}` | {_frac(b)} | {_ci(b)} | {_frac(a)} | {_ci(a)} | {g['true_positive']} / "
+                         f"{g['false_positive']} / {g['ambiguous']} | {c['new_unjudged']} | "
+                         f"{'met' if c['meets_bar'] else 'not met'} |")
     lines += ["", RESULT_END]
     return "\n".join(lines)
+
+
+def _frac(r: dict[str, Any] | None) -> str:
+    return "none" if not r else f"{r['numerator']} / {r['denominator']} = {_pct(r)}"
 
 
 def _between(page: str, start_mark: str, end_mark: str) -> str | None:
@@ -600,7 +697,7 @@ def problems(page: str, results: dict[str, Any], sample: dict[str, Any] | None,
         index = sorted(r["finding_id"] for r in (sample or {}).get("index") or [])
         if sorted(v["finding_id"] for v in verdicts.get("verdicts") or []) != index:
             out.append("verdicts.json does not judge exactly the findings sample.json lists")
-    if _between(page, RESULT_START, RESULT_END) != result_block(results, _held()):
+    if _between(page, RESULT_START, RESULT_END) != result_block(results, _held(), _load(REMEASURE_JSON)):
         out.append("RESULTS.md's result block is not what results.json gives: run `run.py results --write`")
     digest = shared.section_sha256(page, DECISION_HEADING)
     if digest is None:
@@ -637,8 +734,8 @@ def _results_cli(argv: list[str]) -> int:
         doc = build_results(page, sample, current, fresh, verdicts=verdicts, fresh_clusters=clusters)
         RESULTS_JSON.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         page = page_with_block(page, sample_block(doc))
-        PAGE.write_text(page_with_block(page, result_block(doc, _held()), RESULT_START, RESULT_END),
-                        encoding="utf-8")
+        PAGE.write_text(page_with_block(page, result_block(doc, _held(), _load(REMEASURE_JSON)),
+                                        RESULT_START, RESULT_END), encoding="utf-8")
         print(f"wrote {RESULTS_JSON.relative_to(REPO_ROOT)} and the sample and result blocks of RESULTS.md")
         return 0
     found = problems(page, current or {}, sample, verdicts)
@@ -646,6 +743,50 @@ def _results_cli(argv: list[str]) -> int:
         print("real_configs: " + "\n  ".join(found))
         return 1
     print("real_configs: results.json, RESULTS.md and sample.json agree; the decision rule is unchanged")
+    return 0
+
+
+def _fresh_remeasure() -> dict[str, Any] | None:
+    """remeasure.json as the current code gives it, or None when the cache cannot give it."""
+    results, verdicts = _load(RESULTS_JSON), _load(VERDICTS_JSON)
+    if not results or not verdicts or not SPEC.manifest_json.is_file():
+        return None
+    try:
+        sample = css.full_sample(SPEC, css.load_json(SPEC.manifest_json))
+    except ValueError:
+        return None
+    fresh = fresh_on_sheet_keys()
+    if fresh is None:
+        return None
+    from datetime import date
+
+    recorded = _load(REMEASURE_JSON)
+    run_date = recorded["run_date"] if recorded else date.today().isoformat()
+    return remeasure(sample.get("entries") or [], verdicts["verdicts"],
+                     (results.get("precision") or {}).get("failing_bar") or [], fresh, run_date)
+
+
+def _remeasure_cli(argv: list[str]) -> int:
+    fresh = _fresh_remeasure()
+    if fresh is None:
+        print("real_configs remeasure: NOT CHECKED, it needs results.json, verdicts.json and the user cache "
+              "(run.py fetch). This is a skip, not a pass.")
+        return 1 if "--write" in argv else 0
+    if "--write" in argv:
+        if "--date" in argv:
+            fresh["run_date"] = argv[argv.index("--date") + 1]
+        REMEASURE_JSON.write_text(json.dumps(fresh, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"wrote {REMEASURE_JSON.relative_to(REPO_ROOT)}; run `run.py results --write` for the page")
+        return 0
+    if fresh != _load(REMEASURE_JSON):
+        print("real_configs: remeasure.json is not what the current code gives on the cached sample: "
+              "run `run.py remeasure --write`")
+        return 1
+    if fresh["others_moved"]:
+        print("real_configs: rules outside the re-measure moved on the sample, so their verdicts no longer "
+              f"describe what the code raises: {', '.join(fresh['others_moved'])}")
+        return 1
+    print("real_configs: remeasure.json is what the current code gives on the cached sample")
     return 0
 
 
@@ -659,6 +800,10 @@ def _check_cli() -> int:
     if recorded is not None and recorded != fresh_clustering():
         print("real_configs: results.json's clustering is not what the cached entries give")
         status = 1
+    if REMEASURE_JSON.is_file():
+        # The sample stays as drawn, with its verdicts; what the code raises on it now is the
+        # re-measure's to say, so a fresh scan is compared there, not with sample.json.
+        return status or _remeasure_cli([])
     return status or css.main(SPEC, ["scan", "--check"])
 
 
@@ -701,6 +846,8 @@ def main(argv: list[str] | None = None) -> int:
         return _results_cli(args[1:])
     if args[:1] == ["check"]:
         return _check_cli()
+    if args[:1] == ["remeasure"]:
+        return _remeasure_cli(args[1:])
     if args[:1] == ["blind-sheet"] and len(args) == 2:
         return _blind_sheet_cli(Path(args[1]))
     return css.main(SPEC, args)

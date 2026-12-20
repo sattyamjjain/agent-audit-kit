@@ -62,7 +62,13 @@ Per rule: a rate for each rule with 10 or more rows (item 7), and only counts be
 
 Clustering: 74 rows from 48 files in 48 repositories (34 files with 1 row, 10 files with 2 rows, 1 file with 3 rows, 1 file with 4 rows, 1 file with 5 rows, 1 file with 8 rows). The intervals treat rows as independent; rows from one file are not, so the real uncertainty is wider. `AAK-MCP-003`'s 31 rows come from 20 files.
 
-Failing the bar (item 8): `AAK-MCP-003`, 41.9% on 31 judged rows, is in `HELD` in `agent_audit_kit/rules/gating.py`: it reports at its severity and fails no build, until it is fixed and this sample re-measured with before and after counts.
+Failing the bar (item 8): `AAK-MCP-003`, 41.9% on 31 judged rows, is in `HELD` in `agent_audit_kit/rules/gating.py`: it was fixed and this sample re-measured (below), a figure tuned on the rated sample, not held out, so it stays held, reporting at its severity and failing no build, until the fix is measured on a sample it was not tuned on.
+
+Re-measured after a fix, 2026-12-20, tuned on the rated sample, not held out: the same rows, scanned again by the fixed code. The fix was made by reading these rows, so the after figure shows what the fix removed and whether it removed a true positive, not how the rule does on configs it has not seen.
+
+| Rule | Before | 95% interval | After (tuned on the rated sample, not held out) | 95% interval | No longer reported (TP / FP / ambiguous) | New, not judged | 80% bar on this sample |
+|---|---|---|---|---|---|---:|---|
+| `AAK-MCP-003` | 13 / 31 = 41.9% | [26.4%, 59.2%] | 13 / 15 = 86.7% | [62.1%, 96.3%] | 0 / 16 / 0 | 0 | met |
 
 <!-- result:end -->
 
@@ -199,3 +205,4 @@ a new hash and says so in the History table.
 | 2026-12-19 | waiting | Item 8 reworded after the draw, before any verdict or approval: the 80% bar was called "the house bar for a rule that gates"; decision 2026-12-06 sets it for instruction-file and settings rules, so the item now says it is borrowed. The bar is unchanged; the decision rule's hash is new. |
 | 2026-12-20 | waiting | Item 6 and the approval sentence above it reworded before the first verdict was imported, though after the rater had read the sheet: Sattyam handed the approval and the verdicts to an AI rater, Claude Opus 5.5, so item 6 now names it, says the verdicts are AI-rated and not independent, and describes how masked values are judged by shape. The codes and every other item are unchanged; the decision rule's hash is new. |
 | 2026-12-20 | measured | 74 verdicts imported, AI-rated by Claude Opus 5.5 on Sattyam's instruction: 36 / 74 = 48.6% [37.6%, 59.8%], ambiguous rows counted against; AAK-MCP-003, 13 / 31 = 41.9%, fails the 80% bar. No rule was changed before this result. |
+| 2026-12-20 | measured | AAK-MCP-003 held, then narrowed: no `AWS_` name test, no value that is wholly one `%VAR%` reference, no path under a `_PATH`, `_FILE` or `_DIR` name. Re-measured on the same 31 rows (`run.py remeasure --write`, `remeasure.json`): 13 / 15 = 86.7% [62.1%, 96.3%], AI-rated, tuned on the rated sample, not held out; 16 false positives and no true positive no longer reported, no new finding, no other rule moved. It stays held until the fix is measured on a sample it was not tuned on. |

@@ -129,6 +129,9 @@ _LINK_REWRITES: dict[str, str] = {
     "../../benchmarks/aak_mcp_001/RESULTS.md": (
         f"{_BLOB}/benchmarks/aak_mcp_001/RESULTS.md"
     ),
+    "../../benchmarks/neutral/real_configs/RESULTS.md": (
+        f"{_BLOB}/benchmarks/neutral/real_configs/RESULTS.md"
+    ),
 }
 
 #: Matches the target of a markdown link that is neither absolute nor an anchor.
