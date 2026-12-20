@@ -62,6 +62,20 @@ RELEASE_CRITICAL = (
     ".agent-audit-kit.yml",
 )
 
+#: What decides whether a change passes, what an AI session is told, and human
+#: judgement no script may rewrite. A pull request that weakens a test or edits a
+#: session's instructions is judged by its own copy, so these get a line of their
+#: own too.
+VERIFIERS_AND_JUDGEMENT = (
+    "tests/conftest.py",
+    "tests/test_codeowners.py",
+    ".claude/rules/areas/scanners.md",
+    ".claude/auto-memory/config.json",
+    "benchmarks/false_positive/adjudication.json",
+    "benchmarks/false_positive/instruction_files/adjudication.json",
+    ".github/ruleset-main-step-b.json",
+)
+
 #: Listed before the file exists, with the reason.
 NOT_YET_PRESENT = {
     "/.aak-baseline.json": "the scan baseline, which arrives with baselines and waivers",
@@ -137,6 +151,13 @@ def test_release_critical_path_has_its_own_owner_line(rel: str) -> None:
     pattern, owners = match
     assert pattern != "*", f"{rel} is owned only through the catch-all"
     assert owners
+
+
+@pytest.mark.parametrize("rel", VERIFIERS_AND_JUDGEMENT)
+def test_verifiers_and_human_judgement_have_their_own_owner_line(rel: str) -> None:
+    assert (REPO / rel).is_file(), f"{rel} moved; update VERIFIERS_AND_JUDGEMENT and CODEOWNERS"
+    match = _last_match(rel)
+    assert match is not None and match[0] != "*", f"{rel} is owned only through the catch-all"
 
 
 def test_every_narrow_pattern_names_something_that_exists() -> None:

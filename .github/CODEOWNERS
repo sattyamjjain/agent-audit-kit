@@ -37,7 +37,18 @@
 # Repository controls and the security reporting channel.
 /.github/CODEOWNERS                 @sattyamjjain
 /.github/ruleset-main.json          @sattyamjjain
+/.github/ruleset-main-step-b.json   @sattyamjjain
 /SECURITY.md                        @sattyamjjain
+
+# What decides whether a change passes, and what an AI coding session is told.
+# A pull request's checks run its own tests, so a change that weakens one is
+# judged by the weakened copy.
+/tests/                             @sattyamjjain
+/.claude/                           @sattyamjjain
+
+# Human verdicts on the false-positive benchmark. No script regenerates them.
+/benchmarks/false_positive/adjudication.json                      @sattyamjjain
+/benchmarks/false_positive/instruction_files/adjudication.json    @sattyamjjain
 
 # This repository's own scan settings. Exclusions and waivers here narrow what
 # the self-scan gates on, so they get the same review. The baseline file does
