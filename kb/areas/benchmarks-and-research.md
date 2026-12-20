@@ -213,8 +213,8 @@ each weekly snapshot until someone re-renders it.
   `make accuracy-page-check`. Its docstring is the summary-row schema: a measured row carries numerator
   and denominator and the page computes the Wilson interval; a `waiting`, `failed` or `null` row carries
   a note and stays in the table. A new corpus appears by itself once its `results.json` exists.
-- `fudan_cve` waits: arXiv 2607.11086 names none of its 38 affected servers and has no artifact; a
-  request to the authors is parked for Sattyam. `real_configs` (precision on configs from public repos
+- `fudan_cve` waits: arXiv 2607.11086 names none of its 38 affected servers and has no artifact;
+  Sattyam sent the authors a request on 20 Dec 2026. `real_configs` (precision on configs from public repos
   outside the State of MCP crawl) keeps its manifest in the user cache and commits only its hash. Its
   AI-rated verdicts (20 Dec 2026) are committed as opaque ids with codes; `run.py results --write` writes
   the precision, its slices and the clustering by file into results.json and the page's result block,

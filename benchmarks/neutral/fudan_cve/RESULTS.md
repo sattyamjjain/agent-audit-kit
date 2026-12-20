@@ -25,9 +25,9 @@ A recall run needs three things the paper does not give:
   section III-C) grants access by request, endorsed by a faculty member or a researcher in a
   permanent position, and forbids redistribution and commercial use.
 
-So the list has to come from the authors. A request to them is drafted and parked outside the
-repository, not sent: sending it is Sattyam's call, and so is accepting MCPZoo's terms, including
-whether AAK's use is non-commercial in their sense.
+So the list has to come from the authors. Sattyam sent them a request on 20 Dec 2026; its text
+stays outside the repository. Accepting MCPZoo's terms is his call too, including whether AAK's use
+is non-commercial in their sense.
 
 ## What was checked (2026-12-19)
 
@@ -122,3 +122,4 @@ result.
 | Date | Status | Note |
 |---|---|---|
 | 2026-12-19 | waiting | Server list not public; request to the authors drafted and parked; plan pre-registered. |
+| 2026-12-20 | waiting | Sattyam sent the request to the authors. |
