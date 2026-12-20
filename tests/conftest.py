@@ -11,6 +11,7 @@ import pytest
 from click.testing import CliRunner
 
 from _os_legs import reads_a_clock, refuse_symlinks
+from _shards import SHARD_ENV, parse_shard, part_of
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -71,6 +72,25 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             f"{len(long_ids)} test id(s) are longer than {_MAX_NODEID} characters: {shown}. "
             "Give the parametrize case a short id (pytest.param(..., id=...))."
         )
+    _keep_this_shard(config, items)
+
+
+def _keep_this_shard(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """With ``AAK_TEST_SHARD=<part>/<parts>`` set, keep only that part's tests
+    (`_shards.part_of`) and report the rest as deselected; unset, keep all.
+    CI's timing jobs set it, one part per runner (`.github/workflows/ci.yml`)."""
+    raw = os.environ.get(SHARD_ENV)
+    if not raw:
+        return
+    try:
+        part, parts = parse_shard(raw)
+    except ValueError as exc:
+        raise pytest.UsageError(str(exc)) from None
+    kept = [item for item in items if part_of(item.nodeid, parts) == part]
+    dropped = [item for item in items if part_of(item.nodeid, parts) != part]
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = kept
 
 
 @pytest.fixture(autouse=True)
