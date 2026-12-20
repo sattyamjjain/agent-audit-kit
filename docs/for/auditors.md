@@ -57,9 +57,10 @@ Each bundle files one report per framework under `frameworks/`, and
 `aak report . --framework KEY` writes one as PDF or text:
 `soc2`, `iso27001`, `iso42001`, `hipaa`, `nist-ai-rmf`, `eu-ai-act`,
 `eu-ai-act-art50`, `eu-ai-act-art55`, `nsa-mcp-csi-2026`, `india-dpdp`,
-`rbi-mrm-2026`, `cert-in-ai-audit-2026`, `singapore-agentic`, `alabama-dppa`,
-`tennessee-sb1580`, `colorado-admt`, and `mcp-2026-roadmap`, which maps
-findings to the MCP 2026 roadmap and is not counted as a compliance framework.
+`rbi-mrm-2026`, `cert-in-ai-audit-2026`, `nist-800-53`, `nist-800-171`,
+`singapore-agentic`, `alabama-dppa`, `tennessee-sb1580`, `colorado-admt`, and
+`mcp-2026-roadmap`, which maps findings to the MCP 2026 roadmap and is not
+counted as a compliance framework.
 
 The `cert-in-ai-audit-2026` mapping is derived: it is AAK's reading of CERT-In's
 AI Security Auditing Guidelines v1.0 (CISG-2026-04, 4 November 2026) by section
@@ -68,6 +69,11 @@ short words, not the document's text, so read each clause in the document. The
 clauses a scan of files cannot evidence (risk tier, operating effectiveness, the
 logs and approvals of a running system, emergency stop, testing, monitoring) are
 listed apart in that report, and never as PASS.
+
+`nist-800-53` (the FedRAMP Rev. 5 Moderate baseline) and `nist-800-171`
+(Rev. 2, for CMMC Level 2 and DFARS 252.204-7012) map a small slice of long
+control lists, and each report says how many controls it maps out of how many.
+[For federal contractors](federal-contractors.md) lists every row and why.
 
 None of these documents' authors reviewed AAK or these mappings.
 

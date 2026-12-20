@@ -170,7 +170,16 @@ denials did not change. A new report path goes through one of the two doors name
   row built from loosely related rules would print PASS on a project whose gap no listed rule reads
   ([why](../decisions/2026-12-11-rbi-para-54-left-unmapped.md)).
 - Known bug, not fixed: the compliance console prints PASS, and "Controls met: N/N", for a control with
-  no findings even when nothing was judged.
+  no findings even when nothing was judged. A framework with a `Scope` (`nist-800-53`, `nist-800-171`)
+  says above its controls, in the console, text and PDF reports, how many controls of the whole list
+  it maps and that the rest are not judged, and its "Controls met" line says the same.
+- `nist-800-53` maps controls of the FedRAMP Rev. 5 Moderate baseline and `nist-800-171` the
+  requirements of NIST SP 800-171 Rev. 2 (CMMC Level 2, DFARS 252.204-7012). The figures are counted
+  from the lists in `output/federal_baselines.py`, which say where each came from; each 800-171 row
+  reads the same rules as the 800-53 control NIST's Appendix D pairs it with. A row may name a
+  `RULE_SETS` entry (every version pin, every taint rule but AAK-TAINT-008) instead of listing ids.
+  Rev. 2 stays until a rule names Rev. 3; SC-13 and 3.5.10 are left out on purpose
+  ([why](../decisions/2026-12-20-federal-compliance-frameworks.md)).
 - A regulator's text is quoted verbatim from its page (title, date, para, URL) in the rule text and the
   framework's `source` block. If the page refuses an automated fetch, say so; never paraphrase from
   memory. The exception is CERT-In's AI Security Auditing Guidelines (`cert-in-ai-audit-2026`): no
