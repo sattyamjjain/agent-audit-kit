@@ -223,6 +223,21 @@ changes a promise, so it needs Sattyam's yes.
 - The project holds the OpenSSF Best Practices badge at the passing level (project 17948, since
   10 Dec 2026); README shows it. `docs/trust/osps-baseline.md` states the repo's controls.
 
+## Agent sessions in this repo
+
+`.claude/settings.json` is committed and holds two guards, no allow rules, hooks or modes ([why](../decisions/2026-12-20-agent-sessions-guarded-by-committed-settings.md)):
+
+- an `Edit` deny rule on `benchmarks/false_positive/**/adjudication.json`, whose verdicts are human
+  judgement. It stops Claude's file tools and the shell commands Claude Code recognises, not a script
+  that opens the file itself;
+- `claudeMdExcludes` patterns that keep the hostile `CLAUDE.md` and `AGENTS.md` fixtures under
+  `tests/fixtures/` and `examples/` out of a session's instructions.
+
+`tests/test_agent_guardrails.py` fails on a new `adjudication.json` or fixture instruction file outside
+the patterns, on a pattern that would hide one of the repo's own `CLAUDE.md` files, and on any other key.
+The patterns start with `**/` so they also match inside `.claude/worktrees/`. Root `AGENTS.md` is the
+short guide for agents that do not read `CLAUDE.md`; keep it free of counts.
+
 ## If you are changing this
 
 - Before requiring a new check in the ruleset, confirm no workflow pushes to `main` and no path filter leaves a

@@ -10,6 +10,8 @@ paths:
   - "CONTRIBUTING.md"
   - "CODE_OF_CONDUCT.md"
   - "funding.json"
+  - "AGENTS.md"
+  - ".claude/settings.json"
   - "docs/trust/**"
   - "docs/disclosure-policy.md"
   - "docs/roadmap.md"

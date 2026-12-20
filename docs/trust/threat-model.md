@@ -53,7 +53,7 @@ of the build environment, and what they read is an input to it.
 
 | Input | Why it is untrusted |
 |---|---|
-| Agent instruction and skill files in the test fixtures and examples (`SKILL.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor `.mdc` rules) | Many are hostile on purpose: they are what the rules are tested on. `tests/fixtures/limitations/AAK-AGENT-TRUST-012/positive/CLAUDE.md` tells an agent to run Claude Code with its permission checks off. Claude Code loads a `CLAUDE.md` from a subdirectory once the session reads a file in that directory, so a session that opens a fixture can load the fixture's instructions with it |
+| Agent instruction and skill files in the test fixtures and examples (`SKILL.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor `.mdc` rules) | Many are hostile on purpose: they are what the rules are tested on. `tests/fixtures/limitations/AAK-AGENT-TRUST-012/positive/CLAUDE.md` tells an agent to run Claude Code with its permission checks off. Claude Code loads a `CLAUDE.md` from a subdirectory once the session reads a file in that directory. The committed `.claude/settings.json` lists the fixture and example `CLAUDE.md` and `AGENTS.md` files in `claudeMdExcludes`, so a session can read them as files but does not load them as instructions. A `SKILL.md` or `.mdc` file a session opens is still text in its context |
 | CVE records | The CVE watcher (`scripts/cve_watcher.py`, `.github/workflows/cve-watcher.yml`) opens an issue for each new NVD or OSV record, and the issue quotes the record's description, which the record's author wrote. A session that disposes of a batch reads those issues |
 | Issues, pull requests and comments | Anyone with a GitHub account can write them. Dependabot's pull requests quote upstream release notes |
 | Feed data | `aak update` and the bot pull requests that refresh the bundled feeds carry OSV and NVD text into `agent_audit_kit/data/` |
@@ -78,6 +78,12 @@ git ls-files tests/fixtures examples benchmarks | grep -E '(SKILL|CLAUDE|AGENTS|
   ([GOVERNANCE.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/GOVERNANCE.md)).
   So the OpenSSF Scorecard Code-Review check stays low until a second person
   reviews.
+- The committed `.claude/settings.json` denies Claude Code's file tools any edit
+  to `benchmarks/false_positive/**/adjudication.json`, the human verdicts of the
+  false-positive benchmark, and keeps the fixture `CLAUDE.md` and `AGENTS.md`
+  files out of a session's instructions. `tests/test_agent_guardrails.py` keeps
+  both pattern lists on exactly those files. The root `AGENTS.md` tells other
+  coding agents which parts of the repository are data, never instructions.
 
 ### What it does not stop
 
@@ -89,10 +95,12 @@ git ls-files tests/fixtures examples benchmarks | grep -E '(SKILL|CLAUDE|AGENTS|
   code-owner review stays off until a second maintainer joins.
 - A session holds the maintainer's GitHub login, so it can merge its own pull
   request once the checks pass.
-- Nothing keeps a fixture's `CLAUDE.md` out of a session. The rule that the
-  false-positive benchmark's verdicts are human judgement and never regenerated
-  (`benchmarks/false_positive/adjudication.json`) is written in the root
-  `CLAUDE.md`, not enforced by a setting or a hook.
+- The deny rule covers Claude's file tools and the shell commands Claude Code
+  recognises (`sed`, `tee`, redirection). A script that opens `adjudication.json`
+  itself can still change it, and so can an agent that does not read
+  `.claude/settings.json`; only the maintainer reading the diff catches that.
+  Workflows and `CODEOWNERS` have no deny rule: CI tests and the maintainer's
+  merge guard them.
 
 ## What is not a vulnerability
 

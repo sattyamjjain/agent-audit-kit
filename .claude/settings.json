@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/benchmarks/false_positive/**/adjudication.json)"
+    ]
+  },
+  "claudeMdExcludes": [
+    "**/tests/fixtures/**/CLAUDE.md",
+    "**/tests/fixtures/**/AGENTS.md",
+    "**/examples/**/CLAUDE.md",
+    "**/examples/**/AGENTS.md"
+  ]
+}
