@@ -2,7 +2,7 @@
   "_comment": "W4 part d of the programme order of 19 Dec 2026, derived by run.py results --write from sample.json and RESULTS.md. Names no repository or server. No verdict exists until run.py import-verdicts writes verdicts.json from a filled sheet.",
   "corpus": "real_configs",
   "decision_rule_heading": "Decision rule and analysis plan (pre-registered)",
-  "decision_rule_sha256": "5bc2726537245cdf120466f00c81ae655dba87f7f55ca5bad8d9c18498fab725",
+  "decision_rule_sha256": "55df3ac5ec563c57b258a583a2cd1c5ea9ec32e6d1833dba80dbfd82e662f8d3",
   "provenance": {
     "aak_version": "0.7.12",
     "agent_audit_kit_tree": "5da792addc96be3f5cd2020e0bde66749799671e",

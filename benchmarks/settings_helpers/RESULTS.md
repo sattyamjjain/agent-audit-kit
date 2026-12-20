@@ -124,7 +124,10 @@ PYTHONPATH=. python benchmarks/settings_helpers/sample.py tally
 
 The sheet shows the file, the matched line with three lines either side, a link at the
 pinned commit and the rule's id and title; not its severity, evidence or message.
-Verdicts: one person per finding, `true_positive` when the command downloads code and
+Verdicts: one rater per finding. For this sample the rater is Claude Opus 5.5, the AI session
+that built most of AAK's rules, rating on Sattyam's instruction of 20 Dec 2026: the verdicts
+are AI-rated, not a person's, and not independent of the rules they judge. `true_positive`
+when the command downloads code and
 runs it, sends a credential to another host, or hides an encoded or escaped payload
 (AAK-SETTINGS-HELPER-002), or when the key approves every tool call or shell command
 (AAK-PERM-AUTOAPPROVE-001); `false_positive` when it does not; `ambiguous` when the

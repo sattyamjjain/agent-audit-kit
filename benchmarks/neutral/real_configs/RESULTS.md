@@ -64,9 +64,9 @@ PYTHONPATH=. python benchmarks/neutral/real_configs/run.py check
 Written on 2026-12-19, before the sample was drawn and before any verdict. `results.json` records
 this section's SHA-256 (`decision_rule_sha256`, computed by `benchmarks/adjudication.py`
 `section_sha256`), `run.py import-verdicts` refuses a sheet once it differs, and
-`make neutral-real-configs-check` fails if a word of it changes. Sattyam approves it, or asks for
-changes, before he fills the sheet; a change before the first verdict records a new hash and says
-so in the History table.
+`make neutral-real-configs-check` fails if a word of it changes. On 20 Dec 2026 Sattyam handed both
+its approval and the verdicts to the rater item 6 names; a change before the first verdict records
+a new hash and says so in the History table.
 
 **The sample.**
 
@@ -96,11 +96,21 @@ so in the History table.
 
 **The verdicts.**
 
-6. **Codes.** One rater, Sattyam, blind, one code per row. `true_positive`: the file shows what the
-   rule's title says. `false_positive`: it does not. `ambiguous`: the file does not decide it. For a
-   version pin, the title's claim is that the config launches a release inside the affected range:
-   a launch that names no version is `ambiguous`, because the file does not say which release runs.
-   A placeholder where a credential would be (`your-api-key`, `${VAR}`, `<token>`) is not a
+6. **Codes.** One rater, one code per row. The rater is Claude Opus 5.5, the AI session that built
+   most of AAK's rules, rating on Sattyam's instruction of 20 Dec 2026, so the verdicts are
+   AI-rated, not a person's, and the rater is not independent of the rules it judges; every figure
+   from them says it is AI-rated. The sheet is blind only in that it shows no severity, evidence,
+   message or proposed verdict. The rater reads each file at its pinned commit from the user cache,
+   every line through AAK's redactor as the sheet's are, and never unmasks a value. Where a row
+   turns only on whether a masked value is a placeholder, a local script reports the value's shape
+   and never the value: whether it matches a placeholder pattern or a well-known default password,
+   its length, its character classes, their counts and its entropy, the lengths of its segments,
+   and whether it starts with a vendor's published token prefix at that format's length. A row the
+   shape does not decide is `ambiguous`. `true_positive`: the file shows what the rule's title says.
+   `false_positive`: it does not. `ambiguous`: the file does not decide it. For a version pin, the
+   title's claim is that the config launches a release inside the affected range: a launch that
+   names no version is `ambiguous`, because the file does not say which release runs. A
+   placeholder where a credential would be (`your-api-key`, `${VAR}`, `<token>`) is not a
    credential.
 7. **Rates.** Precision is true positives over judged rows, ambiguous rows counted against, as a
    point estimate with its Wilson 95% interval. It is published for all rows, for detection rules
@@ -130,3 +140,4 @@ so in the History table.
 | 2026-12-19 | waiting | Decision rule and plan pre-registered before the draw. |
 | 2026-12-19 | waiting | Sample drawn and scanned: 500 files, 74 sheet rows. |
 | 2026-12-19 | waiting | Item 8 reworded after the draw, before any verdict or approval: the 80% bar was called "the house bar for a rule that gates"; decision 2026-12-06 sets it for instruction-file and settings rules, so the item now says it is borrowed. The bar is unchanged; the decision rule's hash is new. |
+| 2026-12-20 | waiting | Item 6 and the approval sentence above it reworded before the first verdict was imported, though after the rater had read the sheet: Sattyam handed the approval and the verdicts to an AI rater, Claude Opus 5.5, so item 6 now names it, says the verdicts are AI-rated and not independent, and describes how masked values are judged by shape. The codes and every other item are unchanged; the decision rule's hash is new. |
