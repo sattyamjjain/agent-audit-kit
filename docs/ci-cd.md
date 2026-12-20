@@ -73,7 +73,7 @@ Or write the report job yourself:
 agent-audit:
   image: python:3.12
   script:
-    - pip install "agent-audit-kit==0.7.12"
+    - pip install "agent-audit-kit==0.7.13"
     - agent-audit-kit scan . --severity high --format sarif -o gl-agent-audit.sarif --fail-on none
   artifacts:
     reports:
@@ -109,7 +109,7 @@ Both are offline and deterministic, so re-running does not churn the artifact:
 ```yaml
       - name: Evidence bundle
         run: |
-          pip install "agent-audit-kit==0.7.12"
+          pip install "agent-audit-kit==0.7.13"
           agent-audit-kit sbom . --format cyclonedx -o sbom.cdx.json
           agent-audit-kit vex  .                    -o vex.openvex.json
       - uses: actions/upload-artifact@v4

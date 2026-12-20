@@ -122,11 +122,12 @@ def test_the_writer_and_the_checker_agree_on_the_description() -> None:
 
 
 def test_check_mode_passes_on_clean_tree() -> None:
+    # Check only. This test used to run --write on the repository first, which
+    # rewrote a stale pin or date mid-suite and then passed, so drift on `main`
+    # (docs pinned to 0.7.12 after 0.7.13 shipped, 20 Dec 2026) never failed CI.
     module = _load_module()
-    # Precondition: run --write so the tree is aligned.
-    module.main(["--write"])
     rc = module.main(["--check"])
-    assert rc == 0
+    assert rc == 0, "Run `python scripts/sync_repo_metadata.py --write` and commit."
 
 
 def test_pre_commit_rev_pin_matches_version() -> None:
@@ -220,12 +221,10 @@ def test_scanner_count_matches_registry() -> None:
 
 
 def test_scanner_count_check_mode_passes_on_clean_tree() -> None:
+    # Check only, for the reason test_check_mode_passes_on_clean_tree gives.
     sync = _load_scanner_sync()
-    # First write to align, then --check should pass.
-    rc = sync.main([])
-    assert rc == 0
     rc = sync.main(["--check"])
-    assert rc == 0
+    assert rc == 0, "Run `python scripts/sync_scanner_count.py` and commit."
 
 
 # ---------------------------------------------------------------------------
