@@ -23,7 +23,8 @@ injection content or `folderOpen` auto-run; it flags the trust model around them
   without a prompt.
 - AAK-AGENT-TRUST-002: 001 on an attacker-controllable ref (`pull_request_target`,
   `issue_comment`, `workflow_run`, or an explicit checkout of the PR head), so a
-  fork PR's skill / config files execute with the base repo's secrets (CRITICAL).
+  fork PR's skill / config files execute with the base repo's secrets (CRITICAL);
+  or on an issue or discussion event, whose title and body an outsider writes.
 - AAK-AGENT-TRUST-003: a checked-in agent settings file bakes in trust /
   auto-approve (`bypassPermissions`, `autoApprove`, `yolo`, `trust: true`),
   persisting the first-use trust across every invocation and traveling with a
@@ -99,6 +100,20 @@ _UNTRUSTED_TRIGGER_RE = re.compile(
     r"^[^\S\n]*(?:-\s*)?(pull_request_target|issue_comment|workflow_run|pull_request_review_comment|pull_request_review)\b",
     re.M,
 )
+# The same events read from the workflow's `on:` key, so a trigger written in flow
+# form (`on: [push, issues]`) or as a scalar (`on: issues`) counts as well. Three
+# more come from there alone: an issue or discussion event runs on the default
+# branch, so no fork file is read, but its title and body are whoever opened it,
+# in a job that has the repository's token and secrets. A line-start pattern
+# cannot add them: `issues: write` under `permissions:` opens a line the same way.
+_TEXT_EVENTS = frozenset({"issues", "discussion", "discussion_comment"})
+_UNTRUSTED_EVENTS = _TEXT_EVENTS | {
+    "pull_request_target",
+    "issue_comment",
+    "workflow_run",
+    "pull_request_review_comment",
+    "pull_request_review",
+}
 # An explicit checkout of the PR head ref (the classic pwn-request escalation).
 _PR_HEAD_CHECKOUT_RE = re.compile(
     r"github\.event\.pull_request\.head\.(?:sha|ref|repo)|github\.event\.pull_request\.head\b",
@@ -333,6 +348,34 @@ def _first_per_stretch(rx: re.Pattern[str], lead: re.Pattern[str], text: str) ->
         if stop is None:
             return None
         pos = stop.end()
+
+
+def _workflow_events(text: str, path: Path) -> list[str]:
+    """The event names under a workflow's `on:` key, in file order.
+
+    PyYAML reads a bare `on` key as the boolean true (YAML 1.1), so that key is
+    looked up as well as the string. A file that does not parse names no event.
+    """
+    try:
+        doc = load_yaml(text, path)
+    except yaml.YAMLError:
+        return []
+    if not isinstance(doc, dict):
+        return []
+    on = doc["on"] if "on" in doc else doc.get(True)
+    if isinstance(on, str):
+        return [on]
+    if isinstance(on, (list, dict)):
+        return [event for event in on if isinstance(event, str)]
+    return []
+
+
+def _untrusted_trigger(text: str, path: Path) -> str | None:
+    """The attacker-controllable trigger a workflow runs on, as the evidence quotes it."""
+    m = _UNTRUSTED_TRIGGER_RE.search(text) or _PR_HEAD_CHECKOUT_RE.search(text)
+    if m:
+        return m.group(0).strip()
+    return next((e for e in _workflow_events(text, path) if e in _UNTRUSTED_EVENTS), None)
 
 
 def _headless_hit(text: str) -> re.Match[str] | None:
@@ -591,7 +634,7 @@ def scan(
         scanned.add(wf.relative_to(project_root).as_posix())
         rel = wf.relative_to(project_root).as_posix()
         hit = _headless_hit(text)
-        untrusted = hit and (_UNTRUSTED_TRIGGER_RE.search(text) or _PR_HEAD_CHECKOUT_RE.search(text))
+        untrusted = _untrusted_trigger(text, wf) if hit else None
         third_party = None if untrusted else _third_party_agent(text, wf)
         if third_party:
             findings.append(
@@ -609,14 +652,27 @@ def scan(
         if not hit:
             continue
         line = find_line_number(text, hit.group(0).strip().split()[0])
-        if untrusted:
+        if untrusted in _TEXT_EVENTS:
+            findings.append(
+                make_finding(
+                    "AAK-AGENT-TRUST-002",
+                    rel,
+                    f"headless agent invocation ({hit.group(0).strip()[:80]!r}) in a "
+                    f"workflow started by an issue or discussion event ({untrusted!r}), "
+                    f"whose title and body anyone who can open one writes. The job has "
+                    f"this repo's token and secrets, and no trust prompt."
+                    + surface_note,
+                    line,
+                )
+            )
+        elif untrusted:
             findings.append(
                 make_finding(
                     "AAK-AGENT-TRUST-002",
                     rel,
                     f"headless agent invocation ({hit.group(0).strip()[:80]!r}) in a "
                     f"workflow that runs on an attacker-controllable ref "
-                    f"({untrusted.group(0).strip()!r}). A fork PR's skill / config "
+                    f"({untrusted!r}). A fork PR's skill / config "
                     f"files execute with this repo's secrets, no trust prompt."
                     + surface_note,
                     line,
