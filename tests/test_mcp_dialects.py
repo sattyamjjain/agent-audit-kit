@@ -416,6 +416,22 @@ def test_a_goose_builtin_extension_starts_no_server(tmp_path: Path) -> None:
     assert _ids(_project(tmp_path, ".goose/config.yaml", yaml_text), ".goose/config.yaml") == Counter()
 
 
+_GOOSE_STDIO = "extensions:\n  web:\n    type: {kind}\n    cmd: npx\n    args: [\"-y\", \"some-mcp-server\"]\n"
+
+
+@pytest.mark.parametrize("kind", ["{inner: stdio}", "[stdio]"], ids=["mapping", "list"])
+def test_a_goose_extension_type_that_is_not_a_string_is_read_not_crashed_on(tmp_path: Path, kind: str) -> None:
+    """A `type` that is a mapping or a list is no in-process type, so the extension
+    is read as a server. The membership test once hashed it: a mapping raised
+    TypeError, the scanner failed, and the scan exited INCOMPLETE (found by the
+    fuzz workflow on 20 Dec 2026)."""
+    found = _ids(_project(tmp_path / "odd", ".goose/config.yaml", _GOOSE_STDIO.format(kind=kind)), ".goose/config.yaml")
+    plain = _ids(_project(tmp_path / "plain", ".goose/config.yaml", _GOOSE_STDIO.format(kind="stdio")),
+                 ".goose/config.yaml")
+    assert "AAK-INTERNAL-SCANNER-FAIL" not in found
+    assert plain and found == plain
+
+
 # ---- Placeholders a client expands ---------------------------------------------------
 
 
