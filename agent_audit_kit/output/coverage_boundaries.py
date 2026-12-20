@@ -1295,7 +1295,8 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "its owner decides (kb/decisions/2026-12-19-index-output-unchanged.md).",
         "AAK-MCP-003 and AAK-SECRET-007 report each literal secret in a server's `env` block, "
         "however many servers repeat it.",
-        "The owner decides what the Index may show.",
+        "Waiting on the Index decision (R4): revisit once the owner has decided what the Index "
+        "may show (kb/decisions/2026-12-20-reused-credential-rule-waits-on-index.md).",
     ),
 )
 

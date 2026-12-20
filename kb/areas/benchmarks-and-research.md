@@ -165,7 +165,10 @@ each weekly snapshot until someone re-renders it.
   (`benchmarks/index_builder.py`, `EMBARGO_DAYS`). The ledger is `benchmarks/disclosure_ledger.json`.
 - What the MCP Security Index shows does not change until Sattyam decides, after legal advice. Work on
   it (method page, dispute route, notice drafts, a held draft PR) is preparation only, and notice drafts
-  stay in the session folder ([why](../decisions/2026-12-19-index-output-unchanged.md)).
+  stay in the session folder ([why](../decisions/2026-12-19-index-output-unchanged.md)). A rule that
+  would move a published grade waits on that decision too: the reused-credential rule (one credential
+  given to several servers in a config) is not built, and its out-of-scope row says it is waiting on the
+  Index decision (R4) ([why](../decisions/2026-12-20-reused-credential-rule-waits-on-index.md)).
 - A grade is disputed through a private advisory on this repo (a public issue if the maintainer
   prefers), and a re-scan decides it. No one edits a grade by hand and none is ever paid for; a reply to
   a maintainer not yet notified is recorded in the ledger as the notice. A corrected grade gets a row
