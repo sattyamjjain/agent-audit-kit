@@ -28,6 +28,7 @@ set -euo pipefail
 #   $21 = org-policy        (default: "")
 #   $22 = allow-policy-fetch (default: "false")
 #   $23 = require-policy-sha256 (default: "")
+#   $24 = no-suppressions   (default: "false")
 #
 # The slots are fixed. A new input takes the next number; a removed one keeps
 # its slot in action.yml's args as '' and is ignored here, so no later input
@@ -57,6 +58,7 @@ INPUT_EXTRA_REPORTS="${20:-}"
 INPUT_ORG_POLICY="${21:-}"
 INPUT_ALLOW_POLICY_FETCH="${22:-false}"
 INPUT_REQUIRE_POLICY_SHA256="${23:-}"
+INPUT_NO_SUPPRESSIONS="${24:-false}"
 
 # upload-sarif never uploaded: it only printed the pointer to the upload step.
 # It is now the deprecated name of write-sarif, and a workflow that still sets
@@ -117,7 +119,15 @@ CMD+=(--fingerprint-strategy "${INPUT_FINGERPRINT_STRATEGY}")
 # Suppressions. A baseline file, when given, suppresses the findings it records.
 # Suppressed results are left out of the SARIF by default: GitHub code scanning
 # ignores SARIF suppressions[] and would open an alert for each one.
-if [ -n "${INPUT_BASELINE}" ]; then
+# no-suppressions turns every suppression off, the repository's comments,
+# waivers and baseline and this baseline input alike, so a pull request cannot
+# accept its own findings through the repository's config.
+if [ "${INPUT_NO_SUPPRESSIONS}" = "true" ]; then
+    CMD+=(--no-suppressions)
+    if [ -n "${INPUT_BASELINE}" ]; then
+        echo "::warning title=AgentAuditKit suppressions::the baseline input (${INPUT_BASELINE}) is not used: no-suppressions is true, so nothing is suppressed."
+    fi
+elif [ -n "${INPUT_BASELINE}" ]; then
     CMD+=(--baseline "${INPUT_BASELINE}")
 fi
 CMD+=(--sarif-suppressed "${INPUT_SARIF_SUPPRESSED}")

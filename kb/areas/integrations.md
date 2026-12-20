@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-20
 ---
 # Integrations
 
@@ -38,6 +38,10 @@ Module detail is in `agent_audit_kit/CLAUDE.md` (gate/, integrate/, mcp_server/,
   true claim is "the CLI is offline by default; the Action refreshes feeds unless
   `update-feeds: false`".
 - Defaults: `fail-on: high`, `sarif-suppressed: omit` ([scan-and-outputs](scan-and-outputs.md)).
+- `no-suppressions` (slot 24) defaults to `'false'` and passes `--no-suppressions`, so a pull request
+  cannot accept its own findings through the repository's comments, waivers or baseline. It is not the
+  default: teams that adopted AAK with a baseline would see every accepted finding fail
+  ([why](../decisions/2026-12-20-action-no-suppressions-input.md)).
 - There is no `v1` tag or branch. Docs and the console tip pin a release tag.
 
 ## Pre-commit hooks
