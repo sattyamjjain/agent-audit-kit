@@ -51,6 +51,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it makes outdated; a push to
+# main, a schedule or a manual run is keyed on its own commit and is never
+# cancelled (tests/test_pr_run_concurrency.py).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   skills-ref:
     name: Validate the Agent Skills (skills-ref)

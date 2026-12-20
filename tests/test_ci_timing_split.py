@@ -97,7 +97,9 @@ def test_every_version_runs_the_timing_tests_on_pull_requests_after_merge_and_be
 def test_the_required_timing_check_fails_unless_every_part_passed() -> None:
     job = _jobs()["timing-result"]
     assert job["name"] == "Timing tests"
-    assert job["needs"] == "timing" and job["if"] == "always()"
+    # `!cancelled()` still runs when a part fails, so a failed part fails this
+    # check; `always()` also ran it after a cancel and held up the newer run.
+    assert job["needs"] == "timing" and job["if"] == "${{ !cancelled() }}"
     (step,) = job["steps"]
     assert step["env"] == {"RESULT": "${{ needs.timing.result }}"}
     assert step["run"] == 'test "$RESULT" = success'
