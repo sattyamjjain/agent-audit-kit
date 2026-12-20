@@ -69,55 +69,162 @@ jobs:
         # outage or a fork with no issue access degrades to "not checked"
         # rather than to a red build.
         # Across the runner's cores (pytest-xdist), all but the tests that
-        # bound elapsed time, which run next on their own: beside busy workers
-        # they would measure the load, not the code.
+        # bound elapsed time, which the timing jobs below run one at a time:
+        # beside busy workers they would measure the load, not the code.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pytest -v --tb=short -n auto -m "not timing"
+
+      # One scan of this repository on every leg; the other report formats and
+      # `aak score` scan it again (about 3.5 minutes each), so the reports job
+      # below runs them, beside these legs rather than after one of them.
+      - name: Self-scan (verify CLI works)
+        run: agent-audit-kit scan . --format json --score --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
+
+      - name: Verify discovery
+        run: agent-audit-kit discover
+
+  # The tests that bound elapsed time (`_os_legs.reads_a_clock` marks them
+  # `timing`), one at a time, each part on its own runner so no other test
+  # shares its cores. One at a time they took about 17 minutes after the
+  # suite on every leg, the longest stretch of a pull request's wait; in two
+  # parts beside the legs they take about 8 (tests/_shards.py splits them).
+  # On pull requests, the oldest and the newest Python: 3.9, where str.find is
+  # quadratic and `_helpers.linear_find` stands in, and 3.13. The other
+  # versions run after merge below, and release.yml runs every version's
+  # timing tests on the tagged commit before anything publishes.
+  timing:
+    name: Timing tests (Python ${{ matrix.python-version }}, part ${{ matrix.part }} of 2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13"]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+          fetch-depth: 0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
+
+      - name: Run the timing tests (this part)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AAK_TEST_SHARD: ${{ matrix.part }}/2
+        run: pytest -v --tb=short -m timing
+
+  # The one check the ruleset requires for the parts above, so the number of
+  # parts can change without a ruleset edit: it fails unless every part passed.
+  timing-result:
+    name: Timing tests
+    needs: timing
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.timing.result }}
+        run: test "$RESULT" = success
+
+  # After merge, the timing tests on the versions pull requests leave out, so a
+  # stall on one of them shows on main within the hour, not at the next
+  # release, where release.yml would stop it.
+  timing-after-merge:
+    name: Timing tests (Python ${{ matrix.python-version }}, after merge)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+          fetch-depth: 0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
 
       - name: Run the timing tests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pytest -v --tb=short -m timing
 
-      # One scan of this repository on every leg; the other report formats and
-      # `aak score` scan it again (about 3.5 minutes each), so they run on one leg.
-      - name: Self-scan (verify CLI works)
-        run: agent-audit-kit scan . --format json --score --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
+  # The report formats and commands the legs' one scan does not cover, each a
+  # scan of its own (about 3.5 minutes), and `aak proxy`'s real-client tests,
+  # on one Python. They ran after the suite on the 3.12 leg; here they run
+  # beside it.
+  reports:
+    name: Reports and proxy (Python 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements/pip.txt
+          pip install --require-hashes -r requirements/dev.txt
+          pip install --no-deps -e .
 
       - name: Self-scan SARIF
-        if: matrix.python-version == '3.12'
         run: agent-audit-kit scan . --format sarif -o self-scan.sarif --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
 
       - name: Verify OWASP report
-        if: matrix.python-version == '3.12'
         run: agent-audit-kit scan . --owasp-report --fail-on none --ignore-paths tests/fixtures,benchmarks/sample_configs
 
-      - name: Verify discovery
-        run: agent-audit-kit discover
-
       - name: Verify score
-        if: matrix.python-version == '3.12'
         run: agent-audit-kit score .
 
       # `aak proxy`'s real-client tests with the second, independent MCP client,
-      # the TypeScript SDK at the version the fixture's lockfile pins, on one leg.
-      # Last, so the suite and the self-scans above never see its node_modules.
+      # the TypeScript SDK at the version the fixture's lockfile pins. Last, so
+      # the self-scans above never see its node_modules.
       # AAK_TEST_TS_CLIENT=required makes a skip fail: docs/proxy.md states that
       # this client passes, and a skipped test would leave that unchecked.
       - name: Set up Node.js (proxy TypeScript client)
-        if: matrix.python-version == '3.12'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 
       - name: Install the pinned MCP TypeScript SDK client
-        if: matrix.python-version == '3.12'
         working-directory: tests/fixtures/proxy_stdio/ts_client
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Proxy real-client tests (TypeScript SDK client)
-        if: matrix.python-version == '3.12'
         env:
           AAK_TEST_TS_CLIENT: required
         run: pytest -v --tb=short -p no:cacheprovider tests/test_proxy_stdio_real_client.py tests/test_proxy_real_client.py

@@ -13,6 +13,7 @@ import pytest
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.rules.gating import gates_build
 from agent_audit_kit.scanners import secret_exposure
 from agent_audit_kit.scanners._helpers import find_line_number
 from agent_audit_kit.scanners.secret_exposure import (
@@ -1433,13 +1434,19 @@ def _secret_rows(root: Path, **kwargs: object) -> list[tuple[str, str, str]]:
 ])
 def test_one_literal_is_one_finding_in_every_config_both_rules_read(tmp_path: Path, rel: str, key: str) -> None:
     """On main to 2026-12-09 `DB_PASSWORD` came back as AAK-MCP-003 (HIGH) and AAK-SECRET-007
-    (MEDIUM) in every MCP config but the root `.mcp.json`, which AAK-SECRET-007 skips by name."""
+    (MEDIUM) in every MCP config but the root `.mcp.json`, which AAK-SECRET-007 skips by name.
+
+    A held rule stands no gating rule down (`engine._Cover`), so while AAK-MCP-003 is held
+    (`rules/gating.py`) AAK-SECRET-007 keeps its finding on the literal, the one that can fail
+    a build; once AAK-MCP-003 gates again the literal is its alone."""
     _env_config(tmp_path, rel, key)
-    assert _secret_rows(tmp_path) == [
+    held = [] if gates_build(MCP_SECRET_RULE) else [(rel, ENV_SECRET_RULE, "Server 'db' env.DB_PASSWORD")]
+    assert _secret_rows(tmp_path) == sorted([
         (rel, MCP_SECRET_RULE, "Server 'db' env.DB_PASSWORD"),
         (rel, ENV_SECRET_RULE, "Server 'db' env.MAX_TOKENS"),
         (rel, ENV_SECRET_RULE, "Server 'db' env.SHORT_KEY"),
-    ]
+        *held,
+    ])
 
 
 def test_a_file_mcp_003_does_not_read_keeps_every_secret_007_finding(tmp_path: Path) -> None:
@@ -1455,11 +1462,19 @@ def test_asked_for_alone_secret_007_reports_every_literal(tmp_path: Path) -> Non
     ]
 
 
-def test_aak_fix_still_rewrites_a_literal_secret_007_stood_down_for(tmp_path: Path) -> None:
+def test_aak_fix_still_rewrites_a_literal_secret_007_stood_down_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """AAK-MCP-003 carries the same recipe, so the rewrite is still on offer in `.cursor/mcp.json`,
     where the one literal is AAK-MCP-003's alone now, and in the root `.mcp.json` it rewrites only
-    the variables AAK-MCP-003 reports, leaving the values it takes for a setting or a dummy."""
+    the variables AAK-MCP-003 reports, leaving the values it takes for a setting or a dummy.
+
+    AAK-SECRET-007 stands down only while AAK-MCP-003 gates (`engine._Cover`), so this runs with it
+    gating; `test_aak_fix_rewrites_a_literal_both_rules_report_once` covers it held."""
     from agent_audit_kit import fix
+    from agent_audit_kit.rules import gating
+
+    monkeypatch.setattr(gating, "NOT_GATING", gating.NOT_GATING - {MCP_SECRET_RULE})
 
     cursor = tmp_path / ".cursor" / "mcp.json"
     cursor.parent.mkdir()
@@ -1478,4 +1493,24 @@ def test_aak_fix_still_rewrites_a_literal_secret_007_stood_down_for(tmp_path: Pa
     assert json.loads(root.read_text(encoding="utf-8"))["mcpServers"]["db"]["env"] == {
         "DB_PASSWORD": "${DB_PASSWORD}", "SHORT_KEY": "ab12", "MAX_TOKENS": "4096",
     }
+
+
+def test_aak_fix_rewrites_a_literal_both_rules_report_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With AAK-MCP-003 held, AAK-SECRET-007 keeps its finding on the literal too; the two recipes
+    rewrite it once, to the same reference."""
+    from agent_audit_kit import fix
+    from agent_audit_kit.rules import gating
+
+    monkeypatch.setattr(gating, "NOT_GATING", gating.NOT_GATING | {MCP_SECRET_RULE})
+    cursor = tmp_path / ".cursor" / "mcp.json"
+    cursor.parent.mkdir()
+    cursor.write_text(json.dumps({"mcpServers": {"db": {"command": "/usr/local/bin/db-mcp",
+                                                        "env": {"DB_PASSWORD": _ENV["DB_PASSWORD"]}}}}),
+                      encoding="utf-8")
+    assert [rule for _, rule, _ in _secret_rows(tmp_path)] == [MCP_SECRET_RULE, ENV_SECRET_RULE]
+    fix.fix_findings(tmp_path, run_scan(tmp_path).findings, dry_run=False, unsafe_fixes=True)
+    assert json.loads(cursor.read_text(encoding="utf-8"))["mcpServers"]["db"]["env"] == {
+        "DB_PASSWORD": "${DB_PASSWORD}",
+    }
+    assert _secret_rows(tmp_path) == []
     assert _secret_rows(tmp_path) == []

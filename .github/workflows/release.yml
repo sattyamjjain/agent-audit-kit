@@ -53,10 +53,12 @@ jobs:
       # 3.12-specific when they were not.
       fail-fast: false
       matrix:
-        # A subset of ci.yml's matrix that must hold the requires-python floor
-        # and the version the Docker image runs (the Dockerfile's FROM line);
-        # tests/test_python_versions.py checks both.
-        python-version: ["3.9", "3.12", "3.13"]
+        # ci.yml's whole matrix: its pull requests run the timing tests on 3.9
+        # and 3.13 only, so this is where every version's run gates a release.
+        # It must hold the requires-python floor and the version the Docker
+        # image runs (the Dockerfile's FROM line); tests/test_python_versions.py
+        # checks both, and that it is the whole matrix.
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

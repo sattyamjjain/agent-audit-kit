@@ -28,6 +28,7 @@ from agent_audit_kit import pinning, surfaces
 from agent_audit_kit.discovery import discover_agents
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import get_rule
+from agent_audit_kit.rules.gating import gates_build
 from agent_audit_kit.scanners import _mcp_dialects, mcp_config
 
 # A literal credential under a secret-looking name, built from pieces so neither the
@@ -147,8 +148,10 @@ _JSON_CASES = ("zed-settings", "opencode", "amp-settings", "vscode-settings", "g
 #: (removed), and why. Neither is a server-map rule: both read a file's text or name.
 ADDED: dict[str, Counter[str]] = {
     # AAK-SECRET-007 reads these JSON files' env literals too, and stands down for the
-    # AAK-MCP-003 finding on the same variable (`engine._drop_env_literals_mcp_003_reports`),
-    # so it adds nothing here.
+    # AAK-MCP-003 finding on the same variable (`engine._drop_env_literals_mcp_003_reports`)
+    # while AAK-MCP-003 gates, so it adds nothing then. A held rule stands no gating rule
+    # down (`engine._Cover`), so while AAK-MCP-003 is held AAK-SECRET-007 keeps its finding.
+    **({} if gates_build("AAK-MCP-003") else {case: Counter({"AAK-SECRET-007": 1}) for case in _JSON_CASES}),
     # Continue keeps a remote's headers under `requestOptions`, which is not read, so
     # the internal server's credential is not seen (a limitation sentence).
     "continue-yaml": Counter({"AAK-MCP-001": 1}),
@@ -269,8 +272,9 @@ def test_an_mcpb_manifest_is_read_as_its_one_server(tmp_path: Path) -> None:
     found = _ids(_project(tmp_path, "manifest.json", json.dumps(MCPB, indent=2)), "manifest.json")
     # The sensitive key's shipped default is the literal it ships; the other is the
     # user's to supply. No host-side rule: a publisher's manifest admits nothing.
-    # AAK-SECRET-007 reads the same literal and stands down for AAK-MCP-003.
-    assert found == Counter({"AAK-MCP-003": 1, "AAK-MCP-005": 1, "AAK-SUPPLY-001": 1})
+    # AAK-SECRET-007 reads the same literal and stands down for AAK-MCP-003 while it gates.
+    held = Counter() if gates_build("AAK-MCP-003") else Counter({"AAK-SECRET-007": 1})
+    assert found == Counter({"AAK-MCP-003": 1, "AAK-MCP-005": 1, "AAK-SUPPLY-001": 1}) + held
 
 
 def test_a_bundle_is_read_from_its_manifest_and_its_findings_have_no_line(tmp_path: Path) -> None:
