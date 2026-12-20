@@ -7,7 +7,7 @@ with score-calibration detail in
 **Nothing here auto-posts.** Copy, sanity-check the links, post one surface at a
 time, reply to comments.
 
-**Canonical numbers (from `results.json`, report version 1.9 — do not round):**
+**Canonical numbers (from `results.json`, report version 1.10 — do not round):**
 2,303 distinct configs · 51.5% (1,186) with a critical finding · median grade B
 (top 10% A) · top misconfig = a config that declares **no credential or
 recognised auth header** for a remote server (`AAK-MCP-001`, critical, 50.6%; it

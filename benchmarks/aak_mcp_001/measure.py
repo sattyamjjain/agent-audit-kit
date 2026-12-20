@@ -72,6 +72,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from agent_audit_kit.redaction import redact_evidence  # noqa: E402
+from benchmarks.feed_snapshot import pinned_feeds  # noqa: E402
 from agent_audit_kit.scanners import mcp_config  # noqa: E402
 from agent_audit_kit.scanners._helpers import is_loopback_url, iter_mcp_servers  # noqa: E402
 
@@ -154,11 +155,12 @@ def hits_for(text: str) -> list[tuple[str, dict[str, Any], str]]:
     """``(server_name, entry, url)`` for every entry AAK-MCP-001 fires on.
 
     Uses the rule's own helpers (`mcp_config._as_str`, `_server_declares_auth`,
-    `is_loopback_url`) on the server maps the scanner reads
+    `_sets_up_oauth`, `is_loopback_url`) on the server maps the scanner reads
     (`iter_mcp_servers`: `mcpServers`, then VS Code's `servers`), so this is the
     predicate, not a copy. The rule has exempted a loopback host since report
     v1.1; without that exemption here the population held hits the engine no
-    longer emits, and the run stopped on the mismatch below.
+    longer emits, and the run stopped on the mismatch below. Since report v1.10
+    an entry with its own `oauth` setup declares a scheme too.
     """
     if len(text) > _MAX_CONFIG_BYTES:
         return []
@@ -170,7 +172,8 @@ def hits_for(text: str) -> list[tuple[str, dict[str, Any], str]]:
     for name, entry in iter_mcp_servers(data):
         url = mcp_config._as_str(entry.get("url", ""))
         if (url and not is_loopback_url(url)
-                and not mcp_config._server_declares_auth(entry.get("headers", {}))):
+                and not mcp_config._server_declares_auth(entry.get("headers", {}))
+                and not mcp_config._sets_up_oauth(entry)):
             out.append((name, entry, url))
     return out
 
@@ -232,7 +235,9 @@ def scan_corpus(corpus: Path, manifest: Path | None) -> list[dict[str, Any]]:
     Iterates exactly as ``run_report.aggregate`` does: its source order, its
     content-key dedup (first occurrence wins, so a config in both the crawl and
     the registry counts as crawl), its unparseable skip, and one isolated
-    ``_scan_text`` per config.
+    ``_scan_text`` per config, under the report's committed feed snapshot
+    (``pinned_feeds``): without it a feed rule read whatever feeds this machine
+    or the package held, and the run drifted from the report's.
     """
     rr = run_report()
     seen: set[str] = set()
@@ -242,7 +247,8 @@ def scan_corpus(corpus: Path, manifest: Path | None) -> list[dict[str, Any]]:
         if key is None or key in seen:
             continue
         seen.add(key)
-        result = rr._scan_text(text)
+        with pinned_feeds():
+            result = rr._scan_text(text)
         derived = hits_for(text)
         # The engine masks credentials in evidence (agent_audit_kit.redaction),
         # so the derived strings go through the same mask before comparing.

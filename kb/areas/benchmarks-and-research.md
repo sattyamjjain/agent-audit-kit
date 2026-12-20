@@ -43,7 +43,10 @@ each weekly snapshot until someone re-renders it.
 
 - Say what AAK-MCP-001 reads: configs "declare no credential or recognised auth header for a remote
   server". Never "have no authentication", "are open", or "half the servers have no auth"
-  ([why](../decisions/2026-12-11-report-v19-declare-no-credential.md)).
+  ([why](../decisions/2026-12-11-report-v19-declare-no-credential.md)). From report v1.10 an entry's
+  own OAuth setup counts as a declared scheme too; the wording stays, because each counted config
+  still has a remote server with no credential, recognised header or OAuth setup
+  ([why](../decisions/2026-12-20-mcp-001-counts-an-entrys-own-oauth-setup.md)).
 - Name the unit. 1,166 counts configs (v1.1 on); 1,311 counts hits, where a hit is one config and server
   pair (v1.0). Give the dates with the numbers: corpus 2026-07-26, probe 2026-10-11, 77 days apart.
 - The probe is Sattyam's own, run with AAK's probe script. Outside studies are named (Knostic, Censys,
@@ -159,7 +162,9 @@ each weekly snapshot until someone re-renders it.
   slice is not a precision number, so it cannot make a rule gate.
 - A measurement-driven fix goes back to the lane that owns the rule. Publish before and after counts.
 - `measure.py`-style harnesses re-derive hits with the rule's own helpers and abort on a mismatch, so a
-  change to a rule's predicate must be mirrored in its harness.
+  change to a rule's predicate must be mirrored in its harness. A harness that scans the report's
+  corpus scans under the report's pinned feed snapshot (`benchmarks.feed_snapshot.pinned_feeds`), or
+  its figures drift with the bundled feeds: the AAK-MCP-001 harness did until report v1.10.
 - Before and after any AAK-AGENT-* matcher change, re-run the #771 reporter's corpus and read every dropped
   and every remaining finding.
 

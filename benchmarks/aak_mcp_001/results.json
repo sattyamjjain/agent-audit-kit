@@ -16,10 +16,11 @@
         "pct": 50.6
       },
       "configs_also_carrying_critical": 1166,
-      "findings": 1263,
+      "findings": 1262,
       "findings_per_config": {
         "1": 1136,
-        "11": 2,
+        "10": 1,
+        "11": 1,
         "2": 14,
         "3": 6,
         "4": 1,
@@ -167,37 +168,37 @@
   "step1": {
     "declared_type": {
       "(none)": 7,
-      "http": 1224,
+      "http": 1223,
       "sse": 29,
       "url": 3
     },
     "header_auth": {
       "literal-value": 3,
-      "none": 1257,
+      "none": 1256,
       "unrecognized-name": 3
     },
-    "hits": 1263,
+    "hits": 1262,
     "hits_by_source": {
-      "crawl": 223,
+      "crawl": 222,
       "registry": 1040
     },
     "host_class": {
       "placeholder": 1,
       "private": 4,
-      "public": 1251,
+      "public": 1250,
       "template": 7
     },
     "host_class_by_scheme": {
       "placeholder/https": 1,
       "private/http": 4,
-      "public/https": 1251,
+      "public/https": 1250,
       "template/https": 4,
       "template/none": 3
     },
     "probe_plan": {
       "candidate_distinct_endpoints": 1157,
       "candidate_distinct_hosts": 1081,
-      "candidate_hits": 1227,
+      "candidate_hits": 1226,
       "skipped_hits": {
         "credential in URL": 14,
         "credential in URL (suspected)": 8,
@@ -214,16 +215,16 @@
     },
     "scheme": {
       "http": 4,
-      "https": 1256,
+      "https": 1255,
       "none": 3
     },
     "transport": {
       "sse": 29,
-      "streamable-http": 1234
+      "streamable-http": 1233
     },
     "url_credential": {
       "literal": 4,
-      "none": 1248,
+      "none": 1247,
       "template": 11
     },
     "url_credential_where": {

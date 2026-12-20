@@ -9,7 +9,7 @@
 > deterministic, Apache-2.0; the exact ruleset is the committed
 > [`rules.json`](../../rules.json) bundle at this repo's HEAD) over a
 > content-deduplicated corpus of public MCP configs, and is the figure of report
-> version 1.9. Raw aggregate: [`results.json`](results.json). External figures are
+> version 1.10. Raw aggregate: [`results.json`](results.json). External figures are
 > attributed to their sources, not measured by us.
 >
 > **On the corpus.** Two provenance-tracked sources — a GitHub Code Search crawl of
@@ -70,7 +70,7 @@ recognised auth header for a remote server. No penalty re-weighting is done in t
 
 ## Severity + category prevalence
 
-**All findings:** <!-- report:findings-critical -->1,294<!-- /report --> critical · <!-- report:findings-high -->211<!-- /report --> high · <!-- report:findings-medium -->4,941<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
+**All findings:** <!-- report:findings-critical -->1,293<!-- /report --> critical · <!-- report:findings-high -->211<!-- /report --> high · <!-- report:findings-medium -->4,941<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
 **Per-config:** <!-- report:critical-pct -->51.5<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->4.9<!-- /report -->% have ≥1 high.
 
 <!-- report:category-table -->

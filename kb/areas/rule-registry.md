@@ -217,5 +217,7 @@ hand-coded version checks in `HAND_CODED_PINS`. Everything else is a detection r
   (`agent_audit_kit/scanners/CLAUDE.md`, stand-down passes).
 - AAK-HOOK-007's threshold is tied to AAK's own plugin ([integrations](integrations.md)).
 - Ask Sattyam before: changing a published rule's severity, taking a rule out of `HELD`, renaming a
-  shipped id, or changing AAK-MCP-001 (a published report headline rests on it).
+  shipped id, or changing AAK-MCP-001 (a published report headline rests on it). AAK-MCP-001 counts
+  a recognised credential header or an entry's own OAuth setup as a declared scheme
+  ([why](../decisions/2026-12-20-mcp-001-counts-an-entrys-own-oauth-setup.md)).
 - Changing a rule can move published benchmark numbers ([benchmarks-and-research](benchmarks-and-research.md)).

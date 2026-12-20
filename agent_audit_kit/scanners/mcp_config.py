@@ -508,9 +508,13 @@ def _check_server(
     # config, so the endpoint is effectively unprotected. A loopback server
     # (localhost, 127.0.0.0/8, ::1, 0.0.0.0) is the developer's own process, not
     # the remote server this rule is about; on 190 real `.vscode/mcp.json` files
-    # its 24 loopback findings held no true positive.
+    # its 24 loopback findings held no true positive. An entry that sets up OAuth
+    # itself (Claude Code's or Gemini CLI's `oauth` object, unless `enabled` is
+    # false, or Gemini CLI's `authProviderType`) declares a scheme too: it tells the
+    # client the server takes OAuth, which the client runs when it connects. A fixed
+    # credential header beside one is AAK-OAUTH-011's (ruling of 2026-12-20).
     if url and not is_loopback_url(url):
-        if not _server_declares_auth(server_cfg.get("headers", {})):
+        if not _server_declares_auth(server_cfg.get("headers", {})) and not _sets_up_oauth(server_cfg):
             findings.append((_make_finding(
                 "AAK-MCP-001", file_path,
                 f"Server '{server_name}' URL: {url} — no authentication headers",

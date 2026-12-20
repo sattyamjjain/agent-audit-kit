@@ -912,9 +912,11 @@ _r(
     "the x402 X-PAYMENT gate, declared via an env/template reference (e.g. "
     "${API_KEY}). A custom auth header carrying a hardcoded literal secret still "
     "fires — the credential is exposed in the config, so the endpoint is "
-    "effectively unprotected. A server on a loopback host (localhost, "
-    "127.0.0.0/8, ::1, 0.0.0.0) is not reported. Unauthenticated remote servers "
-    "can be MITM'd or spoofed.",
+    "effectively unprotected. An entry that sets up OAuth itself (an `oauth` "
+    "object, as Claude Code and Gemini CLI take it, unless its `enabled` is false, "
+    "or a Gemini CLI `authProviderType`) declares a scheme too. A server on a "
+    "loopback host (localhost, 127.0.0.0/8, ::1, 0.0.0.0) is not reported. "
+    "Unauthenticated remote servers can be MITM'd or spoofed.",
     Severity.CRITICAL,
     Category.MCP_CONFIG,
     "Add OAuth 2.1 bearer token or API key header authentication (reference the "
@@ -939,7 +941,12 @@ _r(
         "four x's anywhere, `_here` at the end of a word, or example or sample as a "
         "whole word (an underscore joins words, so `example_key` does not count); "
         "`\"X-Foo-Key\": \"\"` and `\"k9f2-example-77a1\"` both count as a declared "
-        "scheme. A remote URL given any other way is not examined: as an argument to a "
+        "scheme. So does an `oauth` object on the entry that is not empty and whose "
+        "`enabled` is not `false` (Claude Code's `clientId` and `callbackPort`, Gemini "
+        "CLI's), or a Gemini CLI `authProviderType` that is not blank, whatever the "
+        "headers hold: the rule does not check that the server then asks for OAuth, "
+        "and a fixed credential header beside one is AAK-OAUTH-011's to report. "
+        "A remote URL given any other way is not examined: as an argument to a "
         "bridge (`npx mcp-remote https://...`) or under another key such as "
         "`serverUrl`. A server on a loopback host (localhost, 127.0.0.0/8, ::1 or "
         "0.0.0.0) is not reported, though one that checks no `Origin` header can still "
