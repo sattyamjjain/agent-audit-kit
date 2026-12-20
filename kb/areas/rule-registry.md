@@ -119,6 +119,10 @@ Held rules, and why:
   ([why](../decisions/2026-12-19-no-rule-for-a-sep-before-it-is-final.md)).
 - `tests/test_gating.py` fails when a new HIGH or CRITICAL rule in `scanners/agent_config.py` is not
   held, and when a hold and its RESULTS.md page disagree.
+- SARIF's `precision` comes only from a rule's own published count: 10 or more adjudicated findings,
+  `high` at 80% or more, `low` below, nothing otherwise, and never `high` while the rule is held
+  (`rules/precision.py`). Most rules claim none
+  ([why](../decisions/2026-12-20-sarif-precision-only-from-a-measured-count.md)).
 
 The bars to leave the hold were set before any verdict, so they cannot move after results:
 - instruction-file and settings families: point precision of at least 80%, ambiguous verdicts counted

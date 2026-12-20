@@ -130,18 +130,18 @@ object.
 
 Each rule in `tool.driver.rules` (a SARIF `reportingDescriptor`) has `id`,
 `name` (the rule's SARIF name), `shortDescription` (the title),
-`fullDescription`, `helpUri`, `help` (`text` and `markdown`: the remediation and
-the rule's references), `defaultConfiguration.level` and a `properties` bag:
+`fullDescription`, `helpUri`, `help` (`text` and `markdown`: the remediation, the
+rule's documented limitations, then its references), `defaultConfiguration.level`
+and a `properties` bag:
 
 | Key | Value |
 |---|---|
 | `security-severity` | The rule's severity as a score GitHub reads: `9.5` critical, `7.5` high, `5.0` medium, `2.0` low, `0.5` info |
-| `precision` | `high` for every rule today |
+| `precision` | Written only for a rule a benchmark measured on 10 or more adjudicated findings: `high` at a point precision of 80% or more, `low` below it. `agent_audit_kit/rules/precision.py` lists those rules and the results file each count comes from. A rule held out of the gate never claims `high`, and every other rule, most of them, has no `precision` key |
 | `tags` | `security`, the category, then each CVE id and `OWASP-Agentic-<id>`, `Adversa-<id>`, `incident-<id>`, `AICM-<id>`, `OWASP-MCP-<id>`, `OWASP-AST-<id>`, `OWASP-LLM-<id>`, `ATLAS-<id>`, `CoSAI-<id>` and the NIST AI 600-1 and MAESTRO ids for the rule's references ([encoding](../rule-schema.md#sarif-tag-encoding)), at most 20: GitHub rejects a file with more on one rule, so surplus CVE tags are dropped first (each CVE stays in the help text's references) |
 
 `helpUri` is the rule's own page, `https://sattyamjjain.github.io/agent-audit-kit/docs/rules/<id>/`.
-A rule id the registry does not hold gets only `id`, `shortDescription` and
-`properties.precision`.
+A rule id the registry does not hold gets only `id` and `shortDescription`.
 
 A [custom rule](../custom-rules.md) (a `CUSTOM-` id from a rule file) gets the
 same descriptor from its rule file: its `helpUri` is the rule's `help-uri`, left

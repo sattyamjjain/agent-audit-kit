@@ -17,6 +17,7 @@ from agent_audit_kit.output.notices import (
 )
 from agent_audit_kit.rules.links import HELP_URI_BASE, help_uri, rule_help_uri
 from agent_audit_kit.rules.lookup import lookup
+from agent_audit_kit.rules.precision import sarif_precision
 from agent_audit_kit.sarif.fingerprints import (
     LineCache,
     full_fingerprint,
@@ -125,11 +126,8 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
     """
     rule = lookup(rule_id)
     if not rule:
-        return {
-            "id": rule_id,
-            "shortDescription": {"text": rule_id},
-            "properties": {"precision": "high"},
-        }
+        # Nothing is known about it, so no precision is claimed either.
+        return {"id": rule_id, "shortDescription": {"text": rule_id}}
 
     custom = getattr(rule, "origin", "") == "custom"
     tags = _rule_tags(rule)
@@ -137,9 +135,14 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
         # A team's own rule, from a rule file: the tag says so in the Security tab.
         tags = tags[: SARIF_MAX_TAGS - 1] + ["custom"]
 
-    # Build help text with remediation and references
+    # Help: the remediation, what the rule does not catch (its documented
+    # limitations, which only its page carried before), then the references.
     help_text = rule.remediation
     help_markdown = f"**Remediation:** {rule.remediation}"
+    limitations = (getattr(rule, "limitations", "") or "").strip()
+    if limitations:
+        help_text += f"\n\nLimitations: {limitations}"
+        help_markdown += f"\n\n**Limitations:** {limitations}"
 
     references: list[str] = []
     if rule.cve_references:
@@ -171,10 +174,13 @@ def _rule_to_sarif(rule_id: str, index: int) -> dict:  # noqa: ARG001
         "defaultConfiguration": {"level": SEVERITY_TO_LEVEL[rule.severity]},
         "properties": {
             "security-severity": SEVERITY_TO_SCORE[rule.severity],
-            "precision": "high",
             "tags": tags,
         },
     }
+    # Only a level a benchmark measured for this rule; most rules claim none.
+    level = sarif_precision(rule.rule_id)
+    if level:
+        descriptor["properties"]["precision"] = level
     if descriptor["helpUri"] is None:
         # A custom rule without `help-uri` has no page, and a SARIF helpUri must be a URI.
         del descriptor["helpUri"]

@@ -20,6 +20,12 @@ rules for a language new to data flow, and a settings-helper rule. A scan lists 
 findings under "Reported, not gating", and a rule leaves the list in the change that
 publishes its number.
 
+The same counts decide the `precision` a SARIF report gives a rule, which GitHub uses
+to order code-scanning results. A rule measured on 10 or more adjudicated findings
+claims `high` at 80% or more and `low` below it; a held rule never claims `high`, and
+a rule nothing has measured claims no precision at all
+([SARIF reference](../reference/sarif.md#rules)).
+
 ## The measurements
 
 | Measurement | What it measures | State |
