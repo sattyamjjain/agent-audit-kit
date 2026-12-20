@@ -219,7 +219,8 @@ each weekly snapshot until someone re-renders it.
   AI-rated verdicts (20 Dec 2026) are committed as opaque ids with codes; `run.py results --write` writes
   the precision, its slices and the clustering by file into results.json and the page's result block,
   and `check` compares them. A rule with 10 or more rows below 80% moves to `HELD` in a change made
-  after the result merges.
+  after the result merges: AAK-MCP-003 did, and `tests/test_gating.py` holds the held set to the
+  result's `failing_bar`.
 
 ## MaliciousSkillBench
 

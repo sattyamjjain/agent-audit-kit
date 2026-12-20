@@ -62,7 +62,7 @@ Per rule: a rate for each rule with 10 or more rows (item 7), and only counts be
 
 Clustering: 74 rows from 48 files in 48 repositories (34 files with 1 row, 10 files with 2 rows, 1 file with 3 rows, 1 file with 4 rows, 1 file with 5 rows, 1 file with 8 rows). The intervals treat rows as independent; rows from one file are not, so the real uncertainty is wider. `AAK-MCP-003`'s 31 rows come from 20 files.
 
-Failing the bar (item 8): `AAK-MCP-003`, 41.9% on 31 judged rows, moves to `HELD` in `agent_audit_kit/rules/gating.py` in a change made after this result is merged.
+Failing the bar (item 8): `AAK-MCP-003`, 41.9% on 31 judged rows, is in `HELD` in `agent_audit_kit/rules/gating.py`: it reports at its severity and fails no build, until it is fixed and this sample re-measured with before and after counts.
 
 <!-- result:end -->
 

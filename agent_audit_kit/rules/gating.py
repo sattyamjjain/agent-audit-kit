@@ -69,6 +69,19 @@ number under the pre-registered rule written there, from AI-rated verdicts: 0
 of 1, below the rule's 80% bar, so it stays held until the test that misfired
 is narrowed and the same sample re-measured (item 3 of that rule).
 
+A fourth holds a config rule that the real-configs precision study
+(``benchmarks/neutral/real_configs/RESULTS.md``: AI-rated verdicts on HIGH and
+CRITICAL findings from MCP configs in public repositories, drawn after the rules
+were frozen) measured below its pre-registered bar: 10 or more judged rows and a
+point precision under 80%. Item 8 of that study's plan moves such a rule here in
+a change made after the result merged, until it is fixed and the same sample
+re-measured with before and after counts. AAK-MCP-003 (HIGH) is the one: 13 of
+31, twelve of its 17 false positives `AWS_REGION` and `AWS_PROFILE` values its
+`AWS_` name test takes for secrets. Its findings still report, and still stand
+AAK-SECRET-007 down on the literals they cover (``engine.py``), so while it is
+held an env literal it reports fails no build through either rule; a rule that
+matches the value itself gates as before.
+
 ``MEASURING`` is a different hold, kept beside these: it lowers severity rather
 than skipping a gate. AAK-AGENT-001 to -006 read scoped rule, command and agent
 files (``.cursor/rules/*.mdc``, ``.github/instructions/``, ``.claude/commands/``,
@@ -101,6 +114,12 @@ UNMEASURED_CODE_FLOW = Hold(
     "benchmarks/taint_polyglot/RESULTS.md",
 )
 
+BELOW_BAR_ON_REAL_CONFIGS = Hold(
+    "config rules below the 80% precision bar on real MCP configs (AI-rated verdicts), held until fixed "
+    "and re-measured",
+    "benchmarks/neutral/real_configs/RESULTS.md",
+)
+
 SETTINGS_BELOW_BAR = Hold(
     "settings-helper rules below their precision bar, held until narrowed and re-measured",
     "benchmarks/settings_helpers/RESULTS.md",
@@ -130,6 +149,7 @@ HELD: dict[str, Hold] = {
     "AAK-TAINT-CSHARP-005": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-CSHARP-006": UNMEASURED_CODE_FLOW,
     "AAK-SETTINGS-HELPER-002": SETTINGS_BELOW_BAR,
+    "AAK-MCP-003": BELOW_BAR_ON_REAL_CONFIGS,
     "AAK-TAINT-GO-001": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-GO-003": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-GO-004": UNMEASURED_CODE_FLOW,

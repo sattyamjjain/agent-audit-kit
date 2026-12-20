@@ -152,6 +152,9 @@ answered, record the answer as a decision and delete the question here.
 
 ## Precision and verdicts
 
+- **Should a held rule still stand another rule down?** AAK-MCP-003 is held, yet AAK-SECRET-007
+  still stands down on each literal it reports, so neither fails a build on it. Ask: Sattyam.
+  Raised 2026-12-20 by sattyamjjain.
 - **Do the pre-registered decision rules for the blind verdict sheets stand, and when will the
   verdicts come?** About 581 rows. They gate published precision, the held instruction-file
   rules, the AAK-MCP-001 OAuth split and the INFO cap on scoped rule files. The settings-helpers
