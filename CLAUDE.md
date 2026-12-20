@@ -174,10 +174,10 @@ Add project-specific notes, decisions, and context here. This section is never a
 ## Working in this repo
 
 - Branch every change from `origin/main` in a worktree under `.claude/worktrees/<name>`, never in the main checkout, and check any claim about `main` against `origin/main`.
-- Run the full suite in a clean worktree, never from the main checkout's root: agent worktrees under `.claude/worktrees/` break the tests that walk the tree.
+- Push first: CI runs the full suite. Before pushing, run lint, mypy, `count-check` and the touched tests; while CI runs, what it cannot (`kb/areas/ci-and-repo-governance.md`, Local gates). Run the full suite only to reproduce a CI failure, in a clean worktree, never from the main checkout's root: agent worktrees under `.claude/worktrees/` break the tests that walk the tree.
 - In the main checkout never `git add -A`; `git status` must show nothing under `.claude/` except `.claude/rules/`. This repo rule wins over a general habit of staging everything.
 - Write each CHANGELOG line once, in its final wording, in one commit: rebases that keep both sides duplicate reworded lines.
-- Before a PR, self-scan `git archive` copies of the head and of `main` with CI's ignore paths and diff the rule ids: CHANGELOG text and code comments can fire AAK's own rules.
+- Before merging a PR, self-scan `git archive` copies of the head and of `main` with CI's ignore paths and diff the rule ids: CHANGELOG text and code comments can fire AAK's own rules.
 - `git commit -F` drops lines that start with `#`: never start a message line with `#123`, or pass `--cleanup=verbatim`.
 - Tool parameters can turn a backslash-u escape into the literal character: grep every diff and PR body for non-ASCII before committing.
 - Read pytest's real exit status, which a pipe hides; "no tests ran" means a wrong path or an argument list the shell did not split.

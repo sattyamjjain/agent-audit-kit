@@ -28,6 +28,7 @@ from agent_audit_kit import pinning, surfaces
 from agent_audit_kit.discovery import discover_agents
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import get_rule
+from agent_audit_kit.rules.gating import gates_build
 from agent_audit_kit.scanners import _mcp_dialects, mcp_config
 
 # A literal credential under a secret-looking name, built from pieces so neither the
@@ -147,8 +148,10 @@ _JSON_CASES = ("zed-settings", "opencode", "amp-settings", "vscode-settings", "g
 #: (removed), and why. Neither is a server-map rule: both read a file's text or name.
 ADDED: dict[str, Counter[str]] = {
     # AAK-SECRET-007 reads these JSON files' env literals too, and stands down for the
-    # AAK-MCP-003 finding on the same variable (`engine._drop_env_literals_mcp_003_reports`),
-    # so it adds nothing here.
+    # AAK-MCP-003 finding on the same variable (`engine._drop_env_literals_mcp_003_reports`)
+    # while AAK-MCP-003 gates, so it adds nothing then. A held rule stands no gating rule
+    # down (`engine._Cover`), so while AAK-MCP-003 is held AAK-SECRET-007 keeps its finding.
+    **({} if gates_build("AAK-MCP-003") else {case: Counter({"AAK-SECRET-007": 1}) for case in _JSON_CASES}),
     # Continue keeps a remote's headers under `requestOptions`, which is not read, so
     # the internal server's credential is not seen (a limitation sentence).
     "continue-yaml": Counter({"AAK-MCP-001": 1}),
@@ -269,8 +272,9 @@ def test_an_mcpb_manifest_is_read_as_its_one_server(tmp_path: Path) -> None:
     found = _ids(_project(tmp_path, "manifest.json", json.dumps(MCPB, indent=2)), "manifest.json")
     # The sensitive key's shipped default is the literal it ships; the other is the
     # user's to supply. No host-side rule: a publisher's manifest admits nothing.
-    # AAK-SECRET-007 reads the same literal and stands down for AAK-MCP-003.
-    assert found == Counter({"AAK-MCP-003": 1, "AAK-MCP-005": 1, "AAK-SUPPLY-001": 1})
+    # AAK-SECRET-007 reads the same literal and stands down for AAK-MCP-003 while it gates.
+    held = Counter() if gates_build("AAK-MCP-003") else Counter({"AAK-SECRET-007": 1})
+    assert found == Counter({"AAK-MCP-003": 1, "AAK-MCP-005": 1, "AAK-SUPPLY-001": 1}) + held
 
 
 def test_a_bundle_is_read_from_its_manifest_and_its_findings_have_no_line(tmp_path: Path) -> None:
@@ -414,6 +418,22 @@ def test_an_opencode_config_without_servers_is_read_and_reports_nothing(tmp_path
 def test_a_goose_builtin_extension_starts_no_server(tmp_path: Path) -> None:
     yaml_text = "extensions:\n  developer:\n    type: builtin\n    name: developer\n"
     assert _ids(_project(tmp_path, ".goose/config.yaml", yaml_text), ".goose/config.yaml") == Counter()
+
+
+_GOOSE_STDIO = "extensions:\n  web:\n    type: {kind}\n    cmd: npx\n    args: [\"-y\", \"some-mcp-server\"]\n"
+
+
+@pytest.mark.parametrize("kind", ["{inner: stdio}", "[stdio]"], ids=["mapping", "list"])
+def test_a_goose_extension_type_that_is_not_a_string_is_read_not_crashed_on(tmp_path: Path, kind: str) -> None:
+    """A `type` that is a mapping or a list is no in-process type, so the extension
+    is read as a server. The membership test once hashed it: a mapping raised
+    TypeError, the scanner failed, and the scan exited INCOMPLETE (found by the
+    fuzz workflow on 20 Dec 2026)."""
+    found = _ids(_project(tmp_path / "odd", ".goose/config.yaml", _GOOSE_STDIO.format(kind=kind)), ".goose/config.yaml")
+    plain = _ids(_project(tmp_path / "plain", ".goose/config.yaml", _GOOSE_STDIO.format(kind="stdio")),
+                 ".goose/config.yaml")
+    assert "AAK-INTERNAL-SCANNER-FAIL" not in found
+    assert plain and found == plain
 
 
 # ---- Placeholders a client expands ---------------------------------------------------

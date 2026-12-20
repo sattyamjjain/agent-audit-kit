@@ -5,8 +5,8 @@ over Streamable HTTP).
 The client is tests/fixtures/proxy_stdio/ts_client/client.mjs on
 `@modelcontextprotocol/client`, pinned in that directory's package.json and
 package-lock.json. Nothing here installs it: `npm ci` there, with Node.js on PATH,
-enables the tests, and without it they skip and say how. CI installs it on one
-Linux leg and sets `AAK_TEST_TS_CLIENT=required` there, which turns the skip into
+enables the tests, and without it they skip and say how. CI installs it in its
+reports job and sets `AAK_TEST_TS_CLIENT=required` there, which turns the skip into
 a failure, so a run that skipped cannot pass for one that ran.
 """
 

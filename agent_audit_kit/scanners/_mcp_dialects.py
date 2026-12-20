@@ -364,6 +364,14 @@ GOOSE_SERVER_KEY = "extensions"
 _GOOSE_IN_PROCESS_TYPES = frozenset({"builtin", "platform"})
 
 
+def _goose_in_process(extension: dict[str, Any]) -> bool:
+    """Whether a Goose extension is one of Goose's own tool sets. Only a string
+    `type` can name one; a mapping or a list is tested by type first, since
+    hashing it for the set lookup raised TypeError and failed the scanner."""
+    kind = extension.get("type")
+    return isinstance(kind, str) and kind in _GOOSE_IN_PROCESS_TYPES
+
+
 def goose_server(extension: dict[str, Any]) -> dict[str, Any]:
     """One Goose extension in the shape the MCP rules read a server.
 
@@ -408,7 +416,7 @@ def goose_server_maps(data: object) -> list[tuple[str, dict[str, Any]]]:
     servers = {
         str(name): goose_server(extension)
         for name, extension in data[GOOSE_SERVER_KEY].items()
-        if isinstance(extension, dict) and extension.get("type") not in _GOOSE_IN_PROCESS_TYPES
+        if isinstance(extension, dict) and not _goose_in_process(extension)
     }
     return [(GOOSE_SERVER_KEY, servers)]
 
