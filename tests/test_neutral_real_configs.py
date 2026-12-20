@@ -149,6 +149,68 @@ def test_a_failing_rule_reads_as_held_once_it_is() -> None:
     assert "moves to `HELD`" in open_ and "is in `HELD`" in held
 
 
+def _entry(rule_id: str, n: int) -> dict[str, Any]:
+    return {"group": "claude-code", "repo": f"o/r{n}", "path": ".mcp.json", "line": n, "rule_id": rule_id,
+            "evidence_sha256": f"{n:064x}"}
+
+
+def _judged(entries: list[dict[str, Any]], verdicts: list[str]) -> list[dict[str, Any]]:
+    return [{"finding_id": css.finding_id(e), "group": e["group"], "rule_id": e["rule_id"], "verdict": v}
+            for e, v in zip(entries, verdicts)]
+
+
+def test_a_remeasure_counts_what_the_fix_removed_by_its_verdict() -> None:
+    entries = [_entry("AAK-A", n) for n in range(14)] + [_entry("AAK-B", 99)]
+    codes = ["true_positive"] * 10 + ["false_positive"] * 3 + ["ambiguous"] + ["true_positive"]
+    verdicts = _judged(entries, codes)
+    keep = {css._key_text(e) for e in entries[:10] + entries[13:]}
+    again = run.remeasure(entries, verdicts, ["AAK-A"], keep, "2026-12-20")
+    a = again["rules"]["AAK-A"]
+    assert (a["before"]["precision"]["numerator"], a["before"]["precision"]["denominator"]) == (10, 14)
+    assert (a["after"]["precision"]["numerator"], a["after"]["precision"]["denominator"]) == (10, 11)
+    assert a["no_longer_reported"] == {"true_positive": 0, "false_positive": 3, "ambiguous": 0}
+    assert a["new_unjudged"] == 0 and a["meets_bar"] and again["others_moved"] == []
+    assert again["held_out"] is False and again["tuned_on_this_sample"] is True
+
+
+def test_a_remeasure_that_loses_a_true_positive_or_finds_a_new_one_shows_it() -> None:
+    entries = [_entry("AAK-A", n) for n in range(12)]
+    verdicts = _judged(entries, ["true_positive"] * 10 + ["false_positive"] * 2)
+    keep = {css._key_text(e) for e in entries[1:10]}
+    lost = run.remeasure(entries, verdicts, ["AAK-A"], keep, "d")["rules"]["AAK-A"]
+    assert lost["no_longer_reported"]["true_positive"] == 1 and lost["after"]["rows"] == 9
+    assert not lost["meets_bar"], "9 judged rows is under the 10-row floor"
+    new = {css._key_text(e) for e in entries[:10]} | {css._key_text(_entry("AAK-A", 50))}
+    found = run.remeasure(entries, verdicts, ["AAK-A"], new, "d")["rules"]["AAK-A"]
+    assert found["new_unjudged"] == 1 and not found["meets_bar"], "a new finding has no verdict yet"
+
+
+def test_a_remeasure_names_any_other_rule_that_moved_on_the_sample() -> None:
+    entries = [_entry("AAK-A", n) for n in range(10)] + [_entry("AAK-B", 99)]
+    verdicts = _judged(entries, ["true_positive"] * 11)
+    keep = {css._key_text(e) for e in entries[:10]}
+    assert run.remeasure(entries, verdicts, ["AAK-A"], keep, "d")["others_moved"] == ["AAK-B"]
+
+
+def test_a_held_rule_stays_held_after_a_tuned_remeasure_that_meets_the_bar() -> None:
+    """A re-measure on the rows the fix was read from releases no hold: the block says the rule
+    stays held, and the figure carries the label wherever it appears."""
+    again = json.loads(run.REMEASURE_JSON.read_text(encoding="utf-8"))
+    failing = RESULTS["precision"]["failing_bar"]
+    block = run.result_block(RESULTS, frozenset(failing), again)
+    assert "stays held" in block and "fails a build again" not in block
+    assert block.count(run.LABEL) >= 2
+
+
+def test_the_committed_remeasure_says_it_is_not_held_out() -> None:
+    again = json.loads(run.REMEASURE_JSON.read_text(encoding="utf-8"))
+    assert again["held_out"] is False and again["tuned_on_this_sample"] is True
+    page = " ".join(PAGE.split())
+    assert again["label"] == run.LABEL == "tuned on the rated sample, not held out"
+    assert run.LABEL in page
+    assert run.result_block(RESULTS, run._held(), again) in PAGE
+
+
 def test_nothing_committed_names_a_repository() -> None:
     """The manifest lives in the user cache; sample.json holds counts, a digest and opaque ids."""
     assert run.SPEC.manifest_json.parent == run.SPEC.cache()

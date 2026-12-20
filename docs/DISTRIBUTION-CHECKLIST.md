@@ -7,7 +7,7 @@ with score-calibration detail in
 **Nothing here auto-posts.** Copy, sanity-check the links, post one surface at a
 time, reply to comments.
 
-**Canonical numbers (from `results.json`, report version 1.9 — do not round):**
+**Canonical numbers (from `results.json`, report version 1.10 — do not round):**
 2,303 distinct configs · 51.5% (1,186) with a critical finding · median grade B
 (top 10% A) · top misconfig = a config that declares **no credential or
 recognised auth header** for a remote server (`AAK-MCP-001`, critical, 50.6%; it
@@ -84,7 +84,7 @@ found 514 of 1,311 turning an unauthenticated client away. 51.5% carry at least 
 critical finding; median grade B. Mapped to the OWASP MCP Top 10, 69.4% trip
 MCP07 (insufficient authentication & authorization). Other common issues: npx/uvx
 fetch-and-execute at launch (19.5%), a package launched with no pinned version
-(12.9%), secret inlined in the config env block (1.3%).
+(12.9%), secret inlined in the config env block (1.2%).
 
 Method and raw aggregate (results.json) are committed; there's an exact
 reproduce command (`make report`, offline + byte-deterministic). The scanner is

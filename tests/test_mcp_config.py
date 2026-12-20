@@ -577,6 +577,47 @@ def test_mcp_003_a_setting_dummy_or_placeholder_is_quiet(tmp_path: Path, env: di
     assert _mcp_003(tmp_path, env) == []
 
 
+# The false-positive classes of the real-configs study (benchmarks/neutral/real_configs/RESULTS.md),
+# each with the case that must stay quiet and the nearest one that must still fire.
+_STUDY_CLASSES = {
+    "aws-setting-name": (
+        [{"AWS_REGION": "us-east-1"}, {"AWS_PROFILE": "prod-admin"}, {"AWS_DEFAULT_REGION": "eu-west-1"}],
+        [{"AWS_SECRET_ACCESS_KEY": _TOKEN_SHAPED}, {"AWS_SESSION_TOKEN": "FQoG" + _TOKEN_SHAPED}],
+    ),
+    "percent-reference": (
+        [{"GITHUB_PERSONAL_ACCESS_TOKEN": "%GITHUB_TOKEN%"}],
+        [{"DB_PASSWORD": _TOKEN_SHAPED[:8] + "%" + _TOKEN_SHAPED[8:]}, {"API_KEY": "%PREFIX%" + _TOKEN_SHAPED}],
+    ),
+    "key-file-location": (
+        [{"WAREHOUSE_PRIVATE_KEY_PATH": "/home/dev/.warehouse/rsa_key.p8"},
+         {"GOOGLE_CREDENTIALS_PATH": "~/keys/service-account.json"},
+         {"ROUTER_SSH_KEY_FILE": "C:\\Users\\dev\\.ssh\\id_ed25519"},
+         {"SERVICE_KEY_DIR": "./secrets"}],
+        [{"PRIVATE_KEY_PATH": _TOKEN_SHAPED}, {"API_KEY": "/" + _TOKEN_SHAPED}],
+    ),
+    "placeholder-path": (
+        [{"GOOGLE_CREDENTIALS_PATH": "/FULL/PATH/TO/credentials.json"}],
+        [{"SERVICE_TOKEN": "/FULL/" + _TOKEN_SHAPED}],
+    ),
+}
+
+
+@pytest.mark.parametrize(("study_class", "env"), [
+    (name, env) for name, (quiet, _fires) in _STUDY_CLASSES.items() for env in quiet
+])
+def test_mcp_003_a_study_false_positive_class_is_quiet(tmp_path: Path, study_class: str, env: dict[str, str]) -> None:
+    assert _mcp_003(tmp_path, env) == [], study_class
+
+
+@pytest.mark.parametrize(("study_class", "env"), [
+    (name, env) for name, (_quiet, fires) in _STUDY_CLASSES.items() for env in fires
+])
+def test_mcp_003_the_nearest_credential_to_a_study_class_still_fires(
+    tmp_path: Path, study_class: str, env: dict[str, str],
+) -> None:
+    assert _mcp_003(tmp_path, env) == [f"Server 's' env.{next(iter(env))} = (hardcoded value)"], study_class
+
+
 @pytest.mark.parametrize("opener", ["{{", "${", "<"])
 def test_mcp_003_a_crafted_value_scans_in_linear_time(tmp_path: Path, opener: str) -> None:
     """Openers with no closer must not make the placeholder search quadratic. With

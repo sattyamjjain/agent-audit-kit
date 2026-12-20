@@ -6,8 +6,9 @@
 > probe, the joined headline and the Step 3 sample measure the rule as State of MCP
 > report v1.0 shipped it, on its 1,311 hits. Report v1.1 then changed the rule: it
 > no longer reports a loopback host, and it recognises `*_API_KEY` and
-> `-Subscription-Key` headers. Steps 0 and 1 are re-derived on the v1.1 rule and
-> scan (2026-10-15); the probe, the sample and their tables are kept as recorded.
+> `-Subscription-Key` headers; report v1.10 counts an entry's own `oauth` setup as a
+> declared scheme. Steps 0 and 1 are re-derived on the v1.10 rule and scan
+> (2026-12-20); the probe, the sample and their tables are kept as recorded.
 
 ## Status: Steps 2 and 3 pending
 
@@ -77,7 +78,7 @@ every headline figure:
 | Share with a critical finding | 51.5% | 51.5% |
 
 All 1,166 `AAK-MCP-001` configs are among the 1,186. Those 1,166 configs carry
-**1,263 hits** (findings: one per server entry the rule fires on): 1,136
+**1,262 hits** (findings: one per server entry the rule fires on): 1,136
 configs have one, 30 have between 2 and 11. Only **21 configs (0.9%) carry a
 critical finding other than `AAK-MCP-001`**: `AAK-MCP-002` (9), four CVE version
 pins (K8s 2, n8n-MCP 2, GitLab 1, Ruflo 1), `AAK-SECRET-008` (2),
@@ -115,18 +116,18 @@ corpus is reached over cleartext.
 
 | Host class / scheme | Hits |
 |---|---:|
-| public / https | 1,251 |
+| public / https | 1,250 |
 | private network / http | 4 |
 | template variable / https | 4 |
 | template variable / no scheme | 3 |
 | placeholder name / https | 1 |
 
 No hit is on a loopback host: the rule stopped reporting one in v1.1, which took
-out v1.0's 45 loopback hits. 1,040 hits come from the MCP Registry and 223 from
+out v1.0's 45 loopback hits. 1,040 hits come from the MCP Registry and 222 from
 the GitHub crawl. Of the registry hits, 1,037 have registry `auth_mode` `none`
 (the other 3, `header-nonsecret`). `none` is the one auth mode the false-positive
 benchmark's benign predicate excludes, which is why that benchmark never saw this
-class. By transport: 1,234 streamable HTTP and 29 SSE.
+class. By transport: 1,233 streamable HTTP and 29 SSE.
 
 Two smaller classes where authentication is present, or expected, in a form the
 rule does not read:
@@ -362,3 +363,4 @@ python benchmarks/aak_mcp_001/ppi.py --model-labels /outside/repo/model-labels.j
 |-----|-----:|--------:|---------:|-------:|---------:|------|
 | 2026-10-11 | 1,311 | 514 | 448 | 150, pending | pending | First measurement. Probe of 1,157 endpoints; rule unchanged. |
 | 2026-10-15 | 1,263 | not probed | not probed | — | pending | Steps 0 and 1 re-derived on report v1.1's rule (loopback exempt, `*_API_KEY` and `-Subscription-Key` recognised). |
+| 2026-12-20 | 1,262 | not probed | not probed | — | pending | Steps 0 and 1 re-derived on report v1.10's rule (an entry's own `oauth` setup counts as a declared scheme), with the report's feed snapshot pinned. |
