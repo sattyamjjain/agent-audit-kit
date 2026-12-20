@@ -289,7 +289,7 @@
       "properties": {
         "kind": {"enum": ["inline", "waiver", "baseline"], "description": "inline: an aak-ignore comment; waiver: an entry under waivers in .agent-audit-kit.yml; baseline: the finding is in the --baseline file."},
         "status": {"enum": ["accepted", "rejected"], "description": "accepted: suppressed. rejected: a waiver past its expires date, so the finding is reported again."},
-        "justification": {"type": "string", "description": "The comment's or the waiver's reason; for the baseline, which file accepted it."},
+        "justification": {"type": "string", "description": "The comment's or the waiver's reason; for the baseline, the entry's reason, or which file accepted it when the entry has none."},
         "source": {"type": "string", "description": "Where the decision is written: path:line of the comment, .agent-audit-kit.yml waivers[N], or the baseline file."},
         "owner": {"type": "string", "description": "The waiver's owner; empty for the other kinds."},
         "expires": {"type": "string", "description": "The waiver's expires date, YYYY-MM-DD; empty for the other kinds."},
@@ -301,7 +301,7 @@
       "required": ["kind", "level", "message", "path", "line"],
       "additionalProperties": true,
       "properties": {
-        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale", "custom-rule-cap"]},
+        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale", "baseline-no-reason", "custom-rule-cap"]},
         "level": {"enum": ["warning", "note"], "description": "warning for inline-invalid, inline-content-rule and waiver-expired; note otherwise."},
         "message": {"type": "string"},
         "path": {"type": "string", "description": "The file the notice is about, or empty."},

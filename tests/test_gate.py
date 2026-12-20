@@ -351,6 +351,15 @@ def test_adding_an_entry_to_the_baseline_is_denied(project: Path) -> None:
     assert denial("claude", _write(project, "other.json", json.dumps(grown))) == ""
 
 
+def test_writing_a_reason_on_a_baseline_entry_is_allowed(project: Path) -> None:
+    # A reviewer explaining an accepted finding accepts nothing new.
+    (project / ".agent-audit-kit.yml").write_text("baseline: accepted.json\n", encoding="utf-8")
+    entry = {"ruleId": NOAUTH_RULE, "path": ".mcp.json", "fingerprint": "abc", "count": 1}
+    (project / "accepted.json").write_text(json.dumps({"schemaVersion": "baseline-v1", "findings": [entry]}), encoding="utf-8")
+    explained = {"schemaVersion": "baseline-v1", "findings": [{**entry, "reason": "internal only; SEC-142"}]}
+    assert denial("claude", _write(project, "accepted.json", json.dumps(explained))) == ""
+
+
 # ---- Claude Code's ConfigChange ---------------------------------------------------------------------
 
 

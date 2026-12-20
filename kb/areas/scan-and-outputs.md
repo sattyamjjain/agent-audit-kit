@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-19
+last_verified: 2026-12-20
 ---
 # Scan and outputs
 
@@ -44,7 +44,10 @@ Three ways, one stage, applied before the advisory tier, the score and the gate.
   reopens the finding. AAK warns when `expires` is more than 365 days out
   ([why](../decisions/2026-12-06-every-waiver-has-an-expiry.md)).
 - A baseline (`--create-baseline FILE`, then `--baseline` or `baseline:`), matched by fingerprint.
-  `--create-baseline` writes advisory-tier findings too and exits 0.
+  `--create-baseline` writes advisory-tier findings too and exits 0. An entry may carry a hand-written
+  `reason`, which becomes the justification; entries without one draw a note, never a failure, and
+  re-creating the file keeps the reasons of entries still found
+  ([why](../decisions/2026-12-20-baseline-entries-carry-a-reason.md)).
 - An INCOMPLETE finding (a scanner crash, a refused file) is never suppressible by anything.
 - SARIF from the CLI keeps suppressed results with `suppressions[]`. The Action omits them by default
   (`sarif-suppressed: omit`), because GitHub code scanning ignores that field and would open alerts

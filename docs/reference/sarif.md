@@ -65,6 +65,7 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 | `waiver-long` | `note` | A waiver ends more than 365 days out |
 | `waiver-unused` | `note` | A waiver matched no finding (not raised when `--rules`, `--exclude-rules`, `--diff` or a preset narrowed the run) |
 | `baseline-stale` | `note` | Baseline entries no longer match a finding |
+| `baseline-no-reason` | `note` | Findings the baseline accepted come from entries with no `reason` (a SARIF baseline has no place for one) |
 | `custom-rule-cap` | `note` | A [custom rule](../custom-rules.md) stopped at its 100 findings in one file, or the custom rules at 10,000 in the scan |
 
 ### Run `properties`
@@ -142,7 +143,7 @@ after the open results with one entry in `suppressions`:
 |---|---|
 | `kind` | `inSource` for an `aak-ignore` comment, `external` for a waiver or the baseline |
 | `status` | `accepted`; `rejected` on an open result whose waiver expired |
-| `justification` | The comment's or the waiver's reason; for the baseline, which file accepted it |
+| `justification` | The comment's or the waiver's reason; for the baseline, the entry's `reason`, or which file accepted it when the entry has none |
 | `location` | For a comment only: its `physicalLocation` (`artifactLocation` with `uri` and `uriBaseId`, and a `region` with `startLine`) |
 | `properties` | `aakKind` (`inline`, `waiver` or `baseline`) and `source` (the comment's `path:line`, `.agent-audit-kit.yml waivers[N]` or the baseline's path); for a waiver also `owner`, `expires` and `ticket` |
 

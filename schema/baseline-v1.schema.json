@@ -28,7 +28,12 @@
           "count": {"type": "integer", "minimum": 1, "description": "How many findings with this ruleId, path and fingerprint the baseline accepts."},
           "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
           "line": {"type": ["integer", "null"], "description": "Where the first of them was when the baseline was written."},
-          "title": {"type": "string"}
+          "title": {"type": "string"},
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional, written by a reviewer: why the finding was accepted. Reports give it as the suppression's justification; an entry without one draws a baseline-no-reason note. Re-creating the file over itself keeps it on every entry still found."
+          }
         }
       }
     }
