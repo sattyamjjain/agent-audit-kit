@@ -1,0 +1,453 @@
+{
+  "_comment": "The verdicts of the rater `rater` names on the sampled findings, imported from the blind sheet by sample.py import-verdicts, keyed by opaque finding id. The findings' locations and the notes stay in the user cache (verdicts-full.json). Never written by a scan.",
+  "blind": true,
+  "decision_rule_sha256": "55df3ac5ec563c57b258a583a2cd1c5ea9ec32e6d1833dba80dbfd82e662f8d3",
+  "rater": "Claude Opus 5.5 (AI rater, on Sattyam's instruction of 20 Dec 2026)",
+  "run_date": "2026-12-20",
+  "verdicts": [
+    {
+      "finding_id": "009c38bb752fd82a",
+      "group": "vscode",
+      "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "09c594bd441bbc22",
+      "group": "other-clients",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "0fe04bf37ebb27f7",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "139bee7464868a11",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "1ab6d0cf67cd3629",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "1af3987bbd6c4bca",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-AWSAPIMCP-CVE-2026-16584-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "1d58f03a22b85995",
+      "group": "vscode",
+      "rule_id": "AAK-MCP-SERENA-CVE-2026-49471-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "27136fb59a986622",
+      "group": "vscode",
+      "rule_id": "AAK-MCP-K8S-CVE-2026-61459-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "27701a10f55d0468",
+      "group": "cursor",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "296f560bd5fccbdc",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "3228d9df64d3f853",
+      "group": "cursor",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "3aac9714bb1591df",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-002",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "3fdb9f49c959891f",
+      "group": "other-clients",
+      "rule_id": "AAK-TRANSPORT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "40aaf832dc7ec9cc",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "4587f9227307f136",
+      "group": "cursor",
+      "rule_id": "AAK-MCP-009",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "464f45df660bec8e",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "492dd4df2444b271",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "4c902e7798053d3d",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "520f144a24c9c9cb",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "569dbc70df143d56",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-002",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "5768258814e65998",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "57ab0455a20a839f",
+      "group": "cursor",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "583a4e42fec117ce",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "593b7c2117adb31b",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "5b1f79171cf441ed",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "5d425820878ef62b",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "5e265a8969c1226f",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "5e54f946eba426cc",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "5e6c88eac0e89f53",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "63375fa4e1311040",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "66d72d9a70337367",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-N8NMCP-CVE-2026-54052-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "6b7e7730e165888b",
+      "group": "cursor",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "6c5fd9fd329728b5",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-SERENA-CVE-2026-49471-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "709743e1ca3946e6",
+      "group": "vscode",
+      "rule_id": "AAK-AZURE-MCP-001",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "72406b59c086e741",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "76522e59acb6d584",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "77e446b93828b5f2",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-DBHUB-CVE-2026-134803-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "7e33fe66d7dd099c",
+      "group": "cursor",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "80affdf1da113aea",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "83f0931badf1ce55",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-002",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "8533fc41cc291916",
+      "group": "cursor",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "8e856f37d527253a",
+      "group": "other-clients",
+      "rule_id": "AAK-RUNTIME-ADV-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "945947ace45cc7a8",
+      "group": "other-clients",
+      "rule_id": "AAK-TRANSPORT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "9733152743dbd1b8",
+      "group": "other-clients",
+      "rule_id": "AAK-HOOK-REPO-SCRIPT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "9a7dbf93ef088150",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-SDK-CVE-2026-52869-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "9b925a98c32afa7b",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-SDK-CVE-2026-115563-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "a26f83a17177b8cf",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "a740d1d5c9b3975a",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "a977fa3e441c6e7e",
+      "group": "other-clients",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "ad3bbab38ecb3bc4",
+      "group": "other-clients",
+      "rule_id": "AAK-SECRET-008",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "b09ae9d3fd796ee3",
+      "group": "other-clients",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "b12ce5e7f38e2191",
+      "group": "cursor",
+      "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "b4a90665eeb13ef8",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "bcd847d08ddd99de",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "c2f73101371c6885",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "c5e69e6c91587b85",
+      "group": "claude-desktop",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "c74341730a916ba1",
+      "group": "cursor",
+      "rule_id": "AAK-TRANSPORT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "c8864e6beff34d16",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-SERENA-CVE-2026-49471-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "c9dcec0809f2e8d2",
+      "group": "other-clients",
+      "rule_id": "AAK-TRANSPORT-004",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "ca7c107779cc16cf",
+      "group": "other-clients",
+      "rule_id": "AAK-TRANSPORT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "cab23ae57d3d5b08",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-SERENA-CVE-2026-49471-001",
+      "verdict": "ambiguous"
+    },
+    {
+      "finding_id": "cf34a702a79fae90",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "d1ff8ee9e433f3be",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "d3c4269fe5fcf4aa",
+      "group": "claude-code",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "de5ab4217540b4ca",
+      "group": "other-clients",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "e0e7e9dd51c5a605",
+      "group": "claude-desktop",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "false_positive"
+    },
+    {
+      "finding_id": "e427bbcf2d4e14e6",
+      "group": "other-clients",
+      "rule_id": "AAK-AGENT-TRUST-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "e83384958a6be19d",
+      "group": "other-clients",
+      "rule_id": "AAK-AGENT-TRUST-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "e9235fa288ba1e46",
+      "group": "other-clients",
+      "rule_id": "AAK-RUNTIME-ADV-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "ed98486cfc4a6eb0",
+      "group": "other-clients",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "ef372abdb45678ab",
+      "group": "other-clients",
+      "rule_id": "AAK-TRANSPORT-001",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "f00ff9fede0978c5",
+      "group": "vscode",
+      "rule_id": "AAK-SECRET-004",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "f0a72c7e4f493b3e",
+      "group": "cursor",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "true_positive"
+    },
+    {
+      "finding_id": "f8556f367e48cffc",
+      "group": "other-clients",
+      "rule_id": "AAK-MCP-003",
+      "verdict": "false_positive"
+    }
+  ]
+}

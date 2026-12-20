@@ -104,7 +104,9 @@ Held rules, and why:
 - AAK-PERM-ASK-BYPASS-001 gates, though one arm reads `CLAUDE.md` and `README.md`. It failed builds
   under its old id, and holding it would change what those builds do. Holding it is an open question.
 - Code-flow rules for a language new to data flow are held, and so is AAK-SETTINGS-HELPER-002
-  ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)).
+  ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)). HELPER-002 now has an
+  AI-rated number, 0 of 1, below its 80% bar, so its hold reason says it waits on a fix and a re-measure
+  ([why](../decisions/2026-12-20-ai-rated-verdicts-on-two-blind-sheets.md)).
 - A data-flow arm that replaces a regex arm which already gated keeps gating (TypeScript, Rust).
   Sattyam may hold them ([why](../decisions/2026-12-06-ts-and-rust-data-flow-arms-gate.md)).
 - Plain pattern and syntax-tree rules for a new spec (the MCP auth 2026 rules) gate. Holding them would

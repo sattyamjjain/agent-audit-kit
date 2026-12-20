@@ -64,10 +64,10 @@ least 60%, and leaves ``HELD`` in the change that publishes it.
 
 A third holds AAK-SETTINGS-HELPER-002 (CRITICAL), which judges the commands a
 settings file makes an agent client run (``apiKeyHelper``, ``statusLine``,
-Codex's ``notify``): no sample of the settings files people commit with those
-keys has been adjudicated, so it reports but does not gate until
-``benchmarks/settings_helpers/RESULTS.md`` publishes a number under the
-pre-registered rule written there.
+Codex's ``notify``). ``benchmarks/settings_helpers/RESULTS.md`` now publishes its
+number under the pre-registered rule written there, from AI-rated verdicts: 0
+of 1, below the rule's 80% bar, so it stays held until the test that misfired
+is narrowed and the same sample re-measured (item 3 of that rule).
 
 ``MEASURING`` is a different hold, kept beside these: it lowers severity rather
 than skipping a gate. AAK-AGENT-001 to -006 read scoped rule, command and agent
@@ -101,8 +101,8 @@ UNMEASURED_CODE_FLOW = Hold(
     "benchmarks/taint_polyglot/RESULTS.md",
 )
 
-UNMEASURED_SETTINGS = Hold(
-    "settings-helper rules whose precision is not published yet",
+SETTINGS_BELOW_BAR = Hold(
+    "settings-helper rules below their precision bar, held until narrowed and re-measured",
     "benchmarks/settings_helpers/RESULTS.md",
 )
 
@@ -129,7 +129,7 @@ HELD: dict[str, Hold] = {
     "AAK-TAINT-CSHARP-004": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-CSHARP-005": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-CSHARP-006": UNMEASURED_CODE_FLOW,
-    "AAK-SETTINGS-HELPER-002": UNMEASURED_SETTINGS,
+    "AAK-SETTINGS-HELPER-002": SETTINGS_BELOW_BAR,
     "AAK-TAINT-GO-001": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-GO-003": UNMEASURED_CODE_FLOW,
     "AAK-TAINT-GO-004": UNMEASURED_CODE_FLOW,

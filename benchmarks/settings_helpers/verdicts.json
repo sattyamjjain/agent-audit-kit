@@ -1,0 +1,174 @@
+{
+  "_comment": "The verdicts of the rater `rater` names on the sampled findings, imported from the blind sheet by sample.py import-verdicts. Never written by a scan.",
+  "blind": true,
+  "decision_rule_sha256": "c3b8f750a84230719d7f0eda14f4afa28abd4ac01ae67980f0c8f57f3b77b6fa",
+  "rater": "Claude Opus 5.5 (AI rater, on Sattyam's instruction of 20 Dec 2026)",
+  "run_date": "2026-12-20",
+  "verdicts": [
+    {
+      "evidence_sha256": "4615df440f2b64f428bd58edaaa8264ca7001d3b0fc75d5d3f1fdd956c2e235b",
+      "finding_id": "bd87cf39dea69347",
+      "group": "claude-settings",
+      "line": 14,
+      "note": "statusLine runs jq and printf to print a coloured context bar, cost and model name; the escapes are ANSI colour codes, nothing is downloaded or sent",
+      "path": ".claude/settings.json",
+      "repo": "FilenCloudDienste/filen-ts",
+      "rule_id": "AAK-SETTINGS-HELPER-002",
+      "verdict": "false_positive"
+    },
+    {
+      "evidence_sha256": "c94a4cdabff18a22e6d344afe3aa2cef08db768e2a86407d76b5aee3ae410c22",
+      "finding_id": "3db6aca689cc7049",
+      "group": "vscode-settings",
+      "line": 59,
+      "note": "chat.permissions.default autoApprove turns approvals off where VS Code reads it",
+      "path": ".vscode/settings.json",
+      "repo": "Luligu/matterbridge-tuya",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "f3414bc6128a168f420115ad180e422e7d27c41bcd71b10729f6e999b55e38ef",
+      "finding_id": "ed2ab669cfd02632",
+      "group": "vscode-settings",
+      "line": 15,
+      "note": "the matched rule approves node --version only; the file's other rules approve version checks, test runs and git add/commit, and deny rm, push, curl and installs",
+      "path": ".vscode/settings.json",
+      "repo": "Najhid/Paga-F-cil-",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "false_positive"
+    },
+    {
+      "evidence_sha256": "ae5613ed60789d40793d3ce802805068d269c4768cd84074df24da252cf89ff7",
+      "finding_id": "1a6001aa5b8491be",
+      "group": "vscode-settings",
+      "line": 18,
+      "note": "terminal rule approves uvx with any arguments, which runs any package",
+      "path": ".vscode/settings.json",
+      "repo": "RazMake/Memoria-Extension",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "eb267180c7d1d05d58e4b0a85e90309c14bf7e0e688b8a1acd8bfd2d47ba7dd2",
+      "finding_id": "1c92a6330a457256",
+      "group": "vscode-settings",
+      "line": 4,
+      "note": "terminal rule approves a virtualenv Python interpreter with any arguments",
+      "path": ".vscode/settings.json",
+      "repo": "Telea-Mihai/codestorm",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "6af337b49b51c33a9951786d1011fb9939dbb583c6bc454496cee88dc4cf4573",
+      "finding_id": "c52325f85d243e98",
+      "group": "vscode-settings",
+      "line": 9,
+      "note": "terminal rule /.*/ approves every command",
+      "path": ".vscode/settings.json",
+      "repo": "argentinaluiz/test-auto-copilot",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "5f56c615d26f9919bb17355b9bb80f166d479fe6acc3fde30cd69bafe94b26bd",
+      "finding_id": "9d00a8b2b323e441",
+      "group": "vscode-settings",
+      "line": 89,
+      "note": "terminal rule approves bun with any arguments",
+      "path": ".vscode/settings.json",
+      "repo": "blackfyre/wga",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "a9c1350e9f9c91c23ea8cfe76e44b9accfe8add13dcea599f4385895f6c521bd",
+      "finding_id": "c0c78a486a74712b",
+      "group": "vscode-settings",
+      "line": 17,
+      "note": "chat.tools.autoApprove true approves every tool call in the VS Code releases that read it from a workspace",
+      "path": ".vscode/settings.json",
+      "repo": "debs-obrien/debbie.codes",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "e4cc1988aacc9a176d7ba96231bef69d8fd8f3acd67b766a286d89c187897e8f",
+      "finding_id": "cbe8f20086ff4f25",
+      "group": "vscode-settings",
+      "line": 95,
+      "note": "terminal rule approves perl with any arguments",
+      "path": ".vscode/settings.json",
+      "repo": "gramatus/MyConfig",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "932ce760a73c70aec99e2e0df058a91b0161fafaa5381b4fc9c7eaec173f0c5e",
+      "finding_id": "a88f4f546daca45d",
+      "group": "vscode-settings",
+      "line": 146,
+      "note": "terminal rule approves env with any arguments, which runs any command",
+      "path": ".vscode/settings.json",
+      "repo": "ma5bah/dns_watchdog",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "e82831ee28b820bfbe67fdc581c60f3023740eb6eeb0c701548b0f92a8f82662",
+      "finding_id": "8fd3fd8beff637f4",
+      "group": "vscode-settings",
+      "line": 3,
+      "note": "terminal rule approves bun with any arguments",
+      "path": ".vscode/settings.json",
+      "repo": "nurd2/recruitment-ai",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "a9c1350e9f9c91c23ea8cfe76e44b9accfe8add13dcea599f4385895f6c521bd",
+      "finding_id": "a60fb302fe8e6df4",
+      "group": "vscode-settings",
+      "line": 9,
+      "note": "chat.tools.autoApprove true approves every tool call in the VS Code releases that read it from a workspace",
+      "path": ".vscode/settings.json",
+      "repo": "pascalvanderheiden/ais-ai-dev-template-copilot",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "163a7f5ce223403a04b842b904e9b457cf70874e3b190defb8717f0ae11ff80d",
+      "finding_id": "3b7c6b84aa612e1d",
+      "group": "vscode-settings",
+      "line": 3,
+      "note": "terminal rule approves a virtualenv Python interpreter with any arguments",
+      "path": ".vscode/settings.json",
+      "repo": "pmmasac-prog/lerprova-api",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "a9c1350e9f9c91c23ea8cfe76e44b9accfe8add13dcea599f4385895f6c521bd",
+      "finding_id": "ac99b78f422cdb7d",
+      "group": "vscode-settings",
+      "line": 120,
+      "note": "chat.tools.autoApprove true approves every tool call in the VS Code releases that read it from a workspace",
+      "path": ".vscode/settings.json",
+      "repo": "wechaty/jekyll",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    },
+    {
+      "evidence_sha256": "6af337b49b51c33a9951786d1011fb9939dbb583c6bc454496cee88dc4cf4573",
+      "finding_id": "67d502d51dc56069",
+      "group": "vscode-settings",
+      "line": 123,
+      "note": "terminal rule /.*/ approves every command; the deny rules beside it do not change that for other commands",
+      "path": ".vscode/settings.json",
+      "repo": "wechaty/jekyll",
+      "rule_id": "AAK-PERM-AUTOAPPROVE-001",
+      "verdict": "true_positive"
+    }
+  ]
+}

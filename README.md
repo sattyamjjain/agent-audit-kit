@@ -95,7 +95,8 @@ the copies bundled with the release; set it to `'false'` for an offline scan. Fu
 `fail-on` (and `--ci`) doesn't count the rules held in
 [`rules/gating.py`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/agent_audit_kit/rules/gating.py)
 yet, the instruction-file rules (`AAK-AGENT-*`) among them: they report but don't fail a
-build until their precision is published.
+build until their precision is published, or, for a rule measured below its bar, until it is
+fixed and measured again.
 
 ## In your assistant
 
@@ -287,7 +288,7 @@ published malware, and `known_vulns` checks them against OSV's and NVD's advisor
 refreshes both feeds, and scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,314<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,324<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->281<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->840<!-- /rule-count --> rules

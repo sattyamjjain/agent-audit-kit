@@ -1,10 +1,41 @@
 # Settings helpers and auto-approve keys: reach and precision
 
-**Status (2026-12-09): sample drawn and pinned, blind sheet written; verdicts
-pending.** There is no number for settings helpers yet, so AAK-SETTINGS-HELPER-002
-reports at CRITICAL but fails no build (`agent_audit_kit/rules/gating.py`, `HELD`).
-The decision rule at the end of this page was written on 2026-12-06, before the
-sample was drawn or any verdict given; the sample below waits on a person's verdicts.
+**Status (2026-12-20): AI-rated verdicts imported.** On Sattyam's instruction, Claude
+Opus 5.5, the AI session that built most of AAK's rules, judged the sheet's 15 rows: the
+verdicts are AI-rated, not a person's, and the rater is not independent of the rules it
+judges. AAK-SETTINGS-HELPER-002 stays held: its precision is below the 80% bar (Result,
+below), so it reports at CRITICAL but fails no build (`agent_audit_kit/rules/gating.py`,
+`HELD`) until the test that misfired is narrowed and the same sample re-measured (item 3
+of the decision rule). That rule, at the end of this page, was written on 2026-12-06,
+before the sample was drawn or any verdict given.
+
+## Result (AI-rated, 2026-12-20)
+
+`verdicts.json` holds the verdicts, imported with `sample.py import-verdicts`, which
+recorded the rater and the decision rule's hash. Precision is true positives over the
+adjudicated findings, with its 95% Wilson interval; no row was ambiguous.
+
+| Rule | Findings | TP | FP | Ambiguous | Precision (AI-rated) | 95% interval |
+|---|---:|---:|---:|---:|---|---|
+| AAK-SETTINGS-HELPER-002 | 1 | 0 | 1 | 0 | 0 / 1 = 0.0% | [0.0%, 79.3%] |
+| AAK-PERM-AUTOAPPROVE-001 | 14 | 13 | 1 | 0 | 13 / 14 = 92.9% | [68.5%, 98.7%] |
+
+AAK-SETTINGS-HELPER-002's one finding is a `statusLine` command that runs `jq` to print
+a coloured context bar, the session's cost and the model's name. The rule's payload test
+read the `\u001b[` ANSI colour escapes in it as a hidden payload; nothing in the command
+downloads code, runs it or sends a credential. Under item 3 that test is narrowed and the
+same sample re-measured before the rule gates; no rule changed with these verdicts, and
+the narrowing is a change of its own. With one finding the interval runs from 0% to
+79.3%: the sample shows the matcher misfiring once, and says little about its precision
+on a larger sample.
+
+AAK-PERM-AUTOAPPROVE-001, reported beside it (item 1): 13 of its 14 findings approve
+every tool call or a command that runs anything. Nine are terminal rules for a Python
+interpreter, `uvx`, `env`, `bun`, `perl` or `/.*/`; four are `chat.tools.autoApprove`
+(three) and `chat.permissions.default` (one), keys only some VS Code releases read from a
+workspace, which AAK reports one level lower as legacy keys. The false positive is a
+terminal rule approving `node --version`, which runs no code; the same file approves
+version checks, test runs and git add and commit, and denies rm, push, curl and installs.
 
 Five rules read settings keys that make an agent client run a command or skip its
 approval prompt (`agent_audit_kit/scanners/settings_helpers.py` and
@@ -124,7 +155,10 @@ PYTHONPATH=. python benchmarks/settings_helpers/sample.py tally
 
 The sheet shows the file, the matched line with three lines either side, a link at the
 pinned commit and the rule's id and title; not its severity, evidence or message.
-Verdicts: one person per finding, `true_positive` when the command downloads code and
+Verdicts: one rater per finding. For this sample the rater is Claude Opus 5.5, the AI session
+that built most of AAK's rules, rating on Sattyam's instruction of 20 Dec 2026: the verdicts
+are AI-rated, not a person's, and not independent of the rules they judge. `true_positive`
+when the command downloads code and
 runs it, sends a credential to another host, or hides an encoded or escaped payload
 (AAK-SETTINGS-HELPER-002), or when the key approves every tool call or shell command
 (AAK-PERM-AUTOAPPROVE-001); `false_positive` when it does not; `ambiguous` when the

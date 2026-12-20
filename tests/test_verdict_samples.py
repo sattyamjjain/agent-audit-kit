@@ -136,6 +136,28 @@ def test_verdicts_when_present_cover_exactly_the_sample(name: str) -> None:
     assert doc["decision_rule_sha256"] == spec.decision_sha256()
 
 
+def test_the_settings_result_table_is_the_imported_tally() -> None:
+    """benchmarks/settings_helpers/RESULTS.md states its figures by hand: each rule's row must be
+    what verdicts.json gives, with its Wilson interval, and the table must say they are AI-rated
+    while the rater is an AI one."""
+    path = REPO / "benchmarks" / "settings_helpers" / "verdicts.json"
+    if not path.is_file():
+        pytest.skip("no verdict imported yet")
+    from benchmarks.false_positive.stats import pct, wilson_interval
+
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    page = (REPO / "benchmarks" / "settings_helpers" / "RESULTS.md").read_text(encoding="utf-8")
+    for rule_id, c in css.tally(doc["verdicts"], lambda v: v["rule_id"]).items():
+        judged = c["n"] - c["pending"]
+        low, high = wilson_interval(c["true_positive"], judged)
+        row = (f"| {rule_id} | {c['n']} | {c['true_positive']} | {c['false_positive']} | {c['ambiguous']} "
+               f"| {c['true_positive']} / {judged} = {pct(c['true_positive'] / judged)} "
+               f"| [{pct(low)}, {pct(high)}] |")
+        assert row in page, f"RESULTS.md does not state {rule_id}'s tally as verdicts.json gives it: {row}"
+    if "AI rater" in doc["rater"]:
+        assert "Precision (AI-rated)" in page and "not a person's" in page
+
+
 def test_only_the_data_flow_sample_is_private() -> None:
     """The taint arms name possible vulnerabilities in other people's servers; the hook and
     settings samples report configuration, as the instruction-file slice already does."""

@@ -5,7 +5,8 @@ The plan is RESULTS.md's pre-registered section: MCP client config files that
 people commit at the paths AAK reads, found with GitHub code search, at most
 `PER_GROUP` files in each of five groups, from repositories that are not in the
 State of MCP crawl, scanned once with every rule; every HIGH or CRITICAL finding
-except AAK-MCP-001 is a row of the blind sheet a person judges. The search,
+except AAK-MCP-001 is a row of the blind sheet its rater judges (item 6 names the
+rater: an AI one, whose figures say they are AI-rated). The search,
 selection, pins, cache, scan driver and import are the house tool,
 `benchmarks/code_search_sample.py`; this file says what is searched for, which
 paths are kept and how a repository is scanned, and adds three things:
@@ -19,11 +20,14 @@ paths are kept and how a repository is scanned, and adds three things:
   matched line and its context with AAK's own redactor (`redact_evidence`); the
   link on each row opens the file at its pinned commit. A Markdown twin is
   written beside the CSV for reading.
-* **`results.json`**, derived from `sample.json` and RESULTS.md (`results
-  --write`), and the `-check` twin (`check`): results.json is what they give,
-  the page's sample block is what results.json gives, and the decision rule
-  still hashes to what results.json recorded before the draw. With the cache,
-  `check` also re-derives `sample.json`; without it, that part says NOT CHECKED.
+* **`results.json`**, derived from `sample.json`, `verdicts.json` once imported
+  and RESULTS.md (`results --write`), and the `-check` twin (`check`):
+  results.json is what they give, the page's sample and result blocks are what
+  results.json gives, and the decision rule still hashes to what results.json
+  recorded before the draw. With verdicts, results.json publishes the precision
+  the plan names (items 7 and 8) and how the rows cluster by file. With the
+  cache, `check` also re-derives `sample.json` and the clustering; without it,
+  that part says NOT CHECKED.
 
     python benchmarks/neutral/real_configs/run.py draw            # network: search, select, pin
     python benchmarks/neutral/real_configs/run.py fetch           # network: refill the cache
@@ -72,6 +76,14 @@ OFF_SHEET = frozenset({"AAK-MCP-001"})
 ON_SHEET_SEVERITIES = frozenset({"critical", "high"})
 DECISION_HEADING = re.compile(r"^## Decision rule and analysis plan \(pre-registered\)")
 SAMPLE_START, SAMPLE_END = "<!-- sample:start (run.py results --write) -->", "<!-- sample:end -->"
+RESULT_START, RESULT_END = "<!-- result:start (run.py results --write) -->", "<!-- result:end -->"
+VERDICTS_JSON = HERE / "verdicts.json"
+#: A rater named with this text gave AI-rated verdicts, and every figure from them says so.
+AI_RATER_MARK = "AI rater"
+#: Item 7: a rule gets its own rate with this many rows; item 8: and a verdict on the bar.
+RULE_MIN_ROWS = 10
+#: Item 8's bar: point precision, ambiguous counted against.
+BAR = 0.8
 _STATUS_RE = re.compile(r"^\*\*Status: (\w+)\*\*", re.MULTILINE)
 
 #: Each group's clients in `surfaces.CLIENTS`; their project rows of kind `mcp` are the paths kept.
@@ -235,7 +247,7 @@ def repin(results: dict[str, Any]) -> dict[str, Any]:
     landing, say) after the scan and before the first verdict. The scan, the sheet
     and the rest of the provenance stay as recorded; History must say it was done.
     """
-    if (HERE / "verdicts.json").is_file():
+    if VERDICTS_JSON.is_file():
         raise SystemExit("verdicts exist: the pin split is fixed now")
     out = json.loads(json.dumps(results))
     pins, source = pin_rule_ids()
@@ -245,28 +257,164 @@ def repin(results: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# Verdicts: the precision the plan publishes (items 7 and 8)
+# ---------------------------------------------------------------------------
+
+
+def _reading(tp: int, den: int) -> dict[str, Any] | None:
+    """One reading of precision, with its Wilson 95% interval; None with nothing to divide by."""
+    from benchmarks.false_positive.stats import wilson_interval
+
+    if not den:
+        return None
+    low, high = wilson_interval(tp, den)
+    return {"numerator": tp, "denominator": den, "value": round(tp / den, 6),
+            "ci_low": round(low, 6), "ci_high": round(high, 6)}
+
+
+def counts(verdicts: list[dict[str, Any]]) -> dict[str, Any]:
+    """A slice's verdict counts and both readings of its precision (item 7).
+
+    `precision` counts ambiguous rows against, the plan's reading;
+    `precision_ambiguous_left_out` is the second reading, beside it.
+    """
+    c: dict[str, Any] = {"rows": 0, **{v: 0 for v in css.VERDICTS}, "pending": 0}
+    for v in verdicts:
+        c["rows"] += 1
+        c[v["verdict"] if v.get("verdict") in css.VERDICTS else "pending"] += 1
+    judged = c["rows"] - c["pending"]
+    c["precision"] = _reading(c["true_positive"], judged)
+    c["precision_ambiguous_left_out"] = _reading(c["true_positive"], judged - c["ambiguous"])
+    return c
+
+
+def below_bar(c: dict[str, Any]) -> bool:
+    """Item 8: 10 or more judged rows and point precision under 80%, ambiguous counted against."""
+    p = c.get("precision")
+    return bool(p) and p["denominator"] >= RULE_MIN_ROWS and 5 * p["numerator"] < 4 * p["denominator"]
+
+
+def precision(verdicts: list[dict[str, Any]], pin_rules: set[str]) -> dict[str, Any]:
+    """results.json's `precision` block: all rows, detection rules, version pins, each group and
+    each rule, with the rules failing the bar. A rule with fewer than `RULE_MIN_ROWS` rows keeps
+    its counts and gets no rate and no verdict on the bar (item 8)."""
+    by_rule: dict[str, list[dict[str, Any]]] = {}
+    for v in verdicts:
+        by_rule.setdefault(v["rule_id"], []).append(v)
+    rules = {}
+    for rule_id, rows in sorted(by_rule.items()):
+        c = counts(rows)
+        if c["rows"] < RULE_MIN_ROWS:
+            c["precision"] = c["precision_ambiguous_left_out"] = None
+        rules[rule_id] = c
+    return {
+        "all": counts(verdicts),
+        "detection_rules": counts([v for v in verdicts if v["rule_id"] not in pin_rules]),
+        "version_pins": counts([v for v in verdicts if v["rule_id"] in pin_rules]),
+        "by_group": {g: counts([v for v in verdicts if v["group"] == g]) for g in GROUPS},
+        "by_rule": rules,
+        "failing_bar": sorted(r for r, c in rules.items() if below_bar(c)),
+    }
+
+
+def clustering(entries: list[dict[str, Any]]) -> dict[str, Any]:
+    """How the sheet's rows cluster by file (item 7), from the private entries, as counts alone.
+
+    The Wilson interval treats rows as independent; rows from one file are not, so the
+    page says how many files and repositories the rows come from and how many rows each
+    file gave.
+    """
+    files: dict[tuple[str, str, str], list[str]] = {}
+    for e in entries:
+        files.setdefault((e["group"], e["repo"], e["path"]), []).append(e["rule_id"])
+    by_rows: dict[int, int] = {}
+    for rules in files.values():
+        by_rows[len(rules)] = by_rows.get(len(rules), 0) + 1
+    rule_rows: dict[str, int] = {}
+    rule_files: dict[str, int] = {}
+    for rules in files.values():
+        for r in set(rules):
+            rule_files[r] = rule_files.get(r, 0) + 1
+        for r in rules:
+            rule_rows[r] = rule_rows.get(r, 0) + 1
+    return {
+        "rows": len(entries),
+        "distinct_files": len(files),
+        "distinct_repositories": len({repo for _g, repo, _p in files}),
+        "files_by_rows": {str(n): by_rows[n] for n in sorted(by_rows)},
+        "distinct_files_by_rule": {r: rule_files[r] for r in sorted(rule_files) if rule_rows[r] >= RULE_MIN_ROWS},
+    }
+
+
+def fresh_clustering() -> dict[str, Any] | None:
+    """`clustering` of the cached entries, or None when the cache cannot give them."""
+    if not SPEC.manifest_json.is_file():
+        return None
+    try:
+        sample = css.full_sample(SPEC, css.load_json(SPEC.manifest_json))
+    except ValueError:
+        return None
+    return clustering(sample.get("entries") or [])
+
+
+def _rater_label(verdicts: dict[str, Any]) -> str:
+    return "AI-rated" if AI_RATER_MARK in verdicts["rater"] else f"rated by {verdicts['rater']}"
+
+
+def _measured_rows(doc: dict[str, Any], verdicts: dict[str, Any], n: int) -> list[dict[str, Any]]:
+    """The accuracy page's rows: all rows, detection rules and version pins (item 10)."""
+    label = _rater_label(verdicts)
+    off = ", ".join(sorted(OFF_SHEET))
+    out = []
+    for key, what in (("all", f"findings other than {off}"),
+                      ("detection_rules", f"detection-rule findings other than {off}"),
+                      ("version_pins", "version-pin findings")):
+        c = doc["precision"][key]
+        p, q = c["precision"], c["precision_ambiguous_left_out"]
+        if p is None:
+            continue
+        second = (f"{q['numerator']} / {q['denominator']} with ambiguous rows left out" if q
+                  else "every judged row ambiguous")
+        out.append({
+            "corpus": "Real MCP configs from public repositories (code-search sample)",
+            "metric": f"HIGH/CRITICAL {what} judged true positive (precision, {label}, ambiguous counted against)",
+            "status": "measured", "run_date": verdicts["run_date"], "n": n, "unit": "configs",
+            "numerator": p["numerator"], "denominator": p["denominator"], "value": p["value"],
+            "ci_low": p["ci_low"], "ci_high": p["ci_high"], "held_out": True, "tuned": False,
+            "note": f"{label} by {verdicts['rater']}; {second}",
+        })
+    return out
+
+
 def build_results(page: str, sample: dict[str, Any] | None, previous: dict[str, Any] | None,
-                  fresh: dict[str, Any] | None = None) -> dict[str, Any]:
+                  fresh: dict[str, Any] | None = None, verdicts: dict[str, Any] | None = None,
+                  fresh_clusters: dict[str, Any] | None = None) -> dict[str, Any]:
     """results.json from the page's decision rule and the committed sample.json (None before the draw).
 
     What describes the pre-registration and the draw (the decision rule's hash, the
     provenance, which sheet rules are version pins) is carried over from ``previous``
     once recorded, so a later pin-set or package change cannot rewrite it; ``fresh``
     supplies the provenance the first time, right after the scan.
+
+    With ``verdicts`` (verdicts.json), the status is measured and the precision
+    block, the clustering of the rows by file (carried over once recorded, as it is
+    fixed by the draw; ``fresh_clusters`` the first time) and the accuracy page's
+    measured rows are added.
     """
     prev = previous or {}
     decision = prev.get("decision_rule_sha256") or shared.section_sha256(page, DECISION_HEADING)
     doc: dict[str, Any] = {
         "_comment": ("W4 part d of the programme order of 19 Dec 2026, derived by run.py results --write "
-                     "from sample.json and RESULTS.md. Names no repository or server. No verdict exists "
-                     "until run.py import-verdicts writes verdicts.json from a filled sheet."),
+                     "from sample.json, verdicts.json once imported, and RESULTS.md. Names no repository "
+                     "or server. The verdicts' rater is named in `verdicts`."),
         "schema": 1,
         "corpus": "real_configs",
         "decision_rule_heading": "Decision rule and analysis plan (pre-registered)",
         "decision_rule_sha256": decision,
         "status": "waiting",
-        "waiting_for": ["Sattyam's approval of the decision rule ('rules ok')",
-                        "Sattyam's blind verdicts on the sheet"],
+        "waiting_for": ["the approval of the decision rule ('rules ok')",
+                        "the rater's blind verdicts on the sheet"],
     }
     if sample is None:
         doc.update(provenance=None, sample=None)
@@ -298,9 +446,20 @@ def build_results(page: str, sample: dict[str, Any] | None, previous: dict[str, 
             },
         )
         drawn = (prov or {}).get("drawn_date")
-        reason = (f"blind sheet of {sample['rows']} findings drawn {drawn} waits on Sattyam's verdicts "
-                  "and his approval of the decision rule")
+        reason = (f"blind sheet of {sample['rows']} findings drawn {drawn} waits on its verdicts "
+                  "and the approval of the decision rule")
         n = sum(sample["files_by_group"].values())
+        if verdicts is not None:
+            doc["status"] = "measured"
+            doc.pop("waiting_for")
+            doc["verdicts"] = {"rater": verdicts["rater"], "run_date": verdicts["run_date"],
+                               "blind": verdicts.get("blind"), "ai_rated": AI_RATER_MARK in verdicts["rater"],
+                               "decision_rule_sha256": verdicts.get("decision_rule_sha256")}
+            doc["precision"] = precision(verdicts["verdicts"], pin_rules)
+            doc["clustering"] = (prev.get("clustering") if same_draw and prev.get("clustering")
+                                 else fresh_clusters)
+            doc["summary_rows"] = _measured_rows(doc, verdicts, n)
+            return doc
     doc["summary_rows"] = [{
         "corpus": "Real MCP configs from public repositories (code-search sample)",
         "metric": f"HIGH/CRITICAL findings other than {', '.join(sorted(OFF_SHEET))} judged true positive (precision)",
@@ -337,19 +496,112 @@ def sample_block(results: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def page_with_block(page: str, block: str) -> str:
-    start, end = page.find(SAMPLE_START), page.find(SAMPLE_END)
+def _pct(r: dict[str, Any] | None) -> str:
+    return "none" if r is None else f"{100 * r['value']:.1f}%"
+
+
+def _ci(r: dict[str, Any] | None) -> str:
+    return "none" if r is None else f"[{100 * r['ci_low']:.1f}%, {100 * r['ci_high']:.1f}%]"
+
+
+def _slice_row(name: str, c: dict[str, Any], empty: str = "none") -> str:
+    p, q = c["precision"], c["precision_ambiguous_left_out"]
+    rate = empty if p is None else f"{p['numerator']} / {p['denominator']} = {_pct(p)}"
+    second = empty if q is None else f"{q['numerator']} / {q['denominator']} = {_pct(q)}"
+    return (f"| {name} | {c['rows']} | {c['true_positive']} | {c['false_positive']} | {c['ambiguous']} "
+            f"| {rate} | {_ci(p)} | {second} | {_ci(q)} |")
+
+
+def result_block(results: dict[str, Any], held: frozenset[str] = frozenset()) -> str:
+    """The page's result section body, written from results.json alone; ``held`` is
+    `rules.gating.NOT_GATING`, so a failing rule reads as held once its change has merged."""
+    prec, v = results.get("precision"), results.get("verdicts")
+    if not prec or not v:
+        return "\n".join([RESULT_START, "", "No verdict is imported, so there is no result yet.", "", RESULT_END])
+    who = ("AI-rated: every verdict is the AI rater's, not a person's, and the rater is not independent of "
+           "the rules it judges" if v["ai_rated"] else f"Rated by {v['rater']}")
+    head = ("| Slice | Rows | TP | FP | Ambiguous | Precision | 95% interval | Ambiguous left out "
+            "| 95% interval |")
+    a = prec["all"]["precision"]
+    lines = [RESULT_START, "",
+             f"Precision on all {prec['all']['rows']} rows: {a['numerator']} / {a['denominator']} = {_pct(a)}, "
+             f"95% interval {_ci(a)}, ambiguous rows counted against ({_rater_label(v)}).", "",
+             f"{who}. Rater: {v['rater']}, verdicts imported {v['run_date']}. Precision counts ambiguous "
+             "rows against (the plan's reading); the second reading leaves them out.", "",
+             head, "|---|---:|---:|---:|---:|---|---|---|---|",
+             _slice_row("all rows", prec["all"]),
+             _slice_row("detection rules", prec["detection_rules"]),
+             _slice_row("version pins", prec["version_pins"])]
+    lines += [_slice_row(f"group: {g}", prec["by_group"][g]) for g in GROUPS]
+    lines += ["", f"Per rule: a rate for each rule with {RULE_MIN_ROWS} or more rows (item 7), and only "
+              "counts below that, with no verdict on the bar (item 8).", "",
+              head.replace("| Slice |", "| Rule |"), "|---|---:|---:|---:|---:|---|---|---|---|"]
+    lines += [_slice_row(f"`{r}`", c, "counts only" if c["rows"] < RULE_MIN_ROWS else "none")
+              for r, c in prec["by_rule"].items()]
+    cl = results.get("clustering")
+    lines.append("")
+    if cl:
+        spread = ", ".join(f"{files} file{'s' if files != 1 else ''} with {rows} "
+                           f"row{'s' if rows != '1' else ''}" for rows, files in cl["files_by_rows"].items())
+        per_rule = "; ".join(f"`{r}`'s {prec['by_rule'][r]['rows']} rows come from {n} files"
+                             for r, n in cl["distinct_files_by_rule"].items())
+        lines.append(f"Clustering: {cl['rows']} rows from {cl['distinct_files']} files in "
+                     f"{cl['distinct_repositories']} repositories ({spread}). The intervals treat rows as "
+                     "independent; rows from one file are not, so the real uncertainty is wider."
+                     + (f" {per_rule}." if per_rule else ""))
+    else:
+        lines.append("Clustering: not recorded (run `run.py results --write` with the cache).")
+    failing = prec["failing_bar"]
+    lines.append("")
+    if not failing:
+        lines.append(f"No rule with {RULE_MIN_ROWS} or more judged rows is below the 80% bar (item 8).")
+    else:
+        for r in failing:
+            state = ("is in `HELD` in `agent_audit_kit/rules/gating.py`: it reports at its severity and "
+                     "fails no build, until it is fixed and this sample re-measured with before and after "
+                     "counts" if r in held else
+                     "moves to `HELD` in `agent_audit_kit/rules/gating.py` in a change made after this "
+                     "result is merged")
+            lines.append(f"Failing the bar (item 8): `{r}`, {_pct(prec['by_rule'][r]['precision'])} on "
+                         f"{prec['by_rule'][r]['precision']['denominator']} judged rows, {state}.")
+    lines += ["", RESULT_END]
+    return "\n".join(lines)
+
+
+def _between(page: str, start_mark: str, end_mark: str) -> str | None:
+    start, end = page.find(start_mark), page.find(end_mark)
+    return None if start < 0 or end < start else page[start:end + len(end_mark)]
+
+
+def page_with_block(page: str, block: str, start_mark: str = SAMPLE_START, end_mark: str = SAMPLE_END) -> str:
+    start, end = page.find(start_mark), page.find(end_mark)
     if start < 0 or end < start:
-        raise ValueError("RESULTS.md has no sample block markers")
-    return page[:start] + block + page[end + len(SAMPLE_END):]
+        raise ValueError(f"RESULTS.md has no {start_mark} ... {end_mark} markers")
+    return page[:start] + block + page[end + len(end_mark):]
 
 
-def problems(page: str, results: dict[str, Any], sample: dict[str, Any] | None) -> list[str]:
-    """How results.json, the page and sample.json disagree (empty when they agree)."""
+def _held() -> frozenset[str]:
+    from agent_audit_kit.rules.gating import NOT_GATING
+
+    return frozenset(NOT_GATING)
+
+
+def problems(page: str, results: dict[str, Any], sample: dict[str, Any] | None,
+             verdicts: dict[str, Any] | None = None) -> list[str]:
+    """How results.json, the page, sample.json and verdicts.json disagree (empty when they agree)."""
     out = []
-    want = build_results(page, sample, results)
+    want = build_results(page, sample, results, verdicts=verdicts)
     if results != want:
-        out.append("results.json is not what sample.json and RESULTS.md give: run `run.py results --write`")
+        out.append("results.json is not what sample.json, verdicts.json and RESULTS.md give: "
+                   "run `run.py results --write`")
+    if verdicts is not None:
+        if verdicts.get("decision_rule_sha256") != results.get("decision_rule_sha256"):
+            out.append("verdicts.json was imported under another decision rule than results.json records")
+        index = sorted(r["finding_id"] for r in (sample or {}).get("index") or [])
+        if sorted(v["finding_id"] for v in verdicts.get("verdicts") or []) != index:
+            out.append("verdicts.json does not judge exactly the findings sample.json lists")
+    if _between(page, RESULT_START, RESULT_END) != result_block(results, _held()):
+        out.append("RESULTS.md's result block is not what results.json gives: run `run.py results --write`")
     digest = shared.section_sha256(page, DECISION_HEADING)
     if digest is None:
         out.append("RESULTS.md has no pre-registered decision rule section")
@@ -367,7 +619,7 @@ def problems(page: str, results: dict[str, Any], sample: dict[str, Any] | None) 
         out.append(str(exc))
     if sample is not None and not results.get("provenance"):
         out.append("results.json records no provenance for the drawn sample")
-    if not (HERE / "verdicts.json").is_file() and results.get("status") != "waiting":
+    if verdicts is None and results.get("status") != "waiting":
         out.append("no verdicts.json, so the status must be waiting")
     return out
 
@@ -376,16 +628,20 @@ def _results_cli(argv: list[str]) -> int:
     page = PAGE.read_text(encoding="utf-8")
     sample = _load(SPEC.sample_json)
     current = _load(RESULTS_JSON)
+    verdicts = _load(VERDICTS_JSON)
     if "--write" in argv:
         if "--repin" in argv and current:
             current = repin(current)
         fresh = provenance() if sample is not None and SPEC.manifest_json.is_file() else None
-        doc = build_results(page, sample, current, fresh)
+        clusters = fresh_clustering() if verdicts is not None else None
+        doc = build_results(page, sample, current, fresh, verdicts=verdicts, fresh_clusters=clusters)
         RESULTS_JSON.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        PAGE.write_text(page_with_block(page, sample_block(doc)), encoding="utf-8")
-        print(f"wrote {RESULTS_JSON.relative_to(REPO_ROOT)} and the sample block of RESULTS.md")
+        page = page_with_block(page, sample_block(doc))
+        PAGE.write_text(page_with_block(page, result_block(doc, _held()), RESULT_START, RESULT_END),
+                        encoding="utf-8")
+        print(f"wrote {RESULTS_JSON.relative_to(REPO_ROOT)} and the sample and result blocks of RESULTS.md")
         return 0
-    found = problems(page, current or {}, sample)
+    found = problems(page, current or {}, sample, verdicts)
     if found:
         print("real_configs: " + "\n  ".join(found))
         return 1
@@ -396,9 +652,13 @@ def _results_cli(argv: list[str]) -> int:
 def _check_cli() -> int:
     status = _results_cli([])
     if not SPEC.manifest_json.is_file():
-        print(f"real_configs sample.json: NOT CHECKED, no manifest in {SPEC.cache()} (it is private; "
-              "run.py fetch needs it). This is a skip, not a pass.")
+        print(f"real_configs sample.json and clustering: NOT CHECKED, no manifest in {SPEC.cache()} (it is "
+              "private; run.py fetch needs it). This is a skip, not a pass.")
         return status
+    recorded = (_load(RESULTS_JSON) or {}).get("clustering")
+    if recorded is not None and recorded != fresh_clustering():
+        print("real_configs: results.json's clustering is not what the cached entries give")
+        status = 1
     return status or css.main(SPEC, ["scan", "--check"])
 
 
