@@ -60,8 +60,9 @@ def test_ruleset_step_a_refuses_no_push() -> None:
     assert not _REFUSE_A_PUSH & {rule["type"] for rule in _ruleset()["rules"]}
 
 
-# The one job condition that still reports on every pull request: test-os skips pushes to main.
-_ON_PULL_REQUESTS = "github.event_name == 'pull_request'"
+# The job conditions that still report on every pull request: test-os skips pushes to
+# main, and "Timing tests" runs after its parts whatever they concluded.
+_ON_PULL_REQUESTS = {"github.event_name == 'pull_request'", "always()"}
 
 
 def _pull_request_check_names() -> set[str]:
@@ -72,7 +73,7 @@ def _pull_request_check_names() -> set[str]:
     assert "pull_request" in triggers, "ci.yml no longer runs on pull requests"
     names = set()
     for key, job in ci["jobs"].items():
-        if "if" in job and job["if"] != _ON_PULL_REQUESTS:
+        if "if" in job and job["if"] not in _ON_PULL_REQUESTS:
             continue  # may be skipped on a pull request, so it cannot be required
         matrix = (job.get("strategy") or {}).get("matrix") or {}
         assert not {"include", "exclude"} & set(matrix), (
@@ -114,7 +115,8 @@ def test_ruleset_step_b_requires_only_checks_ci_reports_on_a_pull_request() -> N
         jobs["test-os"]["name"].replace("${{ matrix.os }}", os_label)
         for os_label in jobs["test-os"]["strategy"]["matrix"]["os"]
     }
-    assert legs | os_legs | {jobs["counts"]["name"]} <= required, "every test leg and the counts job gate"
+    gates = {jobs[key]["name"] for key in ("counts", "timing-result", "reports")}
+    assert legs | os_legs | gates <= required, "every test leg, the timing result, reports and counts gate"
 
 
 def test_issue_chooser_sends_security_reports_to_the_private_form() -> None:

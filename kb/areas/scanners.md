@@ -132,6 +132,9 @@ The passes and their mechanics are in `agent_audit_kit/scanners/CLAUDE.md`. The 
   ([why](../decisions/2026-12-09-secret-007-stands-down-for-mcp-003.md)).
 - Every pass runs after `--rules`, `--exclude-rules` and `ignore_paths`, and only for a finding at or above the
   dropped one's severity. That keeps a `--severity` floor from hiding the flaw.
+- A held rule's finding stands down only findings that fail no build either. A gating finding stays when its
+  only coverers are held, so a hold never moves another rule's finding out of the gate
+  ([why](../decisions/2026-12-20-a-held-rule-stands-no-gating-rule-down.md)).
 - The passes parse evidence text. Rewording a rule's evidence can stop a pass from matching.
 
 ## Taint analysis

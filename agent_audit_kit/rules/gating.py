@@ -77,10 +77,10 @@ point precision under 80%. Item 8 of that study's plan moves such a rule here in
 a change made after the result merged, until it is fixed and the same sample
 re-measured with before and after counts. AAK-MCP-003 (HIGH) is the one: 13 of
 31, twelve of its 17 false positives `AWS_REGION` and `AWS_PROFILE` values its
-`AWS_` name test takes for secrets. Its findings still report, and still stand
-AAK-SECRET-007 down on the literals they cover (``engine.py``), so while it is
-held an env literal it reports fails no build through either rule; a rule that
-matches the value itself gates as before.
+`AWS_` name test takes for secrets. Its findings still report. A held rule's
+finding stands down only held findings (``engine._Cover``), so AAK-SECRET-007
+(MEDIUM) reports, and gates, on each env literal AAK-MCP-003 reports where it
+reads that file.
 
 ``MEASURING`` is a different hold, kept beside these: it lowers severity rather
 than skipping a gate. AAK-AGENT-001 to -006 read scoped rule, command and agent

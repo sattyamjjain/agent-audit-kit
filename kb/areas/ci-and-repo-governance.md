@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-20
 ---
 # CI and repo governance
 
@@ -11,8 +11,9 @@ this page holds the rulings behind them and the traps.
 
 ## The `main` ruleset
 
-- `main` requires a pull request and seven passing checks, with no bypass: the five Linux test legs (Python
-  3.9 to 3.13), the Windows leg on 3.12, and "Rendered counts match the registry". Force-push and
+- `main` requires a pull request and nine passing checks, with no bypass: the five Linux test legs (Python
+  3.9 to 3.13), the Windows leg on 3.12, "Timing tests", "Reports and proxy (Python 3.12)" and "Rendered
+  counts match the registry" ([why the two](../decisions/2026-12-20-timing-tests-in-parts-beside-the-legs.md)). Force-push and
   deletion are blocked. The JSON is `.github/ruleset-main-step-b.json`
   ([why](../decisions/2026-12-09-main-requires-pr-and-eight-checks.md)). The macOS leg is not required: it
   runs nightly and before every release instead
@@ -27,7 +28,7 @@ this page holds the rulings behind them and the traps.
   up to date" is off. A stale but green PR still merges, so check it against current `main` yourself.
 - CodeQL, the self-scan, link-check and fuzzing are not required checks. A red one does not block a merge, so
   read them before merging.
-- Even when Sattyam says "merge now", the ruleset makes the PR wait for its seven checks.
+- Even when Sattyam says "merge now", the ruleset makes the PR wait for its nine checks.
 
 ## The bots
 
@@ -151,18 +152,26 @@ Linear-time tests are the most common false red. The playbook:
   Compare N against 4N instead (linear is about 4x, quadratic about 16x).
 - Timing helpers pause the garbage collector
   ([why](../decisions/2026-12-10-pause-gc-in-timing-helper.md)).
-- Tests that read a clock are marked `timing` automatically, and the Windows and macOS legs run
-  `pytest -n auto -m "not timing"`. Those legs may deselect nothing else; `tests/test_python_versions.py` pins their
-  command, so revert any diagnostic edit to it.
+- Tests that read a clock are marked `timing` automatically, and every test leg runs
+  `pytest -n auto -m "not timing"`. Those legs may deselect nothing else; `tests/test_python_versions.py` and
+  `tests/test_ci_timing_split.py` pin their commands, so revert any diagnostic edit to them.
+- The timing tests run one at a time on runners of their own: on pull requests, Python 3.9 and 3.13 in two
+  parts each (`AAK_TEST_SHARD`, split by `tests/_shards.py`); after each merge, 3.10 to 3.12; and every version
+  in the release `test` job ([why](../decisions/2026-12-20-timing-tests-in-parts-beside-the-legs.md)). A red
+  "Timing tests (Python 3.11, after merge)" on `main` blocks nothing, but the next release will fail on it, so
+  fix it while the cause is fresh. To change the number of parts, change the matrix and the `/2` in
+  `AAK_TEST_SHARD` together; the required check stays "Timing tests".
 - Megabyte parametrize ids once made CI logs 31 MB and jobs run 31 to 77 minutes; `tests/conftest.py` now
   shortens long ids and refuses any id over its limit.
 
 ## Local gates before a PR
 
-The gate a work order names, as of 12 Dec: `make lint`, `make typecheck`, the full suite on 3.12 and on 3.9,
-`count-check`, `osv-ignores-check`, `bundled-feeds-check`, `cli-reference-check`, `trust-pages-check`,
-`crosswalk-check`, `reference-check`, `surfaces-check`, `report-figures-check`, `cve-latency-check` and the
-self-scan diff. CI tests the PR merged into `main`, so gate locally on the branch merged with `main`.
+Push first and let CI run the full suite ([why](../decisions/2026-12-20-push-first-ci-runs-the-full-suite.md)).
+Before the push: `make lint`, `make typecheck`, `count-check` and the test files the change touches. While CI
+runs: the self-scan diff against `main`, and `report-check`, `fp-check`, `fp-instruction-check` and
+`neutral-real-configs-check` when the change could move them, since CI has neither the crawl nor the caches. Run
+the full suite locally only to reproduce a CI failure, in a clean worktree. CI tests the PR merged into `main`,
+so reproduce on the branch merged with `main`.
 
 - Integrators run a fixed list of repo-wide guard test files after every pick
   ([why](../decisions/2026-12-06-repo-wide-guards-every-pick.md)).

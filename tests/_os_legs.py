@@ -9,7 +9,7 @@ and a child process given HOME alone had none ("Could not determine home directo
 
 The `timing` marker: a test that bounds the CPU or wall time a reader takes is
 marked, and the Windows and macOS legs run `pytest -m "not timing"`. Linear time
-is a property of the code, which the Linux legs prove; a slower runner image
+is a property of the code, which ci.yml's Linux timing jobs prove; a slower runner image
 must not turn the same code red. A test is marked when it reads a CPU or
 high-resolution clock, directly, in a nested function or lambda, through a
 helper defined in its own module, or in child-process code held in a string
