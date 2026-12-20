@@ -90,8 +90,9 @@ tool's figure appears only as that tool published it, with a link and a date.
 - The CVE list of a Fudan University study of eight MCP scanners: recall twice,
   with the CVE version pins and without them, since a pin for a known CVE is a
   hit by construction.
-- Precision on real configs: the blind sheet and the decision rule are written,
-  and the number waits on hand verdicts.
+- Precision on real configs: measured on 20 Dec 2026 from AI-rated verdicts
+  (an AI rater on Sattyam's instruction, not a person), with its rate, interval
+  and the rules below the bar on its RESULTS.md.
 
 Done when:
 

@@ -28,7 +28,7 @@ from agent_audit_kit.rules.gating import (
     NOT_GATING,
     SCOPED_RESULTS_PAGE,
     UNMEASURED_CODE_FLOW,
-    UNMEASURED_SETTINGS,
+    SETTINGS_BELOW_BAR,
     gates_build,
     reason,
 )
@@ -97,7 +97,7 @@ def test_every_held_rule_is_real_and_held_for_a_known_reason() -> None:
     assert NOT_GATING == frozenset(HELD)
     for rule_id, hold in HELD.items():
         assert rule_id in RULES, f"{rule_id} is not in the registry"
-        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW, UNMEASURED_SETTINGS), rule_id
+        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW, SETTINGS_BELOW_BAR), rule_id
         assert reason(rule_id).endswith(f"({hold.results_page})")
 
 
@@ -142,12 +142,14 @@ def test_the_code_flow_holds_and_the_polyglot_results_agree() -> None:
 
 
 def test_the_settings_holds_and_the_settings_results_agree() -> None:
-    """The held settings-helper rule is listed on its results page, which says there is
-    no number while it is held; publishing the number and lifting the hold are one change."""
+    """The held settings-helper rule is listed on its results page, which publishes its number
+    and says it is below the bar while it is held; lifting the hold and a number at or above
+    the bar are one change."""
     text = " ".join(SETTINGS_MD.read_text(encoding="utf-8").split())
-    held = sorted(r for r, h in HELD.items() if h is UNMEASURED_SETTINGS)
+    held = sorted(r for r, h in HELD.items() if h is SETTINGS_BELOW_BAR)
     assert held == ["AAK-SETTINGS-HELPER-002"]
-    assert ("There is no number for settings helpers yet" in text) == bool(held)
+    assert "There is no number for settings helpers yet" not in text
+    assert ("stays held: its precision is below the 80% bar" in text) == bool(held)
     for rule_id in held:
         assert rule_id in text, f"{rule_id} is held but {SETTINGS_MD.name} does not list it"
 

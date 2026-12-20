@@ -1,6 +1,6 @@
 """Code-search samples for blind verdict sheets: draw, pin, fetch, scan, sheet, import.
 
-Three measurements wait on a person's verdicts on files other people commit: other
+Three measurements take a rater's verdicts on files other people commit: other
 clients' hook files (`hook_files/`), the settings helpers (`settings_helpers/`) and
 the held data-flow arms (`taint_polyglot/`). Only GitHub code search finds those
 files, so each benchmark's `sample.py` says what it searches for, which paths it
@@ -42,7 +42,8 @@ way for all three, after the scoped instruction-file sample (#37):
   rule ids are published only after a private notice and its wait, or a fix.
 
 No function here makes a verdict up: the sheet's ``verdict`` and ``note`` columns
-are written empty and read back only from a person's file.
+are written empty and read back only from the rater's filled sheet, and the
+import records who the rater is.
 """
 
 from __future__ import annotations
@@ -620,8 +621,8 @@ def import_verdicts(sheet: Path, sample: dict[str, Any], existing: dict[str, Any
         raise ValueError("\n".join(problems))
     order = [finding_id(e) for e in sample.get("entries") or []]
     return {
-        "_comment": ("A person's verdicts on the sampled findings, imported from the blind sheet by "
-                     "sample.py import-verdicts. Never written by a scan."),
+        "_comment": ("The verdicts of the rater `rater` names on the sampled findings, imported from the "
+                     "blind sheet by sample.py import-verdicts. Never written by a scan."),
         "rater": rater, "run_date": run_date, "blind": not second_look and doc.get("blind", True),
         "decision_rule_sha256": decision_sha256, "verdicts": [new[f] for f in order],
     }
@@ -685,8 +686,8 @@ def public_verdicts(doc: dict[str, Any]) -> dict[str, Any]:
     in the cache copy."""
     out = {k: v for k, v in doc.items() if k != "verdicts"}
     out["_comment"] = (
-        "A person's verdicts on the sampled findings, imported from the blind sheet by sample.py "
-        "import-verdicts, keyed by opaque finding id. The findings' locations and the notes stay in "
+        "The verdicts of the rater `rater` names on the sampled findings, imported from the blind sheet "
+        "by sample.py import-verdicts, keyed by opaque finding id. The findings' locations and the notes stay in "
         "the user cache (verdicts-full.json). Never written by a scan.")
     out["verdicts"] = sorted(({k: v[k] for k in PUBLIC_VERDICT_FIELDS if k in v} for v in doc.get("verdicts") or []),
                              key=lambda v: v["finding_id"])

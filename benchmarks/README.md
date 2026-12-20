@@ -43,10 +43,10 @@ figure its own results file holds.
 Other measurements, each with its own page:
 [AAK-MCP-001's wire probe](aak_mcp_001/RESULTS.md),
 [post-quantum readiness precision](pq_readiness/RESULTS.md),
-[large-repo timing](large_repo/RESULTS.md), and the held rules' samples that
-wait on hand verdicts: [other clients' hook files](hook_files/RESULTS.md),
-[settings helpers](settings_helpers/RESULTS.md) and
-[code-flow arms for new languages](taint_polyglot/RESULTS.md).
+[large-repo timing](large_repo/RESULTS.md), the held rules' samples that
+wait on hand verdicts, [other clients' hook files](hook_files/RESULTS.md) and
+[code-flow arms for new languages](taint_polyglot/RESULTS.md), and
+[settings helpers](settings_helpers/RESULTS.md), whose verdicts are AI-rated.
 
 Two measurements have a model in the loop and are published separately: the
 [`--llm-scan` evaluation](llm_scan_eval/RESULTS.md), and the

@@ -153,8 +153,9 @@ answered, record the answer as a decision and delete the question here.
 ## Precision and verdicts
 
 - **Do the pre-registered decision rules for the blind verdict sheets stand, and when will the
-  verdicts come?** About 596 rows. They gate published precision, the held instruction-file
-  rules, the AAK-MCP-001 OAuth split and the INFO cap on scoped rule files. Ask: Sattyam.
+  verdicts come?** About 581 rows. They gate published precision, the held instruction-file
+  rules, the AAK-MCP-001 OAuth split and the INFO cap on scoped rule files. The settings-helpers
+  sheet took AI-rated verdicts on his instruction of 20 Dec 2026. Ask: Sattyam.
   Raised 2026-12-06 by sattyamjjain.
 - **Should the third-party scanner shootout be run, and where?** It installs and runs other
   vendors' scanners, so it needs a throwaway VM or container. The default is to publish results

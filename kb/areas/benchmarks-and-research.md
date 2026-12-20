@@ -29,8 +29,10 @@ honestly, and the traps. Related pages: [rule-registry](rule-registry.md) (held 
 | Large-repo timing | `benchmarks/large_repo/` | Synthetic 14,804-file monorepo, median 82 s on an Apple M4. |
 | MCP Security Index | `benchmarks/index_builder.py`, `scripts/index_cadence.py` | Weekly snapshots; the README states the last snapshot's date. |
 
-Held-rule samples wait in `benchmarks/hook_files/`, `benchmarks/settings_helpers/` and
-`benchmarks/taint_polyglot/`, each with a pre-registered decision rule and no verdicts yet.
+Held-rule samples wait in `benchmarks/hook_files/` and `benchmarks/taint_polyglot/`, each with a
+pre-registered decision rule and no verdicts yet. `benchmarks/settings_helpers/` has AI-rated verdicts:
+AAK-SETTINGS-HELPER-002 is 0 of 1, below its bar, so it stays held until its payload test (which read
+ANSI colour escapes as a hidden payload) is narrowed and the same sample re-measured.
 
 The README's index line is rendered from the published snapshot history by `scripts/index_cadence.py`,
 never hand-written: a hand-written "updated weekly" stayed up for two months while every scheduled run
@@ -131,7 +133,9 @@ each weekly snapshot until someone re-renders it.
   bars a held rule must clear are on [rule-registry](rule-registry.md)
   ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)).
 - Verdicts are blind. Tooling never edits Sattyam's verdict files. Name the rater; when it is Claude
-  reading once, RESULTS.md says so.
+  reading once, RESULTS.md says so. Verdicts an AI rater gives on Sattyam's instruction are AI-rated,
+  never hand verdicts: every page that states their figure says so, and a masked credential is judged
+  by its shape, never unmasked ([why](../decisions/2026-12-20-ai-rated-verdicts-on-two-blind-sheets.md)).
 - A neutral corpus (one AAK's authors did not build) gets its decision rule and analysis plan locked by
   hash before the run, and its result is published whatever it shows: denominator, Wilson interval, and
   a held-out or not label. No rule changes in response until that result is merged to `main`, so the
@@ -208,8 +212,11 @@ each weekly snapshot until someone re-renders it.
   a note and stays in the table. A new corpus appears by itself once its `results.json` exists.
 - `fudan_cve` waits: arXiv 2607.11086 names none of its 38 affected servers and has no artifact; a
   request to the authors is parked for Sattyam. `real_configs` (precision on configs from public repos
-  outside the State of MCP crawl) keeps its manifest in the user cache, commits only its hash, and waits
-  on his "rules ok" and verdicts.
+  outside the State of MCP crawl) keeps its manifest in the user cache and commits only its hash. Its
+  AI-rated verdicts (20 Dec 2026) are committed as opaque ids with codes; `run.py results --write` writes
+  the precision, its slices and the clustering by file into results.json and the page's result block,
+  and `check` compares them. A rule with 10 or more rows below 80% moves to `HELD` in a change made
+  after the result merges.
 
 ## MaliciousSkillBench
 
@@ -267,9 +274,10 @@ figure for it until a run that R5 allows. `tests/test_rules_only_limits.py` hold
 
 ## Pending on Sattyam
 
-- Approval of the pre-registered decision rules, then about 596 blind verdict rows: the instruction slice
-  (29), AAK-MCP-001 (150), hook files (51), SETTINGS-HELPER-002 (15), scoped instruction files (129) and
-  held taint arms (222). Smallest first. They gate published precision, the held rules, the AAK-MCP-001
+- Approval of the pre-registered decision rules, then about 581 blind verdict rows: the instruction slice
+  (29), AAK-MCP-001 (150), hook files (51), scoped instruction files (129) and held taint arms (222). The
+  SETTINGS-HELPER-002 sheet (15) and the real-configs sheet (74) took AI-rated verdicts on his instruction
+  of 20 Dec 2026. Smallest first. They gate published precision, the held rules, the AAK-MCP-001
   OAuth split and the scoped INFO cap.
 - Outside numbers: AAK's entry in the scanner shootout's own report (a PR there, drafted and parked);
   MCPZoo takes no submissions except by email to its authors; the awesome-mcp-security tool entry

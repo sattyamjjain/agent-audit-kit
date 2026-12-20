@@ -153,10 +153,11 @@ mcptox-check:
 neutral-fudan-cve-check:
 	@PYTHONPATH=. python benchmarks/neutral/fudan_cve/check.py
 
-## neutral-real-configs-check: the real-config precision sample (W4 part d) waits on hand
-## verdicts; results.json, RESULTS.md's sample block and sample.json must agree, and the
-## pre-registered decision rule must still hash to what results.json recorded. Re-deriving
-## sample.json needs the private manifest and the cache; without them it says NOT CHECKED.
+## neutral-real-configs-check: the real-config precision sample (W4 part d), AI-rated;
+## results.json, RESULTS.md's sample and result blocks, sample.json and verdicts.json must agree,
+## and the pre-registered decision rule must still hash to what results.json recorded. Re-deriving
+## sample.json and the clustering needs the private manifest and the cache; without them it says
+## NOT CHECKED.
 neutral-real-configs-check:
 	@PYTHONPATH=. python benchmarks/neutral/real_configs/run.py check
 

@@ -1,8 +1,393 @@
 {
-  "_comment": "W4 part d of the programme order of 19 Dec 2026, derived by run.py results --write from sample.json and RESULTS.md. Names no repository or server. No verdict exists until run.py import-verdicts writes verdicts.json from a filled sheet.",
+  "_comment": "W4 part d of the programme order of 19 Dec 2026, derived by run.py results --write from sample.json, verdicts.json once imported, and RESULTS.md. Names no repository or server. The verdicts' rater is named in `verdicts`.",
+  "clustering": {
+    "distinct_files": 48,
+    "distinct_files_by_rule": {
+      "AAK-MCP-003": 20
+    },
+    "distinct_repositories": 48,
+    "files_by_rows": {
+      "1": 34,
+      "2": 10,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "8": 1
+    },
+    "rows": 74
+  },
   "corpus": "real_configs",
   "decision_rule_heading": "Decision rule and analysis plan (pre-registered)",
   "decision_rule_sha256": "55df3ac5ec563c57b258a583a2cd1c5ea9ec32e6d1833dba80dbfd82e662f8d3",
+  "precision": {
+    "all": {
+      "ambiguous": 12,
+      "false_positive": 26,
+      "pending": 0,
+      "precision": {
+        "ci_high": 0.598189,
+        "ci_low": 0.376118,
+        "denominator": 74,
+        "numerator": 36,
+        "value": 0.486486
+      },
+      "precision_ambiguous_left_out": {
+        "ci_high": 0.695224,
+        "ci_low": 0.456656,
+        "denominator": 62,
+        "numerator": 36,
+        "value": 0.580645
+      },
+      "rows": 74,
+      "true_positive": 36
+    },
+    "by_group": {
+      "claude-code": {
+        "ambiguous": 5,
+        "false_positive": 4,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.532305,
+          "ci_low": 0.088942,
+          "denominator": 12,
+          "numerator": 3,
+          "value": 0.25
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.749542,
+          "ci_low": 0.15822,
+          "denominator": 7,
+          "numerator": 3,
+          "value": 0.428571
+        },
+        "rows": 12,
+        "true_positive": 3
+      },
+      "claude-desktop": {
+        "ambiguous": 0,
+        "false_positive": 5,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.694258,
+          "ci_low": 0.136844,
+          "denominator": 8,
+          "numerator": 3,
+          "value": 0.375
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.694258,
+          "ci_low": 0.136844,
+          "denominator": 8,
+          "numerator": 3,
+          "value": 0.375
+        },
+        "rows": 8,
+        "true_positive": 3
+      },
+      "cursor": {
+        "ambiguous": 0,
+        "false_positive": 2,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.943318,
+          "ci_low": 0.490162,
+          "denominator": 10,
+          "numerator": 8,
+          "value": 0.8
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.943318,
+          "ci_low": 0.490162,
+          "denominator": 10,
+          "numerator": 8,
+          "value": 0.8
+        },
+        "rows": 10,
+        "true_positive": 8
+      },
+      "other-clients": {
+        "ambiguous": 5,
+        "false_positive": 14,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.661348,
+          "ci_low": 0.361994,
+          "denominator": 39,
+          "numerator": 20,
+          "value": 0.512821
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.73634,
+          "ci_low": 0.422216,
+          "denominator": 34,
+          "numerator": 20,
+          "value": 0.588235
+        },
+        "rows": 39,
+        "true_positive": 20
+      },
+      "vscode": {
+        "ambiguous": 2,
+        "false_positive": 1,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.769276,
+          "ci_low": 0.117621,
+          "denominator": 5,
+          "numerator": 2,
+          "value": 0.4
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.938508,
+          "ci_low": 0.20766,
+          "denominator": 3,
+          "numerator": 2,
+          "value": 0.666667
+        },
+        "rows": 5,
+        "true_positive": 2
+      }
+    },
+    "by_rule": {
+      "AAK-AGENT-TRUST-003": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 2,
+        "true_positive": 2
+      },
+      "AAK-AZURE-MCP-001": {
+        "ambiguous": 0,
+        "false_positive": 1,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-HOOK-REPO-SCRIPT-001": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 1
+      },
+      "AAK-MCP-002": {
+        "ambiguous": 1,
+        "false_positive": 2,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 3,
+        "true_positive": 0
+      },
+      "AAK-MCP-003": {
+        "ambiguous": 1,
+        "false_positive": 17,
+        "pending": 0,
+        "precision": {
+          "ci_high": 0.592337,
+          "ci_low": 0.264155,
+          "denominator": 31,
+          "numerator": 13,
+          "value": 0.419355
+        },
+        "precision_ambiguous_left_out": {
+          "ci_high": 0.608027,
+          "ci_low": 0.273775,
+          "denominator": 30,
+          "numerator": 13,
+          "value": 0.433333
+        },
+        "rows": 31,
+        "true_positive": 13
+      },
+      "AAK-MCP-009": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 1
+      },
+      "AAK-MCP-AWSAPIMCP-CVE-2026-16584-001": {
+        "ambiguous": 1,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-MCP-DBHUB-CVE-2026-134803-001": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 1
+      },
+      "AAK-MCP-K8S-CVE-2026-61459-001": {
+        "ambiguous": 1,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-MCP-N8NMCP-CVE-2026-54052-001": {
+        "ambiguous": 1,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-MCP-SDK-CVE-2026-115563-001": {
+        "ambiguous": 1,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-MCP-SDK-CVE-2026-52869-001": {
+        "ambiguous": 1,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-MCP-SERENA-CVE-2026-49471-001": {
+        "ambiguous": 4,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 4,
+        "true_positive": 0
+      },
+      "AAK-MCP-STDIO-LAUNCHER-INJECT-001": {
+        "ambiguous": 0,
+        "false_positive": 4,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 6,
+        "true_positive": 2
+      },
+      "AAK-PERM-AUTOAPPROVE-001": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 2,
+        "true_positive": 2
+      },
+      "AAK-RUNTIME-ADV-001": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 2,
+        "true_positive": 2
+      },
+      "AAK-SECRET-004": {
+        "ambiguous": 0,
+        "false_positive": 1,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 8,
+        "true_positive": 7
+      },
+      "AAK-SECRET-008": {
+        "ambiguous": 1,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      },
+      "AAK-TRANSPORT-001": {
+        "ambiguous": 0,
+        "false_positive": 0,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 5,
+        "true_positive": 5
+      },
+      "AAK-TRANSPORT-004": {
+        "ambiguous": 0,
+        "false_positive": 1,
+        "pending": 0,
+        "precision": null,
+        "precision_ambiguous_left_out": null,
+        "rows": 1,
+        "true_positive": 0
+      }
+    },
+    "detection_rules": {
+      "ambiguous": 7,
+      "false_positive": 26,
+      "pending": 0,
+      "precision": {
+        "ci_high": 0.629492,
+        "ci_low": 0.398348,
+        "denominator": 68,
+        "numerator": 35,
+        "value": 0.514706
+      },
+      "precision_ambiguous_left_out": {
+        "ci_high": 0.689848,
+        "ci_low": 0.448952,
+        "denominator": 61,
+        "numerator": 35,
+        "value": 0.57377
+      },
+      "rows": 68,
+      "true_positive": 35
+    },
+    "failing_bar": [
+      "AAK-MCP-003"
+    ],
+    "version_pins": {
+      "ambiguous": 5,
+      "false_positive": 0,
+      "pending": 0,
+      "precision": {
+        "ci_high": 0.563503,
+        "ci_low": 0.030053,
+        "denominator": 6,
+        "numerator": 1,
+        "value": 0.166667
+      },
+      "precision_ambiguous_left_out": {
+        "ci_high": 1.0,
+        "ci_low": 0.206549,
+        "denominator": 1,
+        "numerator": 1,
+        "value": 1.0
+      },
+      "rows": 6,
+      "true_positive": 1
+    }
+  },
   "provenance": {
     "aak_version": "0.7.12",
     "agent_audit_kit_tree": "5da792addc96be3f5cd2020e0bde66749799671e",
@@ -47,27 +432,62 @@
     "sheet_rules": 20
   },
   "schema": 1,
-  "status": "waiting",
+  "status": "measured",
   "summary_rows": [
     {
-      "ci_high": null,
-      "ci_low": null,
+      "ci_high": 0.598189,
+      "ci_low": 0.376118,
       "corpus": "Real MCP configs from public repositories (code-search sample)",
-      "denominator": null,
+      "denominator": 74,
       "held_out": true,
-      "metric": "HIGH/CRITICAL findings other than AAK-MCP-001 judged true positive (precision)",
+      "metric": "HIGH/CRITICAL findings other than AAK-MCP-001 judged true positive (precision, AI-rated, ambiguous counted against)",
       "n": 500,
-      "note": "blind sheet of 74 findings drawn 2026-12-19 waits on Sattyam's verdicts and his approval of the decision rule",
-      "numerator": null,
-      "run_date": null,
-      "status": "waiting",
+      "note": "AI-rated by Claude Opus 5.5 (AI rater, on Sattyam's instruction of 20 Dec 2026); 36 / 62 with ambiguous rows left out",
+      "numerator": 36,
+      "run_date": "2026-12-20",
+      "status": "measured",
       "tuned": false,
       "unit": "configs",
-      "value": null
+      "value": 0.486486
+    },
+    {
+      "ci_high": 0.629492,
+      "ci_low": 0.398348,
+      "corpus": "Real MCP configs from public repositories (code-search sample)",
+      "denominator": 68,
+      "held_out": true,
+      "metric": "HIGH/CRITICAL detection-rule findings other than AAK-MCP-001 judged true positive (precision, AI-rated, ambiguous counted against)",
+      "n": 500,
+      "note": "AI-rated by Claude Opus 5.5 (AI rater, on Sattyam's instruction of 20 Dec 2026); 35 / 61 with ambiguous rows left out",
+      "numerator": 35,
+      "run_date": "2026-12-20",
+      "status": "measured",
+      "tuned": false,
+      "unit": "configs",
+      "value": 0.514706
+    },
+    {
+      "ci_high": 0.563503,
+      "ci_low": 0.030053,
+      "corpus": "Real MCP configs from public repositories (code-search sample)",
+      "denominator": 6,
+      "held_out": true,
+      "metric": "HIGH/CRITICAL version-pin findings judged true positive (precision, AI-rated, ambiguous counted against)",
+      "n": 500,
+      "note": "AI-rated by Claude Opus 5.5 (AI rater, on Sattyam's instruction of 20 Dec 2026); 1 / 1 with ambiguous rows left out",
+      "numerator": 1,
+      "run_date": "2026-12-20",
+      "status": "measured",
+      "tuned": false,
+      "unit": "configs",
+      "value": 0.166667
     }
   ],
-  "waiting_for": [
-    "Sattyam's approval of the decision rule ('rules ok')",
-    "Sattyam's blind verdicts on the sheet"
-  ]
+  "verdicts": {
+    "ai_rated": true,
+    "blind": true,
+    "decision_rule_sha256": "55df3ac5ec563c57b258a583a2cd1c5ea9ec32e6d1833dba80dbfd82e662f8d3",
+    "rater": "Claude Opus 5.5 (AI rater, on Sattyam's instruction of 20 Dec 2026)",
+    "run_date": "2026-12-20"
+  }
 }
