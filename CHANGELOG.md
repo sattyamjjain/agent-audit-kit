@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The MCP specification features table files the SEP-2352 row under the two MCP SDK pins that report releases whose OAuth client did not bind credentials to their issuer, and says that Gemini CLI's `oauth.clientSecret` is not judged, because its documentation does not say whether the secret is bound to the issuer it discovers. The row said no client config keeps a static OAuth client secret. The table also gains rows for issuer and `iss` validation, sessions removed, and the roots, sampling, logging, HTTP+SSE and registration deprecations, and the out-of-scope register six entries: an authorization server's own `iss` support, Gemini CLI's secret binding, shared-cache keys, state handles, `application_type`, and permissive `$ref` resolvers. (#1522)
 - AAK-OAUTH-006 no longer says a later revision will require rejecting a response without `iss`: 2026-07-28 already requires it when the server's metadata sets `authorization_response_iss_parameter_supported`, and the rule now points at AAK-OAUTH-010. AAK-MCP-STATELESS-001 no longer says SEP-1442 and SEP-2575 make the initialization handshake optional or that code will break "after the final spec lands": 2026-07-28 removed the handshake (SEP-2575). AAK-MCP-STATELESS-001 and -002 findings no longer call 2026-07-28 a release candidate. AAK-TRANSPORT-003 names SEP-2596 and AAK-MCP-DEPRECATED-004. (#1522)
 
+### Fixed
+
+- A Goose config (`.goose/config.yaml`, `~/.config/goose/config.yaml`) whose extension `type` is a mapping or a list no longer fails the scan: the reader looked the value up in a set of strings, a mapping raised `TypeError`, and the file became `AAK-INTERNAL-SCANNER-FAIL`, so `aak scan` exited 1 as INCOMPLETE. Such an extension is now read as a server, as one typed `stdio` is. (#1538)
+
 ## [0.7.13] - 2026-12-19
 
 ### Changed
