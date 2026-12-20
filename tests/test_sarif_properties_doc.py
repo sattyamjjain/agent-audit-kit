@@ -63,8 +63,10 @@ def _busy_result() -> ScanResult:
     failure = make_finding("AAK-INTERNAL-SCANNER-FAIL", "", "scanner='Agent config' error=RuntimeError: boom")
     gap = make_finding("AAK-LLM-002", ".mcp.json", "tool 'x' not analyzed: no credential")
     custom = make_custom_finding(_custom_rule(), ".mcp.json", "server acme", 3)
+    # A rule a benchmark measured, so its descriptor claims a `precision`.
+    measured = make_finding("AAK-PQC-KEX-001", "nginx.conf", "ssl_ecdh_curve X25519", 3)
     result = ScanResult(
-        findings=[finding, failure, gap, custom], files_scanned=2, data_feeds=_stale_feeds(), agent_surface_files=1,
+        findings=[finding, failure, gap, custom, measured], files_scanned=2, data_feeds=_stale_feeds(), agent_surface_files=1,
         analysis={"typescript": {"status": "data-flow", "grammar": "tree-sitter-typescript 0.23.2",
                                  "candidateFiles": "1", "analysedFiles": "1"}},
     )
