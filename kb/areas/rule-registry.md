@@ -107,6 +107,9 @@ Held rules, and why:
   ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)). HELPER-002 now has an
   AI-rated number, 0 of 1, below its 80% bar, so its hold reason says it waits on a fix and a re-measure
   ([why](../decisions/2026-12-20-ai-rated-verdicts-on-two-blind-sheets.md)).
+- AAK-MCP-003 is held: the real-configs study measured it below its 80% bar on AI-rated verdicts,
+  and it gates again only after a fix and a re-measure of the same sample
+  ([why](../decisions/2026-12-20-aak-mcp-003-held-below-its-real-config-bar.md)).
 - A data-flow arm that replaces a regex arm which already gated keeps gating (TypeScript, Rust).
   Sattyam may hold them ([why](../decisions/2026-12-06-ts-and-rust-data-flow-arms-gate.md)).
 - Plain pattern and syntax-tree rules for a new spec (the MCP auth 2026 rules) gate. Holding them would

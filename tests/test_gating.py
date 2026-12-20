@@ -28,6 +28,7 @@ from agent_audit_kit.rules.gating import (
     NOT_GATING,
     SCOPED_RESULTS_PAGE,
     UNMEASURED_CODE_FLOW,
+    BELOW_BAR_ON_REAL_CONFIGS,
     SETTINGS_BELOW_BAR,
     gates_build,
     reason,
@@ -38,6 +39,8 @@ AGENT_CONFIG = REPO / "agent_audit_kit" / "scanners" / "agent_config.py"
 RESULTS_MD = REPO / "benchmarks" / "false_positive" / "RESULTS.md"
 POLYGLOT_MD = REPO / "benchmarks" / "taint_polyglot" / "RESULTS.md"
 SETTINGS_MD = REPO / "benchmarks" / "settings_helpers" / "RESULTS.md"
+REAL_CONFIGS_MD = REPO / "benchmarks" / "neutral" / "real_configs" / "RESULTS.md"
+REAL_CONFIGS_JSON = REPO / "benchmarks" / "neutral" / "real_configs" / "results.json"
 SCOPED_RESULTS_MD = REPO / SCOPED_RESULTS_PAGE
 
 # Rules that read instruction files from outside agent_config.py.
@@ -97,7 +100,7 @@ def test_every_held_rule_is_real_and_held_for_a_known_reason() -> None:
     assert NOT_GATING == frozenset(HELD)
     for rule_id, hold in HELD.items():
         assert rule_id in RULES, f"{rule_id} is not in the registry"
-        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW, SETTINGS_BELOW_BAR), rule_id
+        assert hold in (INSTRUCTION_FILES, UNMEASURED_CODE_FLOW, SETTINGS_BELOW_BAR, BELOW_BAR_ON_REAL_CONFIGS), rule_id
         assert reason(rule_id).endswith(f"({hold.results_page})")
 
 
@@ -152,6 +155,20 @@ def test_the_settings_holds_and_the_settings_results_agree() -> None:
     assert ("stays held: its precision is below the 80% bar" in text) == bool(held)
     for rule_id in held:
         assert rule_id in text, f"{rule_id} is held but {SETTINGS_MD.name} does not list it"
+
+
+def test_the_real_config_holds_are_the_rules_below_its_bar() -> None:
+    """Item 8 of the real-configs plan: a rule with 10 or more judged rows under 80% moves to
+    `HELD` after the result merges, and the page's result block says it is held; leaving the
+    set waits on a fix and a re-measure of the same sample."""
+    results = json.loads(REAL_CONFIGS_JSON.read_text(encoding="utf-8"))
+    held = sorted(r for r, h in HELD.items() if h is BELOW_BAR_ON_REAL_CONFIGS)
+    assert held == results["precision"]["failing_bar"] == ["AAK-MCP-003"]
+    page = " ".join(REAL_CONFIGS_MD.read_text(encoding="utf-8").split())
+    for rule_id in held:
+        assert f"Failing the bar (item 8): `{rule_id}`" in page
+        assert "is in `HELD` in `agent_audit_kit/rules/gating.py`" in page
+        assert not gates_build(rule_id)
 
 
 def test_no_high_instruction_file_rule_gates_unmeasured() -> None:
