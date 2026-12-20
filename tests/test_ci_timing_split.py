@@ -64,7 +64,7 @@ def test_every_part_gets_tests() -> None:
 
 def test_the_legs_leave_the_timing_tests_to_the_timing_jobs() -> None:
     jobs = _jobs()
-    assert _runs(jobs["test"]) == ['pytest -v --tb=short -n auto -m "not timing"']
+    assert _runs(jobs["test"]) == ['pytest -v --tb=short -n auto -m "not timing" $COVERAGE_ARGS']
     for key in ("timing", "timing-after-merge"):
         assert _runs(jobs[key]) == ["pytest -v --tb=short -m timing"], key
 

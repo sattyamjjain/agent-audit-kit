@@ -196,6 +196,16 @@ testpaths = ["tests"]
 # and macOS CI legs deselect them (tests/_os_legs.py says why).
 markers = ["timing: bounds elapsed time; run on the Linux legs only"]
 
+# Line coverage, measured on the 3.13 CI leg (tests/test_ci_coverage.py says why
+# one leg, and why not branches).
+[tool.coverage.run]
+source = ["agent_audit_kit"]
+
+[tool.coverage.report]
+precision = 1
+# Half a point under the 94.1% the first CI run measured (#1558).
+fail_under = 93.5
+
 [tool.ruff]
 # CVE fixtures contain intentionally broken / vulnerable code; they are
 # scanner INPUT, not library code, so lint them loosely. The conftest.py
