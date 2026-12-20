@@ -406,10 +406,10 @@
       "other-clients": 100,
       "vscode": 100
     },
-    "high_critical_findings": 180,
+    "high_critical_findings": 179,
     "manifest_sha256": "edd0733f57305914955756947754c483b866054f5f0657b1f68c032b13048d9c",
     "off_sheet": {
-      "AAK-MCP-001": 106
+      "AAK-MCP-001": 105
     },
     "sheet_pin_rules": [
       "AAK-MCP-AWSAPIMCP-CVE-2026-16584-001",

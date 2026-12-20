@@ -10,7 +10,7 @@
   },
   "findings": {
     "claude-code": {
-      "AAK-MCP-001": 37,
+      "AAK-MCP-001": 36,
       "AAK-MCP-002": 2,
       "AAK-MCP-003": 1,
       "AAK-MCP-DBHUB-CVE-2026-134803-001": 1,

@@ -74,7 +74,7 @@ with their group, rule and code; the rows' locations and the rater's notes stay 
 
 <!-- sample:start (run.py results --write) -->
 
-Drawn 2026-12-19: 500 config files from 499 repositories (manifest SHA-256 `edd0733f57305914`, kept in the user cache), 180 HIGH or CRITICAL findings.
+Drawn 2026-12-19: 500 config files from 499 repositories (manifest SHA-256 `edd0733f57305914`, kept in the user cache), 179 HIGH or CRITICAL findings.
 
 | Group | Files | Sheet rows |
 |---|---:|---:|
@@ -85,7 +85,7 @@ Drawn 2026-12-19: 500 config files from 499 repositories (manifest SHA-256 `edd0
 | other-clients | 100 | 39 |
 | all | 500 | 74 |
 
-Sheet rows: 74 from 20 rules, 68 from detection rules and 6 from version pins (pin set: the four pin tables (agent_audit_kit/rules/pins.py absent)). Counted, not on the sheet: AAK-MCP-001 106. Scanned by AAK 0.7.12 (package digest `e350acb27184fb54`).
+Sheet rows: 74 from 20 rules, 68 from detection rules and 6 from version pins (pin set: the four pin tables (agent_audit_kit/rules/pins.py absent)). Counted, not on the sheet: AAK-MCP-001 105. Scanned by AAK 0.7.12 (package digest `e350acb27184fb54`).
 
 <!-- sample:end -->
 
@@ -199,3 +199,4 @@ a new hash and says so in the History table.
 | 2026-12-19 | waiting | Item 8 reworded after the draw, before any verdict or approval: the 80% bar was called "the house bar for a rule that gates"; decision 2026-12-06 sets it for instruction-file and settings rules, so the item now says it is borrowed. The bar is unchanged; the decision rule's hash is new. |
 | 2026-12-20 | waiting | Item 6 and the approval sentence above it reworded before the first verdict was imported, though after the rater had read the sheet: Sattyam handed the approval and the verdicts to an AI rater, Claude Opus 5.5, so item 6 now names it, says the verdicts are AI-rated and not independent, and describes how masked values are judged by shape. The codes and every other item are unchanged; the decision rule's hash is new. |
 | 2026-12-20 | measured | 74 verdicts imported, AI-rated by Claude Opus 5.5 on Sattyam's instruction: 36 / 74 = 48.6% [37.6%, 59.8%], ambiguous rows counted against; AAK-MCP-003, 13 / 31 = 41.9%, fails the 80% bar. No rule was changed before this result. |
+| 2026-12-20 | measured | Re-scanned for PR #1536 (AAK-MCP-001 counts an entry's own `oauth` setup as a declared scheme), which `make neutral-real-configs-check` requires, since it re-derives the sample from the cache: claude-code's AAK-MCP-001 count goes from 37 to 36 (106 to 105 in all, so 180 to 179 HIGH or CRITICAL findings). The sheet is still 74 rows and no verdict is affected; the scan record above stays AAK 0.7.12's. |
