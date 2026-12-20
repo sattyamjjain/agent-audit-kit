@@ -23,6 +23,8 @@ from agent_audit_kit.scanners._helpers import (
     read_bytes_capped,
     read_text_capped,
     read_text_refusing,
+    refuse,
+    refuse_unread,
     url_readings,
 )
 from agent_audit_kit.scanners._launchers import shell_words
@@ -307,7 +309,7 @@ def _hook_sources(
 
 def _sources(
     project_root: Path, include_user_config: bool, scanned_files: set[str], claude_only: bool,
-    surface_scope: str = "project", tree: _PluginTree | None = None,
+    surface_scope: str = "project", tree: _PluginTree | None = None, report: bool = False,
 ) -> Iterator[tuple[str, str, Any, str]]:
     """``(relative path, text, hooks block, dialect)`` for Claude Code's hook files.
 
@@ -323,6 +325,10 @@ def _sources(
     Every other client's file is read through `_hook_dialects`. Under
     `surface_scope="machine"` only the user's settings file: no tree is walked.
     `tree` is the walk `scan` has already made, so the tree is walked once.
+    With `report` (this scanner's own read, which comes first), a settings or
+    plugin hooks file over its cap, or one that does not parse as JSON, is
+    reported against the file (`_helpers.refuse_unread`), never skipped as a
+    clean result; `agent_gates` reads the same files and stays quiet.
     """
     for path in _find_settings(project_root, include_user_config, surface_scope):
         try:
@@ -330,7 +336,9 @@ def _sources(
             if len(raw_text) > _MAX_HOOK_FILE_CHARS:
                 continue
             data = loads_json(raw_text, path)
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError) as exc:
+            if report:
+                refuse_unread(path, exc, "JSON")
             continue
         rel_path = _relative(path, project_root)
         scanned_files.add(rel_path)
@@ -350,10 +358,15 @@ def _sources(
         # take the whole scanner down, and the settings findings with it.
         try:
             if path.stat().st_size > _MAX_PLUGIN_OR_SKILL_BYTES:
+                if report:
+                    refuse(path, f"not read: larger than {_MAX_PLUGIN_OR_SKILL_BYTES:,} bytes, "
+                                 "the cap its reader reads up to")
                 continue
             raw_text = read_text_capped(path, _MAX_PLUGIN_OR_SKILL_BYTES, errors="replace")
             data = loads_json(raw_text, path)
-        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError) as exc:
+            if report:
+                refuse_unread(path, exc, "JSON")
             continue
         rel_path = _relative(path, project_root)
         scanned_files.add(rel_path)
@@ -1155,7 +1168,7 @@ def scan(
     scanned_files: set[str] = set()
     project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
     tree = _plugin_tree(project_root) if surface_scope == "project" else None
-    sources = _sources(project_root, include_user_config, scanned_files, False, surface_scope, tree)
+    sources = _sources(project_root, include_user_config, scanned_files, False, surface_scope, tree, report=True)
     for rel_path, raw_text, hooks, dialect in sources:
         if hooks:
             findings.extend(_scan_hooks(rel_path, raw_text, hooks, dialect, _project_of(project_root, rel_path)))

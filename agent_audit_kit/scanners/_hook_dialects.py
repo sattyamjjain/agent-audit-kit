@@ -47,6 +47,8 @@ from ._helpers import (
     loads_toml,
     read_text_capped,
     read_text_refusing,
+    refuse,
+    refuse_unread,
 )
 
 #: A Cline hook script over this many bytes is not read, as a plugin's
@@ -254,11 +256,13 @@ def _script_lines(text: str) -> tuple[tuple[int, str], ...]:
     return tuple(out)
 
 
-def _load_script(path: Path, display: str) -> HookFile | None:
+def _load_script(path: Path, display: str, report: bool = False) -> HookFile | None:
     if not is_cline_script(path.name):
         return None
     try:
         if path.stat().st_size > SCRIPT_MAX_BYTES:
+            if report:
+                refuse(path, f"not read: larger than {SCRIPT_MAX_BYTES:,} bytes, the cap its reader reads up to")
             return None
         text = read_text_refusing(path, SCRIPT_MAX_BYTES, errors="replace")
     except OSError:
@@ -267,23 +271,28 @@ def _load_script(path: Path, display: str) -> HookFile | None:
     return HookFile(path, display, "cline-hook-script", text, ((path.name, handler),), _script_lines(text))
 
 
-def load(path: Path, dialect: str, display: str) -> HookFile | None:
+def load(path: Path, dialect: str, display: str, *, report: bool = False) -> HookFile | None:
     """The hook file at `path` in `dialect`, read and parsed, or None.
 
     None for a file that cannot be read or parsed (a hostile one is refused by the
     parse helpers on the way, and `run_scan` reports it), for a Cline file that is
     not a hook script, and for a dialect this module does not read. Read up to
     `CONFIG_MAX_BYTES`, a Cline script up to `SCRIPT_MAX_BYTES`, decoded with
-    `errors="replace"`.
+    `errors="replace"`. With `report` (`project_files` and `host_files`, which
+    `hook_injection` reads first), a file over its cap or one that does not parse
+    as its client parses it is reported against the file
+    (`_helpers.refuse_unread`), never skipped as a clean result.
     """
     if dialect == "cline-hook-script":
-        return _load_script(path, display)
+        return _load_script(path, display, report)
     if dialect not in DIALECTS:
         return None
     try:
         text = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
         data = _parse(text, path, dialect)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        if report:
+            refuse_unread(path, exc, "TOML" if dialect == "codex-toml" else "JSON with comments (JSONC)")
         return None
     return HookFile(path, display, dialect, text, tuple(handlers(data, dialect)))
 
@@ -304,7 +313,7 @@ def project_files(project_root: Path) -> list[HookFile]:
     """
     out: list[HookFile] = []
     for located in surfaces.root_files(project_root, readers="hook_injection", kinds=("hooks",)):
-        loaded = load(located.path, located.surface.dialect, located.display)
+        loaded = load(located.path, located.surface.dialect, located.display, report=True)
         if loaded is not None:
             out.append(loaded)
     return out
@@ -319,7 +328,7 @@ def host_files(*, user: bool = True, system: bool = False) -> list[HookFile]:
     """
     out: list[HookFile] = []
     for located in surfaces.host_files(readers="hook_injection", kinds=("hooks",), user=user, system=system):
-        loaded = load(located.path, located.surface.dialect, located.display)
+        loaded = load(located.path, located.surface.dialect, located.display, report=True)
         if loaded is not None:
             out.append(loaded)
     return out

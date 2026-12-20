@@ -111,12 +111,19 @@ def test_a_goose_config_without_an_extensions_map_has_no_servers(data: object) -
     assert goose_server_maps(data) == []
 
 
-def test_an_invalid_goose_yaml_is_skipped_without_a_crash(tmp_path: Path) -> None:
+def test_an_invalid_goose_yaml_is_reported_once_without_a_crash(tmp_path: Path) -> None:
+    """No scanner crashes on it, and it is not a clean result either: the MCP
+    config reader reports it once as a file that does not parse as YAML (LFD126
+    brief item 2, `tests/test_unread_agent_configs.py`), and no other scanner
+    reports it."""
     target = tmp_path / GOOSE
     target.parent.mkdir(parents=True)
     target.write_text("extensions:\n  fs: [unclosed\n")
     result = run_scan(project_root=tmp_path)
-    assert not [f for f in result.findings if f.rule_id == "AAK-INTERNAL-SCANNER-FAIL"]
+    unread = [f.evidence for f in result.findings if f.rule_id == "AAK-INTERNAL-SCANNER-FAIL"]
+    assert len(unread) == 1
+    assert unread[0].startswith("scanner='MCP configuration' error=RefusedFile: ")
+    assert "does not parse as YAML: " in unread[0]
     for module in (mcp_config, transport_security):
         assert module.scan(tmp_path) == ([], set())
 

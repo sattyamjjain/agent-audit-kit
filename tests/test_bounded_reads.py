@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -222,6 +223,31 @@ def test_a_project_of_fifo_symlinks_scans_and_no_scanner_waits(tmp_path: Path) -
     assert seconds < 60
 
 
+_PERMISSIONS = "Client configs that approve commands, edits or tools without asking"
+
+#: The agent configs among `_TARGETS`, each over its reader's cap when linked to
+#: the 200 MB file, and the scanner that reads that kind of file first and so
+#: reports it (`_helpers.refuse_unread`, LFD126 brief item 2). `opencode.json`
+#: holds MCP servers and approval settings, so both of their readers report it:
+#: neither one's rules were evaluated on it.
+_UNREAD_OVER_CAP = sorted([
+    ("Agent config", "AGENTS.md"),
+    ("Agent config", "CLAUDE.md"),
+    (_PERMISSIONS, "opencode.json"),
+    ("Hook injection", ".claude/settings.json"),
+    ("Hook injection", "hooks/hooks.json"),
+    ("MCP configuration", ".continue/mcpServers/x.yaml"),
+    ("MCP configuration", ".cursor/mcp.json"),
+    ("MCP configuration", ".mcp.json"),
+    ("MCP configuration", ".vscode/mcp.json"),
+    ("MCP configuration", ".zed/settings.json"),
+    ("MCP configuration", "gemini-extension.json"),
+    ("MCP configuration", "mcp.json"),
+    ("MCP configuration", "opencode.json"),
+])
+_OVER_CAP_RE = re.compile(r"scanner='([^']+)' error=RefusedFile: ([^:]+): not read: larger than [0-9,]+ bytes, ")
+
+
 def test_a_project_of_symlinks_to_a_200_mb_file_reads_none_of_it(tmp_path: Path) -> None:
     """Each scanner that read the file whole spent 200 MB of memory on it (peaks
     of 400 to 590 MB), and two were still reading after 90 s. A sparse file
@@ -235,9 +261,15 @@ def test_a_project_of_symlinks_to_a_200_mb_file_reads_none_of_it(tmp_path: Path)
     project = tmp_path / "proj"
     _link_everything(project, big)
     seconds, peak, failures = _scan_in_subprocess(project, timeout=240, traced=True)
-    # A file over its reader's cap is skipped silently, but the pin file is one
-    # the user made to be compared, so the pin-drift check reports it unread.
-    assert len(failures) == 1 and "PinFileError" in failures[0] and "larger than 1,000,000 bytes" in failures[0]
+    # The pin file is one the user made to be compared, so the pin-drift check
+    # reports it unread; each agent config is reported by its first reader
+    # (`_UNREAD_OVER_CAP`). Every other file over its reader's cap is skipped
+    # in silence, as its rule states.
+    pins = [f for f in failures if "PinFileError" in f]
+    assert len(pins) == 1 and "larger than 1,000,000 bytes" in pins[0]
+    matched = [_OVER_CAP_RE.match(f) for f in failures if f not in pins]
+    assert all(matched), [f for f in failures if f not in pins and not _OVER_CAP_RE.match(f)]
+    assert sorted(m.groups() for m in matched if m) == _UNREAD_OVER_CAP
     assert peak < 100_000_000, f"the scan allocated {peak / 1e6:.0f} MB at its peak: a scanner read the file"
     assert seconds < 60
 
@@ -306,6 +338,11 @@ _UNDERSTATED_REASON = "bytes when read, although its size said it was not"
 #: script through `_hook_dialects`.
 _READ_IN = {"hook_injection": "_hook_dialects"}
 
+#: Readers of a file an agent client loads, which report one over their cap rather
+#: than skip it in silence (`_helpers.refuse_unread`, LFD126 brief item 2): a Cline
+#: hook script over the cap is not read, and the scan says so.
+_REPORTS_OVER_CAP = {"hook_injection"}
+
 
 def _padded(size: int) -> bytes:
     """`size` bytes of comment lines, which every reader here reads as nothing."""
@@ -352,15 +389,20 @@ _IDS = [row[0] for row in _STAT_THEN_READ]
 def test_a_file_whose_stat_understates_its_size_is_refused_not_read_whole(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, rel: str, cap: int, others: dict[str, str]
 ) -> None:
-    """One byte over the cap with an honest stat, the file is skipped in silence,
-    as the rule states. One byte over with a stat that says it is small, it is
-    refused, where the stat-then-read read it whole and refused nothing."""
+    """One byte over the cap with an honest stat, the file is not read, as the
+    rule states: skipped in silence, or for an agent client's file reported. One
+    byte over with a stat that says it is small, it is refused, where the
+    stat-then-read read it whole and refused nothing."""
     import importlib
 
     module = importlib.import_module(f"agent_audit_kit.scanners.{name}")
     project, target = _project(tmp_path, rel, others)
     target.write_bytes(_padded(cap + 1))
-    assert _scan_refusals(module, project) == {}
+    honest = _scan_refusals(module, project)
+    if name in _REPORTS_OVER_CAP:
+        assert honest == {str(target): f"not read: larger than {cap:,} bytes, the cap its reader reads up to"}
+    else:
+        assert honest == {}
     _understate(monkeypatch, target)
     refused = _scan_refusals(module, project)
     assert refused == {str(target): f"larger than {cap:,} {_UNDERSTATED_REASON}"}
