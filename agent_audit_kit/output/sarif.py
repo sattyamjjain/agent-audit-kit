@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -318,6 +319,10 @@ def format_results(
     line_cache: LineCache | None = None,
     include_suppressed: bool = True,
     split_by_config: bool = False,
+    started: datetime | None = None,
+    finished: datetime | None = None,
+    exit_code: int | None = None,
+    version_control: dict[str, Any] | None = None,
 ) -> str:
     """Format scan results as SARIF 2.1.0 JSON for GitHub Code Scanning.
 
@@ -354,6 +359,15 @@ def format_results(
             category; the root's run keeps the notifications and properties. A
             run is written for every config, with or without results, so fixing a
             package's last finding closes its alerts.
+        started, finished: when the scan started and finished, written as each
+            invocation's `startTimeUtc` and `endTimeUtc` (SARIF 2.1.0 3.20.7,
+            3.20.8); left out when None.
+        exit_code: the code the command exits with (`exitCode`, 3.20.9), which
+            `aak scan` decides before it writes any report; left out when None,
+            as for a one-file check that is not a process of its own.
+        version_control: the checkout the scan read (`vcs.version_control`),
+            written as the run's `versionControlProvenance` (3.23); left out when
+            None.
     """
     if fingerprint_strategy not in FINGERPRINT_STRATEGIES:
         raise ValueError(
@@ -369,6 +383,13 @@ def format_results(
         _run(scope, findings, result, project_root, fingerprint_strategy, cache, min_severity)
         for scope, findings in groups.items()
     ]
+    # One process ran every run, so each run's invocation carries its times and exit
+    # code, and each run names the checkout.
+    invocation = _invocation_record(started, finished, exit_code)
+    for run in runs:
+        run["invocations"][0].update(invocation)
+        if version_control:
+            run["versionControlProvenance"] = [version_control]
     sarif_doc: dict[str, Any] = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
@@ -404,6 +425,23 @@ def format_results(
         ]
 
     return json.dumps(sarif_doc, indent=2)
+
+
+def _invocation_record(started: datetime | None, finished: datetime | None, exit_code: int | None) -> dict[str, Any]:
+    """`exitCode`, `startTimeUtc` and `endTimeUtc`, each only when known."""
+    record: dict[str, Any] = {}
+    if exit_code is not None:
+        record["exitCode"] = exit_code
+    if started is not None:
+        record["startTimeUtc"] = _utc(started)
+    if finished is not None:
+        record["endTimeUtc"] = _utc(finished)
+    return record
+
+
+def _utc(when: datetime) -> str:
+    """SARIF's date-time form (3.9): UTC, to the millisecond, with a `Z`."""
+    return when.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def _by_config(findings: list[Finding], scopes: list[str]) -> dict[str, list[Finding]]:
