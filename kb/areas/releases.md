@@ -194,7 +194,8 @@ Rules for the cut:
 - `gh run watch --exit-status` can exit 1 on a passing GitHub API blip; read
   `gh run view --json status,conclusion,jobs`. The run sits "waiting" on the `distribution` approval, so
   poll the publish jobs, not the run.
-- The tagged-commit test legs run the suite in parallel and the timing tests serially after it, so expect
+- The tagged-commit test legs, one per Python 3.9 to 3.13, run the suite in parallel and the timing tests
+  serially after it (pull requests time only 3.9 and 3.13, so this is where every version gates), so expect
   about 30 to 40 minutes; publishing takes about 13 minutes after the tests. A slow 3.9 leg is not a hang.
   The release's macOS job ("Test suite (macOS)") gates `build` too; one cancelled early with no log is a lost
   runner: re-run it when the rest finishes.

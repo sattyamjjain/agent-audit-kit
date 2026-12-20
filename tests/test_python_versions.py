@@ -74,10 +74,11 @@ def test_requires_python_floor_is_the_matrix_minimum() -> None:
     assert floor.group(1) == min(_matrix("ci.yml"), key=_key)
 
 
-def test_release_matrix_is_a_subset_holding_the_floor_and_the_image() -> None:
+def test_release_matrix_is_the_whole_ci_matrix() -> None:
+    """Pull requests run the timing tests on the oldest and newest Python only
+    (tests/test_ci_timing_split.py), so the tagged commit runs every version's."""
     ci, release = _matrix("ci.yml"), _matrix("release.yml")
-    assert set(release) <= set(ci), sorted(set(release) - set(ci))
-    assert min(ci, key=_key) in release
+    assert sorted(release, key=_key) == sorted(ci, key=_key)
 
 
 def test_the_image_runs_a_version_ci_and_the_release_test() -> None:
