@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,7 @@ SLOTS = [
     "org-policy",             # 21
     "allow-policy-fetch",     # 22
     "require-policy-sha256",  # 23
+    "no-suppressions",        # 24
 ]
 
 
@@ -114,7 +116,7 @@ _POINTER = "::notice title=AgentAuditKit SARIF::"
 
 def _run(
     tmp_path: Path, exit_code: int = 0, slots: int = len(SLOTS), score_exit: int = 0, update_exit: int = 0,
-    **inputs: str,
+    real_cli: bool = False, **inputs: str,
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str], Path]:
     """Run entrypoint.sh as the Action would, with ``inputs`` (underscores for
     hyphens) over action.yml's defaults, passing the first ``slots`` arguments.
@@ -122,7 +124,7 @@ def _run(
     working directory, as in a Docker action. The stand-in CLI logs every call
     to ``calls.txt``; its `score` writes ``{}`` to its ``-o`` file and exits
     ``score_exit``, writing nothing when that is not 0; its `update` exits
-    ``update_exit``."""
+    ``update_exit``. With ``real_cli`` it is this checkout's CLI instead."""
     workspace, bin_dir = tmp_path / "ws", tmp_path / "bin"
     workspace.mkdir(exist_ok=True)
     bin_dir.mkdir()
@@ -143,6 +145,11 @@ def _run(
         f"exit {exit_code}\n",
         encoding="utf-8",
     )
+    if real_cli:
+        fake.write_text(
+            f'#!/usr/bin/env bash\nPYTHONPATH="{REPO}" exec "{sys.executable}" -m agent_audit_kit.cli "$@"\n',
+            encoding="utf-8",
+        )
     fake.chmod(0o755)
     values = {**_defaults(), "update-feeds": "false", "comment-on-pr": "false"}
     values.update({key.replace("_", "-"): value for key, value in inputs.items()})
@@ -260,6 +267,67 @@ def test_the_baseline_and_sarif_suppressed_inputs_reach_the_scan(tmp_path: Path)
     args = _scan_args(tmp_path)
     assert args[args.index("--baseline") + 1] == ".aak-baseline.json"
     assert args[args.index("--sarif-suppressed") + 1] == "include"
+
+
+# ---------------------------------------------------------------------------
+# no-suppressions (slot 24): a pull request cannot loosen its own verdict.
+# ---------------------------------------------------------------------------
+
+
+@needs_bash
+def test_no_suppressions_is_off_by_default(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert "--no-suppressions" not in _scan_args(tmp_path)
+
+
+@needs_bash
+def test_an_older_workflow_without_the_slot_runs_with_suppressions(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path, slots=23)
+    assert proc.returncode == 0, proc.stderr
+    assert "--no-suppressions" not in _scan_args(tmp_path)
+
+
+@needs_bash
+def test_no_suppressions_true_reaches_the_scan(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path, no_suppressions="true")
+    assert proc.returncode == 0, proc.stderr
+    assert "--no-suppressions" in _scan_args(tmp_path)
+
+
+@needs_bash
+def test_a_baseline_input_beside_no_suppressions_is_dropped_with_a_warning(tmp_path: Path) -> None:
+    proc, _, _ = _run(tmp_path, no_suppressions="true", baseline=".aak-baseline.json")
+    assert proc.returncode == 0, proc.stderr
+    args = _scan_args(tmp_path)
+    assert "--no-suppressions" in args and "--baseline" not in args
+    assert "::warning title=AgentAuditKit suppressions::the baseline input" in proc.stdout
+
+
+@needs_bash
+def test_a_pull_request_cannot_baseline_its_own_finding_away(tmp_path: Path) -> None:
+    """The threat model's open row: a pull request adds a baseline (or a waiver,
+    or an aak-ignore comment) through the repository's own config and passes.
+    Run end to end through entrypoint.sh with this checkout's CLI."""
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    shutil.copy(REPO / "examples" / "vulnerable-configs" / "01-no-auth-remote" / ".mcp.json", workspace / ".mcp.json")
+    created = subprocess.run(
+        [sys.executable, "-m", "agent_audit_kit.cli", "scan", str(workspace), "--create-baseline",
+         str(workspace / ".aak-baseline.json"), "--format", "json", "--no-step-summary"],
+        env={**os.environ, "PYTHONPATH": str(REPO)}, capture_output=True, text=True,
+    )
+    assert created.returncode == 0, created.stderr
+    (workspace / ".agent-audit-kit.yml").write_text("baseline: .aak-baseline.json\n", encoding="utf-8")
+
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    loosened, _, _ = _run(tmp_path / "a", real_cli=True, path=str(workspace))
+    assert loosened.returncode == 0, loosened.stdout + loosened.stderr
+
+    held, outputs, _ = _run(tmp_path / "b", real_cli=True, path=str(workspace), no_suppressions="true")
+    assert held.returncode == 1, held.stdout + held.stderr
+    assert int(outputs["critical-count"]) >= 1
 
 
 # ---------------------------------------------------------------------------

@@ -222,6 +222,20 @@ A repository's own comments, waivers and baseline are its author's claims.
 aak scan ./vendored-server --no-suppressions
 ```
 
+The same holds for a pull request against your own repository: it can add a
+waiver, a baseline entry or a comment that accepts the finding it introduces.
+In the GitHub Action, `no-suppressions: true` passes the flag. The input was
+added in v0.7.14: `@v0.7.13` and earlier ignore it with an "Unexpected input"
+warning and keep the repository's suppressions. Pair it with an `org-policy`
+floor, which holds the config's other keys (`rules`, `exclude-rules`,
+`ignore-paths`, `severity`, `fail-on`):
+
+```yaml
+- uses: sattyamjjain/agent-audit-kit@v0.7.13
+  with:
+    no-suppressions: true
+```
+
 `inline-suppressions: false` in your own `.agent-audit-kit.yml` turns comments
 off for your repository while keeping waivers and the baseline.
 

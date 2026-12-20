@@ -103,6 +103,10 @@ inputs:
     description: 'The SHA-256 the org policy in force must have; the scan exits 2 when it differs or no policy is in force, so a repository cannot drop or swap the policy its config names. Empty skips the check.'
     required: false
     default: ''
+  no-suppressions:
+    description: '`true` passes `--no-suppressions`: the scan ignores the repository''s aak-ignore comments and the waivers and baseline in its .agent-audit-kit.yml, and the baseline input with them, so a pull request cannot accept its own findings. Set it in a workflow that gates pull requests from people you do not review first. The config''s other keys still apply; hold them with org-policy. Default `false` keeps the repository''s suppressions.'
+    required: false
+    default: 'false'
 
 outputs:
   findings-count:
@@ -146,3 +150,4 @@ runs:
     - ${{ inputs.org-policy }}
     - ${{ inputs.allow-policy-fetch }}
     - ${{ inputs.require-policy-sha256 }}
+    - ${{ inputs.no-suppressions }}
