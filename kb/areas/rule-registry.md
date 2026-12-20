@@ -155,6 +155,10 @@ the tier applies on every report is on [scan-and-outputs](scan-and-outputs.md).
 
 ## Rule text
 
+- A new rule needs a test that makes it fire and a test function that names it beside an absence
+  assertion (`not in`, `== []`). `tests/test_every_rule_is_tested.py` reads the tests as text and
+  fails without both. The older rules it finds no quiet test for are listed there, and that list
+  only shrinks.
 - Every rule's limitation says what it reads and where it stops. Each stated limit has a fixture pair
   under `tests/fixtures/limitations/<RULE>/{positive,blind_spot}`. A detection change that now fires
   on a `blind_spot` fixture breaks `test_limitation_is_proven`: take that limit out of the text.
