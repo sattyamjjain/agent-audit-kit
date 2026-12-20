@@ -137,6 +137,22 @@ def test_security_policy_names_the_same_route() -> None:
     assert ADVISORY_FORM in bug_template
 
 
+def test_security_policy_states_the_evidence_a_report_needs() -> None:
+    """A report names what it was tested on, gives an input that reproduces it and was
+    checked by a person; AI help is welcome on those terms. A stated limitation is not a
+    vulnerability, and a false negative needs a file that should fire (LFD126, C20)."""
+    policy = (REPO / "SECURITY.md").read_text(encoding="utf-8")
+    for phrase in (
+        "commit",
+        "the exact command",
+        "A person must have run",
+        "written with AI help are welcome",
+        "stated limitation",
+        "should fire",
+    ):
+        assert phrase in policy, f"SECURITY.md no longer says {phrase!r}"
+
+
 def test_readme_has_the_scorecard_badge_where_the_badge_script_finds_it() -> None:
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert "https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" in readme
