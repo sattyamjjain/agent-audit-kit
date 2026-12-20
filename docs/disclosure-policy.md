@@ -8,17 +8,34 @@ on that leaderboard, we follow this policy.
 
 When our weekly crawl discovers a previously-unseen finding, we:
 
-1. Open a **private** security advisory (or private issue) on the
+1. Read the affected project's `SECURITY.md` and threat model, if it has
+   them. Use the channel they name, and follow their rules on reports
+   written with AI help.
+2. Check the finding again on the file as it is on the default branch,
+   and note the commit SHA. A person reads the file and confirms the
+   finding before anything is sent, and a person sends the notice: no
+   bot or AI session sends one.
+3. Open a **private** security advisory (or private issue) on the
    affected repository as soon as we reasonably can after the scan that
    discovered it — best-effort, prioritised by severity, with no fixed
    clock (this is a solo-maintained project).
-2. Include: the rule ID (e.g. `AAK-MCP-011`), the file + line pointer,
-   the remediation text the scanner carries, the CVSS-estimated severity,
-   and a link to this policy.
-3. If no private-issue channel is available, we email the addresses
+4. Write the notice this way:
+   - Open with a paragraph of at most six sentences: what the file sets
+     up, what someone could do with it, and the fix.
+   - State the deployment and the threat assumed: the file used as
+     committed, and who the attacker is.
+   - Include the rule ID (e.g. `AAK-MCP-011`), the file + line pointer,
+     the commit SHA it was checked on, the remediation text the scanner
+     carries, the CVSS-estimated severity, and a link to this policy.
+   - Say what could not be built, run or reproduced. A finding is read
+     from a committed file; agent-audit-kit never runs the server, so a
+     notice claims no exploit that nobody ran.
+   - Name any AI help in an `Assisted-by:` line (the tool and the model),
+     when one found the finding or wrote any of the notice.
+5. If no private-issue channel is available, we email the addresses
    listed in `SECURITY.md` / `security@<domain>` / the last-committing
    author address — in that order.
-4. Record the notice in
+6. Record the notice in
    [`benchmarks/disclosure_ledger.json`](https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/disclosure_ledger.json):
    the date and the channel, nothing else. That file is public, so it
    never holds rule IDs, email addresses or advisory links. The index
@@ -145,3 +162,4 @@ the affected project's own policy and has its own timeline.
 | 2026-04-18 | Initial version (v0.3.0 launch). 90-day embargo. |
 | 2026-10-10 | The clock starts at the recorded private notice (`benchmarks/disclosure_ledger.json`), not at first scan. Until 2026-10-10 the index restarted it every weekly run, so nothing ever reached day 90, and `data/index.json` carried the rule IDs of withheld servers. Servers not yet notified now stay withheld, `data/index.json` carries no rule IDs while a server is withheld, and the doc says which steps are manual. |
 | 2026-12-19 | Added "Disputing a grade": who can dispute, the private channel, what to include, what happens, that only a re-scan changes a grade and none is ever paid for, and where corrections are logged. The method is on the new page [How the MCP Security Index grades](explanation/index-method.md). Nothing the index publishes changed. |
+| 2026-12-20 | A notice now follows the affected project's `SECURITY.md` and threat model, names the commit it was checked on, is confirmed and sent by a person, opens with a short paragraph, says what could not be reproduced, and names any AI help in an `Assisted-by:` line. Nothing the index publishes changed. |

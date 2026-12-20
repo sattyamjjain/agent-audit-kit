@@ -182,3 +182,22 @@ def test_dispute_route_uses_the_notice_wording_and_names_the_log() -> None:
     assert "explanation/index-method.md#corrections" in policy
     assert "## Corrections" in METHOD.read_text(encoding="utf-8")
     assert "| 2026-12-19 |" in policy
+
+
+def test_a_notice_follows_the_target_and_says_what_it_checked() -> None:
+    """A notice AAK sends reads the target's own policy first, names the commit it was
+    checked on, is confirmed and sent by a person, says what could not be reproduced and
+    discloses AI help (LFD126, C21). The Index's own rules above it do not move (R4)."""
+    policy = POLICY.read_text(encoding="utf-8")
+    notice = policy.split("## Reporting to maintainers", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(notice.split())
+    for phrase in (
+        "`SECURITY.md` and threat model",
+        "the commit SHA",
+        "A person reads the file",
+        "could not be built, run or reproduced",
+        "`Assisted-by:`",
+        "at most six sentences",
+    ):
+        assert phrase in flat, f"the notice steps no longer say {phrase!r}"
+    assert "| 2026-12-20 |" in policy
