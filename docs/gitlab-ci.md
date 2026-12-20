@@ -98,7 +98,7 @@ agent-security-scan:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install agent-audit-kit
+    - pip install "agent-audit-kit==0.7.12"
     - agent-audit-kit scan . --fail-on high --format json
 ```
 
@@ -113,7 +113,7 @@ agent-security-scan:
   stage: test
   image: python:3.12-slim
   script:
-    - pip install agent-audit-kit
+    - pip install "agent-audit-kit==0.7.12"
     - agent-audit-kit scan . --fail-on high --extra-report junit=aak-junit.xml
   artifacts:
     when: always
@@ -124,7 +124,7 @@ agent-security-sast:
   stage: test
   image: python:3.12-slim
   script:
-    - pip install agent-audit-kit
+    - pip install "agent-audit-kit==0.7.12"
     - agent-audit-kit scan . --format gitlab-sast -o gl-sast-report.json --fail-on none
   artifacts:
     when: always
@@ -139,7 +139,7 @@ agent-security-report:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install agent-audit-kit
+    - pip install "agent-audit-kit==0.7.12"
     - agent-audit-kit scan . --format sarif -o agent-audit-results.sarif --fail-on none
   artifacts:
     reports:
@@ -168,7 +168,7 @@ agent-security-scan:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install agent-audit-kit
+    - pip install "agent-audit-kit==0.7.12"
     - agent-audit-kit scan . --fail-on high --score
 ```
 
@@ -183,7 +183,7 @@ agent-compliance:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install agent-audit-kit
+    - pip install "agent-audit-kit==0.7.12"
     - agent-audit-kit scan . --compliance eu-ai-act
     - agent-audit-kit scan . --compliance soc2
   only:
@@ -215,3 +215,4 @@ no provenance attestation.
 | 0 | Scan passed |
 | 1 | Findings exceed `--fail-on` threshold (pipeline fails) |
 | 2 | Error (invalid config, etc.) |
+Checked by parsing and by tests/test_ci_templates.py; no live GitLab run is recorded yet.
