@@ -71,9 +71,19 @@ jobs:
         # Across the runner's cores (pytest-xdist), all but the tests that
         # bound elapsed time, which the timing jobs below run one at a time:
         # beside busy workers they would measure the load, not the code.
+        # Line coverage of agent_audit_kit/ on the 3.13 leg only, through
+        # sys.monitoring (COVERAGE_CORE), which cost about 3% of a run's time
+        # where tracing every line and branch cost 45%; before Python 3.14 it
+        # cannot measure branches. The floor is `fail_under` in pyproject.toml.
+        # COVERAGE_ARGS, not PYTEST_ADDOPTS, so the child pytest
+        # tests/test_os_legs.py starts does not inherit the flags; the data file
+        # stays out of the checkout (tests/test_ci_coverage.py).
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pytest -v --tb=short -n auto -m "not timing"
+          COVERAGE_ARGS: ${{ matrix.python-version == '3.13' && '--cov=agent_audit_kit --cov-report=term:skip-covered' || '' }}
+          COVERAGE_CORE: sysmon
+          COVERAGE_FILE: ${{ runner.temp }}/.coverage
+        run: pytest -v --tb=short -n auto -m "not timing" $COVERAGE_ARGS
 
       # One scan of this repository on every leg; the other report formats and
       # `aak score` scan it again (about 3.5 minutes each), so the reports job
