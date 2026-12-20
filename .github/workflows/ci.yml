@@ -128,10 +128,13 @@ jobs:
 
   # The one check the ruleset requires for the parts above, so the number of
   # parts can change without a ruleset edit: it fails unless every part passed.
+  # `!cancelled()`, not `always()`: it still runs, and fails, when a part fails,
+  # but a run a newer push cancelled ends at once instead of queueing this job
+  # for a runner and holding the concurrency group the new run waits on.
   timing-result:
     name: Timing tests
     needs: timing
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

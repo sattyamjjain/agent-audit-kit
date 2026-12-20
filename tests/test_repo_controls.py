@@ -61,8 +61,9 @@ def test_ruleset_step_a_refuses_no_push() -> None:
 
 
 # The job conditions that still report on every pull request: test-os skips pushes to
-# main, and "Timing tests" runs after its parts whatever they concluded.
-_ON_PULL_REQUESTS = {"github.event_name == 'pull_request'", "always()"}
+# main, and "Timing tests" runs after its parts whatever they concluded, unless a newer
+# push cancelled the run, which then needs no check.
+_ON_PULL_REQUESTS = {"github.event_name == 'pull_request'", "${{ !cancelled() }}"}
 
 
 def _pull_request_check_names() -> set[str]:

@@ -161,6 +161,12 @@ Linear-time tests are the most common false red. The playbook:
   "Timing tests (Python 3.11, after merge)" on `main` blocks nothing, but the next release will fail on it, so
   fix it while the cause is fresh. To change the number of parts, change the matrix and the `/2` in
   `AAK_TEST_SHARD` together; the required check stays "Timing tests".
+- The account's runners are shared with the owner's other repositories, so every workflow that runs on
+  `pull_request` cancels the run a newer push makes outdated, and never a push to `main`
+  (`tests/test_pr_run_concurrency.py`). Before that, a merge queue's rebases left outdated CodeQL, self-scan,
+  registry-parity, playground, fuzz and link-check runs going: about 876 minutes on 20 Dec 2026.
+  The "Timing tests" aggregator runs under `!cancelled()`: with `always()` it ran even in a cancelled run and
+  held the group, so the newer run waited for a runner to finish a job whose result nobody needed.
 - Megabyte parametrize ids once made CI logs 31 MB and jobs run 31 to 77 minutes; `tests/conftest.py` now
   shortens long ids and refuses any id over its limit.
 
