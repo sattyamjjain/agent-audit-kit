@@ -36,7 +36,10 @@ the rulings behind them, who made them, and the traps. Related pages:
   submissions in his name, and the About text, which changes only on his yes
   ([why](../decisions/2026-12-11-about-edits-on-owner-yes.md)).
 - The `distribution` approval (Homebrew, Scoop, winget) is his on each release. On 12 Dec he told the
-  session to approve it, but that does not carry over: ask in one line each time.
+  session to approve it, but that does not carry over: ask in one line each time. When a newer patch
+  supersedes a release before its store jobs run, reject the older run's `distribution` deployment
+  and publish only the newer one ([why](../decisions/2026-12-20-programme-closeout-without-waiting.md)).
+  The auto-mode classifier refuses Claude's approval of this environment, so it is his to click.
 - Trap: the auto-mode classifier has refused `gh pr merge` and pushes to `main` until Sattyam types
   "merge" in the session itself; a yes relayed by ForMe was not accepted (11 Dec). Tag pushes went
   through.

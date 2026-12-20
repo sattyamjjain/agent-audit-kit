@@ -168,7 +168,24 @@ fakeDocument.getElementById("filename").value = ".mcp.json";
 fakeDocument.getElementById("snippet").value = scenario === "broken-json" ? "{" : "{}";
 form.listeners.submit({ preventDefault() {} });
 
-// Wait until the page has been idle long enough for any pending announcement to land.
-setTimeout(() => {
-  console.log(JSON.stringify({ final: status.textContent, duringFreeze, scans, log }));
-}, 2500);
+// Print once the page has gone quiet after the scan: the status unchanged for QUIET_MS, longer
+// than the page's longest settle wait (1,000 ms) and its announcement delay, so any pending
+// announcement, and any queued press that would overwrite the result, has landed. A fixed wait
+// from the start (2,500 ms) read an empty status on a slow Windows runner, before the scan had
+// finished. CAP_MS bounds a page that never goes quiet.
+const QUIET_MS = 2000;
+const CAP_MS = 30000;
+const started = Date.now();
+let seen = status.textContent;
+let changedAt = Date.now();
+const poll = setInterval(() => {
+  const now = Date.now();
+  if (status.textContent !== seen) {
+    seen = status.textContent;
+    changedAt = now;
+  }
+  if ((scans > 0 && now - changedAt >= QUIET_MS) || now - started >= CAP_MS) {
+    clearInterval(poll);
+    console.log(JSON.stringify({ final: status.textContent, duringFreeze, scans, log }));
+  }
+}, 25);

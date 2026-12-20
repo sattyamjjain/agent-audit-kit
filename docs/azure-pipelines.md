@@ -82,7 +82,7 @@ steps:
     inputs:
       versionSpec: '3.12'
 
-  - script: pip install "agent-audit-kit==0.7.12"
+  - script: pip install "agent-audit-kit==0.7.13"
 
   - script: |
       mkdir -p .aak/CodeAnalysisLogs
@@ -113,7 +113,7 @@ steps:
   - task: UsePythonVersion@0
     inputs:
       versionSpec: '3.12'
-  - script: pip install "agent-audit-kit==0.7.12"
+  - script: pip install "agent-audit-kit==0.7.13"
   - script: |
       git fetch origin $(System.PullRequest.TargetBranch)
       agent-audit-kit scan . \
