@@ -132,6 +132,8 @@ class _Run:
         self.inline_by_dir = dict(settings.inline_scopes)
         self.notices: dict[tuple[str, str, str, int | None], Notice] = {}
         self.left = settings.baseline.remaining() if settings.baseline else None
+        #: Findings the baseline accepted whose entry gave no reason.
+        self.unexplained = 0
         self.by_rule: dict[str, list[Waiver]] = {}
         for waiver in settings.waivers:
             self.by_rule.setdefault(waiver.rule, []).append(waiver)
@@ -222,7 +224,10 @@ class _Run:
             return None
         self.left[key] -= 1
         source = self.settings.baseline.source
-        return Suppression("baseline", "accepted", f"accepted in the baseline {source}", source)
+        reason = self.settings.baseline.reasons.get(key)
+        if not reason:
+            self.unexplained += 1
+        return Suppression("baseline", "accepted", reason or f"accepted in the baseline {source}", source)
 
 
 def _unknown_rule(rule_id: str) -> str:
@@ -280,8 +285,21 @@ def apply_suppressions(
             "longer match a finding; re-run --create-baseline to prune them",
             settings.baseline.source,
         ))
+    if run.unexplained and settings.baseline is not None:
+        run.note(_no_reason_notice(run.unexplained, settings.baseline))
     result.notices.extend(run.notices.values())
     return stale
+
+
+def _no_reason_notice(count: int, baseline: Baseline) -> Notice:
+    """One note for the findings the baseline accepted without a reason."""
+    shown = f"{count} finding{'' if count == 1 else 's'} the baseline {baseline.source} accepted"
+    fix = (
+        "a SARIF baseline has no place for one; write a baseline-v1 file with --create-baseline and add them there"
+        if baseline.sarif
+        else 'add a "reason" to their entries, so a reviewer can see why each was accepted'
+    )
+    return Notice("baseline-no-reason", f"{shown} {'has' if count == 1 else 'have'} no reason; {fix}", baseline.source)
 
 
 def _waiver_notices(run: _Run, narrowed: bool) -> None:

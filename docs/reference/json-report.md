@@ -136,14 +136,15 @@ baseline](../how-to/suppress-and-baseline.md). In the report, a finding's
 |---|---|---|
 | `kind` | string | `inline` (an `aak-ignore` comment), `waiver` (an entry under `waivers` in `.agent-audit-kit.yml`) or `baseline` (the finding is in the `--baseline` file) |
 | `status` | string | `accepted` on a suppressed finding; `rejected` on an open finding whose waiver is past its `expires` date |
-| `justification` | string | The comment's or the waiver's reason; for the baseline, which file accepted it |
+| `justification` | string | The comment's or the waiver's reason; for the baseline, the entry's `reason`, or which file accepted it when the entry has none |
 | `source` | string | Where the decision is written: the comment's `path:line`, `.agent-audit-kit.yml waivers[N]` (numbered from 0) or the baseline's path |
 | `owner`, `expires`, `ticket` | string | The waiver's owner, end date (`YYYY-MM-DD`) and ticket; empty for the other kinds |
 
 Each entry of `notices` is `{kind, level, message, path, line}`. `kind` is one
 of `inline-invalid`, `inline-content-rule`, `waiver-expired` (each `level`
 `warning`), `waiver-expiring`, `waiver-long`, `waiver-unused`,
-`baseline-stale` and `custom-rule-cap` (a custom rule stopped at a cap; `note`);
+`baseline-stale`, `baseline-no-reason` (findings the baseline accepted from
+entries with no `reason`) and `custom-rule-cap` (a custom rule stopped at a cap; `note`);
 `path` is empty and `line` null when the notice is not about one place. A notice
 gates nothing.
 

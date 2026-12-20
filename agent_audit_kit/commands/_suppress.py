@@ -76,10 +76,11 @@ def apply(
         for (rule_id, file_path, fingerprint), count in stale:
             click.echo(f"baseline entry with nothing to match: {rule_id} {file_path} {fingerprint[:16]} x{count}", err=True)
     if create_baseline:
-        written = write_baseline(result, project_root, Path(create_baseline), line_cache=line_cache)
+        written, kept = write_baseline(result, project_root, Path(create_baseline), line_cache=line_cache)
+        kept_note = f" ({kept} reason{'' if kept == 1 else 's'} kept from the earlier file)" if kept else ""
         click.echo(
-            f'baseline: {written} findings written to {create_baseline}; add "baseline: {create_baseline}" '
-            f"to .agent-audit-kit.yml or pass --baseline {create_baseline}",
+            f"baseline: {written} findings written to {create_baseline}{kept_note}; add "
+            f'"baseline: {create_baseline}" to .agent-audit-kit.yml or pass --baseline {create_baseline}',
             err=True,
         )
 

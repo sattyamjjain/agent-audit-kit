@@ -17,6 +17,12 @@ The file is `baseline-v1` (`schema/baseline-v1.schema.json`): deterministic,
 sorted, one entry per line and no timestamp, so re-creating it for an unchanged
 project writes the same bytes and a review diff shows one line per accepted
 finding. A SARIF file from an earlier `--format sarif` run is read too.
+
+An entry may carry a `reason`, which a reviewer writes by hand: why the finding
+was accepted. It becomes the suppression's justification in every report, in
+place of "accepted in the baseline FILE", and re-creating the file over itself
+keeps the reason of every entry still found. A finding the baseline accepted
+without one draws a note, never a failure.
 """
 
 from __future__ import annotations
@@ -62,10 +68,17 @@ _ENTRY_KEYS = ("ruleId", "path", "fingerprint", "count", "severity", "line", "ti
 
 @dataclass(frozen=True)
 class Baseline:
-    """A loaded baseline: how many findings each key accepts."""
+    """A loaded baseline: how many findings each key accepts, and why.
+
+    ``reasons`` holds the first non-blank `reason` given for a key; a key with
+    none is not in it. ``sarif`` is true for a SARIF report read as a baseline,
+    which has no place for a reason.
+    """
 
     source: str
     counts: dict[BaselineKey, int] = field(default_factory=dict)
+    reasons: dict[BaselineKey, str] = field(default_factory=dict)
+    sarif: bool = False
 
     def remaining(self) -> Counter[BaselineKey]:
         """A fresh count to match one scan's findings against."""
@@ -98,19 +111,27 @@ def load_baseline(path: Path, display: str | None = None) -> Baseline:
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"baseline {shown}: is not valid JSON ({exc})") from None
     if isinstance(doc, dict) and doc.get("schemaVersion") == BASELINE_SCHEMA_VERSION:
-        return Baseline(shown, _baseline_counts(doc, shown))
+        counts, reasons = _baseline_entries(doc, shown)
+        return Baseline(shown, counts, reasons)
     if isinstance(doc, dict) and isinstance(doc.get("runs"), list):
-        return Baseline(shown, _sarif_counts(doc, shown))
+        return Baseline(shown, _sarif_counts(doc, shown), sarif=True)
     raise ValueError(
         f"baseline {shown}: neither a {BASELINE_SCHEMA_VERSION} file (from --create-baseline) nor a SARIF report"
     )
 
 
 def _baseline_counts(doc: dict[str, Any], shown: str) -> dict[BaselineKey, int]:
+    """How many findings each key accepts (the config gate compares these)."""
+    return _baseline_entries(doc, shown)[0]
+
+
+def _baseline_entries(doc: dict[str, Any], shown: str) -> tuple[dict[BaselineKey, int], dict[BaselineKey, str]]:
+    """Each key's count, and the first non-blank `reason` given for it."""
     entries = doc.get("findings")
     if not isinstance(entries, list):
         raise ValueError(f"baseline {shown}: findings must be a list")
     counts: Counter[BaselineKey] = Counter()
+    reasons: dict[BaselineKey, str] = {}
     for index, entry in enumerate(entries):
         where = f"baseline {shown} findings[{index}]"
         if not isinstance(entry, dict):
@@ -121,8 +142,14 @@ def _baseline_counts(doc: dict[str, Any], shown: str) -> dict[BaselineKey, int]:
             raise ValueError(f"{where}: ruleId, path and fingerprint must be strings")
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise ValueError(f"{where}: count must be a whole number, 1 or more")
-        counts[(rule_id, normalize_path(file_path), fingerprint)] += count
-    return dict(counts)
+        reason = entry.get("reason", "")
+        if not isinstance(reason, str):
+            raise ValueError(f"{where}: reason must be a string")
+        key = (rule_id, normalize_path(file_path), fingerprint)
+        counts[key] += count
+        if reason.strip():
+            reasons.setdefault(key, reason.strip())
+    return dict(counts), reasons
 
 
 def _sarif_counts(doc: dict[str, Any], shown: str) -> dict[BaselineKey, int]:
@@ -185,6 +212,20 @@ def baseline_entries(result: ScanResult, cache: LineCache) -> list[dict[str, Any
     return entries
 
 
+def _earlier_reasons(path: Path) -> dict[BaselineKey, str]:
+    """The reasons in a baseline-v1 file already at `path`, which re-creating it keeps.
+
+    Anything else there (no file, a SARIF report, a file that does not load) has
+    none to keep, and is overwritten as before.
+    """
+    if not path.is_file():
+        return {}
+    try:
+        return load_baseline(path).reasons
+    except ValueError:
+        return {}
+
+
 def render_baseline(entries: list[dict[str, Any]]) -> str:
     """The file's text: a fixed header, then one entry per line."""
     head = {
@@ -197,15 +238,32 @@ def render_baseline(entries: list[dict[str, Any]]) -> str:
     if not entries:
         return "\n".join(lines + ['  "findings": []', "}"]) + "\n"
     lines.append('  "findings": [')
-    rows = [json.dumps({key: entry[key] for key in _ENTRY_KEYS}, ensure_ascii=False) for entry in entries]
+    keys = (*_ENTRY_KEYS, "reason")
+    rows = [json.dumps({key: entry[key] for key in keys if key in entry}, ensure_ascii=False) for entry in entries]
     lines.extend(f"    {row}," for row in rows[:-1])
     lines.append(f"    {rows[-1]}")
     return "\n".join(lines + ["  ]", "}"]) + "\n"
 
 
-def write_baseline(result: ScanResult, project_root: Path, path: Path, *, line_cache: LineCache | None = None) -> int:
-    """Write the open findings of `result` to `path`; return how many findings it holds."""
+def write_baseline(
+    result: ScanResult, project_root: Path, path: Path, *, line_cache: LineCache | None = None,
+) -> tuple[int, int]:
+    """Write the open findings of `result` to `path`.
+
+    An entry whose key the file at `path` already gave a reason keeps it, so
+    re-creating a baseline to prune it does not drop what a reviewer wrote.
+
+    Returns:
+        How many findings the file holds, and how many reasons it kept.
+    """
     cache = line_cache if line_cache is not None else LineCache(project_root)
     entries = baseline_entries(result, cache)
+    earlier = _earlier_reasons(path)
+    kept = 0
+    for entry in entries:
+        reason = earlier.get((entry["ruleId"], entry["path"], entry["fingerprint"]))
+        if reason:
+            entry["reason"] = reason
+            kept += 1
     path.write_text(render_baseline(entries), encoding="utf-8")
-    return sum(entry["count"] for entry in entries)
+    return sum(entry["count"] for entry in entries), kept

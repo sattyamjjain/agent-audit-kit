@@ -67,6 +67,15 @@ How findings are matched:
 - When entries no longer match anything (the code was fixed or removed), the
   scan prints a note; re-run `--create-baseline` to prune them, and `-v` lists
   them.
+- Give each entry a `reason`, by hand, when you review it: why the finding was
+  accepted. The reports give it as the suppression's justification, in place of
+  "accepted in the baseline FILE". Findings the baseline accepted from entries
+  without one draw a single note on every scan, never a failure. Re-creating
+  the baseline over the same file keeps the reason of every entry still found.
+
+```json
+{"ruleId": "AAK-MCP-001", "path": "01-no-auth-remote/.mcp.json", "fingerprint": "...", "count": 1, "severity": "critical", "line": 4, "title": "...", "reason": "internal network only; SEC-142"}
+```
 - `--baseline` also takes a SARIF report from an earlier `aak scan --format
   sarif` run, as long as it was not written with `--fingerprint-strategy
   disabled`.
