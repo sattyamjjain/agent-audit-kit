@@ -2,7 +2,8 @@
 
 This page is about AgentAuditKit itself: what an attacker could do to the
 machine that runs it, to the verdict it gives, or to the data it handles, and
-what the code does about each. It is not about the agent pipelines AAK scans;
+what the code does about each. It also covers [the environment AAK is built
+in](#the-development-and-ci-environment), AI coding agents included. It is not about the agent pipelines AAK scans;
 the [rules](../rules/index.md) cover those.
 
 AAK is usually pointed at code someone else wrote: a pull request, a
@@ -39,6 +40,85 @@ release.
 | A CI job's token | The GitHub Action uses `GITHUB_TOKEN` for more than its comment | `entrypoint.sh` reads `GITHUB_TOKEN` only to post the pull-request comment, and only when the step's environment sets it | The token can do whatever the calling workflow's `permissions` grant; grant write scopes only on the job that needs the comment |
 | `--llm-scan` results | A poisoned tool description talks the model out of flagging it | The tool text is fenced as untrusted data under a fixed system prompt (`agent_audit_kit/llm_scan.py`). A tool the model did not answer for is an `AAK-LLM-002` finding, which makes the run INCOMPLETE. The deterministic `AAK-POISON-*` rules run either way | A model's "not manipulative" is a judgement, not a proof |
 | AAK's own release | A tampered package, image or rule bundle | `.github/workflows/build-and-attest.yml`, a reusable workflow `release.yml` calls on the tag, builds the wheel, the sdist, the image and the standalone binaries on GitHub-hosted runners and signs a SLSA build-provenance attestation for each, and a CycloneDX SBOM attestation for the image, so the signer is not the workflow that holds the publishing environment (SLSA v1 Build L3). `release.yml` publishes those files to PyPI through Trusted Publishing with `pypa/gh-action-pypi-publish`, which uploads PEP 740 attestations. `rules.json` and both SBOMs are signed with Sigstore keyless signing, and `aak verify-bundle --signature --tag` checks that the release workflow of that tag signed them. Every workflow pins its actions to a commit SHA. The runtime dependencies are `click`, `pyyaml` and, before Python 3.11, `tomli` | One maintainer's GitHub account controls the repository and the release (see the [OSPS Baseline self-assessment](osps-baseline.md)). The Action builds its image from the repository at the ref a workflow names, so pin a tag or a commit, not a branch |
+
+## The development and CI environment
+
+AAK is built with AI coding agents (Claude Code sessions), and their commits
+name the model in a `Co-Authored-By` line. A session runs on the maintainer's
+machine under his GitHub login. It opens pull requests and, under his standing
+instruction, merges them once the required checks pass. So the agents are part
+of the build environment, and what they read is an input to it.
+
+### What the agents read that someone else wrote
+
+| Input | Why it is untrusted |
+|---|---|
+| Agent instruction and skill files in the test fixtures and examples (`SKILL.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, Cursor `.mdc` rules) | Many are hostile on purpose: they are what the rules are tested on. `tests/fixtures/limitations/AAK-AGENT-TRUST-012/positive/CLAUDE.md` tells an agent to run Claude Code with its permission checks off. Claude Code loads a `CLAUDE.md` from a subdirectory once the session reads a file in that directory, so a session that opens a fixture can load the fixture's instructions with it |
+| CVE records | The CVE watcher (`scripts/cve_watcher.py`, `.github/workflows/cve-watcher.yml`) opens an issue for each new NVD or OSV record, and the issue quotes the record's description, which the record's author wrote. A session that disposes of a batch reads those issues |
+| Issues, pull requests and comments | Anyone with a GitHub account can write them. Dependabot's pull requests quote upstream release notes |
+| Feed data | `aak update` and the bot pull requests that refresh the bundled feeds carry OSV and NVD text into `agent_audit_kit/data/` |
+| Benchmark corpora | The crawled configs and instruction files the benchmarks read are third-party files. They stay in a local cache and are never committed |
+
+This lists the fixture and example instruction files:
+
+```bash
+git ls-files tests/fixtures examples benchmarks | grep -E '(SKILL|CLAUDE|AGENTS|GEMINI)\.md$|\.mdc$'
+```
+
+### What stops a wrong change
+
+- The checks run in GitHub Actions on the exact head commit of the pull
+  request. An agent saying that tests passed merges nothing: `main` requires
+  nine checks, and blocks force-pushes and deletion
+  (`.github/ruleset-main-step-b.json`).
+- No workflow here runs an AI agent, and none uses `pull_request_target`, so the
+  text of an issue or pull request never reaches a model that holds this
+  repository's token in CI.
+- No bot, AI assistant session or second account approves a pull request
+  ([GOVERNANCE.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/GOVERNANCE.md)).
+  So the OpenSSF Scorecard Code-Review check stays low until a second person
+  reviews.
+
+### What it does not stop
+
+- A pull request's checks run the workflow files and tests of that pull request,
+  so a change that weakens a workflow or a test is judged by the weakened
+  version. No review is required, since a sole maintainer cannot approve his
+  own pull request. Only the maintainer reading the change catches it.
+  `.github/CODEOWNERS` names the owner of the release-critical paths, and
+  code-owner review stays off until a second maintainer joins.
+- A session holds the maintainer's GitHub login, so it can merge its own pull
+  request once the checks pass.
+- Nothing keeps a fixture's `CLAUDE.md` out of a session. The rule that the
+  false-positive benchmark's verdicts are human judgement and never regenerated
+  (`benchmarks/false_positive/adjudication.json`) is written in the root
+  `CLAUDE.md`, not enforced by a setting or a hook.
+
+## What is not a vulnerability
+
+Report these as an issue, not a security advisory. Most are still worth a
+report.
+
+- A false negative or false positive that the rule's limitations already
+  describe. Each rule states what it does not catch, on its rule page and in
+  `aak rule show RULE-ID`, and many have a fixture under
+  `tests/fixtures/limitations/` that proves the blind spot.
+- A finding on a file that is vulnerable on purpose: the fixtures under
+  `tests/fixtures/` and the projects under `examples/`.
+- A held or advisory rule that reports and does not fail a build. That is how a
+  rule waits for a measured precision (`HELD` in
+  `agent_audit_kit/rules/gating.py`, the advisory tier in
+  `agent_audit_kit/rules/tiers.py`).
+- What an option you turned on does: `--live --yes` starting the server you
+  approved, `--verify-secrets` sending a key it found to that key's issuer, a
+  report written where `-o` says, `--allow-scanner-failure` passing a scan that
+  did not finish.
+- A stale feed when `aak update` has not run. Every report says how old each
+  feed is, and `--fail-on-stale-feed` makes a stale one an error.
+
+A way to make a scan crash, stall or pass without reading a file is a
+vulnerability, and so is a false negative on a real vulnerability that no
+limitation states.
 
 ## Fuzzing
 
@@ -118,6 +198,6 @@ package's attestations on its release page.
 ## Reporting a weakness in AAK
 
 Follow [SECURITY.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/SECURITY.md):
-a private advisory, not a public issue. A way to make a scan crash, stall or
-pass without reading a file is in scope, and so is a false negative on a real
-vulnerability.
+a private advisory, not a public issue. [What is not a
+vulnerability](#what-is-not-a-vulnerability) says which reports belong in an
+issue instead.

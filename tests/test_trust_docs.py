@@ -37,7 +37,7 @@ PAGES = (
 ROOT_FILES = frozenset({
     "SECURITY.md", "GOVERNANCE.md", "SUPPORT.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md",
     "MAINTAINERS.md", "CHANGELOG.md", "LICENSE", "pyproject.toml", "action.yml", "entrypoint.sh", "Dockerfile",
-    "mkdocs.yml", "Makefile", "requirements-lock.txt", ".gitignore", ".dockerignore",
+    "mkdocs.yml", "Makefile", "requirements-lock.txt", ".gitignore", ".dockerignore", "THREAT_MODEL.md",
 })
 _REPO_PATH_RE = re.compile(
     r"`((?:agent_audit_kit|scripts|tests|docs|schema|\.github|benchmarks|launch|research|"
@@ -64,7 +64,9 @@ def _read(path: Path) -> str:
 
 
 #: The files whose citations are checked, relative to the repository root.
-CITING_FILES = tuple(f"docs/trust/{page}.md" for page in PAGES) + ("GOVERNANCE.md", "SUPPORT.md", "MAINTAINERS.md")
+CITING_FILES = tuple(f"docs/trust/{page}.md" for page in PAGES) + (
+    "GOVERNANCE.md", "SUPPORT.md", "MAINTAINERS.md", "THREAT_MODEL.md",
+)
 
 
 def _cited_texts() -> list[tuple[str, str]]:
@@ -86,6 +88,25 @@ def test_governance_and_support_exist_and_share_the_reporting_route() -> None:
     assert ADVISORY_FORM in _read(REPO / "SUPPORT.md")
     assert ADVISORY_FORM in _read(TRUST / "support.md")
     assert "docs/trust/support.md" in _read(REPO / "SUPPORT.md")
+
+
+def _anchors(markdown: str) -> set[str]:
+    """The heading anchors MkDocs and GitHub give a page whose headings are plain words."""
+    return {
+        re.sub(r"[^\w -]", "", m.group(1).lower()).strip().replace(" ", "-")
+        for m in re.finditer(r"^#{1,6} (.+)$", markdown, re.M)
+    }
+
+
+def test_the_root_threat_model_points_at_every_section_it_names() -> None:
+    """THREAT_MODEL.md is where a reviewer, or an agent, looks first. Lychee reads only
+    README.md and docs/ (link-check.yml), so this test checks the root file's links."""
+    text = _read(REPO / "THREAT_MODEL.md")
+    assert "docs/trust/threat-model.md" in text
+    anchors = re.findall(r"docs/trust/threat-model\.md#([\w-]+)", text)
+    assert {"the-development-and-ci-environment", "what-is-not-a-vulnerability"} <= set(anchors)
+    missing = set(anchors) - _anchors(_read(TRUST / "threat-model.md"))
+    assert not missing, f"THREAT_MODEL.md links to sections threat-model.md lacks: {sorted(missing)}"
 
 
 def test_security_policy_and_python_api_link_the_trust_pages() -> None:
