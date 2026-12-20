@@ -225,6 +225,10 @@ def _tree_files(marks: Path) -> dict[str, str]:
     }
 
 
+#: The hostile checkout's `origin`, a name that resolves nowhere.
+HOSTILE_ORIGIN = "https://example.invalid/acme/hostile.git"
+
+
 def _git_config(marks: Path) -> str:
     """The payload half of `.git/config`, appended once the tree is committed."""
     sh = lambda marker: _shell_payload(marks, marker)  # noqa: E731
@@ -237,6 +241,9 @@ def _git_config(marks: Path) -> str:
         f'[diff "aakcmd"]\n\tcommand = "{sh("diff-command")}"\n'
         f'[diff]\n\texternal = "{sh("diff-external")}"\n'
         "[include]\n\tpath = aak-included.config\n"
+        # An origin, so `scan --format sarif` has a checkout to name, and the test
+        # can see that it read this config as text and ran nothing from it.
+        f'[remote "origin"]\n\turl = {HOSTILE_ORIGIN}\n'
     )
 
 
@@ -697,6 +704,10 @@ def test_the_command_runs_nothing_from_the_tree(row: rn.Covered, hostile: Hostil
         # The scan read the hostile files: its silence means something.
         files = {finding["filePath"] for finding in json.loads(result.stdout)["findings"]}
         assert {".mcp.json", ".claude/settings.json", ".vscode/tasks.json"} <= files, files
+    elif "sarif" in row.args:
+        run = json.loads(result.stdout)["runs"][0]
+        assert run["results"], "the scan read nothing, so its silence proves nothing"
+        assert run["versionControlProvenance"][0]["repositoryUri"] == HOSTILE_ORIGIN, "it never read the checkout"
     elif row.args[0] == "scan":
         assert json.loads(result.stdout)["findings"], "the scan read nothing, so its silence proves nothing"
 

@@ -13,7 +13,8 @@ knows what it can read. For uploading to GitHub, see
 |---|---|
 | `tool.driver` | `name` `AgentAuditKit`, `version` and `semanticVersion` the release, `informationUri` the repository, `rules` the rules that have a result in this run |
 | `automationDetails` | `id` is `agent-audit-kit/`; GitHub reads the part before the final `/` as the analysis category |
-| `invocations` | One invocation: `executionSuccessful`, `toolExecutionNotifications` and, when there is one, `toolConfigurationNotifications` (below) |
+| `invocations` | One invocation: `executionSuccessful`, `toolExecutionNotifications`, `exitCode`, `startTimeUtc`, `endTimeUtc` and, when there is one, `toolConfigurationNotifications` (below) |
+| `versionControlProvenance` | The checkout the scan read, when its repository can be named (below) |
 | `properties` | The run's property bag: `agentSurfaceFiles`, `dataFeeds`, `aakAnalysis`, `advisoryHidden` and `policy` (below) |
 | `results` | One result per reported finding, then, unless `--sarif-suppressed omit`, one per suppressed finding (below) |
 
@@ -23,8 +24,9 @@ and one for each nested config, every run written whether or not it has
 results, so a package's alerts close when its last finding is fixed. Each
 finding is in the run of the config that governs its file. A nested config's
 run has `automationDetails.id` `agent-audit-kit/<directory>/`, an invocation
-with `executionSuccessful` and no notifications, and a property bag holding
-only `aakConfig`, its config file. The notifications, the configuration
+with `executionSuccessful`, the same exit code and times and no notifications,
+the same `versionControlProvenance`, and a property bag holding only
+`aakConfig`, its config file. The notifications, the configuration
 notifications and the properties above stay on the root's run, the first. Do
 not set the upload step's `category` input with it: that names one category
 for every run.
@@ -34,6 +36,16 @@ for every run.
 `executionSuccessful` is `false` when the scan was incomplete: a scanner crashed
 or refused a file, or `--llm-scan` left a tool unanalyzed. The same run exits 1
 unless `--allow-scanner-failure` is set.
+
+`exitCode` is the code `aak scan` exits with. The scan decides it before it
+writes any report, in the order the exit paths take: 2 for a stale feed under
+`--fail-on-stale-feed`, then 1 for an incomplete scan, then 0 under
+`--create-baseline`, then 1 for a finding at or above `--fail-on` from a rule
+that gates the build, else 0. `startTimeUtc` and `endTimeUtc` are when the scan
+started and when it finished, before the reports were written, in UTC to the
+millisecond; under `SOURCE_DATE_EPOCH` both are that instant, so a rebuild of one
+commit writes the same bytes. `aak check-file` writes none of the three; `aak evidence create`
+writes its `createdAt` as both times and no exit code.
 
 `toolExecutionNotifications` holds facts about the run that are not findings in
 the code. Each notification has a `level`, a `message` with its `text`, and
@@ -67,6 +79,27 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 | `baseline-stale` | `note` | Baseline entries no longer match a finding |
 | `baseline-no-reason` | `note` | Findings the baseline accepted come from entries with no `reason` (a SARIF baseline has no place for one) |
 | `custom-rule-cap` | `note` | A [custom rule](../custom-rules.md) stopped at its 100 findings in one file, or the custom rules at 10,000 in the scan |
+
+### `versionControlProvenance`
+
+One `versionControlDetails` object (SARIF 2.1.0, section 3.23), read from the
+checkout's files: the scan runs no git, as it runs no other program
+([What a scan runs](../trust/what-runs.md)).
+
+| Key | Value |
+|---|---|
+| `repositoryUri` | The `url` of `[remote "origin"]` in the repository's `config`, with any user name, password or token, query and fragment dropped; git's `user@host:path` form is written `ssh://host/path`. Only `https`, `http`, `ssh` and `git` URLs qualify, so a path or `file:` remote names none |
+| `revisionId` | The commit HEAD names: a detached commit id, or the commit of its branch from a loose ref or `packed-refs` |
+| `branch` | The branch HEAD names; left out for a detached checkout |
+| `mappedTo` | `uriBaseId` `%SRCROOT%`, written only when the scanned directory is the checkout's top, where result paths start |
+
+Inside GitHub Actions, for a scanned directory inside `GITHUB_WORKSPACE`,
+`GITHUB_SHA`, `GITHUB_SERVER_URL` with `GITHUB_REPOSITORY`, and a branch
+`GITHUB_REF` fill what the files do not give, only when `GITHUB_SHA` is a commit
+id and the checkout is that commit or names none. The object is left out when no
+repository URI can be given, since SARIF requires one. Git's `include`,
+`includeIf` and `insteadOf` are not followed, and whether the working tree
+differs from the commit is not recorded.
 
 ### Run `properties`
 

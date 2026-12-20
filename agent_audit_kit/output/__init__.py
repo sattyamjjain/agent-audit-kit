@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from agent_audit_kit.models import ScanResult, Severity
@@ -44,6 +44,11 @@ class ReportContext:
             report's switches (`--score`, `--quiet`, `--show-suppressed`,
             `--verbose`, `--group-by`).
         split_by_config: SARIF's `--split-by-config`: a run per nested config.
+        exit_code: The code the command exits with, decided before any report is
+            written, for SARIF's `exitCode`; None where the report is not a
+            process's own (`aak evidence create` writes it inside a bundle).
+        version_control: The checkout the scan read (`vcs.version_control`), for
+            SARIF's `versionControlProvenance`.
     """
 
     min_severity: Severity
@@ -61,6 +66,8 @@ class ReportContext:
     fingerprints: bool = False
     group_by: str = "auto"
     split_by_config: bool = False
+    exit_code: int | None = None
+    version_control: dict[str, Any] | None = None
 
 
 def _console(result: ScanResult, ctx: ReportContext) -> str:
@@ -87,6 +94,7 @@ def _sarif(result: ScanResult, ctx: ReportContext) -> str:
     return sarif.format_results(
         result, ctx.min_severity, project_root=ctx.project_root, fingerprint_strategy=ctx.fingerprint_strategy,
         line_cache=ctx.line_cache, include_suppressed=ctx.include_suppressed, split_by_config=ctx.split_by_config,
+        started=ctx.started, finished=ctx.finished, exit_code=ctx.exit_code, version_control=ctx.version_control,
     )
 
 

@@ -66,6 +66,7 @@ agent_audit_kit/
   parity/ (runtime parity-check decorator), translators/ (Pipelock policy → AAK config; Prisma AIRS coverage map), integrations/ (notify.py's sinks; sinks/ adds Jira, Teams and a signed webhook)
   presets/ (curated rule-id bundles), remediation/ (SARIF → PR-body hints), corpus/ (digest-pinned IPI/FHI payload refresh), sarif/ (baseline diff, fingerprints)
   envvars.py           # `ENV_VARS`, every environment variable AAK reads (Conventions below)
+  vcs.py               # The checkout SARIF's `versionControlProvenance` names (commit, branch, credential-free `origin` URL), read from `.git` files through `scoring.badge_json`'s reader, never by running git; the `GITHUB_*` variables only inside `GITHUB_WORKSPACE`
   redaction.py         # Masks credentials in a finding's evidence (through `Finding.__setattr__`, #980)
   pq_probe.py          # `scan --probe-tls` (network, opt-in): the TLS key-exchange probe behind AAK-PQC-PROBE-001
   playground.py        # The browser playground's entry point (docs/playground/, Pyodide): scan one pasted file, return json-v1; playground.yml runs it

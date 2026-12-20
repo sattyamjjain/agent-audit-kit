@@ -130,6 +130,7 @@ _FORMATS = [["--format", "json"], ["--format", "sarif"], ["--format", "compact"]
 def test_include_advisory_output_is_byte_identical_to_todays(
     tmp_path: Path, frozen: Callable[[Path], ScanResult], monkeypatch: pytest.MonkeyPatch, fmt: list[str],
 ) -> None:
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1766223000")  # the SARIF's start and end times, the same both runs
     root = _project(tmp_path / "p", MIXED)
     frozen(root)
     summary_with, summary_today = tmp_path / "with.md", tmp_path / "today.md"

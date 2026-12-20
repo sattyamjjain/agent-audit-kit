@@ -56,6 +56,15 @@ COVERED: tuple[Covered, ...] = (
         notes="The default scan, with the tree's own `.agent-audit-kit.yml` (which sets only command-line keys)",
     ),
     Covered(
+        name="scan --format sarif",
+        args=("scan", "{root}", "--format", "sarif", "--fail-on", "none"),
+        git=(),
+        notes=(
+            "Names the checkout in `versionControlProvenance` by reading `.git/HEAD`, its ref and the `origin` "
+            "URL in `.git/config` as text; no git runs"
+        ),
+    ),
+    Covered(
         name="scan --diff",
         args=("scan", "{root}", "--diff", "HEAD", "--format", "json", "--fail-on", "none"),
         git=("diff", "ls-files"),
