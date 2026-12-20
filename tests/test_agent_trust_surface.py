@@ -154,6 +154,75 @@ def test_codex_full_auto_on_issue_comment_fires_002(tmp_path: Path) -> None:
     assert "AAK-AGENT-TRUST-002" in ids
 
 
+# An issue or discussion event runs on the default branch, so no fork file is
+# read, but its title and body are whoever opened it. The brief's planted case
+# (LFD126, C22): before the fix it drew only AAK-AGENT-TRUST-001.
+_ISSUE_AGENT = (
+    "on:\n"
+    "  issues:\n"
+    "    types: [opened]\n"
+    "permissions:\n"
+    "  contents: write\n"
+    "jobs:\n"
+    "  triage:\n"
+    "    runs-on: ubuntu-latest\n"
+    "    steps:\n"
+    "      - uses: anthropics/claude-code-action@v1\n"
+    "        with:\n"
+    "          prompt: 'Fix this: ${{ github.event.issue.body }}'\n"
+    "          claude_args: '--allowedTools Bash(*)'\n"
+)
+
+
+def _trust_002(root: Path) -> list:
+    return [f for f in scan(root)[0] if f.rule_id == "AAK-AGENT-TRUST-002"]
+
+
+def test_an_issues_trigger_fires_002_not_001(tmp_path: Path) -> None:
+    _write(tmp_path, ".github/workflows/triage.yml", _ISSUE_AGENT)
+    found = _trust_002(tmp_path)
+    assert [f.severity.value for f in found] == ["critical"]
+    assert "'issues'" in found[0].evidence
+    assert "title and body" in found[0].evidence
+    assert "AAK-AGENT-TRUST-001" not in _ids(tmp_path)
+
+
+@pytest.mark.parametrize("event", ["discussion", "discussion_comment"])
+def test_a_discussion_trigger_fires_002(tmp_path: Path, event: str) -> None:
+    _write(tmp_path, ".github/workflows/triage.yml", _ISSUE_AGENT.replace("issues:", f"{event}:", 1))
+    found = _trust_002(tmp_path)
+    assert len(found) == 1 and f"'{event}'" in found[0].evidence
+
+
+@pytest.mark.parametrize("on", ["on: issues\n", "on: [push, issues]\n", "'on':\n  issues: {}\n"])
+def test_an_issues_trigger_in_any_yaml_form_fires_002(tmp_path: Path, on: str) -> None:
+    body = _ISSUE_AGENT[_ISSUE_AGENT.index("permissions:"):]
+    _write(tmp_path, ".github/workflows/triage.yml", on + body)
+    assert len(_trust_002(tmp_path)) == 1
+
+
+def test_an_issues_permission_is_not_a_trigger(tmp_path: Path) -> None:
+    # `issues: write` under `permissions:` opens a line the way the trigger does.
+    _write(
+        tmp_path,
+        ".github/workflows/fix.yml",
+        _ISSUE_AGENT.replace("  issues:\n    types: [opened]\n", "  push:\n").replace(
+            "  contents: write\n", "  contents: write\n  issues: write\n  discussions: write\n"
+        ),
+    )
+    assert _trust_002(tmp_path) == []
+    assert "AAK-AGENT-TRUST-001" in _ids(tmp_path)
+
+
+def test_an_issues_trigger_without_an_agent_is_silent(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        ".github/workflows/label.yml",
+        "on:\n  issues:\n    types: [opened]\njobs:\n  x:\n    steps:\n      - run: gh issue edit --add-label triage\n",
+    )
+    assert _ids(tmp_path) == set()
+
+
 def test_plain_ci_without_agent_is_silent(tmp_path: Path) -> None:
     _write(
         tmp_path,

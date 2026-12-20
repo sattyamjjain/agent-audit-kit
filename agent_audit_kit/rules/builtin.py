@@ -7658,7 +7658,9 @@ _r(
     "Headless agent CI runs on attacker-controllable input with the repo's credentials",
     "A workflow that runs a coding agent non-interactively is triggered by an "
     "attacker-controllable event (`pull_request_target`, `issue_comment`, "
-    "`workflow_run`, `pull_request_review[_comment]`) or explicitly checks out the "
+    "`workflow_run`, `pull_request_review[_comment]`, or `issues`, `discussion` and "
+    "`discussion_comment`, whose title and body whoever opens the issue or discussion "
+    "writes) or explicitly checks out the "
     "pull-request head ref, and then runs the agent with the base repository's "
     "write-scoped `GITHUB_TOKEN` and secrets available. Because the headless run "
     "trusts repo-resident skill / MCP / task files on load, a fork PR that adds or "
@@ -7676,7 +7678,9 @@ _r(
     Severity.CRITICAL,
     Category.HOOK_INJECTION,
     "Never run a headless agent on `pull_request_target` / `workflow_run` / "
-    "`issue_comment` with secrets in scope, and never check out the PR head into a "
+    "`issue_comment` / `issues` / `discussion` with secrets in scope or write scope, "
+    "and never put an issue, comment or discussion's text into its prompt. Never "
+    "check out the PR head into a "
     "job that then runs the agent. Split the privileged step onto the trusted base "
     "ref, gate on a maintainer approval, and drop `GITHUB_TOKEN` to read-only. For "
     "another project's commits, split the trust boundary across two workflows: one on a "
