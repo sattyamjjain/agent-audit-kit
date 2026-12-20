@@ -32,10 +32,17 @@ until an advisory is published.
 
 ### What to Include
 
-- A clear description of the vulnerability.
-- Steps to reproduce the issue.
-- The potential impact (e.g., data exposure, privilege escalation, false negatives).
+- What you tested: the AAK version (`aak --version`) or a commit of this
+  repository.
+- An input that reproduces it: the smallest file or project, the exact command
+  (for example `aak scan .`), what happened and what you expected.
+- The potential impact (e.g., data exposure, privilege escalation, a scan that
+  passes without reading a file, a false negative).
 - Any suggested fix, if you have one.
+
+A person must have run the reproduction on that version and seen the result
+before sending it. Reports written with AI help are welcome when they meet that
+bar; say which parts a tool wrote or found.
 
 ### Response Expectations
 
@@ -84,7 +91,7 @@ Only the latest release receives security updates; a fix ships in a new release 
 
 ## More on AgentAuditKit's own security
 
-[docs/trust/](docs/trust/index.md) has what AgentAuditKit reads, writes and sends over the network, its architecture, its threat model, the support model, and the OpenSSF Baseline self-assessment.
+[docs/trust/](docs/trust/index.md) has what AgentAuditKit reads, writes and sends over the network, its architecture, its [threat model](docs/trust/threat-model.md) (which also lists [what is not a vulnerability](docs/trust/threat-model.md#what-is-not-a-vulnerability)), the support model, and the OpenSSF Baseline self-assessment.
 
 [docs/verify.md](docs/verify.md) shows how to check that a release's wheel, image, standalone binaries, rule bundle, SBOMs and feed bundle were built and signed by this repository's release workflows.
 
@@ -92,13 +99,18 @@ Only the latest release receives security updates; a fix ships in a new release 
 
 The following are in scope for security reports:
 
-- False negatives: a real vulnerability in a scanned project that AgentAuditKit fails to detect.
+- False negatives: a real vulnerability in a scanned project that AgentAuditKit fails to detect. Send a
+  concrete config or file that should fire a rule and does not on the version you name.
 - Vulnerabilities in AgentAuditKit itself (e.g., code execution via crafted config files).
 - Supply chain issues in AgentAuditKit's dependencies.
 
 The following are **out of scope**:
 
 - Findings in projects you scan with AgentAuditKit (report those to the respective project).
+- A false negative or false positive that a stated limitation of the rule already describes. Each
+  rule's limitations are on its rule page and in `aak rule show RULE-ID`; open an issue if you think
+  one should be closed.
+- A finding on a file that is vulnerable on purpose, under `tests/fixtures/` or `examples/`.
 - Feature requests (use [GitHub Issues](https://github.com/sattyamjjain/agent-audit-kit/issues) instead).
 
 ## Security Best Practices for Users
