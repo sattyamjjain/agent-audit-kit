@@ -64,8 +64,11 @@ LATER_REFERENCES = {
 # tests/test_cve_batch_2026_12_02.py. AAK-MCP-ATLASSIAN-CVE-2026-149066-001 (2026-12-10) reports
 # mcp-atlassian below 0.24.9, on PyPI and on the image, so the 0.24.0 fixtures fire it too;
 # tests/test_cve_batch_2026_12_10_b.py holds that rule. The mcp-atlassian rules of 2026-12-16
-# report 0.24.0 too, for other records (tests/test_cve_batch_2026_12_16.py).
+# report 0.24.0 too, for other records (tests/test_cve_batch_2026_12_16.py). The ContextForge
+# A2A team-scope rule of 2026-12-21 reports 0.8.0 below 1.1.3
+# (tests/test_cve_batch_2026_12_21_contextforge_logfire.py).
 LATER_RULES = {"AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001", "AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001",
+               "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001",
                "AAK-MCP-ATLASSIAN-CVE-2026-149066-001", "AAK-MCP-ATLASSIAN-CVE-2026-152952-001",
                "AAK-MCP-ATLASSIAN-CVE-2026-152950-001", "AAK-MCP-ATLASSIAN-CVE-2026-152944-001",
                "AAK-MCP-ATLASSIAN-CVE-2026-152937-001", "AAK-MCP-ATLASSIAN-CVE-2026-152936-001"}
