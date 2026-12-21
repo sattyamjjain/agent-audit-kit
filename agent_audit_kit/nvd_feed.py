@@ -156,7 +156,11 @@ else the 4.0 metric's `baseSeverity` label, else MEDIUM; `scored_by` says which
 NVD's copy of the listing, `cisaExploitAdd` and `cisaActionDue`, and its entries
 keep them as `kev_added` and `kev_due` (`nvd_kev`): NVD's CVE-2026-140097, Vite's,
 carried 2026-12-11 and 2026-12-14 on 2026-12-12. A scan reads them as KEV dates
-where the catalog beside the feed does not list the CVE.
+where the catalog beside the feed does not list the CVE. A package entry also keeps, as
+`advisories`, the GitHub security advisories the record cites by URL (`cited_advisories`):
+a CNA other than GitHub's, VulnCheck's among them, files a CVE for an advisory a project
+published on its own repository without the repository's advisory naming the CVE, and the
+advisory feed reads that repository's advisory from NVD's record, not twice.
 
 What `aak update` reads
 -----------------------
@@ -917,6 +921,31 @@ def _launch_entries(launched: dict[tuple[str, str], tuple[LaunchRow, list[Range]
     return out
 
 
+_GHSA_PATH_RE = re.compile(r"/(?:[^/]+/[^/]+/security/)?advisories/(GHSA(?:-[0-9a-z]{4}){3})/?")
+
+
+def cited_advisories(cve: dict[str, Any]) -> list[str]:
+    """The GHSA ids of the GitHub security advisories a CVE record (`cve`, the
+    `vulnerabilities[].cve` object) cites among its `references`: a URL on github.com
+    whose path is `/<owner>/<repo>/security/advisories/<GHSA id>` or
+    `/advisories/<GHSA id>`, sorted and each once. Another host, or a GHSA id
+    elsewhere in a URL, is not read."""
+    found: set[str] = set()
+    for reference in _dicts(cve.get("references")):
+        url = reference.get("url")
+        if not isinstance(url, str) or len(url) > 2048:
+            continue
+        try:
+            parts = urllib.parse.urlsplit(url.strip())
+        except ValueError:
+            continue
+        if parts.scheme in ("https", "http") and (parts.hostname or "") in ("github.com", "www.github.com"):
+            match = _GHSA_PATH_RE.fullmatch(parts.path)
+            if match:
+                found.add(match.group(1))
+    return sorted(found)
+
+
 def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | None = None,
                    launch_rows: Iterable[LaunchRow] = (), registry: RegistryLookup | None = None,
                    listed: Collection[str] = ()) -> list[dict[str, Any]]:
@@ -993,12 +1022,14 @@ def record_entries(vuln: dict[str, Any], rows: Iterable[MapRow], tally: Tally | 
         "cna": str(cve.get("sourceIdentifier") or ""),
         **nvd_kev(cve),
     }
+    cited = cited_advisories(cve)
     out: list[dict[str, Any]] = []
     for (ecosystem, _), (name, how, found, versions) in sorted(packages.items()):
         unique = list(dict.fromkeys(found))
         out.append({
             "id": ident,
             "aliases": [],
+            **({"advisories": cited} if cited else {}),
             "ecosystem": ecosystem,
             "name": name,
             "ranges": [_interval(row) for row in unique],

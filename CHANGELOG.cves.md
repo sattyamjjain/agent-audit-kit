@@ -6,8 +6,10 @@ This file is the audit trail of what shipped and when.
 
 Format: one line per CVE, `CVE-YYYY-NNNNN` → `AAK-XXX-NNN` with the
 shipped-at timestamp. The GitHub Action `.github/workflows/cve-watcher.yml`
-diffs NVD's MCP keyword feed, OSV for every package the pin tables name, and
-NVD's records whose CNA data names one of those packages against this file and
+diffs NVD's MCP keyword feed, OSV for every package the pin tables name,
+NVD's records whose CNA data names one of those packages, and the security
+advisories reviewed projects publish on their own GitHub repositories
+(`agent_audit_kit/data/repo_advisory_sources.json`) against this file and
 opens a `cve-response` issue for anything new, titled "pin floor stale" when a
 record's range runs past what the pins report; the release gate blocks a tag
 while any such issue is open.

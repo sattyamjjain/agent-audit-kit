@@ -265,13 +265,14 @@ A public leaderboard of scanned public MCP servers, with per-server grade cards
 and a 90-day [disclosure policy](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/disclosure-policy.md):
 [sattyamjjain.github.io/agent-audit-kit](https://sattyamjjain.github.io/agent-audit-kit/).
 
-<!-- index-cadence -->Last published snapshot: **2026-12-15** (19 snapshots in [`history.json`](https://sattyamjjain.github.io/agent-audit-kit/data/history.json)). The build fails if this date falls more than 10 days behind, so a stalled index reports itself.<!-- /index-cadence -->
+<!-- index-cadence -->Last published snapshot: **2026-12-21** (20 snapshots in [`history.json`](https://sattyamjjain.github.io/agent-audit-kit/data/history.json)). The build fails if this date falls more than 10 days behind, so a stalled index reports itself.<!-- /index-cadence -->
 
 ## CVE response
 
 Newly disclosed MCP CVEs are triaged and turned into rules as they land,
-surfaced by a watcher that reads NVD for MCP-related CVEs and OSV for every
-package the pin tables name, malicious releases included, and logged in
+surfaced by a watcher that reads NVD for MCP-related CVEs, OSV for every
+package the pin tables name, malicious releases included, and GitHub repository
+advisories, and logged in
 [CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md). The measured disclosure-to-rule
 latency is published in [docs/cve-latency.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cve-latency.md) and
 regenerated from the ledger, not asserted. A summary of the ledger is on
@@ -284,8 +285,8 @@ Python, tree-sitter data flow from TypeScript/JavaScript, Java, Kotlin, C#, Go, 
 extra, which the image and Action install; [details](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/taint.md)).
 Seven read what an install leaves behind or what a project launches and runs on.
 `malicious_releases` checks declared, locked and installed releases against an offline feed of
-published malware, and `known_vulns` checks them against OSV's and NVD's advisories; `aak update`
-refreshes both feeds, and scans stay offline. All seven, with what each reads:
+published malware, and `known_vulns` checks them against OSV's, NVD's and repository advisories;
+`aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
 <!-- test-count:total -->12,489<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,

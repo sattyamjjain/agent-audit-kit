@@ -1,0 +1,33 @@
+[
+ {
+  "ghsa_id": "GHSA-p437-qqcj-92cc",
+  "cve_id": null,
+  "html_url": "https://github.com/langchain-ai/langgraph/security/advisories/GHSA-p437-qqcj-92cc",
+  "summary": "Legacy JSON checkpoint deserialization bypasses the class allowlist",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-12-17T14:24:15Z",
+  "updated_at": "2026-12-17T14:24:16Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "langgraph-checkpoint"
+    },
+    "vulnerable_version_range": ">= 4.0.1, <= 4.4.0",
+    "patched_versions": "4.4.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+    "score": 2.1
+   }
+  }
+ }
+]

@@ -1,13 +1,17 @@
-"""Poll NVD for MCP-related CVEs, and OSV and NVD for every pinned package, disclosed in the last 7 days.
+"""Poll NVD for MCP-related CVEs, OSV and NVD for every pinned package, and the
+repository advisories of reviewed projects, disclosed in the last 7 days.
 
-Three sources. NVD's keyword feed, filtered to records whose text names the
+Four sources. NVD's keyword feed, filtered to records whose text names the
 ecosystem (`is_relevant`), as before. OSV, queried by package for every npm,
 PyPI and Maven name the pin tables already name (`pinned_packages`, read from
 the scanner sources with `ast`), which returns the advisories and the `MAL-`
-malicious-package records for those names whatever their text says. And every
+malicious-package records for those names whatever their text says. Every
 NVD record published in the window whose CNA data names one of those npm or
 PyPI packages (`nvd_package_records`), titled "pin floor stale" when its range
-runs past what the package's pins report. A record from any of them joins one
+runs past what the package's pins report. And the security advisories a project
+publishes on its own GitHub repository for a package the reviewed rows of
+`agent_audit_kit/data/repo_advisory_sources.json` name (`repo_advisory_records`),
+which OSV and NVD may never carry. A record from any of them joins one
 list and the same dedup and caps; each carries its source, which the workflow
 writes into the issue body.
 
@@ -56,7 +60,7 @@ from check_cve_ageing import band_for_score  # noqa: E402
 # The checkout's own package, for the NVD package source: this job installs
 # nothing, and the modules read below import only the standard library.
 sys.path.insert(1, str(Path(__file__).resolve().parent.parent))
-from agent_audit_kit import nvd_feed  # noqa: E402
+from agent_audit_kit import advisory_feed, nvd_feed  # noqa: E402
 from agent_audit_kit.malicious_feed import canonical_name  # noqa: E402
 from agent_audit_kit.scanners._versions import (  # noqa: E402
     TOP,
@@ -614,9 +618,6 @@ def _github_token() -> str | None:
 def _ghsa_score(ghsa_id: str) -> dict | None:
     """GitHub's score for an advisory that has no CVE yet, CVSS 3 before CVSS 4 as
     `pick_cvss` orders NVD's; None without a token or a score.
-
-    GitHub reports a metric it does not have as score 0 with no vector, so a metric
-    counts only with its vector, and the vector names its version (3.0 or 3.1).
     """
     token = _github_token()
     if not token:
@@ -632,14 +633,26 @@ def _ghsa_score(ghsa_id: str) -> dict | None:
     except Exception as exc:  # noqa: BLE001
         sys.stderr.write(f"cve-watcher: GitHub score for {ghsa_id} unavailable ({exc})\n")
         return None
-    severities = data.get("cvss_severities") or {}
+    return pick_github_cvss(data.get("cvss_severities"), "GitHub advisory database")
+
+
+def pick_github_cvss(severities: object, source: str) -> dict | None:
+    """The metric a GitHub advisory's `cvss_severities` gives a filed issue, CVSS 3
+    before CVSS 4 as `pick_cvss` orders NVD's; None when it has neither.
+
+    GitHub reports a metric it does not have as score 0 with no vector, so a metric
+    counts only with its vector, and the vector names its version (3.0 or 3.1).
+    """
+    if not isinstance(severities, dict):
+        return None
     for key in ("cvss_v3", "cvss_v4"):
         metric = severities.get(key) or {}
+        if not isinstance(metric, dict):
+            continue
         score, vector = metric.get("score"), metric.get("vector_string")
         version = re.match(r"CVSS:(\d\.\d)/", vector) if isinstance(vector, str) else None
         if version and isinstance(score, (int, float)) and not isinstance(score, bool) and 0.0 <= score <= 10.0:
-            return {"score": float(score), "version": version.group(1), "source": "GitHub advisory database",
-                    "type": "Secondary"}
+            return {"score": float(score), "version": version.group(1), "source": source, "type": "Secondary"}
     return None
 
 
@@ -949,6 +962,131 @@ def _package_entry(vuln: dict, ident: str, named: list[tuple[str, str, str]],
     return entry
 
 
+# ---------------------------------------------------------------------------
+# The repository advisory source (2026-12-21).
+#
+# LiteLLM published 27 security advisories on its GitHub repository between 16
+# and 18 Dec 2026, two of them CRITICAL, with no CVE id on any. None reached the
+# sources above: NVD holds no record without a CVE, and OSV returned 404 for the
+# five of 18 Dec and nothing for litellm 1.114.0 on 21 Dec. So for the packages the
+# reviewed rows of `agent_audit_kit/data/repo_advisory_sources.json` name, the
+# watcher also reads each repository's published advisories: one GET per
+# repository, newest first, 100 to a page, with the workflow's GITHUB_TOKEN, and no
+# call at all without one. A repository whose read fails costs only itself.
+#
+# An advisory published inside the window that names a row's package is filed
+# under its CVE id when GitHub gives one, else its GHSA id, with the other id as
+# an alias; its score comes from `cvss_severities` (`pick_github_cvss`), its URL is
+# its page, and its ranges are read by `advisory_feed.repo_advisory_entries`, the
+# conversion the bundled feed uses, so `stale_pin` titles one whose range runs
+# past a pin's floor. The same dedup and caps apply.
+# ---------------------------------------------------------------------------
+
+GITHUB_REPO_ADVISORIES = (
+    "https://api.github.com/repos/{repo}/security-advisories"
+    "?state=published&sort=published&direction=desc&per_page=100"
+)
+
+
+def _github_json(url: str, token: str, timeout: int = 30) -> object:
+    req = urllib.request.Request(
+        url,
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                 "User-Agent": "agent-audit-kit cve-watcher"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def repo_entry(advisory: dict, repo: str, entries: list[dict], pins: list[PinRow]) -> dict:
+    """A watcher record for one repository advisory, in the shape `_extract` gives an
+    NVD record, titled "pin floor stale" when a package's range runs past a pin."""
+    ghsa = str(advisory["ghsa_id"])
+    cve = advisory.get("cve_id") if isinstance(advisory.get("cve_id"), str) and _CVE_RE.fullmatch(
+        advisory["cve_id"]) else None
+    picked = pick_github_cvss(advisory.get("cvss_severities"), f"GitHub repository advisory ({repo})")
+    summary = str(advisory.get("summary") or "").strip()
+    details = str(advisory.get("description") or "").strip()
+    text = summary + ("\n\n" if summary and details else "") + details
+    packages = ", ".join(f"{e['ecosystem']} `{e['name']}`" for e in entries)
+    record = {
+        "id": cve or ghsa,
+        "published": advisory.get("published_at"),
+        "cvss": picked["score"] if picked else None,
+        "severity": band_for_score(picked["score"]).upper() if picked else None,
+        "cvss_version": picked["version"] if picked else None,
+        "cvss_source": picked["source"] if picked else None,
+        "cvss_type": picked["type"] if picked else None,
+        "description": text[:4000],
+        "source": f"GitHub repository advisory ({repo}), {packages}",
+        "url": str(advisory.get("html_url") or f"https://github.com/{repo}/security/advisories/{ghsa}"),
+        "url_label": "Repository advisory",
+        "aliases": [ghsa] if cve else [],
+    }
+    for package in entries:
+        found = stale_pin(package, pins)
+        if found is None:
+            continue
+        pin, note = found
+        score = f"{record['cvss']:g}" if record.get("cvss") is not None else "n/a"
+        record["title"] = (f"pin floor stale: {pin.rule_id}, {record['id']} "
+                           f"({record.get('severity') or 'unknown'} CVSS {score})")
+        record["pin_note"] = note
+        break
+    return record
+
+
+def repo_advisory_records(
+    suppressed: set[str],
+    *,
+    sources: Iterable[advisory_feed.RepoSource] | None = None,
+    pins: list[PinRow] | None = None,
+    window_hours: int = 168,
+    http: Callable[[str, str], object] = _github_json,
+    token: str | None = None,
+    now: datetime | None = None,
+) -> list[dict]:
+    """New advisories the reviewed repositories published inside the window for the
+    packages their rows name.
+
+    Args:
+        suppressed: Ids not to file again; an advisory is skipped when its GHSA id
+            or its CVE is among them.
+        sources: The reviewed rows; `advisory_feed.load_repo_sources()` by default.
+        pins: The `_Pin` rows; `pin_rows()` by default.
+        window_hours: How far back `published_at` may be.
+        http: GETs one URL with the token and returns the parsed JSON.
+        token: The GitHub token; `_github_token()` by default. Without one no call
+            is made and nothing is returned.
+        now: The end of the window (tests pin it).
+    """
+    key = token or _github_token()
+    if not key:
+        sys.stderr.write("cve-watcher: no GITHUB_TOKEN, so no repository advisories are read this run\n")
+        return []
+    rows = tuple(sources) if sources is not None else advisory_feed.load_repo_sources()
+    pin_list = pins if pins is not None else pin_rows()
+    since = (now or datetime.now(timezone.utc)) - timedelta(hours=window_hours)
+    out: list[dict] = []
+    for repo in sorted({row.repo for row in rows}):
+        try:
+            page = http(GITHUB_REPO_ADVISORIES.format(repo=repo), key)
+        except Exception as exc:  # noqa: BLE001
+            sys.stderr.write(f"cve-watcher: repository advisories of {repo} unavailable ({exc}); "
+                             "the other repositories are still read\n")
+            continue
+        for advisory in page if isinstance(page, list) else ():
+            if not isinstance(advisory, dict) or _when(advisory.get("published_at")) < since:
+                continue
+            ids = {advisory.get("ghsa_id"), advisory.get("cve_id")} - {None}
+            if ids & suppressed:
+                continue
+            entries = advisory_feed.repo_advisory_entries(advisory, repo, rows)
+            if entries:
+                out.append(repo_entry(advisory, repo, entries, pin_list))
+    return out
+
+
 def collect_new_cves(
     *,
     changelog_path: Path = CHANGELOG_PATH,
@@ -958,15 +1096,17 @@ def collect_new_cves(
     fetcher=_fetch,
     osv_source=None,
     nvd_source=None,
+    repo_source=None,
 ) -> tuple[list[dict], dict]:
     """Pure function that collects new CVEs with layered dedup.
 
     Returns ``(new_cve_entries, updated_state)``. The caller is responsible
     for persisting the updated state file (so dry-run tests stay clean).
     ``osv_source`` (``osv_records`` in ``main``) adds the OSV records for the
-    pinned packages, and ``nvd_source`` (``nvd_package_records``) the NVD records
-    whose CNA data names one; without them only the keyword feed is read, as
-    before.
+    pinned packages, ``nvd_source`` (``nvd_package_records``) the NVD records
+    whose CNA data names one, and ``repo_source`` (``repo_advisory_records``) the
+    advisories reviewed projects published on their own repositories; without
+    them only the keyword feed is read, as before.
     """
 
     # Rebind module-level paths so overrides take effect.
@@ -1005,6 +1145,21 @@ def collect_new_cves(
         for entry in osv_source(suppressed | seen):
             ids = {entry["id"], *entry.get("aliases", ())}
             if ids & (suppressed | seen):
+                continue
+            seen.update(ids)
+            results.append(entry)
+
+    if repo_source is not None:
+        for entry in repo_source(suppressed):
+            ids = {entry["id"], *entry.get("aliases", ())}
+            if ids & suppressed:
+                continue
+            if ids & seen:
+                # OSV found it too: one issue, under the stale title when this
+                # source's ranges run past a pin.
+                for known in results:
+                    if entry.get("title") and ids & {known["id"], *known.get("aliases", ())}:
+                        known.update(title=entry["title"], pin_note=entry["pin_note"])
                 continue
             seen.update(ids)
             results.append(entry)
@@ -1067,6 +1222,7 @@ def main() -> int:
         owner_repo=owner_repo,
         osv_source=osv_records,
         nvd_source=nvd_package_records,
+        repo_source=repo_advisory_records,
     )
     sys.stdout.write(json.dumps(results, indent=2))
     # Only write state if we are about to file something. The workflow

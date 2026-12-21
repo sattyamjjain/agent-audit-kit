@@ -106,13 +106,24 @@ def test_the_bundled_nvd_entries_are_the_fixtures_as_converted() -> None:
     CVE-2026-120338 (prefab-ui) by its collectionURL, so none needed a map row. JFrog's
     `lessThan` 0.21.0 is
     the converter's `fixed`, as every `lessThan` is. VulDB's CVE-2026-120323 (MCPHub)
-    lists releases one by one and maps by its reviewed row."""
+    lists releases one by one and maps by its reviewed row. The frozen copy predates
+    `advisories`, the GitHub advisories a record cites, which the converter has added
+    since 2026-12-21: it is compared without them, and they are checked here."""
     rows = nvd_feed.load_package_map()
     tally = nvd_feed.Tally()
     converted = nvd_feed.merged(entry for cve in LANGFLOW_CVES + (OPEN_CVE, LMDEPLOY_CVE, PREFAB_CVE, MCPHUB_CVE, SURREAL_CVE, MCP_GO_CVE, CHATCLI_CVE)
                                 for entry in nvd_feed.record_entries(_record(cve), rows, tally))
     bundled = json.loads(advisory_feed.BUNDLED_FEED.read_text())
-    assert bundled["nvd"] == converted
+    assert bundled["nvd"] == [{k: v for k, v in e.items() if k != "advisories"} for e in converted]
+    assert {(e["id"], e["name"]): e["advisories"] for e in converted if "advisories" in e} == {
+        (CHATCLI_CVE, "github.com/diillson/chatcli"): ["GHSA-95vg-3r9c-2v5q"],
+        (MCP_GO_CVE, "github.com/mark3labs/mcp-go"): ["GHSA-xf6j-693p-wqxx"],
+        (PREFAB_CVE, "prefab-ui"): ["GHSA-595q-jv4r-q7j9"],
+        (SURREAL_CVE, "surrealdb"): ["GHSA-pgh9-49q4-hqcx"],
+        (OPEN_CVE, "@modelcontextprotocol/inspector"): ["GHSA-q978-78c7-phqw"],
+        (OPEN_CVE, "open"): ["GHSA-q978-78c7-phqw"],
+        (OPEN_CVE, "opencode-ai"): ["GHSA-q978-78c7-phqw"],
+    }
     assert (tally.records, tally.mapped, tally.unmapped, tally.entries) == (10, 10, 0, 12)
     assert [(e["name"], e["id"], e["ranges"]) for e in converted] == [
         ("github.com/diillson/chatcli", CHATCLI_CVE, [{"introduced": "v1.159.0", "fixed": "v1.215.2"}]),

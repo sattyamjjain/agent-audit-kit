@@ -146,6 +146,9 @@ MAX_RELEASES_PER_PACKAGE = 64
 #: How many advisories an INFO finding names before "and N more".
 _NAMED = 5
 _CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,}\b")
+# An advisory's label (`advisory_feed.Advisory.label`) whose id is a GHSA id: the id in
+# group 1 and what its parentheses hold in group 2, which names its CVE when it has one.
+_GHSA_LABEL_RE = re.compile(r"\b(GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}) \(([^()]*)\)")
 # How an INFO finding counts the advisories it does not name.
 _UNNAMED_RE = re.compile(r"; and \d+ more\. ")
 # The rating that ends each advisory's label (`advisory_feed.Advisory.label`): the
@@ -161,6 +164,20 @@ def evidence_cves(evidence: str) -> frozenset[str]:
     if _UNNAMED_RE.search(evidence):
         return frozenset()
     return frozenset(_CVE_RE.findall(evidence))
+
+
+def evidence_ids(evidence: str) -> frozenset[str]:
+    """The ids a finding of this rule must see another rule report before it stands
+    down: its advisories' CVE ids (`evidence_cves`), and the GHSA id of each advisory
+    whose label names no CVE, such as one LiteLLM published only on its repository
+    (GHSA-6g5v-v6mm-qqfv), which a version pin cites in its `incident_references`.
+    An advisory with a CVE is still matched by its CVE alone. Empty for a finding
+    that counts advisories it does not name."""
+    cves = evidence_cves(evidence)
+    if _UNNAMED_RE.search(evidence):
+        return cves
+    ghsa = {m.group(1) for m in _GHSA_LABEL_RE.finditer(evidence) if not _CVE_RE.search(m.group(2))}
+    return cves | frozenset(ghsa)
 
 
 def evidence_scores_low(evidence: str) -> bool:
@@ -665,4 +682,4 @@ def scan(
     return findings, scanned
 
 
-__all__ = ["MAX_RELEASES_PER_PACKAGE", "RULE", "RULE_LAUNCH", "evidence_cves", "scan"]
+__all__ = ["MAX_RELEASES_PER_PACKAGE", "RULE", "RULE_LAUNCH", "evidence_cves", "evidence_ids", "scan"]

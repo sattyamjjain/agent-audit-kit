@@ -272,4 +272,5 @@ def test_the_workflow_says_what_it_reads_and_names_the_source() -> None:
     header = text.split("\non:", 1)[0]
     assert "Queries NVD's keyword feed" in header and "OSV" in header and "MAL-" in header
     assert "**Source:** ${cve.source ?? 'NVD keyword feed'}" in text
-    assert "`**OSV:** ${cve.url}`" in text
+    assert "`**${cve.url_label ?? 'OSV'}:** ${cve.url}`" in text
+    assert "repo_advisory_sources.json" in header

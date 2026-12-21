@@ -16,7 +16,7 @@ paths:
   - "scripts/check_bundled_feeds.py"
 ---
 # Advisory feeds: read before changing
-- A scan never touches the network. A new fetch belongs in `aak update`, with a cap, a timeout, a cache in `AAK_HOME`, a test stub and a `scripts/network_surfaces.py` row.
+- A scan never touches the network. A new fetch belongs in `aak update`, with a cap, a timeout, a cache in `AAK_HOME`, a test stub and a `scripts/network_surfaces.py` row. Repository advisories are the one exception: only the release refresh and the watcher read them.
 - Shipped feed data is exactly what the source returns. Never hand-write a range, hand-edit a generated feed, or move a feed's date by hand.
 - Never map an NVD record to a package from a name alone. Where OSV and NVD both cover a CVE, OSV's range wins.
 - Feed files stay readable by older releases: every release's `aak update` downloads `main`'s `vuln_db.json`. Add fields; never rename or remove one.
