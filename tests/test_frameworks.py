@@ -67,8 +67,8 @@ def _text_counts(text: str) -> dict[str, int]:
 # ---------------------------------------------------------------------------
 
 
-def test_seventeen_frameworks_sixteen_counted() -> None:
-    assert len(fw.FRAMEWORKS) == 17
+def test_nineteen_frameworks_eighteen_counted() -> None:
+    assert len(fw.FRAMEWORKS) == 19
     assert [k for k, f in fw.FRAMEWORKS.items() if f.kind == "conformance"] == ["mcp-2026-roadmap"]
     assert fw.FRAMEWORK_COUNT == sum(1 for f in fw.FRAMEWORKS.values() if f.kind != "conformance")
 
@@ -84,7 +84,8 @@ def test_entry_is_well_formed(key: str) -> None:
     categories = {c.value for c in Category}
     carried = {a for rule in RULES.values() for a in rule.owasp_agentic_references}
     for name, spec in framework.controls.items():
-        assert spec.asi or spec.rule_ids or spec.categories, f"{key}: {name} maps nothing"
+        assert spec.asi or spec.rule_ids or spec.categories or spec.rule_sets, f"{key}: {name} maps nothing"
+        assert set(spec.rule_sets) <= set(fw.RULE_SETS), (key, name, spec.rule_sets)
         assert set(spec.categories) <= categories, (key, name, spec.categories)
         assert set(spec.rule_ids) <= set(RULES), (key, name, set(spec.rule_ids) - set(RULES))
         assert set(spec.asi) <= carried, (key, name, set(spec.asi) - carried)

@@ -61,7 +61,7 @@ jobs:
         with:
           args: >-
             --no-progress
-            --exclude 'mailto:|agentauditkit\.io|globenewswire\.com|linkedin\.com|github\.com/sattyamjjain/agent-audit-kit/(blob|tree)/main|raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/main/|sattyamjjain\.github\.io/agent-audit-kit/docs/|github\.com/snyk/agent-scan/blob/main/docs/(issue-codes|risks)\.md|github\.com/openvex/spec/blob/main/OPENVEX-SPEC\.md|genai\.owasp\.org/(resource/owasp-top-10-for-agentic-applications-for-2026|llm-top-10)/|www\.ox\.security/blog/'
+            --exclude 'mailto:|agentauditkit\.io|globenewswire\.com|linkedin\.com|github\.com/sattyamjjain/agent-audit-kit/(blob|tree)/main|raw\.githubusercontent\.com/sattyamjjain/agent-audit-kit/main/|sattyamjjain\.github\.io/agent-audit-kit/docs/|github\.com/snyk/agent-scan/blob/main/docs/(issue-codes|risks)\.md|github\.com/openvex/spec/blob/main/OPENVEX-SPEC\.md|genai\.owasp\.org/(resource/owasp-top-10-for-agentic-applications-for-2026|llm-top-10)/|www\.ox\.security/blog/|www\.acq\.osd\.mil/dpap/dars/'
             --exclude-path 'docs/changelog/archive'
             --max-retries 3
             --retry-wait-time 5
@@ -94,6 +94,12 @@ jobs:
       # hiding real breakage. Revisit if lychee gains a per-host HTTP/1.1 flag.
       #
       # The snyk/agent-scan and openvex/spec blob pages answered 503 to the runner in runs 252, 253 and 255 (2026-10-02) and 200 elsewhere.
+      #
+      # www.acq.osd.mil/dpap/dars/ is excluded because the server sends its certificate without
+      # the IdenTrust intermediate (TrustID Server CA O1). Browsers fetch the missing
+      # intermediate; lychee and curl do not, so every run fails TLS on a live page (run
+      # 50705060539 on 2026-12-21; the page answered 200 with verification off). Its one
+      # citation, DoD's class deviations list in docs/for/federal-contractors.md, stays unchecked.
       #
       # www.ox.security/blog/ is excluded because the site answers GitHub's runners with an
       # anti-bot 403 that comes and goes (runs 47627746151 and 47636013711 on 2026-12-06,

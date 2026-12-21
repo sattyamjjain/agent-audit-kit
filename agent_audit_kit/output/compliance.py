@@ -12,7 +12,7 @@ from typing import Any
 
 from agent_audit_kit.models import ScanResult
 from agent_audit_kit.output import frameworks as _table
-from agent_audit_kit.output.frameworks import UNMAPPED, ControlSpec, group_findings, rules_for_control
+from agent_audit_kit.output.frameworks import UNMAPPED, ControlSpec, group_findings, rules_for_control, scope_line
 
 #: The table in its pre-0.13.0 shape (``name``, ``controls``, ``source``), kept
 #: for one release for code that read it. New code reads `frameworks.FRAMEWORKS`.
@@ -102,8 +102,9 @@ def _resolve_control_rules(control_value: ControlSpec | list[str] | dict[str, li
     """The registry rule ids a control covers, sorted.
 
     Takes a `frameworks.ControlSpec`, or a control from the `FRAMEWORKS` alias
-    view: a list of ASI tokens, or a dict with ``rule_ids``, ``also_covers_asi``
-    and ``categories``. A listed id that is not in the registry is left out.
+    view: a list of ASI tokens, or a dict with ``rule_ids``, ``also_covers_asi``,
+    ``categories`` and ``rule_sets``. A listed id that is not in the registry is
+    left out.
     """
     if isinstance(control_value, list):
         spec = ControlSpec(asi=tuple(control_value))
@@ -112,6 +113,7 @@ def _resolve_control_rules(control_value: ControlSpec | list[str] | dict[str, li
             asi=tuple(control_value.get("also_covers_asi", [])),
             rule_ids=tuple(control_value.get("rule_ids", [])),
             categories=tuple(control_value.get("categories", [])),
+            rule_sets=tuple(control_value.get("rule_sets", [])),
         )
     else:
         spec = control_value
@@ -136,6 +138,10 @@ def _source_header_lines(source: dict[str, str]) -> list[str]:
         out.append(f"    Published:   {source['published']}")
     if source.get("url"):
         out.append(f"    URL:         {source['url']}")
+    if source.get("baseline"):
+        out.append(f"    Baseline:    {source['baseline']}")
+    if source.get("revision"):
+        out.append(f"    Revision:    {source['revision']}")
     if source.get("mapping"):
         out.append(f"    Mapping:     {source['mapping']}")
     out.append("")
@@ -169,6 +175,10 @@ def format_results(result: ScanResult, framework_key: str) -> str:
     lines.append(f"\n\u2501\u2501\u2501 {framework.title} Compliance Report \u2501\u2501\u2501\n")
     if framework.source:
         lines.extend(_source_header_lines(framework.source))
+    scope = scope_line(framework)
+    if scope:
+        # Before the controls, so no PASS below reads as more than it is.
+        lines.extend([f"  {scope}", ""])
 
     grouped = group_findings(result.findings, framework_key)
     controls_met = 0
@@ -203,7 +213,13 @@ def format_results(result: ScanResult, framework_key: str) -> str:
     lines.extend(_not_evidenced_lines(framework.not_evidenced))
 
     pct = 100 * controls_met // controls_total if controls_total else 0
-    lines.append(f"Controls met: {controls_met}/{controls_total} ({pct}%)")
+    met = f"Controls met: {controls_met}/{controls_total} ({pct}%)"
+    counts = _table.scope_counts(framework)
+    if counts is not None:
+        # "8/8 (100%)" alone would read as the whole framework.
+        mapped, total = counts
+        met += f" of the {mapped} mapped; the other {total - mapped} of {total} are not judged"
+    lines.append(met)
 
     if result.score is not None:
         lines.append(f"Security Score: {result.score}/100  Grade: {result.grade}")

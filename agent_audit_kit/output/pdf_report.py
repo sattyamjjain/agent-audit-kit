@@ -20,7 +20,7 @@ from typing import IO, Callable, Iterable
 
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, ScanResult, Severity
-from agent_audit_kit.output.frameworks import FRAMEWORKS, group_findings
+from agent_audit_kit.output.frameworks import FRAMEWORKS, group_findings, scope_line
 
 
 def _group_by_control(result: ScanResult, framework: str) -> dict[str, list[Finding]]:
@@ -35,6 +35,12 @@ def _group_by_control(result: ScanResult, framework: str) -> dict[str, list[Find
 def _title(framework: str) -> str:
     entry = FRAMEWORKS.get(framework)
     return entry.title if entry else framework
+
+
+def _scope(framework: str) -> str:
+    """`frameworks.scope_line` for a framework that maps a slice of a control list, else empty."""
+    entry = FRAMEWORKS.get(framework)
+    return scope_line(entry) if entry else ""
 
 
 #: Printed above the groups: the per-control counts can add up to more than the
@@ -59,6 +65,8 @@ def _text_report(result: ScanResult, framework: str) -> str:
     lines.append(f"Generated: {datetime.now(timezone.utc).isoformat()}")
     lines.append(f"Scanner: agent-audit-kit {__version__}")
     lines.append("")
+    if _scope(framework):
+        lines.extend([_scope(framework), ""])
     lines.append("Summary")
     lines.append("-" * 60)
     lines.append(_severity_summary(result.findings))
@@ -204,6 +212,11 @@ def _build_pdf(result: ScanResult, framework: str, target: str | IO[bytes]) -> b
     story.append(Paragraph(title, styles["Heading2"]))
     story.append(Paragraph(f"Generated: {datetime.now(timezone.utc).isoformat()}", body_style))
     story.append(Paragraph(f"Scanner: agent-audit-kit {__version__}", body_style))
+    if _scope(framework):
+        from xml.sax.saxutils import escape as _escape
+
+        story.append(Spacer(1, 0.1 * inch))
+        story.append(Paragraph(_escape(_scope(framework)), body_style))
     story.append(Spacer(1, 0.25 * inch))
 
     story.append(Paragraph("<b>Severity summary</b>", styles["Heading3"]))
