@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001 (CRITICAL) reports `litellm` below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the releases that 27 advisories LiteLLM published on its own repository on 16 and 18 December 2026 cover, none with a CVE id. Two are CRITICAL. Any virtual key can set a provider URL and read the proxy's credentials (GHSA-6g5v-v6mm-qqfv, CVSS 3.1 9.9, fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1), and an unauthenticated caller can become proxy_admin below 1.108.21 and from 1.109.0 below 1.111.1 (GHSA-pr9m-xfj5-j534, 9.8, fixed in 1.108.21 and 1.111.1). `aak fix` raises a pin to the fixed release of its own line. (#1570)
 - LiteLLM's Gemini managed agents routes (CVE-2026-156181, #1561), where any API key holder could have the proxy send a request to a host of their choosing and read the response, get no pin, and AAK-MCP-LITELLM-CVE-2026-136535-001 keeps its 1.104.0 floor: the flaw is in the proxy's request checks, not its MCP path. After `aak update`, AAK-KNOWN-VULN-001 reports `litellm` 1.87.0 below 1.108.25, 1.109.0 below 1.112.2 and 1.113.0.dev1 below 1.113.0rc2 at HIGH. (#1566)
 
 ## [0.7.13] - 2026-12-19

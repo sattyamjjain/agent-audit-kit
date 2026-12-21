@@ -4439,6 +4439,22 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-SANDCASTLE-CVE-2026-155656-001", "@ai-hero/sandcastle", ("@ai-hero/sandcastle",),
          (0, 20, 0), introduced=(0, 7, 0), fix_label="0.20.0 (affected from 0.7.0)",
          requires_version=True, ecosystem="js"),
+    # --- 2026-12-21: the advisories LiteLLM published on its repository, 16 to 18 December ---
+    # LiteLLM published 27 advisories on BerriAI/litellm with no CVE id: 22 on 16 Dec, fixed in
+    # 1.108.32, 1.112.8, 1.113.6 and 1.114.0, and 5 on 18 Dec, four fixed in 1.108.33, 1.112.9,
+    # 1.113.7 and 1.114.1 and GHSA-pr9m-xfj5-j534 in 1.108.21 and 1.111.1, all inside those
+    # ranges. Read in PyPI's sdists: GHSA-6g5v-v6mm-qqfv's fix (`_read_request_body` reads a
+    # form only for a form media type, compared case-folded) is in 1.108.33, 1.112.9, 1.113.7
+    # and 1.114.1 and not in 1.108.32, 1.112.8, 1.113.6 or 1.114.0; GHSA-pr9m's
+    # (`is_authentication_failure` in the spend-log failure hook, e2bb7d371a) is in 1.108.21
+    # and 1.111.1 and not in 1.108.20 or 1.111.0. No `introduced`: the mixed-case
+    # Content-Type branch arrives in 1.55.3, but 1.55.2 lets a virtual key past the same body
+    # check with a Python-literal body that the fix's commit also closes. The GHSA ids are the
+    # rule's `incident_references`, so the feed's own findings for them stand down here.
+    _Pin("AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001", "litellm", ("litellm",), (1, 108, 33),
+         also=(((1, 109, 0), (1, 112, 9)), ((1, 113, 0), (1, 113, 7)), ((1, 114, 0), (1, 114, 1))),
+         fix_label="1.108.33, 1.112.9, 1.113.7 or 1.114.1",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

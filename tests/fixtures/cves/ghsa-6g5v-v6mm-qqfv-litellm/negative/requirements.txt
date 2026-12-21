@@ -1,0 +1,2 @@
+# gateway for the agent stack
+litellm[proxy]==1.114.1

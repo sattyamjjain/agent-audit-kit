@@ -201,13 +201,15 @@ def test_the_watcher_files_none(tmp_path: Path) -> None:
     assert _dry_run(w, LEDGER, tmp_path / "state.json") == []
 
 
-def test_without_this_section_the_watcher_files_it_as_a_stale_floor(tmp_path: Path) -> None:
+def test_without_this_section_the_watcher_files_it(tmp_path: Path) -> None:
+    """Filed as a stale floor against the stdio pin on 2026-12-20. The LiteLLM pin of
+    2026-12-21 (tests/test_cve_batch_2026_12_21.py) reports every release the record names,
+    so it would now be filed under the plain title."""
     text = LEDGER.read_text(encoding="utf-8")
     start, end = _bounds(text)
     (tmp_path / "ledger.md").write_text(text[:start] + text[end:], encoding="utf-8")
     (entry,) = _dry_run(_watcher(), tmp_path / "ledger.md", tmp_path / "state.json")
-    assert entry["id"] == AGENTS
-    assert entry["title"] == f"pin floor stale: {STDIO_PIN}, {AGENTS} (HIGH CVSS 8.8)"
+    assert entry["id"] == AGENTS and "title" not in entry
 
 
 # ---- the ledger -----------------------------------------------------------------------------
