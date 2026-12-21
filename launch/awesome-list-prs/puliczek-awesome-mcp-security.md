@@ -31,7 +31,7 @@ line 3). Line 24 puts it on top of "2026", above entries dated later; the PR
 body offers to move it.
 
 Before submitting, check the two figures against the report markers in
-`README.md` (`report:corpus`, `report:noauth-n`); these are report v1.9's.
+`README.md` (`report:corpus`, `report:noauth-n`); these are report v1.10's.
 
 ## Entry line
 

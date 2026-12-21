@@ -9,7 +9,7 @@
 > deterministic, Apache-2.0; the exact ruleset is the committed
 > [`rules.json`](../../rules.json) bundle at this repo's HEAD) over a
 > content-deduplicated corpus of public MCP configs, and is the figure of report
-> version 1.9. Raw aggregate: [`results.json`](results.json). External figures are
+> version 1.10. Raw aggregate: [`results.json`](results.json). External figures are
 > attributed to their sources, not measured by us.
 >
 > **On the corpus.** Two provenance-tracked sources — a GitHub Code Search crawl of
@@ -48,13 +48,13 @@
 | Grade | Configs | Share | Cumulative |
 |:-----:|--------:|------:|-----------:|
 | **A** | <!-- report:grade-a -->790<!-- /report --> | <!-- report:grade-a-pct -->34.3<!-- /report -->% | <!-- report:grade-a-cum -->34.3<!-- /report -->% |
-| **B** | <!-- report:grade-b -->1,282<!-- /report --> | <!-- report:grade-b-pct -->55.7<!-- /report -->% | <!-- report:grade-b-cum -->90.0<!-- /report -->% |
-| **C** | <!-- report:grade-c -->102<!-- /report --> | <!-- report:grade-c-pct -->4.4<!-- /report -->% | <!-- report:grade-c-cum -->94.4<!-- /report -->% |
-| **D** | <!-- report:grade-d -->45<!-- /report --> | <!-- report:grade-d-pct -->2.0<!-- /report -->% | <!-- report:grade-d-cum -->96.4<!-- /report -->% |
-| **F** | <!-- report:grade-f -->84<!-- /report --> | <!-- report:grade-f-pct -->3.6<!-- /report -->% | 100% |
+| **B** | <!-- report:grade-b -->1,283<!-- /report --> | <!-- report:grade-b-pct -->55.7<!-- /report -->% | <!-- report:grade-b-cum -->90.0<!-- /report -->% |
+| **C** | <!-- report:grade-c -->101<!-- /report --> | <!-- report:grade-c-pct -->4.4<!-- /report -->% | <!-- report:grade-c-cum -->94.4<!-- /report -->% |
+| **D** | <!-- report:grade-d -->46<!-- /report --> | <!-- report:grade-d-pct -->2.0<!-- /report -->% | <!-- report:grade-d-cum -->96.4<!-- /report -->% |
+| **F** | <!-- report:grade-f -->83<!-- /report --> | <!-- report:grade-f-pct -->3.6<!-- /report -->% | 100% |
 
 - **Median grade: <!-- report:median-grade -->B<!-- /report -->**, the grade of config <!-- report:median-rank -->1,152<!-- /report --> of <!-- report:corpus -->2,303<!-- /report --> ranked best
-  first (cumulative A = <!-- report:grade-a -->790<!-- /report -->, A+B = <!-- report:grade-ab-n -->2,072<!-- /report -->).
+  first (cumulative A = <!-- report:grade-a -->790<!-- /report -->, A+B = <!-- report:grade-ab-n -->2,073<!-- /report -->).
 - **Top 10% (the best <!-- report:top-decile-n -->230<!-- /report --> configs): none below <!-- report:top-decile-grade -->A<!-- /report -->** (A alone holds <!-- report:grade-a -->790<!-- /report -->).
 - **<!-- report:grade-df-pct -->5.6<!-- /report -->% (<!-- report:grade-df-n -->129<!-- /report -->) land at D or F.**
 
@@ -70,7 +70,7 @@ recognised auth header for a remote server. No penalty re-weighting is done in t
 
 ## Severity + category prevalence
 
-**All findings:** <!-- report:findings-critical -->1,294<!-- /report --> critical · <!-- report:findings-high -->211<!-- /report --> high · <!-- report:findings-medium -->4,941<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
+**All findings:** <!-- report:findings-critical -->1,293<!-- /report --> critical · <!-- report:findings-high -->205<!-- /report --> high · <!-- report:findings-medium -->4,941<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
 **Per-config:** <!-- report:critical-pct -->51.5<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->4.9<!-- /report -->% have ≥1 high.
 
 <!-- report:category-table -->
@@ -101,7 +101,7 @@ for the ids, in a different order, so the two do not compare row for row.
 |---|---|--:|--:|
 | **MCP07:2025** | Insufficient Authentication & Authorization | 1,598 | 69.4% |
 | **MCP04:2025** | Software Supply Chain Attacks & Dependency Tampering | 467 | 20.3% |
-| **MCP01:2025** | Token Mismanagement & Secret Exposure | 455 | 19.8% |
+| **MCP01:2025** | Token Mismanagement & Secret Exposure | 453 | 19.7% |
 | **MCP05:2025** | Command Injection & Execution | 205 | 8.9% |
 | **MCP02:2025** | Privilege Escalation via Scope Creep | 20 | 0.9% |
 | **MCP09:2025** | Shadow MCP Servers | 3 | 0.1% |
@@ -125,7 +125,7 @@ for the ids, in a different order, so the two do not compare row for row.
 | 5 | `AAK-MCP-006` | MCP server command uses relative path | MEDIUM | 167 | 7.3% |
 | 6 | `AAK-MCP-STDIO-LAUNCHER-INJECT-001` | MCP stdio server launches a shell-style interpreter with an exec flag or interpolated args | HIGH | 49 | 2.1% |
 | 7 | `AAK-TRANSPORT-003` | Deprecated SSE transport in use | MEDIUM | 47 | 2.0% |
-| 8 | `AAK-MCP-003` | MCP server environment exposes secrets | HIGH | 30 | 1.3% |
+| 8 | `AAK-MCP-003` | MCP server environment exposes secrets | HIGH | 27 | 1.2% |
 | 9 | `AAK-MCP-SERENA-CVE-2026-49471-001` | Serena MCP toolkit below 1.5.2 (unauthenticated dashboard → DNS-rebinding RCE) | HIGH | 19 | 0.8% |
 | 10 | `AAK-MCP-004` | Excessive number of MCP servers declared | HIGH | 12 | 0.5% |
 

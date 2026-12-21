@@ -77,10 +77,14 @@ point precision under 80%. Item 8 of that study's plan moves such a rule here in
 a change made after the result merged, until it is fixed and the same sample
 re-measured with before and after counts. AAK-MCP-003 (HIGH) is the one: 13 of
 31, twelve of its 17 false positives `AWS_REGION` and `AWS_PROFILE` values its
-`AWS_` name test takes for secrets. Its findings still report. A held rule's
-finding stands down only held findings (``engine._Cover``), so AAK-SECRET-007
-(MEDIUM) reports, and gates, on each env literal AAK-MCP-003 reports where it
-reads that file.
+`AWS_` name test took for secrets. It was narrowed (no `AWS_` name test, no whole
+`%VAR%` value, no path under a `_PATH`, `_FILE` or `_DIR` name) and the same
+sample re-measured at 13 of 15 (``remeasure.json`` beside the page), a figure
+tuned on the rated sample, not held out. A rule leaves this set only on a
+measurement of the fix on a sample it was not tuned on, so it stays held. Its
+findings still report. A held rule's finding stands down only held findings
+(``engine._Cover``), so AAK-SECRET-007 (MEDIUM) reports, and gates, on each env
+literal AAK-MCP-003 reports where it reads that file.
 
 ``MEASURING`` is a different hold, kept beside these: it lowers severity rather
 than skipping a gate. AAK-AGENT-001 to -006 read scoped rule, command and agent
@@ -115,8 +119,8 @@ UNMEASURED_CODE_FLOW = Hold(
 )
 
 BELOW_BAR_ON_REAL_CONFIGS = Hold(
-    "config rules below the 80% precision bar on real MCP configs (AI-rated verdicts), held until fixed "
-    "and re-measured",
+    "config rules below the 80% precision bar on real MCP configs (AI-rated verdicts), held until a fix "
+    "is measured on a sample it was not tuned on",
     "benchmarks/neutral/real_configs/RESULTS.md",
 )
 

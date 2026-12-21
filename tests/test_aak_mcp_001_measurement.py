@@ -361,14 +361,16 @@ def test_population_features(tmp_path: Path) -> None:
 def test_hits_follow_the_rule_on_loopback_and_vscode_maps(tmp_path: Path) -> None:
     """`hits_for` is the rule's predicate, so it moves when the rule does.
 
-    A loopback host is not a hit, and a server in VS Code's `servers` map is
-    read like one in `mcpServers`. `scan_corpus` agrees with the engine on the
-    same file, so the population is still the rule's.
+    A loopback host is not a hit, nor an entry that sets up OAuth itself, and a
+    server in VS Code's `servers` map is read like one in `mcpServers`.
+    `scan_corpus` agrees with the engine on the same file, so the population is
+    still the rule's.
     """
     measure = _load("measure")
     text = json.dumps({"servers": {
         "remote": {"type": "http", "url": "https://r.example-real.com/mcp"},
         "loop": {"type": "http", "url": "http://127.0.0.2:8080/mcp"},
+        "signed": {"type": "http", "url": "https://s.example.invalid/mcp", "oauth": {"clientId": "c"}},
     }})
     assert [name for name, _, _ in measure.hits_for(text)] == ["remote"]
     corpus = tmp_path / "data"

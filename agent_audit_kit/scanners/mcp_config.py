@@ -32,9 +32,13 @@ from agent_audit_kit.scanners._launchers import (
 )
 from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, load
 
-# Patterns for secret-like keys in MCP server env blocks
+# Patterns for secret-like keys in MCP server env blocks. `AWS_` is not one: on the
+# real-configs study (benchmarks/neutral/real_configs/RESULTS.md) twelve of AAK-MCP-003's
+# 17 false positives were `AWS_REGION` and `AWS_PROFILE`, which only that arm matched,
+# and every AWS credential variable names a secret word (`AWS_SECRET_ACCESS_KEY`,
+# `AWS_SESSION_TOKEN`, `AWS_SECURITY_TOKEN`).
 SECRET_KEY_PATTERNS = re.compile(
-    r"(KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY|ANTHROPIC|OPENAI|AWS_)", re.IGNORECASE
+    r"(KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL|API_KEY|ANTHROPIC|OPENAI)", re.IGNORECASE
 )
 
 # Shell metacharacters indicating shell expansion risk
@@ -283,6 +287,16 @@ _CREDENTIAL_REF_RE = re.compile(
 _SETTING_KEY_RE = re.compile(r"(?:_NAME|_ID|_TOKENS)$|TOKENIZER", re.IGNORECASE)
 _PLACEHOLDER_VALUE_RE = re.compile(_REFERENCE_ARMS + "|" + _PLACEHOLDER_ARMS, re.IGNORECASE)
 _DEMO_MARKERS = ("test", "demo", "password", "1234", "abcd")
+# The real-configs study's other false positives: `%GITHUB_TOKEN%`, a reference in
+# Windows' syntax, and three key-file locations under `..._KEY_PATH`, `..._CREDENTIALS_PATH`
+# and `..._KEY_FILE` names, one a `/FULL/PATH/TO/...` placeholder.
+# A whole-value `%VAR%` is a reference; one inside a literal is part of a password. A
+# location is a name ending in `_PATH`, `_FILE` or `_DIR` whose value starts as a path
+# does (`/`, `~/`, `./`, `../`, a drive letter): the same key-shaped literal under that
+# name, or a path under another name, is still reported.
+_WHOLE_PERCENT_REFERENCE_RE = re.compile(r"%[A-Za-z_]\w*%")
+_LOCATION_NAME_RE = re.compile(r"(?:_PATH|_FILE|_DIR)$", re.IGNORECASE)
+_PATH_VALUE_RE = re.compile(r"(?:~|\.{1,2}|[A-Za-z]:)?[\\/]")
 
 
 def _could_be_credential(key: str, value: str) -> bool:
@@ -291,12 +305,15 @@ def _could_be_credential(key: str, value: str) -> bool:
     The demo markers apply only below 40 characters, so a long real key that
     happens to contain one (`sk_test_...`, a hash with `abcd` in it) still
     fires; the placeholder pattern is the header check's without its `$VAR`
-    and `%VAR%` arms, because a literal password may well contain a `$` or `%`.
+    and `%VAR%` arms, because a literal password may well contain a `$` or `%`,
+    so only a value that is wholly one `%VAR%` reference counts as one.
     """
     if _SETTING_KEY_RE.search(key):
         return False
     v = value.strip()
-    if len(v) < 6 or _PLACEHOLDER_VALUE_RE.search(v):
+    if len(v) < 6 or _PLACEHOLDER_VALUE_RE.search(v) or _WHOLE_PERCENT_REFERENCE_RE.fullmatch(v):
+        return False
+    if _LOCATION_NAME_RE.search(key) and _PATH_VALUE_RE.match(v):
         return False
     return not (len(v) < 40 and any(m in v.lower() for m in _DEMO_MARKERS))
 
@@ -508,9 +525,13 @@ def _check_server(
     # config, so the endpoint is effectively unprotected. A loopback server
     # (localhost, 127.0.0.0/8, ::1, 0.0.0.0) is the developer's own process, not
     # the remote server this rule is about; on 190 real `.vscode/mcp.json` files
-    # its 24 loopback findings held no true positive.
+    # its 24 loopback findings held no true positive. An entry that sets up OAuth
+    # itself (Claude Code's or Gemini CLI's `oauth` object, unless `enabled` is
+    # false, or Gemini CLI's `authProviderType`) declares a scheme too: it tells the
+    # client the server takes OAuth, which the client runs when it connects. A fixed
+    # credential header beside one is AAK-OAUTH-011's (ruling of 2026-12-20).
     if url and not is_loopback_url(url):
-        if not _server_declares_auth(server_cfg.get("headers", {})):
+        if not _server_declares_auth(server_cfg.get("headers", {})) and not _sets_up_oauth(server_cfg):
             findings.append((_make_finding(
                 "AAK-MCP-001", file_path,
                 f"Server '{server_name}' URL: {url} — no authentication headers",

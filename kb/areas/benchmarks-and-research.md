@@ -19,7 +19,7 @@ honestly, and the traps. Related pages: [rule-registry](rule-registry.md) (held 
 
 | Measurement | Receipt | Headline |
 |---|---|---|
-| State of MCP Security 2026 | `research/state-of-mcp-2026/` (REPORT.md, PREVALENCE.md, `results.json`, the PDF and its stamp) | Report v1.9. Of 2,303 public MCP server configs, 1,166 (50.6%) declare no credential or recognised auth header for a remote server. Corpus collected 2026-07-26. |
+| State of MCP Security 2026 | `research/state-of-mcp-2026/` (REPORT.md, PREVALENCE.md, `results.json`, the PDF and its stamp) | Report v1.10. Of 2,303 public MCP server configs, 1,166 (50.6%) declare no credential or recognised auth header for a remote server. Corpus collected 2026-07-26. |
 | Benign-slice false positives | `benchmarks/false_positive/` | 535 configs, 1 HIGH/CRITICAL finding, hand-judged a true positive: 0 of 1, Wilson 95% [0.0%, 79.3%]. |
 | Instruction-file slice | `benchmarks/false_positive/instruction_files/` | 888 repos, 1,417 files, 29 HIGH/CRITICAL findings on 15 repos, awaiting Sattyam's blind verdicts. No rate yet. |
 | MCPTox recall | `benchmarks/mcptox/` | Post-tuning: 926 of 1,348 poisoned tools (68.7%) get a finding; 63 of 353 clean tools (17.8%) do too. |
@@ -43,7 +43,10 @@ each weekly snapshot until someone re-renders it.
 
 - Say what AAK-MCP-001 reads: configs "declare no credential or recognised auth header for a remote
   server". Never "have no authentication", "are open", or "half the servers have no auth"
-  ([why](../decisions/2026-12-11-report-v19-declare-no-credential.md)).
+  ([why](../decisions/2026-12-11-report-v19-declare-no-credential.md)). From report v1.10 an entry's
+  own OAuth setup counts as a declared scheme too; the wording stays, because each counted config
+  still has a remote server with no credential, recognised header or OAuth setup
+  ([why](../decisions/2026-12-20-mcp-001-counts-an-entrys-own-oauth-setup.md)).
 - Name the unit. 1,166 counts configs (v1.1 on); 1,311 counts hits, where a hit is one config and server
   pair (v1.0). Give the dates with the numbers: corpus 2026-07-26, probe 2026-10-11, 77 days apart.
 - The probe is Sattyam's own, run with AAK's probe script. Outside studies are named (Knostic, Censys,
@@ -89,7 +92,7 @@ each weekly snapshot until someone re-renders it.
   changed" text. A first draft once blamed one config for two configs' changes.
 - Dated records stay as they were: launch files, the submitted Black Hat abstracts, released CHANGELOG
   lines, earlier "What changed" sections, a dated adjudication. Unposted drafts are reworded.
-- Versions so far: v1.0 on 2026-08-17, v1.9 on 2026-12-11. Most bumps came from new rules or pins firing
+- Versions so far: v1.0 on 2026-08-17, v1.10 on 2026-12-21. Most bumps came from new rules or pins firing
   on the corpus (v1.2 one config, v1.6 seven configs).
 
 ## What can move which benchmark
@@ -159,7 +162,9 @@ each weekly snapshot until someone re-renders it.
   slice is not a precision number, so it cannot make a rule gate.
 - A measurement-driven fix goes back to the lane that owns the rule. Publish before and after counts.
 - `measure.py`-style harnesses re-derive hits with the rule's own helpers and abort on a mismatch, so a
-  change to a rule's predicate must be mirrored in its harness.
+  change to a rule's predicate must be mirrored in its harness. A harness that scans the report's
+  corpus scans under the report's pinned feed snapshot (`benchmarks.feed_snapshot.pinned_feeds`), or
+  its figures drift with the bundled feeds: the AAK-MCP-001 harness did until report v1.10.
 - Before and after any AAK-AGENT-* matcher change, re-run the #771 reporter's corpus and read every dropped
   and every remaining finding.
 
@@ -173,6 +178,10 @@ each weekly snapshot until someone re-renders it.
   would move a published grade waits on that decision too: the reused-credential rule (one credential
   given to several servers in a config) is not built, and its out-of-scope row says it is waiting on the
   Index decision (R4) ([why](../decisions/2026-12-20-reused-credential-rule-waits-on-index.md)).
+  One exception stands, for one rule change only: report v1.10's AAK-MCP-001 OAuth fix may move the
+  one repository whose config files set up OAuth from grade B (80) to A on the next crawl. Sattyam
+  approved it on 21 Dec 2026 with the report text; the repository is named nowhere, and #1529 stays a
+  held draft ([why](../decisions/2026-12-21-state-of-mcp-v1-10-and-index-change.md)).
 - A grade is disputed through a private advisory on this repo (a public issue if the maintainer
   prefers), and a re-scan decides it. No one edits a grade by hand and none is ever paid for; a reply to
   a maintainer not yet notified is recorded in the ledger as the notice. A corrected grade gets a row
@@ -220,7 +229,11 @@ each weekly snapshot until someone re-renders it.
   the precision, its slices and the clustering by file into results.json and the page's result block,
   and `check` compares them. A rule with 10 or more rows below 80% moves to `HELD` in a change made
   after the result merges: AAK-MCP-003 did, and `tests/test_gating.py` holds the held set to the
-  result's `failing_bar`.
+  result's `failing_bar`. A fix is re-measured on the same sample (`run.py remeasure --write` writes
+  `remeasure.json`, which `check` re-derives), and every such figure is labelled "tuned on the rated
+  sample, not held out": the rows were read to make the fix. It releases no hold; that takes a
+  measurement on a sample the fix was not tuned on. AAK-MCP-003's re-measure is 13 of 15
+  ([why](../decisions/2026-12-20-aak-mcp-003-narrowed-stays-held.md)).
 
 ## MaliciousSkillBench
 
