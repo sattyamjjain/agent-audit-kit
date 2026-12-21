@@ -171,6 +171,28 @@ rate-limit or server error. On 2026-10-30 a 120-day window held 100,047 records:
 51 pages of about 4 MB that NVD served at about 20 s each. A failure costs this
 half only: `aak update` keeps the NVD entries it cached before and rebuilds the
 OSV half. A scan never touches the network.
+
+NVD changes records while they are paged. Its API sorts a query's records by
+`published`, oldest first, "regardless of the parameters selected", and leaves out
+a record "modified more recently than the specified period". Its change history
+shows 258 changes to 253 records from 18:17 to 18:35Z on 21 Dec 2026, about 13 a
+minute and four between two pages, and 201 of the 229 records whose last change
+fell then were published that month, at the end of the order. Paged upward by
+`startIndex`, a record that leaves moves every later record down an index, and the
+one moved onto an index already read is never read; a record changed before its
+page is read is in no page at all. That day each of two refreshes of the bundled
+feed missed one record of its lane so: CVE-2026-150240, unchanged since 17 Dec,
+and CVE-2026-156181, which CISA's ADP changed at 18:20:11, after the window's end
+and before the last pages were read. So `iter_pages` reads the first page, then the
+rest from the top index down, where a record that leaves moves only records already
+read, and the first page again once the total has moved. `fetch` then reads the
+records changed from the window's end to that moment (`_top_up`), again while one
+such read spans more than one page, at most `TOP_UPS` times, each starting where the
+one before ended, and the window's `end` becomes where the last ended: every record
+NVD last changed before it is read, and one it changes later is the next update's. A
+record read twice is converted and counted once, from the copy with the later
+`lastModified` (`_Copies`). A read costs one page more once the total has moved, plus
+the top-ups' pages, usually one each.
 """
 
 from __future__ import annotations
@@ -186,10 +208,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Collection, Iterable, Iterator, Literal
+from typing import Any, Callable, Collection, Iterable, Iterator, Literal, NamedTuple
 
 from agent_audit_kit.advisory_feed import ADVISORY_ECOSYSTEMS, LAUNCH, _dicts, _interval, bucket, cvss3_base_score
 from agent_audit_kit.malicious_feed import (
@@ -216,6 +238,9 @@ ATTEMPTS = 5
 BACKOFF = 6.0
 #: A bound on pages, so a query that never ends cannot run on: 500 x 2,000 records.
 MAX_PAGES = 500
+#: Top-up queries after the window's own, each from where the one before ended: the
+#: next runs only when one spans more than one page (`_top_up`).
+TOP_UPS = 3
 TIMEOUT = 180.0
 _RETRY_STATUSES = frozenset({403, 429, 500, 502, 503, 504})
 _PURL_REGISTRIES = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
@@ -1699,6 +1724,11 @@ def _get_json(query: dict[str, str], headers: dict[str, str], opener: Opener, sl
     raise NvdUpdateError("NVD could not be read")  # pragma: no cover - the loop returns or raises
 
 
+def _request_interval(api_key: str | None) -> float:
+    """Seconds between two requests to NVD: six without a key, as NVD asks."""
+    return REQUEST_INTERVAL_WITH_KEY if api_key else REQUEST_INTERVAL
+
+
 def iter_pages(
     params: dict[str, str],
     *,
@@ -1708,11 +1738,29 @@ def iter_pages(
     page_size: int = PAGE_SIZE,
     timeout: float = TIMEOUT,
 ) -> Iterator[dict[str, Any]]:
-    """Every page of one NVD query, in order, paced and retried.
+    """Every page of one NVD query, paced and retried, read so that a record that
+    leaves the query's results while it is paged moves no other record out of reach.
+
+    NVD sorts a query's records by `published`, oldest first, and a record NVD changes
+    leaves a `lastModified` window, so every record after it moves down one index.
+    Read upward, the record that moves onto an index already read is never read. So
+    after the first page, whose `totalResults` says where the top is, the pages are
+    read from the top index down: a record that leaves moves only records already
+    read, onto indexes still to read, which reads them twice and misses none. Once
+    the total has changed, the first page is read again at the end, as records may
+    have moved onto it. A total that grows (a record that joined the results, which a
+    window ending in the past should not get) moves the part already read up by as
+    much: right for a record that joined below that part, while one that joined among
+    the records already read is not read. A record that leaves from the first page,
+    matched by one that joins above it before the next page, leaves the total as it was,
+    and the record moved onto the first page is not read. A page shorter than asked,
+    inside the results, sets the size of the pages asked for after it. Callers read a
+    record more than once, and keep one copy.
 
     Raises:
         NvdUpdateError: A page could not be read after `ATTEMPTS` tries, a page was
-            not NVD's shape, or the query ran past `MAX_PAGES`.
+            not NVD's shape, a page inside the results was empty, or the query ran
+            past `MAX_PAGES`.
     """
     from agent_audit_kit import __version__
 
@@ -1721,25 +1769,125 @@ def iter_pages(
     headers = {"User-Agent": f"agent-audit-kit/{__version__}"}
     if api_key:
         headers["apiKey"] = api_key
-    interval = REQUEST_INTERVAL_WITH_KEY if api_key else REQUEST_INTERVAL
-    start, total, pages = 0, None, 0
-    while total is None or start < total:
-        if pages >= MAX_PAGES:
-            raise NvdUpdateError(f"more than {MAX_PAGES} pages")
-        if pages:
-            pause(interval)
-        query = {**params, "resultsPerPage": str(page_size), "startIndex": str(start)}
+
+    def read(start: int, size: int) -> tuple[dict[str, Any], int, int]:
+        query = {**params, "resultsPerPage": str(size), "startIndex": str(start)}
         page = _get_json(query, headers, opener, pause, timeout)
         vulnerabilities = page.get("vulnerabilities")
         found = page.get("totalResults")
         if not isinstance(vulnerabilities, list) or isinstance(found, bool) or not isinstance(found, int):
             raise NvdUpdateError("an NVD page without `vulnerabilities` and `totalResults`")
+        return page, len(vulnerabilities), found
+
+    page, got, first = read(0, page_size)
+    yield page
+    size = _next_size(page_size, got, min(page_size, first))
+    bottom, total, top, moved, pages = got, first, first, False, 1
+    while top > (0 if moved else bottom):
+        if pages >= MAX_PAGES:
+            raise NvdUpdateError(f"more than {MAX_PAGES} pages")
+        pause(_request_interval(api_key))
+        start = max(0 if moved else bottom, top - size)
+        page, got, found = read(start, size)
         pages += 1
+        top += max(0, found - total)
         total = found
+        moved = moved or total != first
         yield page
-        if not vulnerabilities:
-            break
-        start += len(vulnerabilities)
+        wanted = min(top, total) - start
+        if got >= wanted:
+            top = start
+        else:
+            size = _next_size(size, got, wanted)
+
+
+def _next_size(size: int, got: int, wanted: int) -> int:
+    """The page size to ask for after a page that gave `got` records of the `wanted`
+    the request's range holds: NVD's own when it served fewer (a page it cut short)."""
+    if got >= wanted:
+        return size
+    if not got:
+        raise NvdUpdateError("an empty NVD page inside the results")
+    return got
+
+
+#: The `Tally` fields one record adds to: every one but the registry's.
+_COUNTED = tuple(item.name for item in fields(Tally) if item.name != "registry")
+
+
+def _share(tally: Tally) -> tuple[Any, ...]:
+    """What one record added to a fresh `tally`, compact: each count, and each
+    Counter as its items."""
+    return tuple(tuple(value.items()) if isinstance(value, Counter) else value
+                 for value in (getattr(tally, name) for name in _COUNTED))
+
+
+def _add_share(tally: Tally, share: tuple[Any, ...]) -> None:
+    for name, value in zip(_COUNTED, share):
+        if isinstance(value, tuple):
+            getattr(tally, name).update(dict(value))
+        else:
+            setattr(tally, name, getattr(tally, name) + value)
+
+
+class _Copy(NamedTuple):
+    """What the newest copy of one record read gave the feed."""
+
+    entries: tuple[dict[str, Any], ...]
+    share: tuple[Any, ...]              # its part of the tally (`_share`); () while it waits for step 4
+    asks: tuple[dict[str, Any], ...]    # step 4's questions about it, kept only while it waits
+    waiting: dict[str, Any] | None      # the record itself, kept only while it waits for step 4
+    osv_listed: bool                    # it asked step 4, but OSV lists its CVE
+
+
+class _Copies:
+    """Each record `fetch` read, once: its newest copy.
+
+    A query read top-down reads some records twice, and a top-up reads a newer copy of
+    a record NVD changed after the query read it. Each record is converted and counted
+    from the copy with the latest `lastModified`, so the entries and the tally hold it
+    once, as NVD last showed it. Most records give no entry and one of a few shares,
+    so a copy that gives no entry is kept once for all the records it is equal to: a
+    120-day window holds about 100,000 records."""
+
+    def __init__(self, rows: tuple[MapRow, ...], launches: tuple[LaunchRow, ...], listed: frozenset[str],
+                 lookups: bool) -> None:
+        self.rows, self.launches, self.listed, self.lookups = rows, launches, listed, lookups
+        self.modified: dict[str, str] = {}
+        self.copies: dict[str, _Copy] = {}
+        self.same: dict[_Copy, _Copy] = {}
+
+    def take(self, page: dict[str, Any]) -> None:
+        for vuln in _dicts(page.get("vulnerabilities")):
+            ident = _record_id(vuln)
+            inner = vuln.get("cve")
+            modified = str((inner if isinstance(inner, dict) else vuln).get("lastModified") or "")
+            if ident in self.modified and modified <= self.modified[ident]:
+                continue
+            self.modified[ident] = modified
+            asks = _registry_asks(vuln, self.rows, self.launches) if self.lookups else []
+            if asks and ident not in self.listed:
+                self.copies[ident] = _Copy((), (), tuple(asks), vuln, False)
+                continue
+            scratch = Tally()
+            entries = record_entries(vuln, self.rows, scratch, self.launches, listed=self.listed)
+            copy = _Copy(tuple(entries), _share(scratch), (), None, bool(asks))
+            self.copies[ident] = copy if entries else self.same.setdefault(copy, copy)
+
+    def counted(self) -> tuple[Tally, list[dict[str, Any]], list[tuple[dict[str, Any], list[dict[str, Any]]]], int]:
+        """(the tally, the entries, the records waiting for step 4 with their questions,
+        the records that asked step 4 but whose CVE OSV lists), in the order first read."""
+        tally, osv_listed = Tally(), 0
+        entries: list[dict[str, Any]] = []
+        waiting: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+        for copy in self.copies.values():
+            if copy.waiting is not None:
+                waiting.append((copy.waiting, list(copy.asks)))
+                continue
+            _add_share(tally, copy.share)
+            entries.extend(copy.entries)
+            osv_listed += copy.osv_listed
+        return tally, entries, waiting, osv_listed
 
 
 @dataclass(frozen=True)
@@ -1750,6 +1898,37 @@ class Fetched:
     tally: Tally
     window: dict[str, Any]
     pages: int = 0
+
+
+def _default_clock() -> datetime:
+    """The time now, in UTC: where a top-up query ends (tests replace it)."""
+    return datetime.now(timezone.utc)
+
+
+def _top_up(copies: _Copies, since: datetime, *, clock: Callable[[], datetime], api_key: str | None,
+            opener: Opener | None, sleep: Callable[[float], None] | None, page_size: int) -> tuple[datetime, int]:
+    """Read the records NVD changed from `since` to now into `copies`, again while a
+    read spans more than one page, at most `TOP_UPS` times: (where the last read ended,
+    the pages read). A record NVD changed while the window was paged left it, read or
+    not; each read starts where the one before ended, so every record NVD last changed
+    before the end returned is read, and one it changes later is the next update's."""
+    pause = sleep or _default_sleep
+    pages = 0
+    for _ in range(TOP_UPS):
+        if stamp(clock()) <= stamp(since):
+            break
+        pause(_request_interval(api_key))
+        until = clock()
+        read = 0
+        query = {"lastModStartDate": stamp(since), "lastModEndDate": stamp(until)}
+        for page in iter_pages(query, api_key=api_key, opener=opener, sleep=sleep, page_size=page_size):
+            read += 1
+            copies.take(page)
+        pages += read
+        since = until
+        if read <= 1:
+            break
+    return since, pages
 
 
 def fetch(
@@ -1767,8 +1946,10 @@ def fetch(
     registry_lookups: int = 0,
     registry_opener: Opener | None = None,
     registry_progress: Callable[[int, int], None] | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> Fetched:
-    """Read every NVD record modified in the last `days` days into feed entries.
+    """Read every NVD record modified in the last `days` days into feed entries, and
+    then the records NVD changed while they were read (`_top_up`).
 
     Network; called by `aak update`, never by a scan.
 
@@ -1777,9 +1958,11 @@ def fetch(
         api_key: NVD's API key, sent as the `apiKey` header; None reads without one.
         opener: Opens a request; `urllib.request.urlopen` by default.
         sleep: Waits between requests and before a retry; `time.sleep` by default.
-        now: The end of the window (tests pin it).
+        now: Where the window's own query ends (tests pin it); the top-ups move the
+            window's end to where the last of them ended.
         rows: The reviewed map; `load_package_map()` by default.
-        progress: Called with (pages read, pages expected) after each page.
+        progress: Called with (pages read, pages expected) after each page of the
+            window's own query.
         page_size: Records a page.
         launch_rows: The reviewed launch rows; `load_launch_map()` by default.
         known: CVE ids OSV already lists (ids and aliases): step 4 does not look their
@@ -1788,6 +1971,7 @@ def fetch(
             run (`RegistryLookup`); 0, the default, skips the step.
         registry_opener: Opens a registry request; `urllib.request.urlopen` by default.
         registry_progress: Called with (repositories read, repositories to read).
+        clock: The time now, read where a top-up ends; `datetime.now` in UTC by default.
 
     Raises:
         ValueError: `days` is outside the API's window.
@@ -1801,24 +1985,18 @@ def fetch(
     map_rows = load_package_map() if rows is None else tuple(rows)
     launches = load_launch_map() if launch_rows is None else tuple(launch_rows)
     listed = frozenset(known)
-    tally = Tally()
-    entries: list[dict[str, Any]] = []
-    pending: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
-    osv_listed = 0
+    copies = _Copies(map_rows, launches, listed, registry_lookups > 0)
     pages = 0
     params = {"lastModStartDate": stamp(begin), "lastModEndDate": stamp(end)}
     for page in iter_pages(params, api_key=api_key, opener=opener, sleep=sleep, page_size=page_size):
         pages += 1
-        for vuln in _dicts(page.get("vulnerabilities")):
-            asks = _registry_asks(vuln, map_rows, launches) if registry_lookups > 0 else []
-            if asks and _record_id(vuln) in listed:
-                osv_listed += 1
-            elif asks:
-                pending.append((vuln, asks))
-                continue
-            entries.extend(record_entries(vuln, map_rows, tally, launches, listed=listed))
+        copies.take(page)
         if progress is not None:
-            progress(pages, max(1, math.ceil(int(page.get("totalResults") or 0) / page_size)))
+            progress(pages, max(pages, math.ceil(int(page.get("totalResults") or 0) / page_size)))
+    until, topped = _top_up(copies, end, clock=clock or _default_clock, api_key=api_key, opener=opener,
+                            sleep=sleep, page_size=page_size)
+    pages += topped
+    tally, entries, pending, osv_listed = copies.counted()
     if registry_lookups > 0:
         registry = RegistryTally()
         if pending:
@@ -1833,7 +2011,7 @@ def fetch(
     window = {
         "field": "lastModified",
         "start": begin.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "end": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "end": until.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "days": days,
     }
     return Fetched(entries=merged(entries), tally=tally, window=window, pages=pages)

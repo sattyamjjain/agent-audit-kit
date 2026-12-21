@@ -161,8 +161,12 @@ def _no_nvd_reads(monkeypatch: pytest.MonkeyPatch) -> None:
     `aak update` reads NVD's CNA records (`nvd_feed.fetch`, about 20 minutes and
     200 MB for its default 120 days) unless it is given `--nvd-days 0`. A test
     that reaches NVD without passing its own opener fails here instead, and the
-    pause NVD asks for between requests is skipped.
+    pause NVD asks for between requests is skipped. The clock a top-up reads
+    (`nvd_feed._default_clock`) stands before any window's end, so a test reads
+    no top-up unless it passes `fetch` a clock.
     """
+    from datetime import datetime, timezone
+
     from agent_audit_kit import nvd_feed
 
     def refuse(*_args: object, **_kwargs: object) -> object:
@@ -170,6 +174,7 @@ def _no_nvd_reads(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(nvd_feed, "_default_opener", lambda: refuse)
     monkeypatch.setattr(nvd_feed, "_default_sleep", lambda _seconds: None)
+    monkeypatch.setattr(nvd_feed, "_default_clock", lambda: datetime(1970, 1, 1, tzinfo=timezone.utc))
 
 
 @pytest.fixture(autouse=True)
