@@ -68,6 +68,11 @@ N8NMCP, N8NMCP_OLD = "AAK-MCP-N8NMCP-CVE-2026-144960-001", "AAK-MCP-N8NMCP-CVE-2
 TRIGGER, TRIGGER_OLD = "AAK-MCP-TRIGGERDEV-CVE-2026-145065-001", "AAK-MCP-TRIGGERDEV-CVE-2026-114090-001"
 BETTER_AUTH = "AAK-MCP-BETTERAUTH-CVE-2026-53512-001"
 LL_STDIO = "AAK-MCP-LITELLM-CVE-2026-136535-001"
+#: LiteLLM's proxy advisories of 16 and 18 December 2026, pinned on 2026-12-21
+#: (tests/test_cve_batch_2026_12_21.py) from below 1.108.33 with no lower bound: it reports
+#: every release these tests read, so the checks below leave it out and judge the pins
+#: this batch knew.
+PROXY_ADVISORIES_RULE = "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001"
 IMAGE, RAILWAY = "ghcr.io/czlonkowski/n8n-mcp", "ghcr.io/czlonkowski/n8n-mcp-railway"
 
 
@@ -578,7 +583,8 @@ def _watcher() -> Any:
 def test_what_the_watcher_calls_stale_now(cve: str, package: tuple[str, str], stale: str | None) -> None:
     w = _watcher()
     (entry,) = _entries(cve)
-    found = w.stale_pin(entry, [r for r in w.pin_rows() if r.names_package(*package)])
+    found = w.stale_pin(entry, [r for r in w.pin_rows() if r.names_package(*package)
+                                and r.rule_id != PROXY_ADVISORIES_RULE])
     assert (found[0].rule_id if found else None) == stale
 
 

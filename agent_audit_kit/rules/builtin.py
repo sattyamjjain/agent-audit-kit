@@ -427,6 +427,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-RIPGREP-CVE-2026-113378-001": ["AIS-07", "STA-08"],
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-114612-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001": ["IAM-01", "STA-08"],
     "AAK-MCP-UNICLI-CVE-2026-58497-001": ["I&S-04", "STA-08"],
     "AAK-MCP-OBSIDIANTC-CVE-2026-115477-001": ["IAM-01", "STA-08"],
     "AAK-MCP-NETBOX-CVE-2026-57207-001": ["IAM-01", "STA-08"],
@@ -36527,6 +36528,72 @@ _r(
         "depth."
     ),
 )
+
+_r(
+    "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001",
+    "LiteLLM below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the proxy advisories LiteLLM published on 16 and 18 December 2026, among them any virtual key reading the proxy's credentials",
+    "LiteLLM published 27 security advisories for its proxy on its GitHub repository "
+    "(BerriAI/litellm) between 16 and 18 December 2026, none with a CVE id. The five of 18 "
+    "December: a form Content-Type written in mixed case (`Multipart/form-data`) makes the "
+    "proxy's authentication read an empty form, so its request-body checks pass while the "
+    "route reads the raw body, and any virtual key can set a provider URL and read the "
+    "proxy's credentials (GHSA-6g5v-v6mm-qqfv, CVSS 3.1 9.9, CWE-436); an unauthenticated "
+    "caller becomes proxy_admin through a query injection in the spend-log row a failed "
+    "authentication writes, below 1.108.21 and from 1.109.0 below 1.111.1 "
+    "(GHSA-pr9m-xfj5-j534, 9.8, CWE-288, CWE-943); an authenticated spend-log query "
+    "injection yields proxy_admin, and a custom_code guardrail escapes its sandbox to the "
+    "container (GHSA-w3rf-r5cc-8jcg, 8.8); unauthenticated requests add arbitrary spend to "
+    "the proxy's ledger through a guardrail cost in request metadata "
+    "(GHSA-9wxp-g93x-vmcv, 8.2); and OAuth endpoints taken from an MCP server's discovery "
+    "document let unauthenticated callers send proxy requests to internal hosts "
+    "(GHSA-p8hg-wgxh-3m7x, 7.5). All but GHSA-pr9m are fixed in 1.108.33, 1.112.9, 1.113.7 "
+    "and 1.114.1. The 22 of 16 December (7 HIGH, 12 MEDIUM and 3 LOW, CVSS 3.1 2.7 to "
+    "8.5, among them stdio MCP servers set to true_passthrough taking tool calls without "
+    "authentication, GHSA-4gmp-6c2c-jx7g) end at 1.108.32, 1.112.8, 1.113.6 and 1.114.0, "
+    "inside this rule's ranges.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `litellm` to 1.108.33, 1.112.9, 1.113.7, 1.114.1 or later on your release "
+    "line and pin it. Until then keep proxy keys away from callers you do not trust and "
+    "block the proxy from the public internet.",
+    sarif_name="LiteLLMProxyAdvisoriesDecember2026",
+    owasp_mcp_references=["MCP07:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    incident_references=[
+        "GHSA-6g5v-v6mm-qqfv", "GHSA-pr9m-xfj5-j534", "GHSA-w3rf-r5cc-8jcg", "GHSA-9wxp-g93x-vmcv",
+        "GHSA-p8hg-wgxh-3m7x", "GHSA-3j2q-w3f4-h3qp", "GHSA-xxg4-3v2c-w2vc", "GHSA-f67f-9557-458c",
+        "GHSA-4gmp-6c2c-jx7g", "GHSA-jf5m-38r6-hv7v", "GHSA-qrcj-4j5h-p4h3", "GHSA-4433-x472-8jp4",
+        "GHSA-4qv7-pqh5-76j2", "GHSA-c66c-rh2j-r8qc", "GHSA-4m97-2326-7ghj", "GHSA-cj9v-83wf-546w",
+        "GHSA-64mg-x7c3-hgj7", "GHSA-32cr-5g4j-jxgv", "GHSA-jq5f-ffpw-xj7v", "GHSA-j6xq-gq5v-jr64",
+        "GHSA-66f6-xwjj-2w44", "GHSA-hhhc-pw35-9c3m", "GHSA-hpwv-qgxp-c4rw", "GHSA-9g9p-q4rr-2ch5",
+        "GHSA-88j6-m55w-9whj", "GHSA-3r6x-69x7-386g", "GHSA-grcm-25j3-jhgf",
+    ],
+    limitations=(
+        "Reports `litellm` below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below "
+        "1.113.7, and 1.114.0, where a version is stated: a requirements*.txt entry at any "
+        "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
+        "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range "
+        "that admits an affected version included, extras such as `litellm[proxy]` included. "
+        "`latest` was 1.114.2 on 2026-12-21, fixed, so a reference that states no version is "
+        "not reported. A pre-release folds into its release: 1.113.0rc1 and 1.114.0.dev1 are "
+        "reported, as the 16 December advisories list them. It reads the version, not whether "
+        "the proxy runs or which routes and settings it uses, and it names the 27 advisories "
+        "together: a release from 1.108.21 below 1.108.33 is not affected by "
+        "GHSA-pr9m-xfj5-j534, and 1.108.32, 1.112.8 and 1.113.6 by none of the 16 December "
+        "ones. It sets no lower bound: the mixed-case Content-Type read starts in 1.55.3, but "
+        "1.55.2 lets a virtual key past the same body check with a Python-literal body, which "
+        "the fix's commit also closes, and the earliest affected release of the other "
+        "advisories was not read. Neither OSV nor GitHub's global advisory database held these "
+        "advisories on 2026-12-21; the advisory feed bundled from that day reads them from "
+        "the repository, names each one's GHSA id in AAK-KNOWN-VULN-001, and stands down on "
+        "this rule's line. A file over 2 MB, or a lockfile over 32 MiB, is not read. A "
+        "declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
+        "MCP config (an MCP server more than 62) is still judged, and reported without a "
+        "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
 
 _r(
     "AAK-MCP-MARKDOWNIFY-CVE-2026-145358-001",

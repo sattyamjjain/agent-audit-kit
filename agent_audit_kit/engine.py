@@ -833,7 +833,10 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
     at or above its own severity, which as in the passes above keeps a
     `--severity` floor from hiding the flaw. It runs after the `--rules`,
     `--exclude-rules` and `ignore_paths` filter, so it stands down only for a
-    finding that is going to be reported. An advisory without a CVE id, a range
+    finding that is going to be reported. An advisory without a CVE id is matched
+    by its GHSA id instead (`known_vulns.evidence_ids`), which a pin names in its
+    `incident_references`: LiteLLM published its advisories of 16 to 18 Dec 2026
+    on its own repository, none with a CVE id. A range
     that names several advisories of which only some are pinned, a range that
     counts advisories it does not name, and a finding whose CVE a rule cites for a
     finding on another line (a configuration check says nothing about the version
@@ -857,7 +860,7 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
     score.
     """
     try:
-        from agent_audit_kit.scanners.known_vulns import RULE, evidence_cves, evidence_scores_low
+        from agent_audit_kit.scanners.known_vulns import RULE, evidence_ids, evidence_scores_low
     except ImportError:
         return findings
     feed_rules = {RULE, "AAK-KNOWN-VULN-002", "AAK-KNOWN-VULN-003"}
@@ -866,18 +869,18 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
     for f in findings:
         if f.rule_id in feed_rules or f.line_number is None:
             continue
-        for cve in f.cve_references:
-            reported.add((f.file_path, f.line_number, cve), f)
+        for ident in (*f.cve_references, *(i for i in f.incident_references if i.startswith("GHSA-"))):
+            reported.add((f.file_path, f.line_number, ident), f)
     if not reported:
         return findings
     kept: list[Finding] = []
     for f in findings:
         if f.rule_id in feed_rules and f.line_number is not None:
-            cves = evidence_cves(f.evidence)
+            ids = evidence_ids(f.evidence)
             level = f.severity.numeric()
             if f.severity is Severity.MEDIUM and evidence_scores_low(f.evidence):
                 level = Severity.LOW.numeric()
-            if cves and all(reported.level((f.file_path, f.line_number, cve), f) >= level for cve in cves):
+            if ids and all(reported.level((f.file_path, f.line_number, ident), f) >= level for ident in ids):
                 continue
         kept.append(f)
     return kept

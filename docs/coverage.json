@@ -22097,6 +22097,55 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2"
+      ],
+      "cve_references": [],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [
+        "AML.T0132"
+      ],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "atlas_references": "derived",
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001",
+      "severity": "critical",
+      "title": "LiteLLM below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the proxy advisories LiteLLM published on 16 and 18 December 2026, among them any virtual key reading the proxy's credentials"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
         "MCP-T3",
         "MCP-T11"
       ],
@@ -41030,18 +41079,18 @@
       "mcp-config": 83,
       "mcp-server-card": 4,
       "secret-exposure": 28,
-      "supply-chain": 455,
+      "supply-chain": 456,
       "taint-analysis": 49,
       "tool-poisoning": 43,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 226,
+      "MCP-T1": 227,
       "MCP-T10": 7,
       "MCP-T11": 353,
       "MCP-T12": 5,
-      "MCP-T2": 213,
+      "MCP-T2": 214,
       "MCP-T3": 220,
       "MCP-T4": 27,
       "MCP-T5": 29,
@@ -41051,16 +41100,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 492,
+      "Art. 10 - Data Governance": 493,
       "Art. 13 - Transparency": 49,
       "Art. 14 - Human Oversight": 32,
-      "Art. 15 - Robustness & Security": 659,
+      "Art. 15 - Robustness & Security": 660,
       "Art. 9 - Risk Management": 451
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 595,
+      "MAESTRO-L3": 596,
       "MAESTRO-L4": 142,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -41086,7 +41135,7 @@
       "AML.T0109": 3,
       "AML.T0110": 5,
       "AML.T0110.000": 19,
-      "AML.T0132": 35,
+      "AML.T0132": 36,
       "AML.T0142": 15,
       "AML.T0148": 1
     },
@@ -41097,24 +41146,24 @@
       "NIST-600-1-07": 31,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 359,
-      "NIST-600-1-12": 506
+      "NIST-600-1-12": 507
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 488,
+      "Choose supported MCP projects when possible (p.10)": 489,
       "Constrain and sandbox tool execution (p.11)": 425,
-      "Design for boundaries (p.10)": 652,
+      "Design for boundaries (p.10)": 653,
       "Filter and monitor output pipelines and chained execution (p.12)": 219,
       "Instrument for logging and detection (p.13)": 40,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 591,
-      "Sign and verify MCP messages (p.12)": 618,
-      "Track and patch MCP related vulnerabilities (p.13)": 493,
+      "Scan local network for open or vulnerable MCP servers (p.14)": 592,
+      "Sign and verify MCP messages (p.12)": 619,
+      "Track and patch MCP related vulnerabilities (p.13)": 494,
       "Validate parameters (p.11)": 429
     },
     "by_owasp_agentic": {
       "ASI01": 27,
       "ASI02": 239,
-      "ASI03": 273,
-      "ASI04": 486,
+      "ASI03": 274,
+      "ASI04": 487,
       "ASI05": 198,
       "ASI06": 12,
       "ASI07": 43,
@@ -41125,7 +41174,7 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 52,
       "LLM02:2025": 99,
-      "LLM03:2025": 486,
+      "LLM03:2025": 487,
       "LLM04:2025": 1,
       "LLM05:2025": 224,
       "LLM06:2025": 254,
@@ -41140,13 +41189,13 @@
       "MCP04:2025": 355,
       "MCP05:2025": 224,
       "MCP06:2025": 7,
-      "MCP07:2025": 187,
+      "MCP07:2025": 188,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
       "MCP10:2025": 29
     },
     "by_severity": {
-      "critical": 148,
+      "critical": 149,
       "high": 367,
       "info": 14,
       "low": 47,
@@ -41154,28 +41203,28 @@
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1112,
+        "derived": 1114,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 852,
+        "derived": 853,
         "reviewed": 0
       },
       "mitre_atlas": {
-        "derived": 242,
+        "derived": 243,
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 936,
+        "derived": 937,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1148,
+        "derived": 1149,
         "reviewed": 0
       }
     },
     "total_cves_covered": 874,
-    "total_rules": 840
+    "total_rules": 841
   },
   "tool": "agent-audit-kit"
 }

@@ -1,12 +1,13 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-21
 ---
 # Advisory feeds
 
 AAK judges dependencies, launches and installed runtimes against data it ships with and refreshes, never
 against the network at scan time. The feeds are the malicious-release feed (OSV's `MAL-` records), the
-advisory feed (OSV advisories, NVD's CNA records and CISA's KEV catalog), the runtime and host advisory
+advisory feed (OSV advisories, NVD's CNA records, the advisories reviewed projects publish on their own
+GitHub repositories, and CISA's KEV catalog), the runtime and host advisory
 tables, and the older `vuln_db.json`. `aak update` refreshes the user's cached copies, and every release
 refreshes the copies bundled in the wheel.
 
@@ -21,7 +22,7 @@ traps. Related pages: [releases](releases.md) (the 2-day freshness gate and the 
 | Data | Bundled file | Refreshed by | Read by |
 |---|---|---|---|
 | Malicious releases | `data/malicious_releases.json` | `aak update` (every OSV `MAL-` record); the bundle by the daily bot PR and each release cut | AAK-MALICIOUS-RELEASE-001 and -002, AAK-MALICIOUS-EXTENSION-001 (its `extensions` list), AAK-SKILL-INSTALL-MALICIOUS-001 |
-| Advisories | `data/advisories.json` (`entries`, `nvd`, `launch`) | `aak update`; the bundle at each release cut | AAK-KNOWN-VULN-001, -002 (launched software), -003 (unpinned launches) |
+| Advisories | `data/advisories.json` (`entries`, `nvd`, `launch`, `repo_advisories`) | `aak update` (all but `repo_advisories`); the bundle at each release cut | AAK-KNOWN-VULN-001, -002 (launched software), -003 (unpinned launches) |
 | KEV catalog | `data/kev.json` | `aak update` (one GET); the bundle at each cut, first | all three KNOWN-VULN rules |
 | Runtime advisories | `data/runtime_advisories.json` | hand-edited PRs from vendor pages | AAK-RUNTIME-ADV-001 to -004 |
 | Host advisories | `data/host_advisories.json` | hand-edited PRs; bundled only | the LM Studio rules under `--machine` |
@@ -103,6 +104,36 @@ Also:
   and GitHub CNA's on their own line: the mixed list was all Microsoft Windows products.
 - Trap: npm scoped names are fetched URL-encoded (`@scope%2Fname`); a test mock keyed on the plain name
   fails falsely.
+
+## Repository advisories
+
+Some projects publish advisories only on their GitHub repository, with no CVE id; neither NVD nor OSV may
+ever carry them. LiteLLM published 27 between 16 and 18 Dec 2026, two CRITICAL, and AAK 0.7.13 reported
+nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-published-on-a-project-repository.md)).
+
+- A package is read only through a reviewed row of `data/repo_advisory_sources.json`, added once the
+  package's own registry record names the repository (`checked` says which field). Six rows on 21 Dec:
+  litellm, mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
+  langgraph-checkpoint, open-webui. A repository's advisories for packages no row names are not read.
+- Only the release refresh reads them (`GITHUB_TOKEN=$(gh auth token) make bundled-feeds`); without a
+  token it keeps the list the file has and says so. `aak update` makes no call for them: its cache has
+  no `repo_advisories` key and borrows the bundled list, so every cached feed's `bundledLists` names it,
+  and that list is as old as the release.
+- A repository advisory is dropped when an OSV or NVD entry for the same package names its GHSA id or
+  its CVE, at the bundle's build and again when a scan loads the feed, so it leaves once OSV imports it.
+  An NVD entry names a GHSA id through its `advisories` field: the GitHub advisory links in the record's
+  references (`nvd_feed.cited_advisories`). Without it, an advisory with no `cve_id` stayed beside the
+  NVD entry for the CVE that cites it (LiteLLM's GHSA-2364-6whj-g7vx, 21 Dec).
+- The lane keeps every package a row names (`REPO_LANE`), so the bundle holds the OSV records that drop a
+  repository advisory; the rows outside the lane (langgraph-checkpoint, open-webui) brought their OSV
+  records in on 21 Dec. That was the session's call, to make the twin check work offline.
+- Maintainers write ranges by hand. A range with no end beside one patched release (LiteLLM's
+  GHSA-mpqq-3cc5-fgh2: `>= 1.86.0`, patched in 1.86.3) ends at that release, as GitHub's OSV records
+  read `first_patched_version`; read as written it reported every litellm release since 1.86.0. A
+  range the reader cannot parse (`>1.83.14, < 1.83.3`) is skipped.
+- A finding names the GHSA id and the repository: `GHSA-6g5v-v6mm-qqfv (advisory on
+  github.com/BerriAI/litellm, CVSS 3.x 9.9)`. A pin that names the GHSA id in `incident_references`
+  stands it down, as a CVE pin does.
 
 ## Known exploited (KEV)
 
@@ -248,7 +279,8 @@ the bundled one, so fixes reach users after their next `aak update`.
 ## If you are changing this
 
 - A scan must stay offline. Any new fetch belongs in `aak update`, with a cap, a timeout, a cache in
-  `AAK_HOME`, a stub in tests, and a row in `scripts/network_surfaces.py`.
+  `AAK_HOME`, a stub in tests, and a row in `scripts/network_surfaces.py`. The repository advisories are
+  the exception Sattyam ordered: only the release refresh and the watcher fetch them.
 - Changing a feed's file shape: old cached files and older releases still read it. Keep fields
   additive and test an old parser where `aak update` downloads from `main`.
 - Changing the lane, the map or the budget moves what offline scans report. Say in the PR what entered

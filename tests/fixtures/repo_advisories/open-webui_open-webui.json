@@ -1,0 +1,33 @@
+[
+ {
+  "ghsa_id": "GHSA-p369-m483-pcw7",
+  "cve_id": "CVE-2026-154786",
+  "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-p369-m483-pcw7",
+  "summary": "Previewed pages can reach the terminal server API via parent segments in the browser preview path",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-17T20:06:50Z",
+  "updated_at": "2026-12-17T20:06:50Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "open-webui"
+    },
+    "vulnerable_version_range": ">= 0.13.0, < 0.13.5",
+    "patched_versions": "0.13.5"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+    "score": 9.6
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]

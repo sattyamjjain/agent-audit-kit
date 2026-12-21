@@ -16,7 +16,7 @@ original was drafted.
 | | agent-audit-kit |
 |---|---|
 | Version | whatever `pyproject.toml` declares (PyPI, GHCR, GitHub Releases, Sigstore-signed bundle) |
-| Rules / scanners | **<!-- rule-count:total -->840<!-- /rule-count --> rules** across 14 security categories (<!-- rule-count:detection -->427<!-- /rule-count --> detection rules and <!-- rule-count:pins -->413<!-- /rule-count --> per-CVE version pins), 156 scanner modules |
+| Rules / scanners | **<!-- rule-count:total -->841<!-- /rule-count --> rules** across 14 security categories (<!-- rule-count:detection -->427<!-- /rule-count --> detection rules and <!-- rule-count:pins -->414<!-- /rule-count --> per-CVE version pins), 156 scanner modules |
 | Compliance frameworks | **<!-- framework-count:total -->18<!-- /framework-count -->** |
 | CVE-to-rule latency | generated in `docs/cve-latency.md`; quote it from there, never from memory |
 | Stars | read the repository page on the day you post |

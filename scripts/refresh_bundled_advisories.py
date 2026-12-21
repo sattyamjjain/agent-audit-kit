@@ -30,7 +30,10 @@ What it does:
    named, which CVE batches picked by hand and `agent_lane` does not admit (MLflow,
    SurrealDB, lmdeploy, ...), so the rebuilt file covers everything the old one
    did. A package a CVE batch bundles by hand goes in that list too, or the next
-   refresh drops it (`tests/test_shipped_advisory_feed.py` fails first). AAK's
+   refresh drops it (`tests/test_shipped_advisory_feed.py` fails first). It keeps
+   the packages `agent_audit_kit/data/repo_advisory_sources.json` lists as well
+   (`REPO_LANE`), langgraph-checkpoint and open-webui among them, so that their OSV
+   records are in the bundle to drop a repository advisory OSV carries. AAK's
    users scan agent projects, and the lane keeps the wheel small while covering
    the packages AAK's own rules name. Outside the lane it keeps every advisory
    entry CISA's Known Exploited Vulnerabilities catalog lists (`bundle_lane`'s
@@ -50,8 +53,17 @@ What it does:
    lists, or whose record NVD marks with `cisaExploitAdd`. With `--nvd-days 0` the
    bundled file's current NVD and launch entries are kept instead, lane-filtered the
    same way.
-4. Writes the file in the cached form (`entries`, `nvd`, `launch`) that
-   `advisory_feed.parse_feed` reads, one entry a line so a refresh reviews as a
+4. Reads the security advisories each repository of
+   `agent_audit_kit/data/repo_advisory_sources.json` publishes on GitHub
+   (`fetch_repo_advisories`: GitHub's REST API, every published one, 100 to a page,
+   with `GITHUB_TOKEN`), and keeps, converted by
+   `advisory_feed.repo_advisory_entries`, those that name a package a row lists, as
+   the `repo_advisories` list, each dropped when an OSV or NVD entry for the same
+   package names its GHSA id or its CVE. LiteLLM published 27 advisories between 16
+   and 18 Dec 2026 with no CVE id on any, which neither source above carried. Without
+   a token it makes no call and keeps the list the file already has, and says so.
+5. Writes the file in the cached form (`entries`, `nvd`, `launch`, `repo_advisories`)
+   that `advisory_feed.parse_feed` reads, one entry a line so a refresh reviews as a
    diff, with `generated_at`, a `source` naming the lane rule and the date, and
    `"bundled_lane": "agent"`, and the KEV catalog it read as `kev_catalog`. It prints
    how many entries and bytes the KEV lane adds. Over `BUNDLED_ADVISORY_MAX_BYTES` it
@@ -59,15 +71,16 @@ What it does:
    `severity_floor: "HIGH"`, as `aak update` does for its cache at 60 MB; still over
    the budget, nothing is written.
 
-Network: OSV's export bucket and NVD's CVE API, through the openers the caller
-passes (`refresh_bundled(opener=..., nvd_opener=...)`), so the tests stub all of it.
+Network: OSV's export bucket, NVD's CVE API and GitHub's REST API, through the
+openers the caller passes (`refresh_bundled(opener=..., nvd_opener=...,
+repo_opener=...)`), so the tests stub all of it.
 
 Usage:
     python scripts/refresh_bundled_advisories.py [--nvd-days N] [--dry-run] [--feed PATH] [--kev PATH]
 
 Exit status: 0 when the file was written (or, with --dry-run, would have been),
-2 when a download, the NVD read, the KEV catalog, the budget or the write failed
-(nothing written).
+2 when a download, the NVD read, a repository's advisories, the KEV catalog, the
+budget or the write failed (nothing written).
 """
 
 from __future__ import annotations
@@ -76,9 +89,12 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -129,7 +145,22 @@ EXTRA_PACKAGES = (
     ("npm", "@opena2a/aim-sdk"),
 )
 _EXTRA = frozenset((ecosystem, canonical_name(ecosystem, name)) for ecosystem, name in EXTRA_PACKAGES)
+#: The packages the reviewed rows of data/repo_advisory_sources.json name, which the lane keeps.
+_REPO_SOURCED = frozenset((row.ecosystem, canonical_name(row.ecosystem, row.name))
+                          for row in advisory_feed.load_repo_sources())
+REPO_LANE = "data/repo_advisory_sources.json"
 DEFAULT_NVD_DAYS = nvd_feed.MAX_WINDOW_DAYS
+#: A repository's published security advisories, newest first, 100 to a page.
+GITHUB_REPO_ADVISORIES = (
+    "https://api.github.com/repos/{repo}/security-advisories"
+    "?state=published&sort=published&direction=desc&per_page=100"
+)
+#: The most pages read for one repository, and the most bytes one page may take.
+REPO_MAX_PAGES = 20
+REPO_MAX_PAGE_BYTES = 20_000_000
+#: Seconds one page may take.
+REPO_TIMEOUT = 60
+_NEXT_RE = re.compile(r'<([^<>]+)>\s*;\s*rel="next"')
 
 
 class RefreshError(RuntimeError):
@@ -153,6 +184,8 @@ class Outcome(NamedTuple):
     kev_osv: int = 0        # OSV entries written only because the catalog lists them
     kev_nvd: int = 0        # NVD entries written only because the catalog or NVD marks them
     kev_bytes: int = 0      # bytes those entries add to the file
+    repo: int = 0           # repository advisory entries written
+    repo_note: str = ""     # where they came from: read now, or kept without a token
 
 
 _LANE_MODULE: ModuleType | None = None
@@ -179,8 +212,12 @@ KEV_LANE = "KEV"
 def bundle_lane(ecosystem: str, name: str, ids: Iterable[str] = (),
                 kev: advisory_feed.KevCatalog | None = None) -> str | None:
     """Why the bundle keeps a package's advisories, or None when it does not: a
-    listed package or scope, else the reason `agent_lane` admits it, else "KEV" when
-    `kev` lists one of `ids` (an advisory's id and aliases), for that advisory alone."""
+    listed package or scope, else the reason `agent_lane` admits it, else
+    `REPO_LANE` for a package a reviewed row of
+    `agent_audit_kit/data/repo_advisory_sources.json` names (so that its OSV records,
+    which drop its repository advisories once they carry one, are in the bundle
+    too), else "KEV" when `kev` lists one of `ids` (an advisory's id and aliases),
+    for that advisory alone."""
     canonical = canonical_name(ecosystem, name)
     if (ecosystem, canonical) in _EXTRA:
         return "EXTRA_PACKAGES"
@@ -189,6 +226,8 @@ def bundle_lane(ecosystem: str, name: str, ids: Iterable[str] = (),
     match = _lane_module().agent_lane(ecosystem, name)
     if match is not None:
         return match.describe()
+    if (ecosystem, canonical) in _REPO_SOURCED:
+        return REPO_LANE
     if kev is not None and kev.entry_for(ids) is not None:
         return KEV_LANE
     return None
@@ -291,7 +330,69 @@ def _scratch_home() -> Iterator[Path]:
         shutil.rmtree(home, ignore_errors=True)
 
 
-def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool) -> str:
+def _next_page(link: object) -> str | None:
+    """The `rel="next"` URL of a GitHub `Link` header, when it is GitHub's API over
+    https; None otherwise, so a header can never send the token elsewhere."""
+    found = _NEXT_RE.search(link) if isinstance(link, str) else None
+    if found is None:
+        return None
+    parts = urllib.parse.urlsplit(found.group(1))
+    return found.group(1) if parts.scheme == "https" and parts.netloc == "api.github.com" else None
+
+
+def fetch_repo_advisories(
+    sources: Iterable[advisory_feed.RepoSource], token: str, *, opener: Opener | None = None
+) -> list[dict[str, Any]]:
+    """Every published advisory of each repository the rows name, converted to feed
+    entries for the packages the rows list (`advisory_feed.repo_advisory_entries`).
+
+    Raises:
+        RefreshError: A page could not be read or parsed, or a repository has more
+            than `REPO_MAX_PAGES` pages: a bundle missing some would ship as complete.
+    """
+    rows = tuple(sources)
+    open_url = opener or urllib.request.urlopen
+    out: list[dict[str, Any]] = []
+    for repo in sorted({row.repo for row in rows}):
+        url: str | None = GITHUB_REPO_ADVISORIES.format(repo=repo)
+        pages = 0
+        while url is not None:
+            pages += 1
+            if pages > REPO_MAX_PAGES:
+                raise RefreshError(f"{repo} lists more than {REPO_MAX_PAGES} pages of advisories")
+            request = urllib.request.Request(url, headers={
+                "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                "User-Agent": "agent-audit-kit refresh-bundled-advisories"})
+            try:
+                with open_url(request, timeout=REPO_TIMEOUT) as response:
+                    body = response.read(REPO_MAX_PAGE_BYTES + 1)
+                    link = response.headers.get("Link") if response.headers is not None else None
+                if len(body) > REPO_MAX_PAGE_BYTES:
+                    raise RefreshError(f"a page of {repo}'s advisories is over {REPO_MAX_PAGE_BYTES:,} bytes")
+                page = json.loads(body.decode("utf-8"))
+            except RefreshError:
+                raise
+            except (OSError, ValueError) as exc:
+                raise RefreshError(f"{repo}'s advisories: {type(exc).__name__}: {exc}") from exc
+            if not isinstance(page, list):
+                raise RefreshError(f"{repo}'s advisories: not a list")
+            for advisory in page:
+                out.extend(advisory_feed.repo_advisory_entries(advisory, repo, rows))
+            url = _next_page(link)
+    return out
+
+
+def _kept_repo(feed: Path) -> list[dict[str, Any]]:
+    """The `repo_advisories` list `feed` holds now; none when it holds none or does not parse."""
+    try:
+        current = json.loads(feed.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = current.get("repo_advisories") if isinstance(current, dict) else None
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+
+
+def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool, repo: str = "") -> str:
     exports = ", ".join(malicious_feed.OSV_EXPORT.format(ecosystem=e) for e in malicious_feed.ECOSYSTEMS)
     if kept_nvd:
         nvd = "the NVD and launch entries of the previous bundled copy (--nvd-days 0)"
@@ -305,10 +406,13 @@ def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool) -> str:
         "langchain, gradio or vllm, a compound such as mcpserver, a typosquat of an agent-host dependency), a "
         "package the scanner's pin tables name, the @modelcontextprotocol npm scope, the MCP SDKs' Maven groups, "
         "NuGet ids and Swift repository, Spring AI's Maven group and Semantic Kernel's NuGet ids (EXTRA_SCOPES), "
-        "or a package "
-        "earlier CVE batches bundled by hand (EXTRA_PACKAGES); and, for any package, every entry CISA's Known "
-        "Exploited Vulnerabilities catalog lists (KEV). `agent-audit-kit update` replaces it with every advisory "
-        "OSV exports and NVD's CNA records of the last 120 days."
+        "a package "
+        "earlier CVE batches bundled by hand (EXTRA_PACKAGES), or a package data/repo_advisory_sources.json lists; "
+        "and, for any package, every entry CISA's Known "
+        "Exploited Vulnerabilities catalog lists (KEV)"
+        + (f"; and {repo}" if repo else "")
+        + ". `agent-audit-kit update` replaces the OSV and NVD halves with every advisory OSV exports and NVD's "
+        "CNA records of the last 120 days."
     )
 
 
@@ -325,13 +429,18 @@ def refresh_bundled(
     in_lane: Callable[[str, str], bool] | None = None,
     progress: Callable[[str], None] | None = None,
     kev: Path | None = None,
+    github_token: str | None = None,
+    repo_opener: Opener | None = None,
+    repo_sources: Path | None = None,
 ) -> Outcome:
-    """Rebuild `feed` from OSV and NVD, keeping the lane and the records the KEV
-    catalog at `kev` (`advisory_feed.BUNDLED_KEV`) lists; see the module docstring.
+    """Rebuild `feed` from OSV, NVD and the reviewed repositories' advisories, keeping
+    the lane and the records the KEV catalog at `kev` (`advisory_feed.BUNDLED_KEV`)
+    lists; see the module docstring.
 
     Raises:
-        RefreshError: A download, the NVD read, the KEV catalog or the write failed,
-            or the lane is over `limit` even at HIGH and CRITICAL. Nothing was written.
+        RefreshError: A download, the NVD read, a repository's advisories, the KEV
+            catalog or the write failed, or the lane is over `limit` even at HIGH and
+            CRITICAL. Nothing was written.
     """
     say = progress or (lambda _line: None)
     now = now or datetime.now(timezone.utc)
@@ -342,6 +451,18 @@ def refresh_bundled(
         raise RefreshError(f"reading the KEV catalog {kev_path} (scripts/refresh_bundled_kev.py writes it): "
                            f"{type(exc).__name__}: {exc}") from exc
     collector = LaneCollector(in_lane, catalog)
+    sources = advisory_feed.load_repo_sources(repo_sources)
+    if github_token:
+        say(f"Reading the security advisories of {len({row.repo for row in sources})} repositories on GitHub...")
+        collector.repo = fetch_repo_advisories(sources, github_token, opener=repo_opener)
+        repo_note = (f"the security advisories the repositories of data/repo_advisory_sources.json published for "
+                     f"the packages it lists, read from GitHub's REST API on {now:%Y-%m-%d}, where neither OSV nor "
+                     "NVD names the advisory")
+    else:
+        collector.repo = _kept_repo(feed)
+        say(f"No GITHUB_TOKEN: keeping the {len(collector.repo)} repository advisory entries {feed.name} lists now.")
+        repo_note = ("the repository advisory entries of the previous bundled copy, kept as no GITHUB_TOKEN was "
+                     "given")
     kept_nvd = nvd_days == 0
     with _scratch_home():
         say(f"Reading OSV's {', '.join(malicious_feed.ECOSYSTEMS)} exports "
@@ -368,7 +489,7 @@ def refresh_bundled(
             collector.lane_nvd(fetched.entries, fetched.window, "")
     window = advisory_feed._window_text(collector.nvd_window)
     try:
-        built = collector.build(now, limit, source=_source(now, nvd_days, window, kept_nvd),
+        built = collector.build(now, limit, source=_source(now, nvd_days, window, kept_nvd, repo_note),
                                 extra={"bundled_lane": LANE}, render=bundled_layout)
     except ValueError as exc:
         raise RefreshError(f"the rebuilt feed does not parse: {exc}") from exc
@@ -390,7 +511,8 @@ def refresh_bundled(
     return Outcome(feed, not dry_run, built.document["generated_at"], counts, packages,
                    len(built.document["nvd"]), len(built.document["launch"]), len(built.body),
                    built.full_size, built.document["severity_floor"], catalog.catalog_version,
-                   kev_osv, kev_nvd, kev_bytes)
+                   kev_osv, kev_nvd, kev_bytes, len(built.document.get("repo_advisories") or ()),
+                   "read" if github_token else "kept")
 
 
 def _kev_share(collector: LaneCollector, document: dict[str, Any]) -> tuple[int, int, int]:
@@ -409,6 +531,11 @@ def _kev_share(collector: LaneCollector, document: dict[str, Any]) -> tuple[int,
             len(bundled_layout(document)) - len(without))
 
 
+def _github_token() -> str | None:
+    """The token the repository advisories are read with: `GITHUB_TOKEN`, if set."""
+    return os.environ.get("GITHUB_TOKEN") or None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--nvd-days", type=int, default=DEFAULT_NVD_DAYS,
@@ -423,7 +550,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"--nvd-days must be 0 to {nvd_feed.MAX_WINDOW_DAYS}")
     try:
         out = refresh_bundled(args.feed, nvd_days=args.nvd_days, nvd_api_key=os.environ.get("NVD_API_KEY") or None,
-                              dry_run=args.dry_run, progress=print, kev=args.kev)
+                              dry_run=args.dry_run, progress=print, kev=args.kev,
+                              github_token=_github_token())
     except RefreshError as exc:
         print(f"refresh failed, {args.feed} unchanged: {exc}", file=sys.stderr)
         return 2
@@ -434,6 +562,8 @@ def main(argv: list[str] | None = None) -> int:
           f"(budget {BUNDLED_ADVISORY_MAX_BYTES:,}), generated {out.generated_at}; {out.path.name} {state}.")
     print(f"KEV lane (catalog {out.kev_catalog}): {out.kev_osv:,} OSV and {out.kev_nvd:,} NVD entries outside the "
           f"agent lane, kept because CISA lists them as known exploited, {out.kev_bytes:,} bytes.")
+    print(f"Repository advisories: {out.repo:,} entries no OSV or NVD entry names, "
+          + ("read from GitHub." if out.repo_note == "read" else "kept from the file (no GITHUB_TOKEN)."))
     if out.severity_floor:
         print(f"The lane was {out.full_size:,} bytes, over the budget, so the file keeps HIGH and CRITICAL "
               "advisories and every KEV-listed one only.")

@@ -331,7 +331,7 @@
         "checkedAt": {"type": "string", "description": "When the bundled malicious-release feed's refresh last checked every advisory; the age counts from the later of this and generatedAt."},
         "nvdWindow": {"type": "string", "description": "The modification dates of the NVD records in the advisory feed."},
         "severityFloor": {"type": "string", "description": "The lowest severity the advisory feed kept, when a large feed was cut."},
-        "bundledLists": {"type": "string", "description": "Lists a cached advisory feed predates, read from the bundled copy until aak update writes them."},
+        "bundledLists": {"type": "string", "description": "Lists a cached advisory feed lacks, read from the bundled copy: repo_advisories, which aak update does not write, and nvd or launch for a copy written before AAK read them."},
         "kevCatalog": {"type": "string", "description": "The copy of CISA's Known Exploited Vulnerabilities catalog read beside the advisory feed: its version, which copy and when CISA released it, or `not read (...)`."},
         "ageDays": {"type": "string", "description": "Days since generatedAt, e.g. 6.1, or unknown."},
         "stale": {"enum": ["true", "false"], "description": "Whether ageDays is past --max-feed-age."},

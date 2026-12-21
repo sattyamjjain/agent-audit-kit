@@ -33,7 +33,12 @@ next planned cut. The policy users read is in
   `agent_audit_kit/data/advisories.json`. A fresh install scans against these
   copies; 0.6.39 shipped an advisory feed nearly 22 days older than its tag. The
   KEV catalog goes first: the advisory refresh reads it to keep every KEV-listed
-  record, and prints how many entries and bytes that adds. If the
+  record, and prints how many entries and bytes that adds. Run it with
+  `GITHUB_TOKEN` set (`GITHUB_TOKEN=$(gh auth token) make bundled-feeds`): the
+  advisory refresh then reads the security advisories the repositories in
+  `agent_audit_kit/data/repo_advisory_sources.json` publish, the file's
+  `repo_advisories` list; without a token it keeps the list the file has and
+  says so. If the
   malicious-feed step prints a `REVIEW` line (its lane cap held packages back),
   run it again until it does not, or `checked_at` stays where it was. Then
   `make bundled-feeds-check`: it fails when any of the three files is more than 2

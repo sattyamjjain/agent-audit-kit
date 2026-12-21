@@ -1,0 +1,47 @@
+{
+  "description": "Reviewed packages whose project publishes security advisories on its own GitHub repository, where OSV and NVD can lag them or never carry them: LiteLLM published 27 between 16 and 18 December 2026 with no CVE id on any, and OSV had none of them on 21 December. scripts/cve_watcher.py files the advisories each repository publishes for its listed packages, and scripts/refresh_bundled_advisories.py bundles them as the advisory feed's `repo_advisories` list, which AAK-KNOWN-VULN-001 reads until OSV or NVD carries the same advisory. A row puts its package in that lane; a repository's advisories for packages no row names are not read. Add a row only after the package's own page on pypi.org or npmjs.com (its registry record) names the same repository, never from a name alone, and set `reviewed` to that date, with `checked` saying which field named it. Add rows one at a time.",
+  "rows": [
+    {
+      "ecosystem": "PyPI",
+      "name": "litellm",
+      "repo": "https://github.com/BerriAI/litellm",
+      "reviewed": "2026-12-21",
+      "checked": "pypi.org's record for litellm names https://github.com/BerriAI/litellm as its Repository project URL."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "mcp-server-git",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "reviewed": "2026-12-21",
+      "checked": "pypi.org's record for mcp-server-git names its Repository project URL as the src/git folder of https://github.com/modelcontextprotocol/servers."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@modelcontextprotocol/server-filesystem",
+      "repo": "https://github.com/modelcontextprotocol/servers",
+      "reviewed": "2026-12-21",
+      "checked": "npm's registry record for @modelcontextprotocol/server-filesystem gives repository.url git+https://github.com/modelcontextprotocol/servers.git, with no directory."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@modelcontextprotocol/inspector",
+      "repo": "https://github.com/modelcontextprotocol/inspector",
+      "reviewed": "2026-12-21",
+      "checked": "npm's registry record for @modelcontextprotocol/inspector gives repository.url git+https://github.com/modelcontextprotocol/inspector.git."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "langgraph-checkpoint",
+      "repo": "https://github.com/langchain-ai/langgraph",
+      "reviewed": "2026-12-21",
+      "checked": "pypi.org's record for langgraph-checkpoint names its Source project URL as the libs/checkpoint folder of https://github.com/langchain-ai/langgraph."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "open-webui",
+      "repo": "https://github.com/open-webui/open-webui",
+      "reviewed": "2026-12-21",
+      "checked": "pypi.org's record for open-webui carries no project URL; its README links github.com/open-webui/open-webui for issues, discussions and security advisories, and that repository's pyproject.toml is named open-webui and its release-pypi.yml publishes to pypi.org/p/open-webui."
+    }
+  ]
+}

@@ -59,9 +59,10 @@ def _cache(*idents: str) -> None:
     collector.write(now=NOW)
 
 
-def _feed_hits(root: Path) -> dict[str, Severity]:
-    """The advisory ids AAK-KNOWN-VULN-001 reports for `root` after the engine's passes."""
-    return {i: f.severity for f in run_scan(root).findings if f.rule_id == KNOWN
+def _feed_hits(root: Path, *excluded: str) -> dict[str, Severity]:
+    """The advisory ids AAK-KNOWN-VULN-001 reports for `root` after the engine's passes,
+    with the `excluded` rules filtered out first."""
+    return {i: f.severity for f in run_scan(root, exclude_rules=list(excluded)).findings if f.rule_id == KNOWN
             for i in (*FEED_ONLY, OC_3X84, SDK_F897, PR_26MH) if i in f.evidence}
 
 
@@ -268,16 +269,21 @@ def test_the_sdk_fixtures_fire_and_stay_quiet() -> None:
     ("1.32.0", False, False),
 ])
 def test_the_record_s_sdk_range_sits_inside_the_rule_s(tmp_path: Path, version: str, pin: bool, feed: bool) -> None:
+    """The record's range, read with the rule filtered out: where the rule reports, the
+    engine stands the record down (next test)."""
     _cache(SDK_F897)
     root = _npm_lock(tmp_path, **{"@modelcontextprotocol/sdk": version})
-    assert (TSSDK in _ids(root)) is pin and (SDK_F897 in _feed_hits(root)) is feed
+    assert (TSSDK in _ids(root)) is pin and (SDK_F897 in _feed_hits(root, TSSDK)) is feed
+    assert SDK_F897 not in _feed_hits(root)
 
 
-def test_a_record_without_a_cve_id_is_reported_beside_the_rule(tmp_path: Path) -> None:
-    """The engine stands the feed down only on a shared CVE id, which this record has not."""
+def test_the_rule_stands_a_record_without_a_cve_id_down_by_its_ghsa_id(tmp_path: Path) -> None:
+    """The record has no CVE id; the rule lists its GHSA id in `incident_references`, which
+    the engine's stand-down matches as it matches a CVE."""
     _cache(SDK_F897)
     vulnerable = CVES / "ghsa-f897-62hf-6gxq-mcp-ts-sdk" / "vulnerable"
-    assert TSSDK in _ids(vulnerable) and _feed_hits(vulnerable) == {SDK_F897: Severity.HIGH}
+    assert TSSDK in _ids(vulnerable) and _feed_hits(vulnerable) == {}
+    assert _feed_hits(vulnerable, TSSDK) == {SDK_F897: Severity.HIGH}
 
 
 def test_the_adapters_are_the_feed_s_alone() -> None:

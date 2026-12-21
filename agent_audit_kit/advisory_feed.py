@@ -100,6 +100,24 @@ cached feed written before AAK read a list (0.6.29 wrote neither `nvd` nor
 `launch`) has no key for it, and the bundled list stands in for that one until
 `aak update` writes it (`AdvisoryFeed.bundled_lists`).
 
+Advisories a project publishes on its own repository
+----------------------------------------------------
+Some projects publish security advisories on their GitHub repository, with no CVE
+id, and OSV and NVD may never carry them: LiteLLM published 27 between 16 and 18
+Dec 2026, two of them CRITICAL, none with a CVE id, and OSV returned nothing for
+litellm 1.114.0 on 21 Dec, so 0.7.13 reported nothing for a release in which any
+virtual key could read the proxy's credentials. For the packages the reviewed rows
+of `data/repo_advisory_sources.json` name (`load_repo_sources`), the bundled file
+holds a fourth list, `repo_advisories`: the advisories each repository published
+for them, read from GitHub's REST API by `scripts/refresh_bundled_advisories.py`
+when the bundled file is built and converted by `repo_advisory_entries` into the
+entries' shape, with `source: "repo"` and the `repo` that published it, which a
+finding names (`Advisory.label`). A row is dropped when an OSV or NVD entry for the
+same package names its GHSA id or its CVE (`without_twins`), so it drops out of a
+scan's reading once either source carries the advisory. `aak update` makes no call
+for it: the feed it writes has no `repo_advisories` key, and a scan reads the
+bundled list beside it (`parse_feed`'s `fallback`, named in `bundled_lists`).
+
 Known exploited
 ---------------
 On 0.7.3 a project that locked vite 8.3.6 gave no vite finding, offline or after
@@ -196,6 +214,20 @@ KEV_TIMEOUT = 120.0
 _KEV_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _KEV_CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}")
 _GHSA_RE = re.compile(r"(?<![0-9A-Za-z-])GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}(?![0-9A-Za-z])", re.I)
+
+#: The reviewed packages whose project publishes advisories on its own GitHub repository.
+REPO_SOURCES: Path = Path(__file__).parent / "data" / "repo_advisory_sources.json"
+#: The `source` of an entry read from a project's repository advisories (`repo_advisory_entries`).
+REPO = "repo"
+#: The lists a cached feed may predate, which `parse_feed` then reads from the bundled file.
+BORROWED_LISTS = ("nvd", "launch", "repo_advisories")
+#: GitHub's ecosystem names, as a repository advisory's `vulnerabilities` give them.
+_REPO_ECOSYSTEMS = {"pip": "PyPI", "npm": "npm", "rust": "crates.io", "go": "Go", "maven": "Maven",
+                    "nuget": "NuGet", "rubygems": "RubyGems", "composer": "Packagist", "swift": "SwiftURL"}
+_REPO_URL_RE = re.compile(r"https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9._-]{1,100})")
+_CONSTRAINT_RE = re.compile(r"(>=|<=|<|=)\s*([0-9A-Za-z][0-9A-Za-z.+!_-]{0,63})")
+_PATCHED_RE = re.compile(r"(?<![0-9A-Za-z.])[0-9][0-9A-Za-z.+!_-]{0,63}")
+_REPO_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}")
 
 
 def cache_path() -> Path:
@@ -421,11 +453,12 @@ class Advisory:
     scored_by: str                    # "cvss3", "github", "nvd-cvss3", "nvd-label" or ""
     modified: str
     url: str
-    source: str = "osv"               # "osv", or "nvd" for a CNA record NVD carries
+    source: str = "osv"               # "osv", "nvd" for a CNA record NVD carries, "repo" for a project's own advisory
     kev_added: str | None = None      # the day CISA's KEV catalog added the flaw, when it lists it
     kev_due: str | None = None        # the catalog's due date
     kev_ransomware: bool = False      # the catalog says ransomware campaigns use it ("Known")
     rated: str = ""                   # the label as its source gave it, where a label decided `severity`
+    repo: str = ""                    # "owner/name" of the repository that published it, for "repo"
 
     @property
     def ids(self) -> frozenset[str]:
@@ -487,9 +520,11 @@ class Advisory:
 
     def label(self) -> str:
         """The advisory's ids and score as a finding names them:
-        `GHSA-h3rc-j82p-2c3h (CVE-2026-115915, CVSS 3.x 8.1)`, or for an NVD
-        entry `CVE-2026-110186 (NVD CNA record, CVSS 3.x 9.8)`, ending with
-        `kev_text` for a KEV-listed one."""
+        `GHSA-h3rc-j82p-2c3h (CVE-2026-115915, CVSS 3.x 8.1)`, for an NVD
+        entry `CVE-2026-110186 (NVD CNA record, CVSS 3.x 9.8)`, and for one a
+        project published on its own repository `GHSA-6g5v-v6mm-qqfv (advisory on
+        github.com/BerriAI/litellm, CVSS 3.x 9.9)`, ending with `kev_text` for a
+        KEV-listed one."""
         if self.scored_by in ("cvss3", "nvd-cvss3") and self.score is not None:
             rated = f"CVSS 3.x {self.score:.1f}"
         elif self.scored_by == "github":
@@ -499,7 +534,8 @@ class Advisory:
         else:
             rated = "unscored"
         ids = sorted(self.aliases, key=lambda i: (not i.startswith("CVE-"), i))
-        origin = ["NVD CNA record"] if self.source == "nvd" else []
+        origin = (["NVD CNA record"] if self.source == "nvd"
+                  else [f"advisory on github.com/{self.repo}"] if self.source == REPO and self.repo else [])
         return f"{self.id} ({', '.join(origin + ids + [rated])}{self.kev_text()})"
 
 
@@ -543,10 +579,12 @@ def _advisory(ecosystem: str, raw: dict[str, Any]) -> Advisory:
         scored_by=str(raw.get("scored_by") or ""),
         modified=str(raw.get("modified") or ""),
         url=str(raw.get("url") or ""),
-        source="nvd" if raw.get("source") == "nvd" else "osv",
+        source=raw["source"] if raw.get("source") in ("nvd", REPO) else "osv",
         kev_added=_kev_date(raw.get("kev_added")),
         kev_due=_kev_date(raw.get("kev_due")) if _kev_date(raw.get("kev_added")) else None,
         rated=raw["rated"] if isinstance(raw.get("rated"), str) and raw["rated"] in RATED_LABELS else "",
+        repo=raw["repo"] if raw.get("source") == REPO and isinstance(raw.get("repo"), str)
+        and _REPO_NAME_RE.fullmatch(raw["repo"]) else "",
     )
 
 
@@ -612,6 +650,214 @@ def without_osv_twins(
                 and (row["ecosystem"], canonical_name(row["ecosystem"], row["name"]), row.get("id")) in named)
     ]
     return kept, len(nvd_rows) - len(kept)
+
+
+# ---- advisories a project publishes on its own repository -----------------------------------------
+
+
+@dataclass(frozen=True)
+class RepoSource:
+    """One reviewed row of `data/repo_advisory_sources.json`: a package, and the GitHub
+    repository whose security advisories name it."""
+
+    ecosystem: str   # the feed's registry name ("PyPI", "npm", ...)
+    name: str
+    repo: str        # "owner/name"
+
+
+def load_repo_sources(path: Path | None = None) -> tuple[RepoSource, ...]:
+    """The reviewed rows, in file order. A row for a registry the feed does not read,
+    without a name or a `reviewed` date, or whose `repo` is not a github.com repository
+    URL, is left out, so one bad row costs only itself; an unreadable file gives none."""
+    try:
+        data = json.loads((path or REPO_SOURCES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    out: list[RepoSource] = []
+    for row in _dicts(data.get("rows") if isinstance(data, dict) else None):
+        ecosystem, name, repo = row.get("ecosystem"), row.get("name"), row.get("repo")
+        found = _REPO_URL_RE.fullmatch(repo) if isinstance(repo, str) else None
+        if (ecosystem in ADVISORY_ECOSYSTEMS and isinstance(name, str) and name.strip() and found
+                and isinstance(row.get("reviewed"), str) and _KEV_DATE_RE.fullmatch(row["reviewed"])):
+            out.append(RepoSource(ecosystem, name.strip(), f"{found.group(1)}/{found.group(2)}"))
+    return tuple(out)
+
+
+def repo_version_range(text: object) -> Range | str | None:
+    """One `vulnerable_version_range` of a GitHub repository advisory, as an interval or
+    one listed version; None when it cannot be read.
+
+    GitHub writes comma-separated constraints, the way OSV's GHSA records read them:
+    `< 1.108.21` (every release below), `>= 1.109.0, < 1.111.1`, `<= 4.4.0` (that
+    release included), `>= 4.0.1, <= 4.4.0`, `= 2.1.0` (that release alone). A
+    lower bound written `>` names no release an interval can start at, and two bounds
+    on one side contradict each other, so neither is read.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return None
+    low: str | None = None
+    fixed: str | None = None
+    last: str | None = None
+    exact: str | None = None
+    for part in text.split(","):
+        found = _CONSTRAINT_RE.fullmatch(part.strip())
+        if found is None:
+            return None
+        op, version = found.group(1), found.group(2)
+        if op == ">=" and low is None:
+            low = version
+        elif op == "<" and fixed is None and last is None:
+            fixed = version
+        elif op == "<=" and fixed is None and last is None:
+            last = version
+        elif op == "=" and exact is None:
+            exact = version
+        else:
+            return None
+    if exact is not None:
+        return exact if low is None and fixed is None and last is None else None
+    return Range(low or "0", fixed, last, "")
+
+
+def _repo_severity(advisory: dict[str, Any]) -> tuple[str, float | None, str, str]:
+    """(bucket, CVSS 3.x score or None, what decided it, GitHub's label where the
+    label decided) for one repository advisory, as `record_severity` decides an OSV
+    record's: the CVSS 3.x score computed from its vector, else GitHub's label, else
+    MEDIUM. A CVSS 4.0 vector is not scored."""
+    severities = advisory.get("cvss_severities")
+    for metric in (severities.get("cvss_v3") if isinstance(severities, dict) else None, advisory.get("cvss")):
+        vector = metric.get("vector_string") if isinstance(metric, dict) else None
+        score = cvss3_base_score(vector) if isinstance(vector, str) else None
+        if score is not None:
+            return bucket(score), score, "cvss3", ""
+    label = advisory.get("severity")
+    label = label.upper() if isinstance(label, str) else ""
+    if label in _GITHUB_LABELS:
+        return _GITHUB_LABELS[label], None, "github", label
+    return "MEDIUM", None, "", ""
+
+
+def _closed_at_patch(row: Range, patched: list[str]) -> Range:
+    """`row`, ended at its patched release when its range names no end.
+
+    A maintainer can write a range with no upper bound beside a patched release
+    (LiteLLM's GHSA-mpqq-3cc5-fgh2: `>= 1.86.0`, patched in 1.86.3), and read as written
+    it would report every later release, the fixed ones included. GitHub's OSV records
+    take the fix from the patched release, so the range ends there, as long as the
+    vulnerability names exactly one and the range admits it; otherwise the range stays
+    as written.
+    """
+    if row.fixed is not None or row.last_affected is not None or len(patched) != 1:
+        return row
+    (fix,) = patched
+    if fix == row.introduced or not row.admits(fix):
+        return row
+    return Range(row.introduced, fix, None, row.ecosystem)
+
+
+def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSource]) -> list[dict[str, Any]]:
+    """Feed entries, one per package a reviewed row names, for one security advisory
+    the GitHub repository `repo` ("owner/name") published, as GitHub's REST API returns it
+    (`GET /repos/{owner}/{repo}/security-advisories`).
+
+    The entry has the OSV entries' shape (`advisory_entries`): `id` the GHSA id and its
+    CVE, when GitHub gives one, in `aliases`, as OSV files a GitHub advisory; `ranges`
+    from each `vulnerable_version_range` (`repo_version_range`), a range with no end
+    ended at its one patched release (`_closed_at_patch`), and `fixed` from those and
+    `patched_versions`; `severity`, `score` and `scored_by` as `_repo_severity`
+    decides them; `modified` the advisory's `updated_at`; `url` its page; plus
+    `source: "repo"` and `repo`. An advisory that is not published, is withdrawn or has
+    no GHSA id gives none; so does a package no row of `sources` names for `repo`, and a
+    package none of whose ranges can be read.
+    """
+    if not isinstance(advisory, dict) or advisory.get("state") != "published" or advisory.get("withdrawn_at"):
+        return []
+    ghsa = advisory.get("ghsa_id")
+    if not isinstance(ghsa, str) or not _GHSA_RE.fullmatch(ghsa):
+        return []
+    cve = advisory.get("cve_id")
+    aliases = [cve] if isinstance(cve, str) and _KEV_CVE_RE.fullmatch(cve) else []
+    wanted = {(s.ecosystem, canonical_name(s.ecosystem, s.name)): s.name for s in sources if s.repo == repo}
+    severity, score, scored_by, label = _repo_severity(advisory)
+    packages: dict[tuple[str, str], tuple[list[Range], list[str], list[str]]] = {}
+    for vulnerability in _dicts(advisory.get("vulnerabilities")):
+        package = vulnerability.get("package")
+        package = package if isinstance(package, dict) else {}
+        github, name = package.get("ecosystem"), package.get("name")
+        ecosystem = _REPO_ECOSYSTEMS.get(github) if isinstance(github, str) else None
+        if ecosystem is None or not isinstance(name, str):
+            continue
+        key = (ecosystem, canonical_name(ecosystem, name))
+        if key not in wanted:
+            continue
+        found = repo_version_range(vulnerability.get("vulnerable_version_range"))
+        if found is None:
+            continue
+        ranges, listed, patched = packages.setdefault(key, ([], [], []))
+        text = vulnerability.get("patched_versions")
+        named = _PATCHED_RE.findall(text) if isinstance(text, str) else []
+        if isinstance(found, str):
+            listed.append(found)
+        else:
+            ranges.append(_closed_at_patch(Range(found.introduced, found.fixed, found.last_affected, ecosystem),
+                                           named))
+        patched.extend(named)
+    out: list[dict[str, Any]] = []
+    for (ecosystem, canonical), (ranges, listed, patched) in packages.items():
+        unique = list(dict.fromkeys(ranges))
+        extra = sorted({v for v in listed if not any(row.admits(v) for row in unique)})
+        fixed = list(dict.fromkeys([row.fixed for row in unique if row.fixed is not None] + patched))
+        out.append({
+            "id": ghsa,
+            "aliases": aliases,
+            "ecosystem": ecosystem,
+            "name": wanted[(ecosystem, canonical)],
+            "ranges": [_interval(row) for row in unique],
+            "versions": extra,
+            "fixed": fixed,
+            "severity": severity,
+            "score": score,
+            "scored_by": scored_by,
+            **({"rated": label} if scored_by == "github" else {}),
+            "modified": str(advisory.get("updated_at") or advisory.get("published_at") or ""),
+            "url": str(advisory.get("html_url") or f"https://github.com/{repo}/security/advisories/{ghsa}"),
+            "source": REPO,
+            "repo": repo,
+        })
+    return out
+
+
+def without_twins(
+    covered_rows: list[dict[str, Any]], rows: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], int]:
+    """(the `rows` no entry of `covered_rows` already names, how many were dropped).
+
+    A row is a twin when an entry for the same package names its id or one of its
+    aliases, as its own id, an alias or a GitHub advisory its NVD record cites
+    (`advisories`, `nvd_feed.cited_advisories`): a repository advisory that OSV has
+    imported (under its GHSA id) or that NVD carries (under its CVE, or under a CVE
+    another CNA filed for it, citing the advisory) is read from there.
+    """
+    named: set[tuple[str, str, str]] = set()
+    for row in covered_rows:
+        ecosystem, name = row.get("ecosystem"), row.get("name")
+        if ecosystem not in ADVISORY_ECOSYSTEMS or not isinstance(name, str):
+            continue
+        key = canonical_name(ecosystem, name)
+        for ident in (row.get("id"), *_strings(row.get("aliases")), *_strings(row.get("advisories"))):
+            if isinstance(ident, str):
+                named.add((ecosystem, key, ident))
+
+    def twin(row: dict[str, Any]) -> bool:
+        ecosystem, name = row.get("ecosystem"), row.get("name")
+        if ecosystem not in ADVISORY_ECOSYSTEMS or not isinstance(name, str):
+            return False
+        key = canonical_name(ecosystem, name)
+        return any((ecosystem, key, ident) in named
+                   for ident in (row.get("id"), *_strings(row.get("aliases"))) if isinstance(ident, str))
+
+    kept = [row for row in rows if not twin(row)]
+    return kept, len(rows) - len(kept)
 
 
 # ---- CISA's Known Exploited Vulnerabilities catalog ----------------------------------------------
@@ -961,11 +1207,15 @@ def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] |
 
     A document lists converted `entries` (the cached form) or OSV `records` as
     OSV returned them (the bundled form), and in either form may list `nvd`
-    entries, which are read unless an OSV entry already covers their CVE, and
-    `launch` entries. An entry for a registry the feed does not cover, or without
-    an id or a name, is skipped, so one bad entry costs only itself. A list the
-    document has no key for is read from `fallback` (the bundled feed, for a
-    cached one written before AAK read that list). `kev`, the catalog `load_kev`
+    entries, which are read unless an OSV entry already covers their CVE,
+    `launch` entries, and `repo_advisories`, the advisories projects published on
+    their own repositories (`repo_advisory_entries`), each read unless an OSV or NVD
+    entry for the same package names its GHSA id or its CVE (`without_twins`). An
+    entry for a registry the feed does not cover, or without an id or a name, is
+    skipped, so one bad entry costs only itself. A list the document has no key for
+    is read from `fallback` (the bundled feed, for a cached one written before AAK
+    read that list, and for every one `aak update` writes, which carries no
+    `repo_advisories`: that list is read only when the bundled file is built). `kev`, the catalog `load_kev`
     read, marks the advisories it lists (see the module's "Known exploited"); a
     feed parsed without one marks none but the NVD entries that carry NVD's dates.
     """
@@ -974,7 +1224,7 @@ def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] |
     catalog = kev if kev is not None else KevCatalog()
     borrowed: list[str] = []
     if fallback is not None:
-        for key in ("nvd", "launch"):
+        for key in BORROWED_LISTS:
             if key not in data and isinstance(fallback.get(key), list):
                 data = {**data, key: fallback[key]}
                 borrowed.append(key)
@@ -986,6 +1236,7 @@ def parse_feed(data: object, origin: str, path: Path, fallback: dict[str, Any] |
         raise FeedError("no `entries` or `records` list")
     nvd = data.get("nvd")
     rows += without_osv_twins(rows, _dicts(nvd))[0]
+    rows += without_twins(rows, [row for row in _dicts(data.get("repo_advisories")) if row.get("source") == REPO])[0]
     index: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for raw in rows:
         ecosystem, name = raw.get("ecosystem"), raw.get("name")
@@ -1022,7 +1273,7 @@ def _load(path: Path, origin: str, kev: KevCatalog) -> AdvisoryFeed:
     with path.open("r", encoding="utf-8") as handle:
         data = json.load(handle)
     fallback = None
-    if origin == "cached" and isinstance(data, dict) and not ("nvd" in data and "launch" in data):
+    if origin == "cached" and isinstance(data, dict) and not all(key in data for key in BORROWED_LISTS):
         bundled = json.loads(BUNDLED_FEED.read_text(encoding="utf-8"))
         fallback = bundled if isinstance(bundled, dict) else None
     feed = parse_feed(data, origin, path, fallback, kev)
@@ -1113,6 +1364,10 @@ class Collector:
         #: CISA's catalog this rebuild read (or kept): named in the feed's `kev_catalog`, and its
         #: entries kept through a cut to HIGH and CRITICAL. None records nothing.
         self.kev: KevCatalog | None = None
+        #: The `repo_advisories` list, which only the bundled file's build sets
+        #: (`scripts/refresh_bundled_advisories.py`). None writes no key, so a feed `aak
+        #: update` writes reads the bundled list (`parse_feed`'s `fallback`).
+        self.repo: list[dict[str, Any]] | None = None
 
     def kev_listed(self, entry: dict[str, Any]) -> bool:
         """Does `kev`, or the entry's own NVD dates, mark the entry as known exploited?"""
@@ -1229,6 +1484,13 @@ class Collector:
         nvd.sort(key=order)
         launch = sorted((e for e in self.launch if e.get("ecosystem") == LAUNCH and isinstance(e.get("name"), str)
                          and isinstance(e.get("id"), str) and isinstance(e.get("match"), dict)), key=order)
+        repo: list[dict[str, Any]] | None = None
+        if self.repo is not None:
+            repo = without_twins(entries + nvd, [e for e in self.repo if e.get("source") == REPO
+                                                 and e.get("ecosystem") in ADVISORY_ECOSYSTEMS
+                                                 and isinstance(e.get("name"), str)
+                                                 and isinstance(e.get("id"), str)])[0]
+            repo.sort(key=order)
         generated = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
         if source is None:
             source = ("OSV advisory records, every one but MAL- and withdrawn ones ("
@@ -1242,6 +1504,7 @@ class Collector:
         document: dict[str, Any] = {"generated_at": generated, "source": source, **(extra or {}),
                                     **({"kev_catalog": catalog} if catalog else {}),
                                     "severity_floor": "", "entries": entries, "nvd": nvd, "launch": launch,
+                                    **({"repo_advisories": repo} if repo is not None else {}),
                                     "nvd_window": self.nvd_window}
         body = render(document)
         full_size = len(body)
@@ -1250,7 +1513,7 @@ class Collector:
                 return [e for e in rows if e.get("severity") in ("HIGH", "CRITICAL") or self.kev_listed(e)]
 
             document.update(severity_floor="HIGH", entries=kept_rows(entries), nvd=kept_rows(nvd),
-                            launch=kept_rows(launch),
+                            launch=kept_rows(launch), **({"repo_advisories": kept_rows(repo)} if repo is not None else {}),
                             source=source + f"; HIGH and CRITICAL only, and any CISA lists as known exploited, "
                                             f"the full feed being {full_size:,} bytes")
             body = render(document)
@@ -1306,6 +1569,9 @@ __all__ = [
     "LAUNCH",
     "LaunchAdvisory",
     "MAX_FEED_BYTES",
+    "REPO",
+    "REPO_SOURCES",
+    "RepoSource",
     "Written",
     "advisory_entries",
     "bucket",
@@ -1314,7 +1580,11 @@ __all__ = [
     "feed_summary",
     "intervals",
     "load_feed",
+    "load_repo_sources",
     "parse_feed",
     "record_severity",
+    "repo_advisory_entries",
+    "repo_version_range",
     "without_osv_twins",
+    "without_twins",
 ]

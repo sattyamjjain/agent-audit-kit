@@ -11,7 +11,7 @@
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0"></a>
-  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-840%20(427%20detection%2C%20413%20version%20pins)-blue.svg" alt="Rules: 840 (427 detection rules, 413 per-CVE version pins)"></a>
+  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-841%20(427%20detection%2C%20414%20version%20pins)-blue.svg" alt="Rules: 841 (427 detection rules, 414 per-CVE version pins)"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sattyamjjain/agent-audit-kit"><img src="https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/17948"><img src="https://www.bestpractices.dev/projects/17948/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v1.10-informational.svg" alt="Cite the State of MCP Security 2026 report, version 1.10"></a>
@@ -118,14 +118,14 @@ Code and Codex only.
 
 ## What it finds
 
-<!-- rule-count:total -->840<!-- /rule-count --> rules across 14 security categories: <!-- rule-count:detection -->427<!-- /rule-count --> detection rules and
-<!-- rule-count:pins -->413<!-- /rule-count --> per-CVE version pins, which report a release inside a CVE's affected range
+<!-- rule-count:total -->841<!-- /rule-count --> rules across 14 security categories: <!-- rule-count:detection -->427<!-- /rule-count --> detection rules and
+<!-- rule-count:pins -->414<!-- /rule-count --> per-CVE version pins, which report a release inside a CVE's affected range
 ([how a pin is counted](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/#summary)).
 
 | Category | Rules | What it detects |
 |----------|:-----:|-----------------|
 | **MCP Configuration** | <!-- category-count:MCP_CONFIG -->83<!-- /category-count --> | Missing auth, wildcard CORS, `0.0.0.0` binds, SSRF, OAuth 2.1 and RFC 9728 gaps, auth middleware that checks only `/api/` while other routes stay open, a Docker MCP Gateway below 0.43.1, published beyond loopback or given the Docker socket, MCP Toolbox tools whose `authRequired` the server ignores |
-| **Supply Chain** | <!-- category-count:SUPPLY_CHAIN -->455<!-- /category-count --> | Unpinned packages, container images with no digest, typosquats, install scripts, and verified CVE version pins |
+| **Supply Chain** | <!-- category-count:SUPPLY_CHAIN -->456<!-- /category-count --> | Unpinned packages, container images with no digest, typosquats, install scripts, and verified CVE version pins |
 | **Tool Poisoning** | <!-- category-count:TOOL_POISONING -->43<!-- /category-count --> | Invisible Unicode, prompt injection in tool and parameter descriptions, rug pulls |
 | **Secret Exposure** | <!-- category-count:SECRET_EXPOSURE -->28<!-- /category-count --> | Provider keys, tokens in configs and env files, credentials in logs, server keys that fall back to a placeholder such as replace-me |
 | **Agent Config** | <!-- category-count:AGENT_CONFIG -->27<!-- /category-count --> | Permission escalation, auto-approve, headless trust in CI, an instruction file that launches `claude` with permission checks off, and instruction files that tell the agent to run a script from the repository |
@@ -234,8 +234,8 @@ flag or command) or `dynamic` (needs a running system, so out of scope).
 | --- | --- | --- | --- |
 | **ASI01** | Agent Goal Hijack | 27 | static, dynamic |
 | **ASI02** | Tool Misuse and Exploitation | 239 | static, opt-in, dynamic |
-| **ASI03** | Identity and Privilege Abuse | 273 | static, opt-in, dynamic |
-| **ASI04** | Agentic Supply Chain Vulnerabilities | 486 | static, opt-in, dynamic |
+| **ASI03** | Identity and Privilege Abuse | 274 | static, opt-in, dynamic |
+| **ASI04** | Agentic Supply Chain Vulnerabilities | 487 | static, opt-in, dynamic |
 | **ASI05** | Unexpected Code Execution (RCE) | 198 | static, opt-in, dynamic |
 | **ASI06** | Memory & Context Poisoning | 12 | static, gap, dynamic |
 | **ASI07** | Insecure Inter-Agent Communication | 43 | static, opt-in, dynamic |
@@ -265,13 +265,14 @@ A public leaderboard of scanned public MCP servers, with per-server grade cards
 and a 90-day [disclosure policy](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/disclosure-policy.md):
 [sattyamjjain.github.io/agent-audit-kit](https://sattyamjjain.github.io/agent-audit-kit/).
 
-<!-- index-cadence -->Last published snapshot: **2026-12-15** (19 snapshots in [`history.json`](https://sattyamjjain.github.io/agent-audit-kit/data/history.json)). The build fails if this date falls more than 10 days behind, so a stalled index reports itself.<!-- /index-cadence -->
+<!-- index-cadence -->Last published snapshot: **2026-12-21** (20 snapshots in [`history.json`](https://sattyamjjain.github.io/agent-audit-kit/data/history.json)). The build fails if this date falls more than 10 days behind, so a stalled index reports itself.<!-- /index-cadence -->
 
 ## CVE response
 
 Newly disclosed MCP CVEs are triaged and turned into rules as they land,
-surfaced by a watcher that reads NVD for MCP-related CVEs and OSV for every
-package the pin tables name, malicious releases included, and logged in
+surfaced by a watcher that reads NVD for MCP-related CVEs, OSV for every
+package the pin tables name, malicious releases included, and GitHub repository
+advisories, and logged in
 [CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md). The measured disclosure-to-rule
 latency is published in [docs/cve-latency.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cve-latency.md) and
 regenerated from the ledger, not asserted. A summary of the ledger is on
@@ -284,14 +285,14 @@ Python, tree-sitter data flow from TypeScript/JavaScript, Java, Kotlin, C#, Go, 
 extra, which the image and Action install; [details](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/taint.md)).
 Seven read what an install leaves behind or what a project launches and runs on.
 `malicious_releases` checks declared, locked and installed releases against an offline feed of
-published malware, and `known_vulns` checks them against OSV's and NVD's advisories; `aak update`
-refreshes both feeds, and scans stay offline. All seven, with what each reads:
+published malware, and `known_vulns` checks them against OSV's, NVD's and repository advisories;
+`aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,489<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,550<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
-Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->281<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->840<!-- /rule-count --> rules
+Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->282<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->841<!-- /rule-count --> rules
 (<!-- fix-recipe-coverage:pct -->33.5<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
 ships only where the remediation is **deterministic and one-line**: exactly one
 correct edit, confirmable from the diff. [Why the rest stay

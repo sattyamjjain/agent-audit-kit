@@ -58,6 +58,11 @@ CKAN_SSRF = "AAK-MCP-CKAN-CVE-2026-76812-001"
 CKAN_BOMB = "AAK-MCP-CKAN-CVE-2026-76813-001"
 CKAN_OLD, CKAN_IPV6 = "AAK-MCP-CKAN-CVE-2026-73846-001", "AAK-MCP-CKAN-CVE-2026-92146-001"
 LL_STDIO = "AAK-MCP-LITELLM-CVE-2026-136535-001"
+#: LiteLLM's proxy advisories of 16 and 18 December 2026, pinned on 2026-12-21
+#: (tests/test_cve_batch_2026_12_21.py) from below 1.108.33 with no lower bound: it reports
+#: every release these tests read, so the checks below leave it out and judge the pins
+#: this batch knew.
+PROXY_ADVISORIES_RULE = "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001"
 LL_OLD = "AAK-MCP-LITELLM-CVE-2026-59822-001"
 
 ISSUES = {SSRF: "#1351", BOMB: "#1352", HASH_REPLAY: "#1348", ENTRA: "#1350", KERNEL: "#1349"}
@@ -360,7 +365,7 @@ def test_the_replay_is_reported_as_its_ghsa(tmp_path: Path) -> None:
 def test_past_the_stdio_floor_the_feed_reports_the_entra_record_alone(tmp_path: Path, version: str) -> None:
     _update()
     findings = run_scan(_uv_lock(tmp_path, "litellm", version)).findings
-    assert not [f for f in findings if "LITELLM" in f.rule_id]
+    assert not [f for f in findings if "LITELLM" in f.rule_id and f.rule_id != PROXY_ADVISORIES_RULE]
     assert ENTRA in _feed(findings)
 
 
@@ -417,7 +422,8 @@ def test_the_entra_record_stays_past_the_stdio_floor() -> None:
     """No floor moves, so `pin floor stale` still holds; the ledger names the record instead."""
     w = _watcher()
     (entry,) = _entries(ENTRA)
-    found = w.stale_pin(entry, [r for r in w.pin_rows() if r.names_package("PyPI", "litellm")])
+    found = w.stale_pin(entry, [r for r in w.pin_rows() if r.names_package("PyPI", "litellm")
+                                and r.rule_id != PROXY_ADVISORIES_RULE])
     assert found is not None and found[0].rule_id == LL_STDIO
 
 

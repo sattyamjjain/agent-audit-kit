@@ -54,6 +54,11 @@ OSV_G5FF = CVES / "cve-2026-145673-litellm" / "osv" / f"{G5FF}.json"
 LF_PIN = "AAK-LANGFLOW-CVE-2026-120068-001"
 LF_OLD = "AAK-MCP-LANGFLOW-CVE-2026-12940-001"
 LL_STDIO = "AAK-MCP-LITELLM-CVE-2026-136535-001"
+#: LiteLLM's proxy advisories of 16 and 18 December 2026, pinned on 2026-12-21
+#: (tests/test_cve_batch_2026_12_21.py) from below 1.108.33 with no lower bound: it reports
+#: every release these tests read, so the checks below leave it out and judge the pins
+#: this batch knew.
+PROXY_ADVISORIES_RULE = "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001"
 
 ISSUES = {PUBLIC_BUILD: "#1341", CALLBACK_READ: "#1338", TRANSFORM_READ: "#1342", FILESTASH: "#1339",
           LC4J: "#1340"}
@@ -368,7 +373,7 @@ def test_the_callback_record_reaches_the_feed_rule(tmp_path: Path, version: str,
 def test_past_the_stdio_floor_the_feed_reports_it_alone(tmp_path: Path, version: str) -> None:
     _update()
     findings = run_scan(_uv_lock(tmp_path, "litellm", version)).findings
-    assert not [f for f in findings if "LITELLM" in f.rule_id]
+    assert not [f for f in findings if "LITELLM" in f.rule_id and f.rule_id != PROXY_ADVISORIES_RULE]
     assert sorted(_feed(findings)) == [CALLBACK_READ]
 
 
@@ -432,7 +437,8 @@ def test_the_callback_record_stays_past_the_stdio_floor() -> None:
     """No floor moves, so `pin floor stale` still holds; the ledger names the record instead."""
     w = _watcher()
     (entry,) = _entries(CALLBACK_READ)
-    found = w.stale_pin(entry, [r for r in w.pin_rows() if r.names_package("PyPI", "litellm")])
+    found = w.stale_pin(entry, [r for r in w.pin_rows() if r.names_package("PyPI", "litellm")
+                                and r.rule_id != PROXY_ADVISORIES_RULE])
     assert found is not None and found[0].rule_id == LL_STDIO
     assert "no release of it from 1.104.0 up" in found[1]
 

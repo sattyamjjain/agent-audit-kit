@@ -1,0 +1,151 @@
+[
+ {
+  "ghsa_id": "GHSA-pr9m-xfj5-j534",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534",
+  "summary": "Unauthenticated proxy_admin takeover via failed-authentication spend-log query injection",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-18T07:16:12Z",
+  "updated_at": "2026-12-18T07:16:12Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.21",
+    "patched_versions": "1.108.21"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.111.1",
+    "patched_versions": "1.111.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "score": 9.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6g5v-v6mm-qqfv",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-6g5v-v6mm-qqfv",
+  "summary": "Mixed-case form Content-Type header lets any virtual key bypass request body checks and read the proxy's credentials",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-18T07:16:00Z",
+  "updated_at": "2026-12-18T07:16:00Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.33",
+    "patched_versions": "1.108.33"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.9",
+    "patched_versions": "1.112.9"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0, < 1.113.7",
+    "patched_versions": "1.113.7"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0, < 1.114.1",
+    "patched_versions": "1.114.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H",
+    "score": 9.9
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-4gmp-6c2c-jx7g",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-4gmp-6c2c-jx7g",
+  "summary": "Stdio MCP servers set to true_passthrough accept tool calls without authentication",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:19:52Z",
+  "updated_at": "2026-12-16T22:19:52Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "score": 8.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]

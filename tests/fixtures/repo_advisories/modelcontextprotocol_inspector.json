@@ -1,0 +1,33 @@
+[
+ {
+  "ghsa_id": "GHSA-pm8r-w6jq-59hg",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-pm8r-w6jq-59hg",
+  "summary": "MCP Apps: ui/download-file approval executes after the view starts navigating away",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-12-18T08:08:10Z",
+  "updated_at": "2026-12-18T08:08:11Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": "<= 2.19.0",
+    "patched_versions": "2.20.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:N/I:L/A:N",
+    "score": 2.6
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]

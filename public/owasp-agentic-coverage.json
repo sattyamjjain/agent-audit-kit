@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-19T19:31:55Z",
+  "last_updated": "2026-12-21T18:48:41Z",
   "aak_version": "0.7.13",
-  "rule_count": 840,
+  "rule_count": 841,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2793,7 +2793,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 273,
+      "rule_density": 274,
       "detection": [
         {
           "mode": "static",
@@ -4370,6 +4370,15 @@
           ]
         },
         {
+          "id": "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001",
+          "severity": "critical",
+          "cve_references": [],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MCPHUB-CVE-2026-145884-001",
           "severity": "medium",
           "cve_references": [
@@ -5807,7 +5816,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 486,
+      "rule_density": 487,
       "detection": [
         {
           "mode": "static",
@@ -8913,6 +8922,15 @@
             "CVE-2026-59820",
             "CVE-2026-59822"
           ],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001",
+          "severity": "critical",
+          "cve_references": [],
           "aicm_references": [
             "IAM-01",
             "STA-08"
