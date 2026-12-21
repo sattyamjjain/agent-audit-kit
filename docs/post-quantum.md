@@ -22,6 +22,25 @@ when a client offered it.
 So for most agent projects the work is not "add post-quantum cryptography". It is: do not switch the default off,
 do not run a runtime too old to have it, and know where your signatures come from.
 
+### Dates the large providers have set
+
+- AWS expects to finish post-quantum key exchange on all of its public service TLS endpoints, across all
+  protocols, by March 2027. It also moved its goal for issuing post-quantum certificates in ACM up to
+  31 December 2027 ([AWS Security Blog, 16 December 2026](https://aws.amazon.com/blogs/security/accelerating-pqc-migration-on-aws/)).
+- Google Cloud's Application Load Balancers and proxy Network Load Balancers have used X25519MLKEM768 for
+  client connections by default since October 2026, unless an SSL policy says otherwise. A policy can defer
+  it until October 2027; after that it is always on
+  ([Google Cloud documentation](https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls)).
+- Microsoft moved its deadline for shifting critical products and services to post-quantum cryptography,
+  run alongside classical algorithms as hybrids, to the end of 2027
+  ([CyberScoop, 18 December 2026](https://cyberscoop.com/microsoft-accelerates-post-quantum-cryptography-2027-linux-foundation/)).
+
+A connection gets the hybrid only when both ends speak TLS 1.3 and offer the group. Client code capped at
+TLS 1.2 (`AAK-PQC-KEX-003`) still gets classical key exchange from these endpoints after those dates. A
+server or proxy of your own that is capped at TLS 1.2 (`AAK-PQC-KEX-003`), or configured with no hybrid
+group or no TLS 1.3 (`AAK-PQC-KEX-004`), gives its clients classical key exchange however new they are.
+`--probe-tls` (`AAK-PQC-PROBE-001`) shows which group a remote endpoint chose.
+
 ## What AAK checks
 
 | Rule | Severity | What it reads |
