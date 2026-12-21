@@ -49,6 +49,12 @@ traps. Related pages: [releases](releases.md) (the 2-day freshness gate and the 
 - Costs to expect: a first plain `aak update` with an empty HOME took 14 minutes and 760 MB, 12.5 minutes
   of it NVD's 120 days. `--nvd-days 0` took 91 seconds and keeps the bundled NVD entries, so it loses no
   coverage. The OSV exports are about 300 MB.
+- NVD changes about 13 records a minute while `aak update` pages its window, and sorts by publication
+  date, so a record it changes leaves the window and moves the others. The window is read from the top
+  index down, its first page again once the total moved, and then the records changed since its end;
+  the feed's NVD window ends where that last read ended, minutes past the run's start. Never page it
+  upward, and never step `startIndex` back by a drop: at that rate almost every page would be read
+  again ([why](../decisions/2026-12-22-nvd-window-read-top-down.md)).
 
 ## Where the data comes from
 
