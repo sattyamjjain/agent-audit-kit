@@ -64,6 +64,7 @@ from ._helpers import (
     mcp_server_maps,
     read_text_capped,
     refuse,
+    refuse_unread,
 )
 
 # `zipfile` decompresses an LZMA member (method 14) with the `lzma` module, whose
@@ -880,8 +881,20 @@ _SNIFF: dict[str, tuple[str, ...]] = {
 }
 
 
+def parsed_as(dialect: str) -> str:
+    """The parser `parse` reads `dialect` with, as a reason names it."""
+    if dialect in _YAML:
+        return "YAML"
+    if dialect == "codex-toml":
+        return "TOML"
+    if dialect in _STRICT_JSON:
+        return "JSON"
+    return "JSON with comments (JSONC)"
+
+
 def load(
-    path: Path, dialect: str | None = None, *, encoding: str | None = "utf-8", errors: str = "replace"
+    path: Path, dialect: str | None = None, *, encoding: str | None = "utf-8", errors: str = "replace",
+    report: bool = False,
 ) -> McpFile | None:
     """The MCP config at `path`, read and parsed, or None when it is not one to read.
 
@@ -890,20 +903,31 @@ def load(
     or `server.json` that is not an MCP one. Read up to `CONFIG_MAX_BYTES`, decoded
     as the caller always decoded it (`errors="replace"`, as a client decodes a
     stray byte).
+
+    With `report`, the reader an MCP config goes through first (`mcp_config`)
+    records a file over the cap or one that does not parse as its client parses
+    it (`_helpers.refuse_unread`), so it is never a clean result; every other
+    reader of the same file stays quiet, and the file is reported once. A
+    `manifest.json` or `server.json` is recorded only once its text looks like
+    an MCP one: over the cap, nothing says it is.
     """
     dialect = dialect or dialect_of(path)
     if dialect == "mcpb-archive":
         return _load_bundle(path)
     try:
         text = read_text_capped(path, CONFIG_MAX_BYTES, encoding=encoding, errors=errors)
-    except OSError:
+    except OSError as exc:
+        if report and dialect not in _SNIFFED:
+            refuse_unread(path, exc, parsed_as(dialect))
         return None
     marks = _SNIFF.get(dialect)
     if marks is not None and not any(mark in text for mark in marks):
         return None
     try:
         data = parse(text, path, dialect)
-    except (ValueError, yaml.YAMLError):
+    except (ValueError, yaml.YAMLError) as exc:
+        if report:
+            refuse_unread(path, exc, parsed_as(dialect))
         return None
     maps = server_maps(data, path, dialect, text)
     if dialect in _SNIFFED and not maps:

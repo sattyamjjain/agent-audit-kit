@@ -3,7 +3,7 @@ date: 2026-10-17
 decided_by: Claude (session lead)
 recorded_by: sattyamjjain
 area: scanners
-status: accepted
+status: superseded-by 2026-12-20-unread-agent-config-is-incomplete.md
 source: hardening batch session of 17 Oct 2026; PR #1053
 ---
 A file a reader refuses (too deep, too large for a parser, a crafted shape) is reported per file as an INFO

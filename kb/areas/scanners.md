@@ -17,8 +17,11 @@ contract, the helpers, the peer imports, the five stand-down passes and the step
 
 - A file a reader cannot read safely is refused, and the engine files one INFO `AAK-INTERNAL-SCANNER-FAIL`
   against it. The scan then exits 1 as INCOMPLETE. Non-regular files are skipped in silence. A size cap is
-  silent but stated in the rule's limitation
-  ([why](../decisions/2026-10-17-refused-files-reported-per-file.md)).
+  silent but stated in the rule's limitation, except on an agent client's own file: an MCP config, a hook or
+  settings file, a client's approval settings or an instruction file over its reader's cap, or one that does
+  not parse as its client parses it, is refused by the scanner that reads it first (`mcp_config`,
+  `hook_injection`, `agent_permissions`, `agent_config`, through `_helpers.refuse_unread`), so it never reads
+  as a clean result ([why](../decisions/2026-12-20-unread-agent-config-is-incomplete.md)).
 - A pathological file is refused and reported rather than left to hang the scan. The first case was a 7.3 KB
   TypeScript file that cost 4.7 s of CPU, growing with the sixth power of its branching
   ([why](../decisions/2026-12-06-refuse-pathological-ts-file.md)).

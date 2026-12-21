@@ -24,6 +24,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     read_bytes_capped,
     read_text_capped,
+    refuse_unread,
     url_hosts,
 )
 from agent_audit_kit.scanners.hook_injection import RepoScript, _repo_scripts
@@ -1546,7 +1547,10 @@ def scan(
             content = read_text_capped(config_path, CONFIG_MAX_BYTES, errors="ignore")
             if len(content) > 1_000_000:
                 continue
-        except OSError:
+        except OSError as exc:
+            # An instruction file over the cap is reported against it, never
+            # skipped as a clean result (`_helpers.refuse_unread`).
+            refuse_unread(config_path, exc, "text")
             continue
 
         rel_path = (

@@ -707,7 +707,10 @@ def scan(
         # ZCode's files as strict JSON (ZCode skips a file with a comment), and
         # each client's server map in the shape a `.mcp.json` server has, so
         # Gemini CLI's `httpUrl` is a URL and Goose's `extensions` are servers.
-        config = load(config_path)
+        # This scanner reads each MCP config first, so it reports one it could
+        # not read or parse (`report=True`): skipped in silence, a `.mcp.json`
+        # with one stray comma scanned as complete with no findings.
+        config = load(config_path, report=True)
         if config is None:
             continue
 

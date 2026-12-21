@@ -2306,6 +2306,41 @@ def read_text_refusing(
 
 
 
+def refuse_unread(path: Path | str, exc: BaseException, parsed_as: str) -> None:
+    """Record an agent config its first reader could not read or parse (see `refuse`).
+
+    For the reader each kind of client file goes through first: `mcp_config` for
+    MCP configs, `hook_injection` for hook files and Claude Code's settings,
+    `agent_permissions` for other clients' approval settings and `agent_config`
+    for instruction files. Such a file used to be skipped without a word, so a
+    `.mcp.json` with one stray comma scanned as complete with no findings, where
+    the same file without the comma reports AAK-MCP-005 (LFD126 course brief,
+    item 2). A file over the reader's cap, and one that does not parse the way
+    its client parses it (`parsed_as` names that parser), are recorded; a
+    missing file, a FIFO and a file the system would not open are not, as
+    before. A refusal the parse helpers already recorded keeps its own reason.
+    The reason gives the parser's message and position, never the file's text,
+    which may hold a credential.
+    """
+    if isinstance(exc, FileNotRead) and exc.errno == errno.EFBIG:
+        refuse(path, f"not read: {exc.strerror}, the cap its reader reads up to")
+    elif isinstance(exc, (ValueError, yaml.YAMLError)):
+        refuse(path, f"does not parse as {parsed_as}: {_parse_error(exc)}")
+
+
+def _parse_error(exc: BaseException) -> str:
+    """A parse error's message and position, without the text around it."""
+    if isinstance(exc, json.JSONDecodeError):
+        return f"{exc.msg} (line {exc.lineno}, column {exc.colno})"
+    if isinstance(exc, yaml.MarkedYAMLError):
+        mark = exc.problem_mark
+        where = f" (line {mark.line + 1}, column {mark.column + 1})" if mark is not None else ""
+        return f"{exc.problem or exc.context or type(exc).__name__}{where}"
+    if isinstance(exc, yaml.YAMLError):
+        return type(exc).__name__
+    return " ".join(str(exc).split())[:200] or type(exc).__name__
+
+
 @contextmanager
 def refusing_overflow(path: Path | str, what: str = "syntax tree") -> Iterator[None]:
     """Contain a RecursionError or MemoryError from the block to `path`.
