@@ -18,6 +18,46 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-21 (unreleased): 1 record, filed as #1561, 1 left to the advisory feed
+
+The watcher filed VulnCheck's record for LiteLLM's Gemini managed agents routes as #1561 on
+2026-12-20 at 21:37 UTC, titled `pin floor stale` against the stdio MCP rule. It is read on
+2026-12-21 against NVD's API record (saved unedited under tests/fixtures/nvd_cna), BerriAI's
+advisory and the releases' git tags. Each claim is measured in
+tests/test_cve_batch_2026_12_21_litellm.py, which also runs the watcher offline on the record:
+with this section it files none. Two dry runs of the watcher with its caps lifted, on 2026-12-21,
+filed this record and no other.
+
+### CVE-2026-156181 (#1561, filed as a stale floor): left to the advisory feed, no floor moves
+
+**LiteLLM's Gemini managed agents routes get no pin, and `AAK-MCP-LITELLM-CVE-2026-136535-001`
+keeps its 1.104.0 floor.** VulnCheck's record of GHSA-mr5r-2ffj-28wp (CVSS 3.1 8.8, CWE-918; NVD
+status Awaiting Analysis): the proxy's `/v1beta/agents` routes did not apply its checks on
+caller-supplied request fields, so any holder of an API key could set the provider endpoint, have
+the proxy send requests to hosts it reaches, internal services among them, and read the responses.
+The record names `pkg:pypi/litellm` on three lines: 1.87.0 below 1.108.25, 1.109.0 below 1.112.2,
+and 1.113.0.dev1 below 1.113.0rc2. BerriAI's advisory gives the same three ranges and fixes.
+
+Read at the tags: `litellm/proxy/google_endpoints/agents_endpoints.py` first ships at v1.87.0-dev.1
+and is absent at v1.86.7. Its five routes run the merged request through `is_request_body_safe`
+(`_check_merged_request_params`) at v1.108.25, v1.112.2, v1.113.0-rc.2 and v1.113.0, and not at
+v1.87.0, v1.108.24, v1.109.0, v1.112.1 or v1.113.0-rc.1. PyPI's 1.87.0.dev1, 1.87.0rc1 and
+1.87.0rc2 carry the routes too and sit below the record's first line.
+
+The watcher titled the record against the stdio MCP rule, whose range stops at 1.104.0. This flaw
+is in the proxy's request checks, with no MCP path, as LiteLLM's Entra ID credential parameters
+were on 2026-12-07, so a floor raise would report later releases under the stdio flaw, and no new
+rule names it. OSV holds the CVE with git ranges alone, so `aak update` keeps NVD's entry. Measured
+on that feed: AAK-KNOWN-VULN-001 reports 1.87.0, 1.103.9, 1.104.0, 1.108.24, 1.109.0, 1.112.1 and
+1.113.0rc1 at HIGH, and not 1.86.7, 1.87.0rc1, 1.108.25, 1.108.26, 1.112.2, 1.113.0rc2, 1.113.0 or
+1.114.2. Below 1.104.0 the stdio pin reports beside it, for its own flaw. The bundled feed does not
+hold it. Until an upgrade, block `/v1beta/agents` at the ingress if the proxy does not serve
+Gemini managed agents, as the advisory says.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-156181 | 8.8 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports the record's three ranges at HIGH from NVD's entry after `aak update`, measured; the bundled feed does not hold it. No pin, and the stdio floor stays at 1.104.0: no MCP path. | #1561 |
+
 ## 2026-12-19 (v0.7.12): 13 records the watcher has not filed, 3 pinned by new rules, 4 not reported, 6 out of scope, 4 new rules
 
 The 19 Dec work order names these records, all published on 18 December; the watcher has filed
