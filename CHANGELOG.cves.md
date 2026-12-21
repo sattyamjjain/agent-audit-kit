@@ -20,6 +20,219 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-21 (unreleased): 77 records the watcher has not filed, 27 pinned by a new rule, 45 left to the advisory feed, 5 not reported, 1 new rule
+
+The 21 Dec work order names LiteLLM's 27 advisories of 16 and 18 December, four low advisories
+on the MCP servers, MCP Inspector and LangGraph repositories, Open WebUI's GHSA-p369-m483-pcw7,
+nine records NVD published on 20 December and two of 19 December. Open WebUI published 34 more
+advisories with GHSA-p369-m483-pcw7 on 17 December, which the watcher reads from this change on,
+so this section disposes them too. The watcher has filed none of the 77. The repository
+advisories are read on 2026-12-21 from GitHub's REST API and saved trimmed under
+tests/fixtures/repo_advisories; NVD's records are read from its API that day and saved unedited
+under tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2026_12_21.py, which
+also runs the watcher offline on all 77: with this section it files none.
+A dry run of the watcher with its caps lifted, on 2026-12-21 before this section, filed 66
+records, all of them repository advisories: LiteLLM's 27, the four low ones and Open WebUI's 35.
+It filed none of the eleven NVD records: eight match no keyword and name no pinned package, and
+Birkly's two and Nezha's, which name MCP, were past the first 50 of the 63 records NVD's `mcp`
+keyword search returned for the week, the one page the watcher reads. One keyword's NVD read
+timed out in that run. The same dry run on 2026-12-21 with this section in place, every
+keyword read, filed none.
+
+### LiteLLM's 27 proxy advisories of 16 and 18 December (not filed): pinned by a new rule
+
+**LiteLLM's proxy gets one pin for 27 advisories.** LiteLLM published them on its own GitHub
+repository, BerriAI/litellm, with no CVE id: 22 on 16 December and 5 on 18 December. OSV and
+GitHub's global advisory database answered 404 for each of the 27 on 2026-12-21, so the advisory
+feed AAK 0.7.13 ships held none of them. The two CRITICAL ones of 18 December: a form Content-Type
+written in mixed case (`Multipart/form-data`) makes the proxy's authentication read an empty
+form, so its request-body checks pass while the route reads the raw body, and any virtual key can
+set a provider URL and read the proxy's credentials (GHSA-6g5v-v6mm-qqfv, CVSS 3.1 9.9, CWE-436,
+fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1); and an unauthenticated caller becomes
+proxy_admin through a query injection in the spend-log row a failed authentication writes
+(GHSA-pr9m-xfj5-j534, 9.8, CWE-288 and CWE-943, fixed in 1.108.21 and 1.111.1). The other three
+of that day (8.8, 8.2 and 7.5) share GHSA-6g5v-v6mm-qqfv's fixes. The 22 of 16 December (7 HIGH,
+12 MEDIUM and 3 LOW) are fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0.
+
+Read in PyPI's sdists: GHSA-6g5v-v6mm-qqfv's fix (`_is_unparsed_form_label` and the
+`parse_request_body_like_route` switch) is in 1.108.33, 1.112.9, 1.113.7 and 1.114.1, and not in
+1.108.32, 1.112.8, 1.113.6 or 1.114.0; GHSA-pr9m-xfj5-j534's (`mark_authentication_failure`) is in
+1.108.21 and 1.111.1, and not in 1.108.20 or 1.111.0. AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001
+(CRITICAL) reports `litellm` below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below
+1.113.7, and 1.114.0, where a version is stated. It sets no lower bound: the mixed-case read starts
+in 1.55.3, but 1.55.2 lets a virtual key past the same body check with a Python-literal body,
+which GHSA-6g5v-v6mm-qqfv's fix commit also closes, and where the other advisories start was not
+read. The bundled advisory feed now carries the repository's advisories (below), so
+AAK-KNOWN-VULN-001 names each of the 27 by its GHSA id where the pin does not report, and stands
+down on the pin's line. LiteLLM's Gemini managed agents record of 20 December (#1561), which the
+watcher titled against the stdio pin's floor, falls inside this pin's ranges, so the watcher would
+no longer call that floor stale; the record stays with the advisory feed, as its section says.
+
+### GHSA-3vc8-qc33-7g2j, GHSA-rppc-7pwm-qf4p, GHSA-pm8r-w6jq-59hg and GHSA-p437-qqcj-92cc (not filed): left to the advisory feed
+
+**Four low advisories on the MCP and LangGraph repositories are read from the repositories.**
+Published on 17 and 18 December with no CVE id, each answered 404 at OSV and at GitHub's global
+advisory database on 2026-12-21. mcp-server-git from 2026.11.4 below 2026.12.18 leaks
+credentials through `git_remote` in `ext::` remote-helper commands (GHSA-3vc8-qc33-7g2j, CVSS 3.1
+3.1); @modelcontextprotocol/server-filesystem below 2.5.0 takes time quadratic in a file's size
+in `read_text_file` with `head` or `tail` (GHSA-rppc-7pwm-qf4p, 3.3); @modelcontextprotocol/inspector
+through 2.19.0 runs an MCP App's approved `ui/download-file` after the view starts navigating away
+(GHSA-pm8r-w6jq-59hg, 2.6, fixed in 2.20.0); and langgraph-checkpoint from 4.0.1 through 4.4.0
+lets a legacy JSON checkpoint bypass the class allowlist when it is read (GHSA-p437-qqcj-92cc,
+CVSS 4.0 2.1 only, fixed in 4.4.1). The bundled advisory feed carries each, so AAK-KNOWN-VULN-001
+reports those ranges at MEDIUM, the feed's floor, and names the GHSA id and the repository,
+measured. The watcher would title GHSA-3vc8-qc33-7g2j `pin floor stale` against the
+mcp-server-git pin, whose floor, 2026.10.28, is another flaw's: no floor moves.
+
+### Open WebUI's 35 advisories of 17 December, GHSA-p369-m483-pcw7 among them (not filed): left to the advisory feed
+
+**Open WebUI's advisories are read from its repository.** Open WebUI published 35 advisories on
+17 December, each with a CVE id GitHub assigned, CVE-2026-154672 to CVE-2026-154795. NVD's API had
+no record of any of the 35 on 2026-12-21 (totalResults 0, read 18:25 to 18:33 UTC), CVE.org's API
+answered that no CVE record exists for any of them (read 19:50 UTC), and none was in OSV's PyPI
+export that day, so the latency page lists the 35 as shipped with no published date.
+GHSA-p369-m483-pcw7 (CVE-2026-154786, CVSS 3.1 9.6): from 0.13.0 below 0.13.5, a page previewed
+in the browser reaches the terminal server's API through parent segments in its path. The other 34 (2 HIGH, 28 MEDIUM and 4 LOW) are access-control, denial-of-service and
+injection flaws in releases from 0.1.124 up, fixed between 0.12.0 and 0.14.1. The bundled advisory
+feed carries each, through this change's map row for `open-webui`, so AAK-KNOWN-VULN-001 reports
+`open-webui` 0.13.4 for 12 of them, GHSA-p369-m483-pcw7 at CRITICAL, 0.14.0 for 2 and 0.14.1 for
+none, measured. The four LOW ones are reported at MEDIUM, the feed's floor. No pin.
+
+### CVE-2026-156099, CVE-2026-156101, CVE-2026-156105, CVE-2026-155940, CVE-2026-156152 and CVE-2026-91977 (not filed): left to the advisory feed
+
+**JupyterLab's three records, Starlette's, Nezha's and ZeroClaw's name their packages, and `aak
+update` reads them.** VulnCheck's CVE-2026-156099 (CVSS 3.1 6.8, CWE-706, GHSA-7mxp-rxgc-hxp8):
+JupyterLab 4.0.0a29 before 4.6.7 and 4.7.0a0 before 4.7.0rc0, and Notebook 7.0.0 before 7.6.6 and
+7.7.0a0 before 7.7.0b3, look up extension updates in the PyPI Extension Manager under names derived
+from npm extension names rather than the installed Python package's. VulnCheck's CVE-2026-156101
+(8.1, CWE-807, GHSA-5ww6-jv8j-qg83): JupyterLab 4.5.7 before 4.6.7 and 4.7.0a0 before 4.7.0rc0, as
+Notebook 7 bundles it, skips the "Run Command?" prompt for Markdown-cell command links once every
+code cell is trusted. VulnCheck's CVE-2026-156105 (6.4, CWE-356, GHSA-3hvx-gjq6-v8qw): the same
+releases keep a Markdown preview's trust after it renders new content. Kludex's CVE-2026-155940
+(4.8, CWE-436, GHSA-r9ph-x68w-rx5r): Starlette 0.1.3 before 1.11.1 routes a path with a trailing
+newline (`/admin%0A`) to the route without it, past a proxy that checks exact paths. VulnCheck's
+CVE-2026-156152 (4.3, CWE-203, GHSA-r3hh-m973-rcrj): Nezha before 2.9.0 lets a read-scoped MCP
+token tell other tenants' server ids apart through its `server.get` and `fs.list` tools.
+VulnCheck's CVE-2026-91977 (6.5, CWE-22, GHSA-c465-588p-7gpc): ZeroClaw through 0.9.0 skips its
+shell tool's path check for an argument containing `://`, so whoever steers the agent can read
+files outside the workspace with no approval prompt.
+
+Each record names its packages by packageURL, Starlette's by its PyPI collectionURL, and OSV holds
+the five others with git ranges alone, so after `aak update` AAK-KNOWN-VULN-001 reports from
+NVD's entries, measured: `jupyterlab` 4.6.6 for all three JupyterLab records and 4.5.6 for
+CVE-2026-156099 alone, `notebook` 7.6.5, `@jupyterlab/extensionmanager` and
+`@jupyterlab/markdownviewer-extension` 4.6.6, at each record's level, and not `jupyterlab` 4.6.7
+or 4.7.0rc0 or `notebook` 7.6.6; `starlette` 1.11.0, and not 1.11.1 or 0.1.2; a go.mod requiring
+`github.com/nezhahq/nezha` below 2.9.0; and a Cargo.lock's `zeroclaw` 0.9.0, and not 0.9.1, which
+crates.io lists from 13 December. A Cargo.toml requirement is not judged. Nezha's dashboard runs
+from the image `ghcr.io/nezhahq/nezha`, whose tags the Nezha image pin reports below v2.3.15 for
+another flaw; the image is not reported for this record. The bundled feed holds none
+of the six.
+
+### CVE-2026-152009, CVE-2026-156020, CVE-2026-156022, CVE-2026-156023 and CVE-2026-156019 (not filed): not reported
+
+**Birkly's, Mission Control's and Budibase's records name no package AAK reads.** VulnCheck's
+CVE-2026-156019 (4.3, CWE-22) and CVE-2026-156020 (8.3, CWE-863), both citing
+GHSA-6jv4-4g2c-9m49: Birkly CMS before 0.0.3 lets an authenticated MCP connection write `order.json`
+files outside `content/collections/` through `..` in two ordering actions, and a read-only viewer
+MCP key perform write and administrative actions through the `cms_admin_action` tool. VulnCheck's
+CVE-2026-156022 (7.6, CWE-639, GHSA-5xmx-rh59-cjq7) and CVE-2026-156023 (5.4, CWE-22,
+GHSA-3fgx-q96r-xjp2): Mission Control before 2.4.1 lets an operator-scoped agent API key read and
+change other agents, and 2.4.0 lets an operator escape `OPENCLAW_STATE_DIR` with a workspace path
+that starts with whitespace, reading and writing agent instruction files anywhere on the host. GitHub's CVE-2026-152009 (CVSS 4.0 9.4, CWE-94, GHSA-6wc7-w493-mw5m):
+Budibase before 4.0.0 loads an uploaded datasource plugin with `require()` in the main server
+process, so a builder who can install one runs code with the server's privileges, root in the
+default container. Birkly's and Mission Control's
+records name only their GitHub repositories, as `pkg:github` packageURLs. npm, PyPI and Packagist
+list no Birkly package, npm's `mission-control` is another project (helpdotcom/mission-control),
+and neither project's images were read. Budibase's record names no package, and the registry
+lookup `aak update` runs for GitHub's CNA finds several npm packages naming its repository, so it
+maps none (read on 2026-12-21). Nothing reports any of the five, after `aak update` included,
+measured. Birkly's are MCP surfaces with no release on a registry AAK reads.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| GHSA-6g5v-v6mm-qqfv | 9.9 | `litellm` (PyPI) | **New pin** `AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001` (CRITICAL): below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0, the fixes read in the sdists, measured. | not filed |
+| GHSA-pr9m-xfj5-j534 | 9.8 | `litellm` (PyPI) | **Joins** the same pin, which reports its own ranges, below 1.108.21 and from 1.109.0 below 1.111.1, the fix read in the sdists. | not filed |
+| CVE-2026-154786 | 9.6 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.13.0 below 0.13.5 at CRITICAL from the repository's advisory (GHSA-p369-m483-pcw7), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-152009 | 9.4 (4.0) | Budibase (Budibase/budibase) | **Not reported**: the record names no package, and after `aak update` the registry lookup maps none. No pin. | not filed |
+| GHSA-w3rf-r5cc-8jcg | 8.8 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1, as GHSA-6g5v-v6mm-qqfv is. | not filed |
+| GHSA-3j2q-w3f4-h3qp | 8.5 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-xxg4-3v2c-w2vc | 8.5 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-156020 | 8.3 | Birkly CMS (Raaakete/Birkly) | **Not reported**: the record names only the GitHub repository, and npm, PyPI and Packagist list no Birkly package. No pin. | not filed |
+| GHSA-9wxp-g93x-vmcv | 8.2 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1, as GHSA-6g5v-v6mm-qqfv is. | not filed |
+| GHSA-f67f-9557-458c | 8.2 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154691 | 8.1 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.16 below 0.12.4 at HIGH from the repository's advisory (GHSA-67rj-44q7-wxp2), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-156101 | 8.1 | `jupyterlab`, `notebook` (PyPI) | **Advisory feed**: after `aak update`, `AAK-KNOWN-VULN-001` reports `jupyterlab` 4.5.7 below 4.6.7 and `notebook` 7.5.6 below 7.6.6, with their 4.7 and 7.7 pre-releases, at HIGH from NVD's record, measured. No pin. | not filed |
+| GHSA-4gmp-6c2c-jx7g | 8.1 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-jf5m-38r6-hv7v | 8.1 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-qrcj-4j5h-p4h3 | 8.0 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154784 | 7.6 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.9.0 below 0.12.4 at HIGH from the repository's advisory (GHSA-mr2p-7qj4-wg92), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-156022 | 7.6 | Mission Control (builderz-labs/mission-control) | **Not reported**: the record names only the GitHub repository; npm's `mission-control` is another project, and the images were not read. No pin. | not filed |
+| GHSA-4433-x472-8jp4 | 7.5 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-p8hg-wgxh-3m7x | 7.5 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1, as GHSA-6g5v-v6mm-qqfv is. | not filed |
+| CVE-2026-154674 | 6.8 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.27 below 0.12.4 at MEDIUM from the repository's advisory (GHSA-2vmf-h3vc-w64c), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-156099 | 6.8 | `jupyterlab`, `notebook` (PyPI), `@jupyterlab/extensionmanager` (npm) | **Advisory feed**: after `aak update`, `AAK-KNOWN-VULN-001` reports `jupyterlab` and `@jupyterlab/extensionmanager` from 4.0.0a29 below 4.6.7 and `notebook` 7.0.0 below 7.6.6, with their 4.7 and 7.7 pre-releases, at MEDIUM from NVD's record, measured. No pin. | not filed |
+| CVE-2026-154673 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.9.0 below 0.14.0 at MEDIUM from the repository's advisory (GHSA-2r6p-wf9r-6px4), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154697 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.0 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-84m2-j8c5-mhm8), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154698 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.1.124 below 0.12.5 at MEDIUM from the repository's advisory (GHSA-8j6j-g4r7-c5hg), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154714 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.1 below 0.13.1 at MEDIUM from the repository's advisory (GHSA-cqhx-jx4r-qwmj), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154779 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.11 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-h9jx-3mpr-8rpf), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154783 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.1 below 0.13.0 at MEDIUM from the repository's advisory (GHSA-mqmp-w2jp-4c52), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154789 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.2 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-q9fw-h4r9-jxf3), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154790 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.0 below 0.14.1 at MEDIUM from the repository's advisory (GHSA-qr5w-jj54-4mm9), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154793 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.0 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-wxx5-5j27-3rp8), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-91977 | 6.5 | `zeroclaw` (crates.io) | **Advisory feed**: after `aak update`, `AAK-KNOWN-VULN-001` reports a Cargo.lock's `zeroclaw` through 0.9.0 at MEDIUM from NVD's record, measured; 0.9.1 is not reported. No pin. | not filed |
+| GHSA-4qv7-pqh5-76j2 | 6.5 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-156105 | 6.4 | `jupyterlab`, `notebook` (PyPI), `@jupyterlab/markdownviewer-extension` (npm) | **Advisory feed**: after `aak update`, `AAK-KNOWN-VULN-001` reports `jupyterlab` and `@jupyterlab/markdownviewer-extension` 4.5.7 below 4.6.7 and `notebook` 7.5.6 below 7.6.6, with their 4.7 and 7.7 pre-releases, at MEDIUM from NVD's record, measured. No pin. | not filed |
+| GHSA-c66c-rh2j-r8qc | 5.9 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154672 | 5.4 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.8.11 below 0.13.4 at MEDIUM from the repository's advisory (GHSA-2f84-pc75-783h), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154693 | 5.4 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.41 below 0.14.0 at MEDIUM from the repository's advisory (GHSA-79v5-rfcw-rq43), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154700 | 5.4 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.9.3 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-8pg6-28mw-q5h7), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154716 | 5.4 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.1 below 0.13.5 at MEDIUM from the repository's advisory (GHSA-g4p6-pq2v-7mpw), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-156023 | 5.4 | Mission Control (builderz-labs/mission-control) | **Not reported**: the record names only the GitHub repository; npm's `mission-control` is another project, and the images were not read. No pin. | not filed |
+| CVE-2026-154780 | 5.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.12.0 below 0.13.1 at MEDIUM from the repository's advisory (GHSA-hgqf-w7jv-vjpr), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154782 | 5.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.12.0 below 0.12.4 at MEDIUM from the repository's advisory (GHSA-mcw4-43pg-rm38), which the bundled feed carries, measured. No pin. | not filed |
+| GHSA-4m97-2326-7ghj | 5.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154777 | 4.8 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.9.0 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-h8qr-3g95-54jv), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-155940 | 4.8 | `starlette` (PyPI) | **Advisory feed**: after `aak update`, `AAK-KNOWN-VULN-001` reports 0.1.3 below 1.11.1 at MEDIUM from NVD's record, measured. No pin. | not filed |
+| GHSA-cj9v-83wf-546w | 4.8 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154690 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.41 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-5j82-qcv2-26x8), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154715 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.12.3 below 0.13.5 at MEDIUM from the repository's advisory (GHSA-fj69-r7gr-29pp), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154778 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.12.0 below 0.12.4 at MEDIUM from the repository's advisory (GHSA-h934-j8xc-49cx), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154788 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.7.0 below 0.13.5 at MEDIUM from the repository's advisory (GHSA-ph3r-m5hq-vj98), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154791 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.5.0 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-qvx5-rxp3-x99v), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154792 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.9.0 below 0.14.1 at MEDIUM from the repository's advisory (GHSA-vv6c-whfg-7c7f), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154795 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.9.6 below 0.13.0 at MEDIUM from the repository's advisory (GHSA-xq59-mj6h-rmgr), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-156019 | 4.3 | Birkly CMS (Raaakete/Birkly) | **Not reported**: the record names only the GitHub repository, and npm, PyPI and Packagist list no Birkly package. No pin. | not filed |
+| CVE-2026-156152 | 4.3 | `github.com/nezhahq/nezha` (Go) | **Advisory feed**: after `aak update`, `AAK-KNOWN-VULN-001` reports a go.mod requiring it below 2.9.0 at MEDIUM from NVD's record, measured. No pin: the image `ghcr.io/nezhahq/nezha` is not reported for it, and the Nezha image pin's floor, v2.3.15, is another flaw's. | not filed |
+| GHSA-32cr-5g4j-jxgv | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-64mg-x7c3-hgj7 | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-66f6-xwjj-2w44 | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-hhhc-pw35-9c3m | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-hpwv-qgxp-c4rw | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-j6xq-gq5v-jr64 | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-jq5f-ffpw-xj7v | 4.3 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154694 | 4.2 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.16 below 0.13.1 at MEDIUM from the repository's advisory (GHSA-7f97-6wqf-6hqp), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154717 | 4.2 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.13.4 below 0.13.5 at MEDIUM from the repository's advisory (GHSA-h38h-pj5p-jhg6), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154781 | 4.2 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.16 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-jw8r-x6r2-38v3), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154787 | 4.2 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.19 below 0.14.0 at MEDIUM from the repository's advisory (GHSA-p6h7-mqq8-q966), which the bundled feed carries, measured. No pin. | not filed |
+| GHSA-9g9p-q4rr-2ch5 | 4.2 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| CVE-2026-154675 | 3.7 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.6.16 below 0.12.0 and 0.12.5 below 0.13.1 at MEDIUM from the repository's advisory (GHSA-35jx-m99x-j9ww), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154692 | 3.5 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.12.0 below 0.13.5 at MEDIUM from the repository's advisory (GHSA-782x-56gp-5cr2), which the bundled feed carries, measured. No pin. | not filed |
+| GHSA-rppc-7pwm-qf4p | 3.3 | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports releases below 2.5.0 at MEDIUM from the repository's advisory, which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154696 | 3.1 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.11.1 below 0.12.0 at MEDIUM from the repository's advisory (GHSA-7hr6-7j9h-rrpc), which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-154713 | 3.1 | `open-webui` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.12.0 below 0.14.0 at MEDIUM from the repository's advisory (GHSA-93p5-6qqr-qqm9), which the bundled feed carries, measured. No pin. | not filed |
+| GHSA-3r6x-69x7-386g | 3.1 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-3vc8-qc33-7g2j | 3.1 | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 2026.11.4 below 2026.12.18 at MEDIUM from the repository's advisory, which the bundled feed carries, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-88j6-m55w-9whj | 3.1 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-grcm-25j3-jhgf | 2.7 | `litellm` (PyPI) | **Joins** the same pin: fixed in 1.108.32, 1.112.8, 1.113.6 and 1.114.0, inside its ranges. | not filed |
+| GHSA-pm8r-w6jq-59hg | 2.6 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports releases through 2.19.0 at MEDIUM from the repository's advisory, which the bundled feed carries, measured. No pin. | not filed |
+| GHSA-p437-qqcj-92cc | 2.1 (4.0) | `langgraph-checkpoint` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 4.0.1 through 4.4.0 at MEDIUM from the repository's advisory, which the bundled feed carries, measured. No pin. | not filed |
+
+CVSS is each repository advisory's CVSS 3.1 score and NVD's CVSS 3.1 score from each record's CNA;
+GHSA-p437-qqcj-92cc and Budibase's record give only CVSS 4.0.
+
 ## 2026-12-21 (unreleased): 1 record, filed as #1561, 1 left to the advisory feed
 
 The watcher filed VulnCheck's record for LiteLLM's Gemini managed agents routes as #1561 on

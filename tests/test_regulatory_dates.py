@@ -138,19 +138,40 @@ def test_release_workflow_does_not_regenerate_before_checking() -> None:
     )
 
 
+#: CVEs whose record CVE.org had not published when the ledger disposed them, so NVD holds
+#: no date to fetch. Enumerated with the evidence, as `_VERIFIED_PRE_COVERAGE` in
+#: tests/test_cve_latency.py is, rather than the cap raised: an unlisted CVE without a date
+#: still counts against it.
+_CVE_RECORD_NOT_PUBLISHED = frozenset({
+    # Open WebUI's 35 repository advisories of 17 Dec 2026, each naming a CVE id GitHub
+    # assigned (CHANGELOG.cves.md, 2026-12-21). For each, CVE.org's API answered "The cve
+    # record for the cve id does not exist" and NVD's API returned 0 records, read on
+    # 2026-12-21 between 18:25 and 19:51 UTC.
+    *(f"CVE-2026-{n}" for n in (
+        154672, 154673, 154674, 154675, 154690, 154691, 154692, 154693, 154694, 154696, 154697, 154698,
+        154700, 154713, 154714, 154715, 154716, 154717, 154777, 154778, 154779, 154780, 154781, 154782,
+        154783, 154784, 154786, 154787, 154788, 154789, 154790, 154791, 154792, 154793, 154795)),
+})
+
+
 @pytest.mark.parametrize("undated_cap", [8])
 def test_latency_doc_does_not_silently_exclude_a_pile_of_cves(undated_cap: int) -> None:
     """The headline figure describes only the CVEs with a published date.
 
     On 2026-09-12 that exclusion had reached 12, seven of them shipped the same
     day, which quietly made the published median describe a stale subset. A cap
-    turns "the number is fine, the population moved" into a failure.
+    turns "the number is fine, the population moved" into a failure. A CVE in
+    `_CVE_RECORD_NOT_PUBLISHED` has no date anywhere to fetch, so it is not counted.
     """
     text = (REPO / "docs" / "cve-latency.md").read_text(encoding="utf-8")
     m = re.search(r"Shipped, but no published date on file \|\s*(\d+)\s*\|", text)
     assert m, "latency doc lost its coverage table"
-    assert int(m.group(1)) <= undated_cap, (
-        f"{m.group(1)} CVEs excluded for want of a published date. "
+    listed = re.search(r"^Excluded for want of a published date[^\n]*", text, re.MULTILINE)
+    excluded = re.findall(r"CVE-\d{4}-\d{4,7}", listed.group(0)) if listed else []
+    assert len(excluded) == int(m.group(1)), "the page's undated count and its list disagree"
+    counted = [cve for cve in excluded if cve not in _CVE_RECORD_NOT_PUBLISHED]
+    assert len(counted) <= undated_cap, (
+        f"{len(counted)} CVEs excluded for want of a published date. "
         "Run `make cve-latency-refresh` to fetch them from NVD."
     )
 

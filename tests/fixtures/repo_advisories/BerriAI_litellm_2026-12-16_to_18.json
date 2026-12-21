@@ -1,0 +1,1471 @@
+[
+ {
+  "ghsa_id": "GHSA-pr9m-xfj5-j534",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534",
+  "summary": "Unauthenticated proxy_admin takeover via failed-authentication spend-log query injection",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-18T07:16:12Z",
+  "updated_at": "2026-12-18T07:16:12Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.21",
+    "patched_versions": "1.108.21"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.111.1",
+    "patched_versions": "1.111.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "score": 9.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6g5v-v6mm-qqfv",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-6g5v-v6mm-qqfv",
+  "summary": "Mixed-case form Content-Type header lets any virtual key bypass request body checks and read the proxy's credentials",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-18T07:16:00Z",
+  "updated_at": "2026-12-18T07:16:00Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.33",
+    "patched_versions": "1.108.33"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.9",
+    "patched_versions": "1.112.9"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0, < 1.113.7",
+    "patched_versions": "1.113.7"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0, < 1.114.1",
+    "patched_versions": "1.114.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H",
+    "score": 9.9
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-w3rf-r5cc-8jcg",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-w3rf-r5cc-8jcg",
+  "summary": "Authenticated spend-log query injection yields proxy_admin, and a custom_code guardrail escapes its sandbox to the container",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-18T07:15:47Z",
+  "updated_at": "2026-12-18T07:15:47Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.33",
+    "patched_versions": "1.108.33"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.9",
+    "patched_versions": "1.112.9"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0, < 1.113.7",
+    "patched_versions": "1.113.7"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0, < 1.114.1",
+    "patched_versions": "1.114.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+    "score": 8.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-9wxp-g93x-vmcv",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-9wxp-g93x-vmcv",
+  "summary": "Unauthenticated requests can add arbitrary spend to the proxy's ledger through a guardrail cost in request metadata",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-18T07:15:34Z",
+  "updated_at": "2026-12-18T07:15:34Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.33",
+    "patched_versions": "1.108.33"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.9",
+    "patched_versions": "1.112.9"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0, < 1.113.7",
+    "patched_versions": "1.113.7"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0, < 1.114.1",
+    "patched_versions": "1.114.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H",
+    "score": 8.2
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-p8hg-wgxh-3m7x",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-p8hg-wgxh-3m7x",
+  "summary": "OAuth endpoints taken from an MCP server's discovery document let unauthenticated callers send proxy requests to internal hosts",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-18T07:15:20Z",
+  "updated_at": "2026-12-18T07:15:20Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.33",
+    "patched_versions": "1.108.33"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.9",
+    "patched_versions": "1.112.9"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0, < 1.113.7",
+    "patched_versions": "1.113.7"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0, < 1.114.1",
+    "patched_versions": "1.114.1"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N",
+    "score": 7.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-3j2q-w3f4-h3qp",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-3j2q-w3f4-h3qp",
+  "summary": "Langfuse pass-through follows redirects to internal hosts when a key or team sets its own Langfuse host",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:20:21Z",
+  "updated_at": "2026-12-16T22:20:21Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N",
+    "score": 8.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-xxg4-3v2c-w2vc",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-xxg4-3v2c-w2vc",
+  "summary": "SAP service key sent as api_key in a request lets callers send proxy requests to arbitrary hosts",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:21:02Z",
+  "updated_at": "2026-12-16T22:21:02Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N",
+    "score": 8.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-f67f-9557-458c",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-f67f-9557-458c",
+  "summary": "Pass-through endpoints with a non-boolean auth value such as \"true\" accept unauthenticated requests",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:20:12Z",
+  "updated_at": "2026-12-16T22:20:12Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N",
+    "score": 8.2
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-4gmp-6c2c-jx7g",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-4gmp-6c2c-jx7g",
+  "summary": "Stdio MCP servers set to true_passthrough accept tool calls without authentication",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:19:52Z",
+  "updated_at": "2026-12-16T22:19:52Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "score": 8.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-jf5m-38r6-hv7v",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-jf5m-38r6-hv7v",
+  "summary": "Responses API requests that name a toolset can call tools on MCP servers the key was not granted",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:20:02Z",
+  "updated_at": "2026-12-16T22:20:02Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+    "score": 8.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-qrcj-4j5h-p4h3",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-qrcj-4j5h-p4h3",
+  "summary": "Approved team-submitted guardrails could read proxy secrets and receive other teams' requests",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:21:11Z",
+  "updated_at": "2026-12-16T22:21:11Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:H",
+    "score": 8.0
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-4433-x472-8jp4",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-4433-x472-8jp4",
+  "summary": "Non-admin users can create keys owned by other users when the proxy runs in Python's optimized mode",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-16T22:19:40Z",
+  "updated_at": "2026-12-16T22:19:40Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+    "score": 7.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-4qv7-pqh5-76j2",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-4qv7-pqh5-76j2",
+  "summary": "OAuth2 Proxy sign-in lets internal users read other users' spend logs and activity",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:23:45Z",
+  "updated_at": "2026-12-16T22:23:45Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+    "score": 6.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-c66c-rh2j-r8qc",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-c66c-rh2j-r8qc",
+  "summary": "Organization admins can delete global proxy admin accounts through /user/delete",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:23:37Z",
+  "updated_at": "2026-12-16T22:23:37Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:N/I:H/A:H",
+    "score": 5.9
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-4m97-2326-7ghj",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-4m97-2326-7ghj",
+  "summary": "x-litellm-mcp-debug header discloses the full upstream URL of MCP servers to unauthorized callers",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:23:28Z",
+  "updated_at": "2026-12-16T22:23:28Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+    "score": 5.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-cj9v-83wf-546w",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-cj9v-83wf-546w",
+  "summary": "Onboarding invitation links stay valid until the end of the UTC day they expire on",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:23:19Z",
+  "updated_at": "2026-12-16T22:23:19Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+    "score": 4.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-64mg-x7c3-hgj7",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-64mg-x7c3-hgj7",
+  "summary": "Team admins can read back the ciphertext of a chosen value from POST /model/new",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:22:02Z",
+  "updated_at": "2026-12-16T22:22:02Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-32cr-5g4j-jxgv",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-32cr-5g4j-jxgv",
+  "summary": "/user/info returns a team's encrypted logging callback credentials to any team member",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:22:16Z",
+  "updated_at": "2026-12-16T22:22:16Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-jq5f-ffpw-xj7v",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-jq5f-ffpw-xj7v",
+  "summary": "Non-admin users can bypass a key's model list by setting the key's config field",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:22:24Z",
+  "updated_at": "2026-12-16T22:22:24Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-j6xq-gq5v-jr64",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-j6xq-gq5v-jr64",
+  "summary": "/models lists every model on the proxy for a personal key created without a model list",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:22:33Z",
+  "updated_at": "2026-12-16T22:22:33Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-66f6-xwjj-2w44",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-66f6-xwjj-2w44",
+  "summary": "Custom auth with custom_auth_run_common_checks does not enforce a key's model list",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:22:48Z",
+  "updated_at": "2026-12-16T22:22:48Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-hhhc-pw35-9c3m",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-hhhc-pw35-9c3m",
+  "summary": "Non-admin users can opt their keys out of default-on guardrails with opted_out_global_guardrails",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:23:02Z",
+  "updated_at": "2026-12-16T22:23:02Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-hpwv-qgxp-c4rw",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-hpwv-qgxp-c4rw",
+  "summary": "/v2/user/info shows a team admin every team that a member of their team belongs to",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:23:11Z",
+  "updated_at": "2026-12-16T22:23:11Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+    "score": 4.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-9g9p-q4rr-2ch5",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-9g9p-q4rr-2ch5",
+  "summary": "Exact response cache returns cached responses to callers on other teams",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-16T22:21:53Z",
+  "updated_at": "2026-12-16T22:21:53Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+    "score": 4.2
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-88j6-m55w-9whj",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-88j6-m55w-9whj",
+  "summary": "Lakera guardrail ignores Lakera's flagged verdict when category thresholds are set",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-12-16T22:21:28Z",
+  "updated_at": "2026-12-16T22:21:28Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:N",
+    "score": 3.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-3r6x-69x7-386g",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-3r6x-69x7-386g",
+  "summary": "Project vector store allowlists are accepted but not enforced on requests",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-12-16T22:21:37Z",
+  "updated_at": "2026-12-16T22:21:37Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:N",
+    "score": 3.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-grcm-25j3-jhgf",
+  "cve_id": null,
+  "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-grcm-25j3-jhgf",
+  "summary": "Organization admins can read the audit log of the whole proxy through /audit",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-12-16T22:21:20Z",
+  "updated_at": "2026-12-16T22:21:20Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": "< 1.108.32",
+    "patched_versions": "1.108.32"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+    "patched_versions": "1.112.8"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+    "patched_versions": "1.113.6"
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "litellm"
+    },
+    "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+    "patched_versions": "1.114.0"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:L/I:N/A:N",
+    "score": 2.7
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]
