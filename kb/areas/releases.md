@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-22
 ---
 # Releases
 
@@ -17,10 +17,12 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (19 Dec 2026)
+## Where things stand (22 Dec 2026)
 
-- 0.7.12 is the latest release, cut on 19 Dec out of band under the monthly cadence's KEV-or-CRITICAL
-  case (below). The next planned cut is in the first week of January 2027, on or after 5 Jan.
+- 0.7.14 is cut on 22 Dec out of band under the monthly cadence's KEV-or-CRITICAL case (below), for
+  LiteLLM's CRITICAL repository advisories and Logfire's CRITICAL CVE-2026-156489. 0.7.13 (19 Dec)
+  went out under the security-fix case and 0.7.12 (19 Dec) under the KEV-or-CRITICAL case. The next
+  planned cut is in the first week of January 2027, on or after 5 Jan.
 - Between 0.7.4 (12 Dec) and 0.7.12 a patch went out almost daily. That pace is what the cadence ruling
   ended.
 - 0.6.32 and 0.6.33 were tagged but never published. 0.6.34 was the first installable version after
@@ -52,7 +54,9 @@ Sattyam's ruling of 19 Dec 2026 ([why](../decisions/2026-12-19-monthly-release-c
   5 Jan 2027.
 - A patch goes out between cuts only for (a) a security fix in AAK itself, (b) a disposition whose
   record is KEV-listed or CRITICAL, or (c) a bug that breaks `aak scan`, the GitHub Action or
-  installation. Name the case and the record or issue in the release PR.
+  installation. Name the case and the record or issue in the release PR. Under (b) the record may be
+  a CVE or an advisory with no CVE, such as one a project publishes on its own repository
+  ([why](../decisions/2026-12-21-advisories-count-for-an-out-of-band-patch.md)).
 - Everything else, disposition batches included, merges to `main` and waits for the next cut. Between
   cuts users get current feeds through `aak update` and the Action's `update-feeds` input.
 - The CVE-latency page keeps measuring what it measured. Its release dates now move in monthly steps,

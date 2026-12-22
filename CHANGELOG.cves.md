@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-21 (unreleased): 3 records, 2 filed as #1569 and #1573, 2 pinned by new rules, 1 left to the advisory feed, 2 new rules
+## 2026-12-21 (v0.7.14): 3 records, 2 filed as #1569 and #1573, 2 pinned by new rules, 1 left to the advisory feed, 2 new rules
 
 The 21 Dec order names #1569 and Logfire's `instrument_mcp()` record, and anything a dry run of
 the watcher shows. The watcher filed VulnCheck's record for ContextForge's A2A agent routes as #1569
@@ -119,7 +119,7 @@ the pin's, measured. The bundled feed, built at 19:05 UTC that day, does not hol
 | CVE-2026-156488 | 9.2 (4.0) | `logfire` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.27.0 up to 6.0.0 at CRITICAL from NVD's entry after `aak update`, measured; the bundled feed carries it from its next refresh, now that `logfire` is in its lane. No pin: the logging handlers, no MCP path. | not filed |
 | CVE-2026-156489 | 9.2 (4.0) | `logfire` (PyPI) | **New pin** `AAK-MCP-LOGFIRE-CVE-2026-156489-001` (CRITICAL): 3.12.0 up to 6.0.0, read in the wheels; a stated version required. `logfire-sdk` is not read. | #1573 |
 
-## 2026-12-21 (unreleased): 77 records the watcher has not filed, 27 pinned by a new rule, 45 left to the advisory feed, 5 not reported, 1 new rule
+## 2026-12-21 (v0.7.14): 77 records the watcher has not filed, 27 pinned by a new rule, 45 left to the advisory feed, 5 not reported, 1 new rule
 
 The 21 Dec work order names LiteLLM's 27 advisories of 16 and 18 December, four low advisories
 on the MCP servers, MCP Inspector and LangGraph repositories, Open WebUI's GHSA-p369-m483-pcw7,
@@ -332,7 +332,7 @@ measured. Birkly's are MCP surfaces with no release on a registry AAK reads.
 CVSS is each repository advisory's CVSS 3.1 score and NVD's CVSS 3.1 score from each record's CNA;
 GHSA-p437-qqcj-92cc and Budibase's record give only CVSS 4.0.
 
-## 2026-12-21 (unreleased): 1 record, filed as #1561, 1 left to the advisory feed
+## 2026-12-21 (v0.7.14): 1 record, filed as #1561, 1 left to the advisory feed
 
 The watcher filed VulnCheck's record for LiteLLM's Gemini managed agents routes as #1561 on
 2026-12-20 at 21:37 UTC, titled `pin floor stale` against the stdio MCP rule. It is read on

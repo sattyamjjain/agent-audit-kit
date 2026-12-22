@@ -27,8 +27,8 @@ first under this cadence is on or after 5 January 2027. Between cuts, a patch
 release goes out only for:
 
 - a security fix in AgentAuditKit itself;
-- a CVE disposition whose record is on CISA's Known Exploited Vulnerabilities
-  list or rated CRITICAL;
+- a CVE or advisory disposition whose record is on CISA's Known Exploited
+  Vulnerabilities list or rated CRITICAL;
 - a bug that breaks `aak scan`, the GitHub Action or installation.
 
 Everything else, new CVE pins included, merges to `main` and ships in the next

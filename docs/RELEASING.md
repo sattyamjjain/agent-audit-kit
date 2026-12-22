@@ -9,7 +9,7 @@ hook). Most surfaces are anchor-pinned. **One surface is not** — see §3.
 
 One planned release a month, in the first week of the month; the first is on or
 after 5 January 2027. Between planned cuts, a patch release goes out only for a
-security fix in AgentAuditKit itself, a CVE disposition whose record is
+security fix in AgentAuditKit itself, a CVE or advisory disposition whose record is
 KEV-listed or CRITICAL, or a bug that breaks `aak scan`, the GitHub Action or
 installation. Name which of the three in the release PR, with the record or
 issue; for a security fix, name only the case, and let the advisory describe
