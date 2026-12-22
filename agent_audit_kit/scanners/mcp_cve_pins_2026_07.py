@@ -4455,6 +4455,33 @@ _PINS: tuple[_Pin, ...] = (
          also=(((1, 109, 0), (1, 112, 9)), ((1, 113, 0), (1, 113, 7)), ((1, 114, 0), (1, 114, 1))),
          fix_label="1.108.33, 1.112.9, 1.113.7 or 1.114.1",
          requires_version=True, ecosystem="py"),
+    # IBM ContextForge, 2026-12-21: the A2A agent update, state and delete routes ignored an
+    # API token's team scope, so a team-scoped token changed, disabled or deleted agents
+    # outside its team (CVE-2026-156321, MEDIUM; VulnCheck's record names every release below
+    # 1.1.3). Read in the wheels: 0.7.0's API tokens carry a team that nothing reads; 0.8.0's
+    # token middleware holds a team-scoped token to its team's servers, tools, resources and
+    # prompts (`_check_resource_team_ownership`), and 1.0.0 adds gateways, but no release
+    # through 1.1.2 lists A2A agents; 1.1.3 (a784f4ea, IBM/mcp-context-forge PR 7690) adds
+    # them to the middleware and passes the token's teams to the A2A service. Above the 1.1.2
+    # row's floor, so its own rule. `latest` is 1.1.3. The image
+    # `ghcr.io/ibm/mcp-context-forge` is a row of the same rule in container_image_pins.
+    _Pin("AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001", "mcp-contextforge-gateway",
+         ("mcp-contextforge-gateway",), (1, 1, 3), introduced=(0, 8, 0),
+         fix_label="1.1.3 (affected from 0.8.0)", requires_version=True, ecosystem="py"),
+    # Logfire (PyPI `logfire`, pydantic/logfire): `logfire.instrument_mcp()` with version 1 of
+    # the `mcp` package appended the name of a called tool, which the MCP server supplies, to
+    # the span's message template, which Logfire formats with str.format() syntax over the
+    # span's attributes, so a server that names a tool `{...}` reads attributes into the log,
+    # stalls the formatter or, under some conditions, runs code (CVE-2026-156489, CVSS 4.0
+    # 9.2, GHSA-rgqf-mf77-7rcf, which gives 3.12.0 below 6.0.1). Read in the wheels: 3.11.0
+    # has no `instrument_mcp`; 3.12.0, 4.0.0 and 5.2.0 build the template with
+    # `span_name += f' {root.params.name}'`; from 5.3.0 `logfire` is a meta-package over
+    # `logfire-sdk` of the same version, whose 5.3.0, 5.6.0, 6.0.0b8 and 6.0.0 do the same;
+    # 6.0.1 (4736771) keeps the template fixed and passes the name as an attribute. The record
+    # names `logfire` alone, so `logfire-sdk` is not read. `latest` is 6.3.0.
+    _Pin("AAK-MCP-LOGFIRE-CVE-2026-156489-001", "logfire", ("logfire",), (6, 0, 1),
+         introduced=(3, 12, 0), fix_label="6.0.1 (affected from 3.12.0)",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

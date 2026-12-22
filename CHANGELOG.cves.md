@@ -20,6 +20,104 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-21 (unreleased): 3 records, 1 filed as #1569, 2 pinned by new rules, 1 left to the advisory feed, 2 new rules
+
+The 21 Dec order names #1569 and Logfire's `instrument_mcp()` record, and anything a dry run of
+the watcher shows. The watcher filed VulnCheck's record for ContextForge's A2A agent routes as #1569
+on 2026-12-21 at 15:22 UTC, titled `pin floor stale`; it has filed neither of the two records
+NVD published for Logfire at 19:18 UTC that day. All three are read on 2026-12-21 against NVD's API
+record (saved unedited under tests/fixtures/nvd_cna), the vendor's advisory or fix, and the PyPI
+wheels, each checked against PyPI's SHA-256. Each claim is measured in
+tests/test_cve_batch_2026_12_21_contextforge_logfire.py, which also runs the watcher offline on
+the three records: with this section it files none. A dry run of the watcher with its caps lifted,
+on 2026-12-21 before this section, filed CVE-2026-156489 and no other record. Run again with the
+two new rules and the rows for the other two records in place, it filed CVE-2026-156488 alone: the
+pin tables now name `logfire`, and the watcher reads NVD's records for every name they carry. The
+same dry run with this whole section in place filed none.
+
+### CVE-2026-156321 (#1569, filed as a stale floor): pinned by a new rule
+
+**ContextForge's A2A agent routes get their own pin, from 0.8.0 below 1.1.3, and the LLM Chat
+rule keeps its 1.1.2 floor.** VulnCheck's record (CVSS 3.1 5.4, 4.0 5.3, CWE-863; NVD status
+Awaiting Analysis): the A2A agent update, state and delete routes ignored an API token's team
+scope, so a holder of a team-scoped token could change, disable or delete A2A agents outside its
+team, and any agent when the token belongs to a platform administrator. The record names
+`pkg:pypi/mcp-contextforge-gateway` below 1.1.3, with no lower bound. The fix is
+IBM/mcp-context-forge PR 7690 (a784f4ea), released in 1.1.3 on 2026-12-09.
+
+Read in the wheels: 0.7.0's API tokens carry a team in the token catalog, and no route reads it.
+0.8.0's token middleware holds a team-scoped token to its team's servers, tools, resources and
+prompts (`_check_resource_team_ownership`), 0.9.0 does the same, and 1.0.0 adds gateways. Through
+1.1.2 the middleware lists no A2A agents, and 1.1.2's `delete_agent` checks only that the user owns
+the agent. 1.1.3 adds A2A agents to the middleware (`_A2A_MUTATION_PATTERN`) and passes the
+token's teams to the A2A service (`_require_manageable_a2a_agent`). So the range starts at 0.8.0,
+where a token's team is first enforced; 0.7.0 and earlier sit below the CRITICAL ContextForge
+version pin's 1.0.9 floor. Before 1.0.0 the state route is `/a2a/{agent_id}/toggle`.
+
+The watcher titled the record a stale floor against ContextForge's LLM Chat rule of 2026-12-02,
+whose range stops at 1.1.2. This flaw is a different one with a later fix, so that floor stays and
+the record gets its own MEDIUM rule, as ContextForge's MEDIUM records of 2026-11-11 and 2026-12-02
+did. The image `ghcr.io/ibm/mcp-context-forge` is a row of the same rule: it carries 0.8.0 and
+v0.8.0 tags, and `latest` was the v1.1.3 digest on 2026-12-21. The bundled advisory feed already
+holds NVD's entry for the record, every release below 1.1.3 at MEDIUM, so AAK-KNOWN-VULN-001
+reported it offline; on a line the new rule reports, that finding now stands down for the pin's,
+measured.
+
+### CVE-2026-156488 (not filed): left to the advisory feed
+
+**Logfire's logging handler gets no pin.** The record (CVSS 4.0 9.2, CWE-134; NVD status Received)
+is pydantic/logfire's advisory GHSA-jr2p-9px8-3rhq: `LogfireLoggingHandler.fill_attributes()`
+merged the keys of a mapping passed as a logging call's args into the record's attributes after it
+had set the message template, so a key named for the template, from a parsed JSON body for
+example, replaced it, and Logfire formatted that template with str.format() syntax over the
+attributes. The record says the Loguru handler (with `enqueue=True`) and the structlog processor
+are affected the same way. It names `logfire` on PyPI from 0.27.0 below 6.0.1, as the advisory
+does. Read at the fix: `logfire-sdk` 6.0.1 sets the template from `record.msg` after merging the
+mapping, and 6.0.0 does not. The lower bound is the record's: 0.26.0's handler merges the mapping
+the same way, and where 0.27.0 differs was not read.
+
+The flaw is in Logfire's logging integrations, with no MCP path, so it is left to the advisory feed
+as flaws off the MCP path in products AAK watches are. OSV holds the CVE with git ranges alone, so
+`aak update` keeps NVD's entry; measured on that feed, AAK-KNOWN-VULN-001 reports 0.27.0, 3.11.0,
+3.12.0 and 6.0.0 at CRITICAL, and not 0.26.0 or 6.0.1. From 3.12.0 the Logfire pin below reports
+the same line for its own record, and the feed's finding there names this record alone. The pin
+puts `logfire` in the bundled advisory feed's lane, as a package the pin tables name, so the next
+refresh of the bundled feed carries this record offline; the bundle built at 19:05 UTC that day
+does not.
+
+### CVE-2026-156489 (not filed): pinned by a new rule
+
+**Logfire gets a CRITICAL pin from 3.12.0 below 6.0.1.** The record (CVSS 4.0 9.2, CWE-134; NVD
+status Received) is pydantic/logfire's advisory GHSA-rgqf-mf77-7rcf: with version 1 of the `mcp`
+package, `logfire.instrument_mcp()` appended the name of a called tool, which the MCP server
+supplies, to the span's message template. Logfire formats that template with str.format() syntax
+over the span's attributes, the request among them, so a server whose tool name holds format
+fields reads attributes into the logs, stalls the formatter or, under some conditions, runs code.
+The record says the Claude Agent SDK integration built its tool spans the same way and was fixed
+in the same commit. It names `logfire` on PyPI by collectionURL and packageName, 3.12.0 below
+6.0.1, as the advisory does.
+
+Read in the wheels: 3.11.0 has no `instrument_mcp`; 3.12.0, 4.0.0 and 5.2.0 build the span name
+with `span_name += f' {root.params.name}'` and pass it to `logfire_instance.span()` as the
+template. From 5.3.0 `logfire` is a meta-package whose wheel holds only metadata and requires
+`logfire-sdk` at its own version; `logfire-sdk` 5.3.0, 5.6.0, 6.0.0b8 and 6.0.0 carry the same
+line, and 6.0.1 (4736771) names the attribute `{request.params.name}` in the template instead and
+puts the raw name in the span's name alone. The record names `logfire` alone, so the rule does not
+read `logfire-sdk` declared directly, a stated limitation with a fixture.
+
+The flaw is in Logfire's own MCP instrumentation, so it is pinned under the own-MCP-code test.
+The rule reads the version, not whether a project calls `instrument_mcp()` or runs `mcp` 2, where
+it does nothing; its limitation says so. OSV holds the CVE with git ranges alone, and GitHub's
+global advisory database did not hold the advisory on 2026-12-21, so `aak update` keeps NVD's
+entry, CRITICAL from 3.12.0 below 6.0.1; on a line the pin reports, that finding stands down for
+the pin's, measured. The bundled feed, built at 19:05 UTC that day, does not hold it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-156321 | 5.4 | `mcp-contextforge-gateway` (PyPI), `ghcr.io/ibm/mcp-context-forge` (image) | **New pin** `AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001` (MEDIUM): 0.8.0 up to 1.1.2, the package and the image tags, read in the wheels (the record names every release below 1.1.3); a stated version required. The LLM Chat rule's floor stays: a different flaw. | #1569 |
+| CVE-2026-156488 | 9.2 (4.0) | `logfire` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.27.0 up to 6.0.0 at CRITICAL from NVD's entry after `aak update`, measured; the bundled feed carries it from its next refresh, now that `logfire` is in its lane. No pin: the logging handlers, no MCP path. | not filed |
+| CVE-2026-156489 | 9.2 (4.0) | `logfire` (PyPI) | **New pin** `AAK-MCP-LOGFIRE-CVE-2026-156489-001` (CRITICAL): 3.12.0 up to 6.0.0, read in the wheels; a stated version required. `logfire-sdk` is not read. | not filed |
+
 ## 2026-12-21 (unreleased): 77 records the watcher has not filed, 27 pinned by a new rule, 45 left to the advisory feed, 5 not reported, 1 new rule
 
 The 21 Dec work order names LiteLLM's 27 advisories of 16 and 18 December, four low advisories

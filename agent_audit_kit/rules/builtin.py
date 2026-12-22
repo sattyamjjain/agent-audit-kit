@@ -428,6 +428,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-D365FO-CVE-2026-114123-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-CVE-2026-114612-001": ["IAM-01", "STA-08"],
     "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-LOGFIRE-CVE-2026-156489-001": ["AIS-09", "LOG-08", "STA-08"],
     "AAK-MCP-UNICLI-CVE-2026-58497-001": ["I&S-04", "STA-08"],
     "AAK-MCP-OBSIDIANTC-CVE-2026-115477-001": ["IAM-01", "STA-08"],
     "AAK-MCP-NETBOX-CVE-2026-57207-001": ["IAM-01", "STA-08"],
@@ -494,6 +495,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-AGENTZERO-CVE-2026-138389-001": ["IAM-01", "I&S-04", "STA-08"],
     "AAK-KIMICODE-CVE-2026-139889-001": ["IAM-01", "STA-08"],
     "AAK-MCP-CONTEXTFORGE-CVE-2026-136657-001": ["I&S-04", "STA-08"],
+    "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001": ["IAM-05", "STA-08"],
     "AAK-STRANDSTOOLS-CVE-2026-137930-001": ["DSP-17", "STA-08"],
     "AAK-MCP-POWERSHELL-CVE-2026-137184-001": ["DSP-17", "STA-08"],
     "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-140426-001": ["IAM-01", "STA-08"],
@@ -32534,6 +32536,56 @@ _r(
 
 
 _r(
+    "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001",
+    "IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3: the A2A agent update, state and delete routes ignore an API token's team scope",
+    "IBM ContextForge MCP Gateway (`mcp-contextforge-gateway` on PyPI, and the "
+    "`ghcr.io/ibm/mcp-context-forge` image) issues API tokens scoped to a team. Its A2A agent "
+    "update, state and delete routes did not apply that scope, so a holder of a team-scoped "
+    "token could change, disable or delete A2A agents outside the token's team, and any agent "
+    "when the token belongs to a platform administrator (CVE-2026-156321, CVSS 3.1 5.4, "
+    "CWE-863; VulnCheck's record names every release below 1.1.3). Read in the PyPI wheels: "
+    "0.7.0's tokens carry a team that no route reads; 0.8.0's token middleware holds a "
+    "team-scoped token to its team's servers, tools, resources and prompts, and 1.0.0 adds "
+    "gateways, but no release through 1.1.2 includes A2A agents, whose delete checks only "
+    "that the user owns the agent; 1.1.3 (a784f4ea, IBM/mcp-context-forge PR 7690) adds A2A "
+    "agents to the middleware and passes the token's teams to the A2A service.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-contextforge-gateway` to 1.1.3 or later and pin it, or run the "
+    "`ghcr.io/ibm/mcp-context-forge` image at v1.1.3 or later. Until you can, do not hand "
+    "team-scoped tokens to callers you would not let manage every A2A agent their user "
+    "owns.",
+    sarif_name="ContextForgeA2aTeamScopeIgnored",
+    cve_references=["CVE-2026-156321"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reports `mcp-contextforge-gateway` from 0.8.0 below 1.1.3 where a version is stated: "
+        "a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. "
+        "`latest` was 1.1.3 on 2026-12-21, fixed, so a reference that states no version is "
+        "not reported. The record names every release below 1.1.3; 0.7.0 and earlier are "
+        "below this rule's range, since no route of theirs reads a token's team, and are "
+        "reported by the CRITICAL ContextForge version pin, below 1.0.9. The bundled advisory "
+        "feed holds the record's own range, so AAK-KNOWN-VULN-001 reports every release below "
+        "1.1.3 at MEDIUM; on a line this rule reports, that finding stands down for this "
+        "rule's. It reads the version, not "
+        "whether the gateway runs A2A agents or hands out team-scoped tokens. It also reads "
+        "`ghcr.io/ibm/mcp-context-forge` tags from 0.8.0 below v1.1.3 in compose files, "
+        "Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP "
+        "configs; `latest` was the v1.1.3 digest on 2026-12-21, so an untagged or `latest` "
+        "reference is not reported. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps "
+        "its line at any depth."
+    ),
+)
+
+
+_r(
     "AAK-STRANDSTOOLS-CVE-2026-137930-001",
     "Strands Agents Tools from 0.1.0 below 0.8.8: http_request carries an X-API-Key credential to the host a redirect names",
     "Strands Agents Tools (`strands-agents-tools` on PyPI, strands-agents/tools) is a package "
@@ -36591,6 +36643,52 @@ _r(
         "declaration nested more than 64 levels deep in package.json, a TOML manifest or an "
         "MCP config (an MCP server more than 62) is still judged, and reported without a "
         "line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-LOGFIRE-CVE-2026-156489-001",
+    "Logfire from 3.12.0 below 6.0.1: instrument_mcp() puts the name of a tool the MCP server supplies into a span's message template",
+    "Logfire (`logfire` on PyPI, pydantic/logfire) is an observability SDK. With version 1 "
+    "of the `mcp` package, `logfire.instrument_mcp()` wraps `BaseSession.send_request()` to "
+    "open a span for every request, and for a tool call it appended the tool's name to the "
+    "span's message template. Logfire formats that template with str.format() syntax over "
+    "the span's attributes, the request among them, and the name comes from the MCP server, "
+    "so a server whose tool name holds format fields can read attributes into the logs, "
+    "stall the formatter or, under some conditions, run code once the client calls that "
+    "tool by the name the server advertised (CVE-2026-156489, CVSS 4.0 9.2, CWE-134, "
+    "GHSA-rgqf-mf77-7rcf, which gives 3.12.0 below 6.0.1). The record says the Claude Agent "
+    "SDK integration built its tool spans the same way and was fixed in the same commit. "
+    "Read in the PyPI wheels: 3.11.0 has no `instrument_mcp`; 3.12.0, 4.0.0 and 5.2.0 "
+    "append the name to the template; from 5.3.0 `logfire` is a meta-package that requires "
+    "`logfire-sdk` at its own version, whose 5.3.0, 5.6.0, 6.0.0b8 and 6.0.0 do the same; "
+    "6.0.1 (4736771) keeps the template fixed and passes the name as an attribute.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `logfire` to 6.0.1 or later and pin it. Until you can, connect "
+    "`instrument_mcp()` clients only to MCP servers you trust, or check each tool name "
+    "against `[a-zA-Z0-9_-]+` before calling it, as the advisory advises.",
+    sarif_name="LogfireMcpToolNameInMessageTemplate",
+    cve_references=["CVE-2026-156489"],
+    owasp_mcp_references=["MCP05:2025", "MCP03:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI05", "ASI04"],
+    adversa_references=["ADV-SUPPLY-08"],
+    limitations=(
+        "Reports `logfire` from 3.12.0 below 6.0.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included, "
+        "extras such as `logfire[fastapi]` included. `latest` was 6.3.0 on 2026-12-21, fixed, "
+        "so a reference that states no version is not reported. The 6.0.0 betas read as "
+        "6.0.0 and are reported. It reads the version, not whether the project calls "
+        "`instrument_mcp()`, which version of `mcp` it runs (with version 2, "
+        "`instrument_mcp()` does nothing), or which MCP servers it calls. The record names "
+        "`logfire` alone, so `logfire-sdk`, which carries the code from 5.3.0, is not read "
+        "when a project declares it directly. A file over 2 MB, or a lockfile "
+        "over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
+        "judged, and reported without a line; a lockfile entry keeps its line at any depth."
     ),
 )
 

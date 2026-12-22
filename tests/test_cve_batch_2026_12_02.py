@@ -1129,8 +1129,10 @@ def test_contextforge_releases_below_1_0_0_stay_with_the_critical_row(tmp_path: 
 
 
 def test_contextforge_1_1_1_fires_this_rule_alone(tmp_path: Path) -> None:
+    """Of the rules up to this batch. The A2A team-scope rule of 2026-12-21 reports 1.1.1 too
+    (tests/test_cve_batch_2026_12_21_contextforge_logfire.py)."""
     ids = _pin_ids(_requirements(tmp_path, "mcp-contextforge-gateway==1.1.1"))
-    assert [i for i in ids if "CONTEXTFORGE" in i] == [CONTEXTFORGE_LLMCHAT_PIN]
+    assert [i for i in ids if "CONTEXTFORGE" in i and i != "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001"] == [CONTEXTFORGE_LLMCHAT_PIN]
 
 
 def test_contextforge_lockfile_and_uvx_launch_are_judged(tmp_path: Path) -> None:
@@ -1140,8 +1142,9 @@ def test_contextforge_lockfile_and_uvx_launch_are_judged(tmp_path: Path) -> None
 
 
 def test_contextforge_older_rows_keep_their_floors() -> None:
+    """The A2A team-scope rule of 2026-12-21 is a row of its own and moves none of these."""
     floors = {p.rule_id: (p.floor, p.introduced) for p in mcp_cve_pins_2026_07._PINS
-              if "mcp-contextforge-gateway" in p.names}
+              if "mcp-contextforge-gateway" in p.names and p.rule_id != "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001"}
     assert floors == {
         CONTEXTFORGE_CRITICAL_PIN: ((1, 0, 9), None),
         "AAK-MCP-CONTEXTFORGE-CVE-2026-18484-001": ((1, 1, 0), (0, 7, 0)),
