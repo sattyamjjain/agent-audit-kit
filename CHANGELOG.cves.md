@@ -20,6 +20,193 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-22 (b, unreleased): 25 records, 4 filed as #1581 to #1584 and 21 the watcher has not filed, 18 pinned by new rules, 1 class-covered by an existing rule, 1 not reported, 5 out of scope, 13 new rules
+
+The watcher filed four records on 2026-12-22 at 14:01 UTC: cert.pl's three for Sylius's two MCP
+plugins as #1581 to #1583, and VulDB's PraisonAI record as #1584. A dry run of the watcher with its
+caps lifted, an empty state file and the issue tracker read, at 14:52 UTC on `main` before this
+section, would have filed 21 more: the 19 records VulnCheck published for mcp-memory-service at
+14:20 UTC that day, 18 of them titled `pin floor stale` against the mcp-memory-service rule of
+2026-08-15, and two Linux kernel records. Each is read on 2026-12-22 against NVD's API record (saved
+unedited under tests/fixtures/nvd_cna), OSV's record for the four filed ones (saved unedited under
+tests/fixtures/osv), the advisory or fix each cites, and what ships: PyPI's wheels of
+`mcp-memory-service` (360 releases, 8.24.0 to 14.0.0), `mcp-memory-service-lite` and `praisonai`,
+each checked against PyPI's SHA-256, and Packagist's release lists. "After `aak update`" below means a
+feed holding NVD's entries for these records; the bundled feed, built at 05:03 UTC that day, holds
+none of them. Each claim is measured in tests/test_cve_batch_2026_12_22_memservice.py, which also
+runs the watcher offline on the 25 records: with this section it files none. Run again with the 13
+new rules in place and no tracker read, the dry run returned these 25 and no other record, none of
+them titled `pin floor stale`, although the pin tables now name `mcp-memory-service-lite`.
+
+### 18 mcp-memory-service records (not filed): pinned by new rules
+
+**mcp-memory-service gets one pin per fix release.** VulnCheck's records on doobidoo's memory
+server, each citing a repository advisory, have fixes in 13 releases from 11.8.2 to 13.6.0. Read in
+the wheels, comparing the last affected release with the fix release, and bisecting for the first
+release that ships each record's code where the record names no lower bound. A record that names one
+keeps it, even where the code is older, as mcp-atlassian's records did on 2026-12-16. PyPI's oldest
+release is 8.24.0, so a record whose code is already there is named with no lower bound. A MEDIUM or
+LOW record on a higher rule is reported at the rule's level, as the 2026-12-16 ruling has it. Every
+rule needs a stated version: `latest` was 14.0.0 on 2026-12-22, fixed for all of them.
+
+- 11.8.2: the client_credentials grant issued read-write tokens without checking the client's
+  registered grant types. `AAK-MCP-MEMSERVICE-CVE-2026-157275-001` (CRITICAL, CVSS 3.1 9.4), from
+  10.20.0 as the record says; the code is in 8.24.0.
+- 11.11.0: three records. `run_sse()` served /sse and /messages/ with no API key or OAuth check
+  (CVE-2026-157276, 9.4), from 10.18.0, where it ships; the client_credentials grant issued
+  read-write tokens to any registered confidential client without the owner's API key
+  (CVE-2026-157277, 9.4), in every release, 8.24.0's inline grant branch included; and
+  `run_streamable_http()` skipped the `local_only_tools()` filter the /mcp shim applies, so an
+  authenticated caller had the file tools load files from the server's disk (CVE-2026-157284, 6.5),
+  from 10.20.0. `AAK-MCP-MEMSERVICE-CVE-2026-157276-001` (CRITICAL).
+- 11.14.0: GET /mcp/health returned storage statistics with no authentication (CVE-2026-157285,
+  5.3). `AAK-MCP-MEMSERVICE-CVE-2026-157285-001` (MEDIUM), from 8.24.0 as the record says.
+- 11.15.0: the `mcp-memory-server` streamable HTTP entry point ignored the API key and OAuth
+  settings, so bound beyond loopback it served the memory tools to anyone (CVE-2026-157279, 9.4).
+  `AAK-MCP-MEMSERVICE-CVE-2026-157279-001` (CRITICAL), every release: the entry point is in 8.24.0.
+- 12.0.1: a read-scoped OAuth client could store, update and delete memories over SSE and
+  Streamable HTTP (CVE-2026-157286, 6.5). `AAK-MCP-MEMSERVICE-CVE-2026-157286-001` (MEDIUM), from
+  10.20.0 as the record says.
+- 12.1.0: the dashboard's `escapeHtml()` left quotes unencoded, so a stored tag broke out of its
+  attribute (CVE-2026-157280, 8.7). `AAK-MCP-MEMSERVICE-CVE-2026-157280-001` (HIGH), from 7.2.1 as
+  the record says, which is every release on PyPI.
+- 12.1.1: the dashboard inserted tags and types unencoded (CVE-2026-157281, 8.7), from 8.5.7, and
+  `memory_graph`, marked readOnlyHint, let a read-only token write entity relations
+  (CVE-2026-157287, 4.3), from 11.8.0. `AAK-MCP-MEMSERVICE-CVE-2026-157281-001` (HIGH).
+- 12.3.0: `get_bootstrap_profile` and the `memory://agent/{id}/bootstrap` resource reset an agent's
+  session counters for a read-only caller (CVE-2026-157288, 4.3).
+  `AAK-MCP-MEMSERVICE-CVE-2026-157288-001` (MEDIUM), from 10.73.0, where the tool and the resource
+  ship; 10.74.0 adds the readOnlyHint annotation.
+- 12.6.0: the loopback Streamable HTTP and SSE transports checked no Host or Origin and answered any
+  origin, so a web page could call the memory tools (CVE-2026-157289, 8.8).
+  `AAK-MCP-MEMSERVICE-CVE-2026-157289-001` (HIGH), from 10.18.0, where `run_sse()` ships.
+- 12.9.0: `prompts/get` skipped a token's store scope for four prompts (CVE-2026-157290, 6.5), from
+  12.4.0, where store scoping ships, and GET /api/server/status returned the process id, operating
+  system, kernel and Python version (CVE-2026-157292, 4.3), from 10.6.0, where the route ships.
+  `AAK-MCP-MEMSERVICE-CVE-2026-157290-001` (MEDIUM).
+- 12.10.0: the OAuth consent page showed no client, redirect URI or scope, so a client registered
+  through open registration could phish the owner's consent (CVE-2026-157282, 8.3).
+  `AAK-MCP-MEMSERVICE-CVE-2026-157282-001` (HIGH), from 10.20.0, where the consent page ships.
+- 13.2.1: `mcp-memory-server` skipped Host and Origin validation when bound to a 127/8 address
+  other than 127.0.0.1 (CVE-2026-157291, 7.5), and PUT /api/memories/{hash} stored a `memory_type`
+  the dashboard rendered as HTML (CVE-2026-157293, 3.5). `AAK-MCP-MEMSERVICE-CVE-2026-157291-001`
+  (HIGH), every release: both are in 8.24.0.
+- 13.6.0: the dashboard's `showDocumentChunks()` and `viewDocumentMemory()` inserted page labels
+  unencoded (CVE-2026-157283, 8.7). `AAK-MCP-MEMSERVICE-CVE-2026-157283-001` (HIGH), every release
+  of `mcp-memory-service` and of `mcp-memory-service-lite`, which the record names too: the lite
+  package, built from the same repository, has the same dashboard code from its first release,
+  8.76.0, read in 12 of its 68 wheels. The other rules do not read it: their records name only
+  `mcp-memory-service`.
+
+The watcher titled 18 records a stale floor against the 2026-08-15 rule, whose range stops below
+10.67.1. Both earlier rules stay as they are: no record is fixed in 10.67.1 or 12.11.0, and the one
+record fixed below the 2026-12-14 rule's floor with that rule's weakness, CVE-2026-157275, is
+CRITICAL, above that HIGH rule. No image row: Docker Hub's `doobidoo/mcp-memory-service` carries
+exact release tags only from 13.2.2, beside moving `13`, `14` and `latest` tags, so only
+CVE-2026-157283's 13.2.2 to 13.5.0 is in reach of a tag, and the rules read no image tag, as the
+2026-12-14 rule does not. Every record names `pkg:pypi/mcp-memory-service` (CVE-2026-157283
+`mcp-memory-service-lite` too), so after `aak update` AAK-KNOWN-VULN-001 holds all 19. On a line a
+new rule reports, it stands down for that rule's records, measured on 8.24.0, 10.19.0, 11.10.0,
+12.10.0, 13.2.0 and 13.5.0. Below where a rule starts, it reports a record whose own range names no
+lower bound: 8.24.0 for CVE-2026-157282, CVE-2026-157288 and CVE-2026-157289, measured.
+
+### CVE-2026-157278 (not filed): class-covered by AAK-AUTH-PLACEHOLDER-KEY-001
+
+**The HTTP compose file's placeholder key is a rule change, not a pin.** VulnCheck's record (CVSS
+3.1 9.4, CWE-1392, GHSA-xv2j-8j5x-m228): from 5.0.4 before 13.0.0,
+`tools/docker/docker-compose.http.yml` set `MCP_API_KEY=${MCP_API_KEY:-your-secure-api-key-here}`,
+the value the documentation gave, and published port 8000 on every interface, so anyone who sent
+that key could read, change and delete the memories. Read at the tags: v5.0.3's file has no such
+fallback, v5.0.4's and v12.11.0's have it, and v13.0.0's requires the key and publishes the port on
+loopback unless `HTTP_BIND` says otherwise. Under the owner's ruling of 2026-12-13, a deployment
+file's default gets a rule for its class of file. AAK-AUTH-PLACEHOLDER-KEY-001 already reads a
+compose service's fallbacks, so the record's value joins its words and the record its
+`cve_references`. It reports the v12.11.0 file at HIGH, measured, not at the record's CRITICAL:
+`MCP_API_KEY` holds none of `auth`, `admin`, `master` or `root`, the names the rule reports at
+CRITICAL. It reports nothing on the v13.0.0 file. The word list is shared with
+AAK-MCP-NOAUTH-DEFAULT; the FP benchmark, the instruction slice, the neutral corpus and the State of
+MCP report give the same results with the word, measured. The record names
+`pkg:pypi/mcp-memory-service`, so after `aak update` AAK-KNOWN-VULN-001 reports every declared
+release from 5.0.4 below 13.0.0 at CRITICAL for it, though the flaw is in the repository's compose
+file, not the package's code, measured.
+
+### CVE-2026-156831 (#1584): not reported
+
+**PraisonAI's Claude Code integration gets no pin.** VulDB's record (CVSS 3.1 5.3, CWE-285; NVD
+status Deferred): through 4.8.4, `_execute_sdk` in `praisonai/integrations/claude_code.py` passed the
+caller's `disallowed_tools` to the Claude Code CLI as `--disallowedTools` and left it out of the SDK
+options, so on the SDK path a tool the caller disallowed stayed allowed. The fix is
+MervinPraison/PraisonAI commit 9157192 (PR 6946), released in 4.8.5. Read in the wheels: 2.3.43 has
+no `claude_code.py`, 2.3.44 to 4.8.4 build the SDK options without the disallowed tools, and 4.8.5
+sets `sdk_options.disallowed_tools`. The flaw is in the integration's own tool permissions, off any
+MCP path, so under the 2026-11-11 ruling it gets no pin and no PraisonAI rule moves, as with Kiro
+Crew's sandbox record on 2026-12-17. The record names the product by CPE and no package, and OSV
+holds it with a git range alone, so nothing reports it, after `aak update` included, measured. A
+reviewed map row for VulDB's product would send VulDB's records about `praisonaiagents` to
+`praisonai` as well, since they name the same product (its records of 1 and 22 December), so none
+is added.
+
+### CVE-2026-151211, CVE-2026-151212 and CVE-2026-151213 (#1581 to #1583): out of scope
+
+**Sylius's two MCP plugins are Composer packages.** cert.pl's records carry CVSS 4.0 scores alone.
+Sylius MCP Server Plugin builds the Shop API address from a request's Host header and follows the
+image URLs it gets back, so an unauthenticated caller makes the server send requests where it
+chooses (CVE-2026-151211, 7.7, CWE-918, GHSA-2rxv-w6fp-7rw6), 0.3.0 below 0.4.0. Sylius Admin MCP
+Server Plugin stores the redirect URIs a self-registered MCP client submits unchecked, so a
+`javascript:` URI runs script in an administrator's session (CVE-2026-151212, 5.1, CWE-79,
+GHSA-qgc5-x2ww-hfwf), and its dynamic client registration accepts any HTTPS redirect URI, so an
+administrator who approves the attacker's client sends it the authorization code
+(CVE-2026-151213, 7.4, CWE-601, GHSA-5hcf-2vp2-2w46), both 0.1.0 below 0.2.2. The plugins ship only
+as the Packagist packages `sylius/mcp-server-plugin` and `sylius/admin-mcp-server-plugin`, whose
+v0.4.0 and v0.2.2 came out on 17 December; npm and PyPI list neither, and no image is published
+from either repository. The pin table reads no Packagist coordinate, so, as phpMyFAQ's record was on
+2026-10-15, they are out of scope, non-pinnable: Composer. AAK-KNOWN-VULN-001 does read
+`composer.lock`, but NVD's records name the products and repositories alone, OSV holds each with a
+git range alone, and GitHub's global advisory database does not hold the repository advisories, so
+`aak update` adds nothing, measured. This reopens with no change here once NVD's or OSV's entry
+names the Packagist package: the feed then reports it from a `composer.lock`, measured on such an
+entry. A pin needs an order for a Packagist pin reader.
+
+### CVE-2026-146369 and CVE-2026-157357 (not filed): out of scope
+
+**Two Linux kernel records whose text credits Claude Code or Anthropic's Claude.**
+`netif_tx_stop_queue()` moving a stopped queue's `trans_start` forward on every call, so the
+watchdog never resets a hung adapter (CVE-2026-146369), and a vsock socket in a sockmap counting
+`psock->ingress_skb` as data to read, so a blocking recv() sleeps past readable data
+(CVE-2026-157357). Each passed the watcher's relevance check only on that credit, neither carries a
+score, and nothing AAK reads states a kernel version, as with the five kernel records of 2026-12-07.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-157275 | 9.4 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157275-001` (CRITICAL): from 10.20.0 below 11.8.2, the record's range, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157276 | 9.4 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157276-001` (CRITICAL): from 10.18.0 below 11.11.0, where `run_sse()` ships, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157277 | 9.4 | `mcp-memory-service` (PyPI) | The same pin as CVE-2026-157276, `AAK-MCP-MEMSERVICE-CVE-2026-157276-001` (CRITICAL): every release below 11.11.0, the same fix release. | not filed |
+| CVE-2026-157278 | 9.4 | `mcp-memory-service` (its HTTP compose file) | **Class-covered** by `AAK-AUTH-PLACEHOLDER-KEY-001`, whose words now hold `your-secure-api-key-here`: the v12.11.0 compose file is reported at HIGH and v13.0.0's not at all, measured; CVE added to `cve_references`. No pin. | not filed |
+| CVE-2026-157279 | 9.4 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157279-001` (CRITICAL): every release below 11.15.0, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157289 | 8.8 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157289-001` (HIGH): from 10.18.0 below 12.6.0, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157280 | 8.7 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157280-001` (HIGH): from 7.2.1 below 12.1.0, the record's range, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157281 | 8.7 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157281-001` (HIGH): from 8.5.7 below 12.1.1, the record's range, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157283 | 8.7 | `mcp-memory-service`, `mcp-memory-service-lite` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157283-001` (HIGH): every release of both below 13.6.0, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157282 | 8.3 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157282-001` (HIGH): from 10.20.0 below 12.10.0, where the consent page ships, read in the wheels; a stated version required. | not filed |
+| CVE-2026-151211 | 7.7 (4.0) | Sylius MCP Server Plugin (Packagist `sylius/mcp-server-plugin`) | **Out of scope**, non-pinnable: Composer. NVD and OSV name no Packagist package, so the feed reports nothing. | #1581 |
+| CVE-2026-157291 | 7.5 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157291-001` (HIGH): every release below 13.2.1, read in the wheels; a stated version required. | not filed |
+| CVE-2026-151213 | 7.4 (4.0) | Sylius Admin MCP Server Plugin (Packagist `sylius/admin-mcp-server-plugin`) | **Out of scope**, non-pinnable: Composer. NVD and OSV name no Packagist package, so the feed reports nothing. | #1583 |
+| CVE-2026-157284 | 6.5 | `mcp-memory-service` (PyPI) | The same pin as CVE-2026-157276, `AAK-MCP-MEMSERVICE-CVE-2026-157276-001`, reported at its CRITICAL: from 10.20.0 below 11.11.0. | not filed |
+| CVE-2026-157286 | 6.5 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157286-001` (MEDIUM): from 10.20.0 below 12.0.1, the record's range, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157290 | 6.5 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157290-001` (MEDIUM): from 12.4.0 below 12.9.0, the record's range, read in the wheels; a stated version required. | not filed |
+| CVE-2026-156831 | 5.3 | PraisonAI (`praisonai`, PyPI) | **Not reported**: the Claude Code integration's tool permissions, off any MCP path; NVD names no package and OSV gives a git range alone. No pin. | #1584 |
+| CVE-2026-157285 | 5.3 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157285-001` (MEDIUM): from 8.24.0 below 11.14.0, the record's range, read in the wheels; a stated version required. | not filed |
+| CVE-2026-151212 | 5.1 (4.0) | Sylius Admin MCP Server Plugin (Packagist `sylius/admin-mcp-server-plugin`) | **Out of scope**, non-pinnable: Composer. NVD and OSV name no Packagist package, so the feed reports nothing. | #1582 |
+| CVE-2026-157287 | 4.3 | `mcp-memory-service` (PyPI) | The same pin as CVE-2026-157281, `AAK-MCP-MEMSERVICE-CVE-2026-157281-001`, reported at its HIGH: from 11.8.0 below 12.1.1. | not filed |
+| CVE-2026-157288 | 4.3 | `mcp-memory-service` (PyPI) | **New pin** `AAK-MCP-MEMSERVICE-CVE-2026-157288-001` (MEDIUM): from 10.73.0 below 12.3.0, where the tool ships, read in the wheels; a stated version required. | not filed |
+| CVE-2026-157292 | 4.3 | `mcp-memory-service` (PyPI) | The same pin as CVE-2026-157290, `AAK-MCP-MEMSERVICE-CVE-2026-157290-001` (MEDIUM): from 10.6.0 below 12.9.0. | not filed |
+| CVE-2026-157293 | 3.5 | `mcp-memory-service` (PyPI) | The same pin as CVE-2026-157291, `AAK-MCP-MEMSERVICE-CVE-2026-157291-001`, reported at its HIGH: every release below 13.2.1. | not filed |
+| CVE-2026-146369 | n/a | Linux kernel (`netif_tx_stop_queue()`) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+| CVE-2026-157357 | n/a | Linux kernel (vsock sockmap) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
+
+CVSS is the CNA's CVSS 3.1 score in NVD's record, VulnCheck's and VulDB's, or cert.pl's CVSS 4.0
+score where it gives no other; the kernel records carry none.
+
 ## 2026-12-22 (unreleased): 8 records the watcher has not filed, 5 left to the advisory feed, 3 not reported
 
 The 22 Dec order names seven records NVD published on 21 December that the watcher had not read.
