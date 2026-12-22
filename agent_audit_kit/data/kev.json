@@ -1,7 +1,7 @@
 {
   "catalogVersion": "2026.12.18",
   "dateReleased": "2026-12-18T19:46:51.5617Z",
-  "read_at": "2026-12-21T18:17:31Z",
+  "read_at": "2026-12-22T02:11:56Z",
   "source": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
   "count": 1861,
   "vulnerabilities": [
