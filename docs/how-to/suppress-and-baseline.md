@@ -48,7 +48,7 @@ The config's path is read relative to the scanned directory. In the GitHub
 Action, set the `baseline` input (or the config key):
 
 ```yaml
-- uses: sattyamjjain/agent-audit-kit@v0.7.14
+- uses: sattyamjjain/agent-audit-kit@v0.7.15
   with:
     baseline: .aak-baseline.json
     fail-on: high
@@ -231,7 +231,7 @@ floor, which holds the config's other keys (`rules`, `exclude-rules`,
 `ignore-paths`, `severity`, `fail-on`):
 
 ```yaml
-- uses: sattyamjjain/agent-audit-kit@v0.7.14
+- uses: sattyamjjain/agent-audit-kit@v0.7.15
   with:
     no-suppressions: true
 ```

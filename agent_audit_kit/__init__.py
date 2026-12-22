@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
-__version__ = "0.7.14"
+__version__ = "0.7.15"
 RULE_COUNT = 856
 # RULE_COUNT split as agent_audit_kit/rules/pins.py defines it: rules that fire on
 # code, configuration or layout, and per-CVE version pins. Both written by

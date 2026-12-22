@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-22 (b, unreleased): 25 records, 4 filed as #1581 to #1584 and 21 the watcher has not filed, 18 pinned by new rules, 1 class-covered by an existing rule, 1 not reported, 5 out of scope, 13 new rules
+## 2026-12-22 (v0.7.15, b): 25 records, 4 filed as #1581 to #1584 and 21 the watcher has not filed, 18 pinned by new rules, 1 class-covered by an existing rule, 1 not reported, 5 out of scope, 13 new rules
 
 The watcher filed four records on 2026-12-22 at 14:01 UTC: cert.pl's three for Sylius's two MCP
 plugins as #1581 to #1583, and VulDB's PraisonAI record as #1584. A dry run of the watcher with its
@@ -207,7 +207,7 @@ score, and nothing AAK reads states a kernel version, as with the five kernel re
 CVSS is the CNA's CVSS 3.1 score in NVD's record, VulnCheck's and VulDB's, or cert.pl's CVSS 4.0
 score where it gives no other; the kernel records carry none.
 
-## 2026-12-22 (unreleased): 8 records the watcher has not filed, 5 left to the advisory feed, 3 not reported
+## 2026-12-22 (v0.7.15): 8 records the watcher has not filed, 5 left to the advisory feed, 3 not reported
 
 The 22 Dec order names seven records NVD published on 21 December that the watcher had not read.
 Its keyword search asked NVD for 50 records and read one answer, and NVD answers oldest first: on

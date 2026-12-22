@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: sattyamjjain/agent-audit-kit@v0.7.14
+      - uses: sattyamjjain/agent-audit-kit@v0.7.15
         with:
           severity: low
           fail-on: high
@@ -22,7 +22,7 @@ jobs:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/sattyamjjain/agent-audit-kit
-    rev: v0.7.14
+    rev: v0.7.15
     hooks:
       - id: agent-audit-kit
         # Stricter: fail on MEDIUM and above. `args` replaces the hook's own
@@ -64,7 +64,7 @@ report:
 
 ```yaml
 include:
-  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.14/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.15/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
 ```
 
 Or write the report job yourself:
@@ -73,7 +73,7 @@ Or write the report job yourself:
 agent-audit:
   image: python:3.12
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --severity high --format sarif -o gl-agent-audit.sarif --fail-on none
   artifacts:
     reports:
@@ -109,7 +109,7 @@ Both are offline and deterministic, so re-running does not churn the artifact:
 ```yaml
       - name: Evidence bundle
         run: |
-          pip install "agent-audit-kit==0.7.14"
+          pip install "agent-audit-kit==0.7.15"
           agent-audit-kit sbom . --format cyclonedx -o sbom.cdx.json
           agent-audit-kit vex  .                    -o vex.openvex.json
       - uses: actions/upload-artifact@v4

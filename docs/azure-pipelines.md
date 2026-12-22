@@ -17,7 +17,7 @@ resources:
       type: github
       endpoint: my-github-connection
       name: sattyamjjain/agent-audit-kit
-      ref: refs/tags/v0.7.14
+      ref: refs/tags/v0.7.15
 
 pool:
   vmImage: ubuntu-latest
@@ -36,7 +36,7 @@ agent with Docker, which Microsoft-hosted Ubuntu agents have.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.7.14` | The image the scan runs; pin a digest here |
+| `image` | `ghcr.io/sattyamjjain/agent-audit-kit:0.7.15` | The image the scan runs; pin a digest here |
 | `path` | `.` | The directory to scan, below the checkout |
 | `failOn` | `high` | The gate (`critical`, `high`, `medium`, `low` or `none`) |
 | `severity` | `low` | Lowest severity reported |
@@ -82,7 +82,7 @@ steps:
     inputs:
       versionSpec: '3.12'
 
-  - script: pip install "agent-audit-kit==0.7.14"
+  - script: pip install "agent-audit-kit==0.7.15"
 
   - script: |
       mkdir -p .aak/CodeAnalysisLogs
@@ -113,7 +113,7 @@ steps:
   - task: UsePythonVersion@0
     inputs:
       versionSpec: '3.12'
-  - script: pip install "agent-audit-kit==0.7.14"
+  - script: pip install "agent-audit-kit==0.7.15"
   - script: |
       git fetch origin $(System.PullRequest.TargetBranch)
       agent-audit-kit scan . \

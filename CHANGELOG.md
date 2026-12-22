@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.15] - 2026-12-22
+
 ### Added
 
 - The bundled advisory feed reads the security advisories of awslabs/mcp for `awslabs.aws-serverless-mcp-server`, so a scan reports releases below 0.2.5 for CVE-2026-155803.
+
+### Changed
+
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-22): the advisory feed holds 4,179 OSV entries for 651 packages, 942 NVD and 39 launch entries and 137 repository advisories read from GitHub (2.2 MB), among them NVD's 19 mcp-memory-service records of 22 December, which AAK-KNOWN-VULN-001 reports only where this release's pins do not; the KEV catalog is CISA's 2026.12.22; and the malicious-release feed checked the 221 packages named by malware advisories since its last check and kept 5, typosquats of `chrome-devtools-mcp` on npm, 211 entries in all. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 
 ### Fixed
 
