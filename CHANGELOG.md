@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.14] - 2026-12-22
+
 ### Added
 
 - The threat model (`docs/trust/threat-model.md`) covers the environment AAK is built in: the AI coding agents that write most changes, the text they read that someone else wrote (fixture instruction files that are hostile on purpose, CVE record text the watcher files as issues, issues and pull requests, feed data), what stops a wrong change and what does not. It lists what is not a vulnerability, and a root `THREAT_MODEL.md` points to it (#1548).
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-22, the first refresh with the NVD read that keeps records changed mid-read): the advisory feed holds 4,178 OSV entries for 651 packages, 924 NVD and 39 launch entries and 135 repository advisories read from GitHub (2.2 MB), among them tapflow's CVE-2026-150240, which the copy bundled on 21 December lacked, LiteLLM's CVE-2026-156181 and Logfire's CVE-2026-156488 and CVE-2026-156489; the KEV catalog is CISA's 2026.12.18; and the malicious-release feed checked the 165 packages named by malware advisories since its last check and kept 2, 203 entries in all. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - `SECURITY.md` says what a report needs: the version or commit tested, an input and the exact command that reproduce it, and a person who ran the reproduction before sending. Reports written with AI help are welcome on those terms. A false negative needs a concrete config or file that should fire and does not, and a false negative or false positive that a rule's stated limitation already describes is an issue, not a security report (#1549).
 - The disclosure policy's notice steps (`docs/disclosure-policy.md`): read the affected project's `SECURITY.md` and threat model first and use its channel, check the finding again and name the commit it was checked on, have a person confirm and send it, open with a paragraph of at most six sentences, say what could not be built, run or reproduced, and name any AI help in an `Assisted-by:` line. The 90-day timeline and what the MCP Security Index publishes are unchanged (#1551).
 - `.github/CODEOWNERS` names an owner for `tests/`, `.claude/` (the instructions an AI coding session loads), both false-positive `adjudication.json` files (human verdicts no script regenerates) and `.github/ruleset-main-step-b.json`, each on its own line, so a second maintainer added to the catch-all does not own them by default. Code-owner review stays off in the ruleset (#1553).
