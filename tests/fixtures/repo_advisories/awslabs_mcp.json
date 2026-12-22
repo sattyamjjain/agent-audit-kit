@@ -1,0 +1,95 @@
+[
+  {
+    "ghsa_id": "GHSA-55vw-9v3p-3p7g",
+    "cve_id": "CVE-2026-155803",
+    "html_url": "https://github.com/awslabs/mcp/security/advisories/GHSA-55vw-9v3p-3p7g",
+    "summary": "Template injection in the web application deployment tool of AWS Serverless MCP Server",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-21T19:52:36Z",
+    "updated_at": "2026-12-21T19:52:36Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "awslabs.aws-serverless-mcp-server"
+        },
+        "vulnerable_version_range": "< 0.2.5",
+        "patched_versions": "0.2.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:A/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 8.4
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4h8f-6284-fpxp",
+    "cve_id": "CVE-2026-142134",
+    "html_url": "https://github.com/awslabs/mcp/security/advisories/GHSA-4h8f-6284-fpxp",
+    "summary": "AWS HealthOmics - Arbitrary code execution in AWS HealthOmics MCP workflow bundle linting",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-03T15:31:26Z",
+    "updated_at": "2026-12-03T15:31:27Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "awslabs.aws-healthomics-mcp-server"
+        },
+        "vulnerable_version_range": ">= 0.0.9, <= 0.1.9",
+        "patched_versions": "0.1.10"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+        "score": 7.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-r6mm-377j-qg8m",
+    "cve_id": "CVE-2026-116635",
+    "html_url": "https://github.com/awslabs/mcp/security/advisories/GHSA-r6mm-377j-qg8m",
+    "summary": "Improper limitation of a pathname to a restricted directory in the AWS Serverless MCP Server",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-02T21:34:49Z",
+    "updated_at": "2026-11-10T17:14:44Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "awslabs.aws-serverless-mcp-server"
+        },
+        "vulnerable_version_range": "<0.2.1",
+        "patched_versions": "0.2.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N",
+        "score": 6.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

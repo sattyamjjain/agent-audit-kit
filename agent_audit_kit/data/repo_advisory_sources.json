@@ -42,6 +42,13 @@
       "repo": "https://github.com/open-webui/open-webui",
       "reviewed": "2026-12-21",
       "checked": "pypi.org's record for open-webui carries no project URL; its README links github.com/open-webui/open-webui for issues, discussions and security advisories, and that repository's pyproject.toml is named open-webui and its release-pypi.yml publishes to pypi.org/p/open-webui."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "awslabs.aws-serverless-mcp-server",
+      "repo": "https://github.com/awslabs/mcp",
+      "reviewed": "2026-12-22",
+      "checked": "pypi.org's record for awslabs.aws-serverless-mcp-server names https://github.com/awslabs/mcp.git as its Source project URL."
     }
   ]
 }

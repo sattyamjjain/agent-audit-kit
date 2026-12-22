@@ -285,9 +285,12 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("npm", "@modelcontextprotocol/server-filesystem", "modelcontextprotocol/servers"),
         ("npm", "@modelcontextprotocol/inspector", "modelcontextprotocol/inspector"),
         ("PyPI", "langgraph-checkpoint", "langchain-ai/langgraph"),
-        ("PyPI", "open-webui", "open-webui/open-webui")]
+        ("PyPI", "open-webui", "open-webui/open-webui"),
+        ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
-    assert all(row["checked"] and row["reviewed"] == "2026-12-21" for row in rows)
+    # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on 22 Dec.
+    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22") for row in rows)
+    assert [row["reviewed"] for row in rows].count("2026-12-22") == 1
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -296,6 +299,39 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         {"ecosystem": "PyPI", "name": "d", "repo": "https://github.com/o/d/tree/main", "reviewed": "2026-12-21"},
         {"ecosystem": "PyPI", "name": "e", "repo": "https://github.com/o/e", "reviewed": "2026-12-21"}]}))
     assert advisory_feed.load_repo_sources(bad) == (advisory_feed.RepoSource("PyPI", "e", "o/e"),)
+
+
+#: AWS's two advisories for its Serverless MCP server, and one for a package no row names.
+SERVERLESS, SERVERLESS_OLDER, HEALTHOMICS = "GHSA-55vw-9v3p-3p7g", "GHSA-r6mm-377j-qg8m", "GHSA-4h8f-6284-fpxp"
+
+
+@pytest.fixture
+def aws_bundled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A bundled feed holding only what the shipped rows read from awslabs/mcp's saved page."""
+    entries = [e for a in _page("awslabs/mcp")
+               for e in advisory_feed.repo_advisory_entries(a, "awslabs/mcp", advisory_feed.load_repo_sources())]
+    path = tmp_path / "aws-advisories.json"
+    path.write_text(json.dumps({"generated_at": "2026-12-22T12:00:00Z", "source": "test", "entries": [], "nvd": [],
+                                "launch": [], "repo_advisories": entries}), encoding="utf-8")
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", path)
+    return path
+
+
+def test_aws_serverless_mcp_server_0_2_4_is_reported_and_0_2_5_is_not(tmp_path: Path, aws_bundled: Path) -> None:
+    """NVD's record for CVE-2026-155803 names AWS's product and no package, so only the
+    repository's advisory reports it."""
+    rows = json.loads(aws_bundled.read_text(encoding="utf-8"))["repo_advisories"]
+    assert sorted(row["id"] for row in rows) == [SERVERLESS, SERVERLESS_OLDER], "an unlisted package's advisory"
+    (finding,) = scan(_project(tmp_path, "awslabs.aws-serverless-mcp-server==0.2.4"))[0]
+    assert finding.rule_id == RULE and finding.severity is Severity.HIGH
+    assert evidence_ids(finding.evidence) == {"CVE-2026-155803"}
+    assert (f"which {SERVERLESS} (advisory on github.com/awslabs/mcp, CVE-2026-155803, GitHub rates it HIGH) "
+            "lists as affected; it is fixed in 0.2.5") in finding.evidence
+    older = scan(_project(tmp_path, "awslabs.aws-serverless-mcp-server==0.2.0"))[0]
+    assert sorted(i for f in older for i in evidence_ids(f.evidence)) == ["CVE-2026-116635", "CVE-2026-155803"]
+    assert all(ghsa in " ".join(f.evidence for f in older) for ghsa in (SERVERLESS, SERVERLESS_OLDER))
+    assert scan(_project(tmp_path, "awslabs.aws-serverless-mcp-server==0.2.5"))[0] == []
+    assert scan(_project(tmp_path, "awslabs.aws-healthomics-mcp-server==0.1.9"))[0] == []
 
 
 # ---- the feed -------------------------------------------------------------------------------------
