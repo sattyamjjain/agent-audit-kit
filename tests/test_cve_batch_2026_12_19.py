@@ -194,7 +194,9 @@ def test_the_fixtures(folder: str, rule: str) -> None:
 
 def test_the_rules_name_their_records_and_aak_fix_raises_only_the_one_with_a_fix() -> None:
     assert RULES[AGENTA_RULE].cve_references == [AGENTA]
-    assert RULES[PLACEHOLDER_RULE].cve_references == [AGENTA]
+    # mcp-memory-service's compose record joined the placeholder rule on 2026-12-22
+    # (tests/test_cve_batch_2026_12_22_memservice.py).
+    assert RULES[PLACEHOLDER_RULE].cve_references == [AGENTA, "CVE-2026-157278"]
     assert RULES[MEMPALACE_RULE].cve_references == [MEMPALACE]
     assert RULES[SANDCASTLE_RULE].cve_references == [SANDCASTLE]
     assert [RULES[r].severity for r in (AGENTA_RULE, PLACEHOLDER_RULE, MEMPALACE_RULE, SANDCASTLE_RULE)] == [

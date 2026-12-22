@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-22T02:54:54Z",
+  "last_updated": "2026-12-22T18:08:20Z",
   "aak_version": "0.7.14",
-  "rule_count": 843,
+  "rule_count": 856,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2793,7 +2793,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 275,
+      "rule_density": 284,
       "detection": [
         {
           "mode": "static",
@@ -2983,7 +2983,8 @@
           "id": "AAK-AUTH-PLACEHOLDER-KEY-001",
           "severity": "critical",
           "cve_references": [
-            "CVE-2026-155908"
+            "CVE-2026-155908",
+            "CVE-2026-157278"
           ],
           "aicm_references": [
             "AIS-04",
@@ -4462,6 +4463,82 @@
           "aicm_references": []
         },
         {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157275-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157275"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157276-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157276",
+            "CVE-2026-157277",
+            "CVE-2026-157284"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157279-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157279"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157282-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157282"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157286-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157286"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157288-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157288"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157289-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157289"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157290-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157290",
+            "CVE-2026-157292"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157291-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157291",
+            "CVE-2026-157293"
+          ],
+          "aicm_references": []
+        },
+        {
           "id": "AAK-MCP-META-001",
           "severity": "high",
           "cve_references": [],
@@ -5827,7 +5904,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 489,
+      "rule_density": 502,
       "detection": [
         {
           "mode": "static",
@@ -9109,6 +9186,115 @@
             "IAM-02",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157275-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157275"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157276-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157276",
+            "CVE-2026-157277",
+            "CVE-2026-157284"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157279-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157279"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157280-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157280"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157281-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157281",
+            "CVE-2026-157287"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157282-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157282"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157283-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157283"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157285-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157285"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157286-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157286"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157288-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157288"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157289-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157289"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157290-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157290",
+            "CVE-2026-157292"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157291-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157291",
+            "CVE-2026-157293"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-MEMSERVICE-CVE-2026-50027-001",
@@ -13758,7 +13944,7 @@
     {
       "asi_id": "ASI06",
       "title": "Memory & Context Poisoning",
-      "rule_density": 12,
+      "rule_density": 22,
       "detection": [
         {
           "mode": "static",
@@ -13889,6 +14075,90 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-151186"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157275-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157275"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157276-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157276",
+            "CVE-2026-157277",
+            "CVE-2026-157284"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157279-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-157279"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157280-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157280"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157281-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157281",
+            "CVE-2026-157287"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157283-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157283"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157286-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157286"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157288-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-157288"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157289-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157289"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157291-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157291",
+            "CVE-2026-157293"
           ],
           "aicm_references": []
         },
@@ -14644,7 +14914,7 @@
     {
       "asi_id": "ASI09",
       "title": "Human-Agent Trust Exploitation",
-      "rule_density": 24,
+      "rule_density": 25,
       "detection": [
         {
           "mode": "static",
@@ -14815,6 +15085,14 @@
             "IAM-01",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-MEMSERVICE-CVE-2026-157282-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-157282"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-OBSIDIANTC-CVE-2026-115477-001",

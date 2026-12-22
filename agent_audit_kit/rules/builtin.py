@@ -35673,6 +35673,572 @@ _r(
 
 
 _r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157275-001",
+    "mcp-memory-service from 10.20.0 below 11.8.2: the OAuth client_credentials grant issues read-write tokens to clients that never registered for it",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Its token endpoint's client_credentials grant, "
+    "`_handle_client_credentials_grant()`, issued a `read write` token to any client whose "
+    "id and secret matched, without checking that the client had registered for that grant "
+    "or was a confidential client, so a client registered through open Dynamic Client "
+    "Registration could exchange its own credentials for a token and read, change or delete"
+    " the stored memories (CVE-2026-157275, CVSS 3.1 9.4, CWE-863, GHSA-5p27-64mv-pr73). "
+    "Read in PyPI's wheels: 11.8.0, the last release before the fix, issues the token after"
+    " authenticating the client alone; 11.8.2 (abfadad4) refuses a public client and a "
+    "client whose registered grant types lack `client_credentials`. The record gives "
+    "10.20.0 as the first affected release; the grant itself is in 8.24.0, PyPI's first.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 11.8.2 or later and pin it. Until then turn OAuth off "
+    "(MCP_OAUTH_ENABLED=false) or keep the HTTP server off networks you do not trust, and "
+    "remove registered OAuth clients you do not recognise.",
+    sarif_name="McpMemoryServiceClientCredentialsGrantUnchecked",
+    cve_references=["CVE-2026-157275"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 10.20.0 below 11.8.2 where a version is stated:"
+        " a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry "
+        "at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. It reads the version, not whether OAuth is on or registration open. The "
+        "`doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the record does not"
+        " name. NVD's record names the package, so after `aak update` AAK-KNOWN-VULN-001 "
+        "reports the same range. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157276-001",
+    "mcp-memory-service below 11.11.0: the SSE transport checks no credential, open registration yields client_credentials tokens, and Streamable HTTP serves the file tools",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Three records share the 11.11.0 fix (34c91781). The SSE "
+    "transport, `run_sse()`, served /sse and /messages/ with no API key or OAuth check, so "
+    "with MCP_SSE_HOST on a non-loopback address anyone on the network could call every "
+    "tool (CVE-2026-157276, CVSS 3.1 9.4, CWE-306, GHSA-2hh8-qjxc-43x3). The token endpoint"
+    " issued read-write client_credentials tokens to any client that registered itself "
+    "while Dynamic Client Registration was open, without the owner's consent "
+    "(CVE-2026-157277, 9.4, CWE-306, GHSA-6mvm-q4j3-27qg). And `run_streamable_http()` "
+    "served memory_ingest and memory_harvest, which the JSON-RPC shim keeps from remote "
+    "callers, so an authenticated caller could load readable server files into the store "
+    "and read them back (CVE-2026-157284, 6.5, CWE-552, GHSA-7crr-2r7w-cpfm). Read in "
+    "PyPI's wheels: 8.24.0, PyPI's first release, issues the client_credentials token after"
+    " authenticating the client alone; 10.18.0 adds `run_sse()` and 10.20.0 "
+    "`run_streamable_http()`; 11.10.0 has all three flaws; 11.11.0 refuses the grant while "
+    "registration is open, checks a credential on /sse and /messages/, refuses a "
+    "non-loopback bind with no authentication, and keeps the local-only tools from every "
+    "remote transport.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 11.11.0 or later and pin it. Until then bind the SSE "
+    "and Streamable HTTP transports to 127.0.0.1, turn OAuth off or close registration, and"
+    " remove registered OAuth clients you do not recognise.",
+    sarif_name="McpMemoryServiceTransportAndGrantAuth",
+    cve_references=["CVE-2026-157276", "CVE-2026-157277", "CVE-2026-157284"],
+    owasp_mcp_references=["MCP07:2025", "MCP10:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` below 11.11.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. A finding names the records the stated release has: CVE-2026-157277 at any "
+        "release, CVE-2026-157276 from 10.18.0, where `run_sse()` first ships, and "
+        "CVE-2026-157284 from 10.20.0, where `run_streamable_http()` first ships. The records "
+        "give no lower bound, and 8.24.0, PyPI's first release, issues the token. It reads the "
+        "version, not which transport runs, where it binds, or whether OAuth or an API key is "
+        "set. The `doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the records do not "
+        "name. NVD's records name the package with no lower bound, so after `aak update` "
+        "AAK-KNOWN-VULN-001 reports each of them below 11.11.0, CVE-2026-157276 below 10.18.0 "
+        "and CVE-2026-157284 below 10.20.0 included. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157285-001",
+    "mcp-memory-service from 8.24.0 below 11.14.0: GET /mcp/health returns storage statistics to anyone",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. The MCP transport's health route, `mcp_health()` in "
+    "web/api/mcp.py, returned the memory count, tag count, database size, embedding model "
+    "and storage backend to any anonymous caller, with an API key or OAuth configured or "
+    "not (CVE-2026-157285, CVSS 3.1 5.3, CWE-306, GHSA-7w86-2vmv-fqwm). Read in PyPI's "
+    "wheels: 8.24.0, the record's first affected release and PyPI's first, returns the "
+    "statistics, as 11.13.0 does; 11.14.0 (4a225345) returns a status alone.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 11.14.0 or later and pin it. Until then block "
+    "/mcp/health at a reverse proxy, or keep the HTTP server off networks you do not trust.",
+    sarif_name="McpMemoryServiceMcpHealthStatistics",
+    cve_references=["CVE-2026-157285"],
+    owasp_mcp_references=["MCP10:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 8.24.0 below 11.14.0 where a version is stated:"
+        " a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry "
+        "at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. It reads the version, not whether the HTTP server runs or who can reach it. "
+        "The `doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the record does not"
+        " name. NVD's record names the package, so after `aak update` AAK-KNOWN-VULN-001 "
+        "reports the same range. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157279-001",
+    "mcp-memory-service below 11.15.0: the mcp-memory-server command serves its tools over HTTP with no authentication on any address",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Its `mcp-memory-server` command, a separate FastMCP entry point,"
+    " ran a streamable HTTP server that ignored the API key and OAuth settings, so bound to"
+    " a non-loopback address through MCP_HTTP_HOST it let anyone who reached the port "
+    "store, retrieve, list and delete memories (CVE-2026-157279, CVSS 3.1 9.4, CWE-306, "
+    "GHSA-26rx-6fvr-qjqg). Read in PyPI's wheels: 8.24.0, PyPI's first release, already "
+    "ships the command and runs `mcp.run(\"streamable-http\")` on the configured host, as "
+    "11.14.0 does; 11.15.0 (b6ca78fc) refuses a non-loopback bind.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 11.15.0 or later and pin it. Until then run "
+    "`mcp-memory-server` on 127.0.0.1 only, or serve HTTP clients from the main server with"
+    " an API key or OAuth.",
+    sarif_name="McpMemoryServerUnauthenticatedHttp",
+    cve_references=["CVE-2026-157279"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` below 11.15.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. The record gives no lower bound, and 8.24.0, PyPI's first release, has the "
+        "flaw. It reads the version, not whether the project runs the `mcp-memory-server` "
+        "command or where it binds it. The `doobidoo/mcp-memory-service` image tag is not read,"
+        " and neither is `mcp-memory-service-lite`, the same repository's ONNX build, which the"
+        " record does not name. NVD's record names the package, so after `aak update` "
+        "AAK-KNOWN-VULN-001 reports the same range. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157286-001",
+    "mcp-memory-service from 10.20.0 below 12.0.1: SSE and Streamable HTTP let a read-only OAuth token write memories",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Its `write` scope check lived in the JSON-RPC shim alone: the "
+    "SSE and Streamable HTTP transports authenticated a token and dropped its scope, so a "
+    "read-scoped OAuth client could call memory_store, memory_update and memory_delete, or "
+    "request the learning_session prompt, and create, change or delete memories "
+    "(CVE-2026-157286, CVSS 3.1 6.5, CWE-862, GHSA-9x7v-2vjj-xghg). Read in PyPI's wheels: "
+    "12.0.0 authenticates the token on both transports and checks no scope; 12.0.1 "
+    "(a044563f) records the granted scope on each request and checks it in `call_tool()` "
+    "and `prompts/get`. The record gives 10.20.0 as the first affected release.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.0.1 or later and pin it. Until then give OAuth "
+    "clients of the SSE and Streamable HTTP transports only the access you would give a "
+    "writer.",
+    sarif_name="McpMemoryServiceReadScopeWrites",
+    cve_references=["CVE-2026-157286"],
+    owasp_mcp_references=["MCP07:2025", "MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 10.20.0 below 12.0.1 where a version is stated:"
+        " a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry "
+        "at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. It reads the version, not which transports run or what scope a client holds."
+        " The `doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the record does not"
+        " name. NVD's record names the package, so after `aak update` AAK-KNOWN-VULN-001 "
+        "reports the same range. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157280-001",
+    "mcp-memory-service from 7.2.1 below 12.1.0: the dashboard's escapeHtml() leaves quotes alone, so a stored tag runs script",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. The dashboard's `escapeHtml()` in app.js encoded `<`, `>` and "
+    "`&` but not quotes, and its output went into quoted attributes such as "
+    "`data-tag=\"...\"`, so a client with write access could store a tag that adds an event "
+    "handler, which runs in the browser of whoever views the tag, where the dashboard keeps"
+    " the API key or OAuth token in localStorage (CVE-2026-157280, CVSS 3.1 8.7, CWE-79, "
+    "GHSA-j664-v823-6p9f). Read in PyPI's wheels: 8.24.0, PyPI's first release, escapes "
+    "through a DOM node's textContent and puts the result into `data-tag`, as 12.0.1 does; "
+    "12.1.0 (494b5feb) encodes both quote characters. The record gives 7.2.1, which is not "
+    "on PyPI, as the first affected release.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.1.0 or later and pin it. Until then give memory "
+    "write access only to clients you would trust with the dashboard's credentials, and "
+    "check stored tags for HTML.",
+    sarif_name="McpMemoryServiceDashboardQuoteXss",
+    cve_references=["CVE-2026-157280"],
+    owasp_mcp_references=["MCP10:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 7.2.1 below 12.1.0 where a version is stated: a"
+        " requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. Releases below 8.24.0 are not on PyPI. It reads the version, not whether the"
+        " dashboard is served or who can write tags. The `doobidoo/mcp-memory-service` image "
+        "tag is not read, and neither is `mcp-memory-service-lite`, the same repository's ONNX "
+        "build, which the record does not name. NVD's record names the package, so after `aak "
+        "update` AAK-KNOWN-VULN-001 reports the same range. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157281-001",
+    "mcp-memory-service from 8.5.7 below 12.1.1: dashboard tag and type labels run stored HTML, and memory_graph writes with a read-only token",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Two records share the 12.1.1 fix (c5796d89). The dashboard's Tag"
+    " Management and Analytics views put stored tags, co-occurring tags and memory types "
+    "into the page unencoded, so a client with write access could store HTML that runs in "
+    "the browser of whoever opens those views, where the dashboard keeps the API key or "
+    "OAuth token in localStorage (CVE-2026-157281, CVSS 3.1 8.7, CWE-79, "
+    "GHSA-6q59-m6vq-x65x). And the memory_graph tool, marked readOnlyHint, wrote has_entity"
+    " relationships into the knowledge graph through its extract_entities action for a "
+    "read-only OAuth token (CVE-2026-157287, 4.3, CWE-862, GHSA-2mw6-h564-86wv). Read in "
+    "PyPI's wheels: 8.24.0, PyPI's first release, has the unencoded labels, and 12.1.0 has "
+    "both flaws; 12.1.1 encodes the labels and asks for the write scope by tool action. The"
+    " records give 8.5.7, which is not on PyPI, and 11.8.0 as their first affected "
+    "releases.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.1.1 or later and pin it. Until then give memory "
+    "write access only to clients you would trust with the dashboard's credentials, and "
+    "read-only OAuth tokens only to clients you would let write the knowledge graph.",
+    sarif_name="McpMemoryServiceDashboardLabelXss",
+    cve_references=["CVE-2026-157281", "CVE-2026-157287"],
+    owasp_mcp_references=["MCP10:2025", "MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 8.5.7 below 12.1.1 where a version is stated: a"
+        " requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. A finding names the records the stated release has: CVE-2026-157281 from "
+        "8.5.7 and CVE-2026-157287 from 11.8.0, as the records give them. Releases below 8.24.0"
+        " are not on PyPI. It reads the version, not whether the dashboard is served or what "
+        "scope a client holds. The `doobidoo/mcp-memory-service` image tag is not read, and "
+        "neither is `mcp-memory-service-lite`, the same repository's ONNX build, which the "
+        "records do not name. NVD's records name the package, so after `aak update` "
+        "AAK-KNOWN-VULN-001 reports the same ranges. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157288-001",
+    "mcp-memory-service from 10.73.0 below 12.3.0: a read-only caller resets agents' session state through get_bootstrap_profile",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Its get_bootstrap_profile tool, annotated readOnlyHint and so "
+    "exempt from the write scope, and the memory://agent/{agent_id}/bootstrap resource that"
+    " calls the same handler, reset an agent's session counter and stored timestamps and "
+    "consumed its fresh_start_recommended signal, so a read-only credential holder could "
+    "change any agent's state (CVE-2026-157288, CVSS 3.1 4.3, CWE-863, "
+    "GHSA-xhjp-vf97-77wf). Read in PyPI's wheels: 10.72.0 has neither; 10.73.0 adds the "
+    "tool and the resource, both resetting the counter; 10.74.0 marks the tool "
+    "readOnlyHint; 12.2.1 still resets on a read; 12.3.0 (cbf50f31) asks for the write "
+    "scope and leaves the resource read-only.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.3.0 or later and pin it. Until then leave "
+    "MCP_BOOTSTRAP_ENABLED off, or give read-only credentials only to clients you would let"
+    " reset agents' sessions.",
+    sarif_name="McpMemoryServiceBootstrapReadWrites",
+    cve_references=["CVE-2026-157288"],
+    owasp_mcp_references=["MCP07:2025", "MCP02:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 10.73.0 below 12.3.0 where a version is stated:"
+        " a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry "
+        "at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. The record gives no lower bound; 10.73.0 is the first release with the tool "
+        "and the resource. It reads the version, not whether MCP_BOOTSTRAP_ENABLED is on or "
+        "what scope a client holds. The `doobidoo/mcp-memory-service` image tag is not read, "
+        "and neither is `mcp-memory-service-lite`, the same repository's ONNX build, which the "
+        "record does not name. NVD's record names the package with no lower bound, so after "
+        "`aak update` AAK-KNOWN-VULN-001 reports it below 10.73.0 too. A pyproject.toml below "
+        "the root (`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile "
+        "over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
+        "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
+        "judged, and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157289-001",
+    "mcp-memory-service from 10.18.0 below 12.6.0: an unauthenticated loopback SSE or Streamable HTTP server answers any web page",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. With no API key or OAuth, its SSE and Streamable HTTP transports"
+    " listen on loopback, but they checked no Host or Origin header and the /mcp preflight "
+    "answered every origin with `Access-Control-Allow-Origin: *`, so a web page the user "
+    "opened could call tools such as memory_delete or store memories, and a DNS-rebinding "
+    "domain could read the results (CVE-2026-157289, CVSS 3.1 8.8, CWE-352, "
+    "GHSA-8p26-g7wp-65jw). Read in PyPI's wheels: 10.17.16 has neither transport; 10.18.0 "
+    "adds SSE and 10.20.0 Streamable HTTP, with no Host or Origin check, as 12.5.0 has; "
+    "12.6.0 (3c67ff07) allows loopback hosts and origins alone, plus MCP_CORS_ORIGINS, when"
+    " no credential is configured.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.6.0 or later and pin it. Until then set an API key "
+    "(MCP_API_KEY) on the SSE and Streamable HTTP transports even on loopback.",
+    sarif_name="McpMemoryServiceLoopbackOriginUnchecked",
+    cve_references=["CVE-2026-157289"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 10.18.0 below 12.6.0 where a version is stated:"
+        " a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry "
+        "at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. The record gives no lower bound; 10.18.0 is the first release with either "
+        "transport. It reads the version, not which transport runs or whether a credential is "
+        "set. The `doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the record does not"
+        " name. NVD's record names the package with no lower bound, so after `aak update` "
+        "AAK-KNOWN-VULN-001 reports it below 10.18.0 too. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157290-001",
+    "mcp-memory-service from 10.6.0 below 12.9.0: prompts read memories past a token's store scope, and /api/server/status returns host details",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Two records share the 12.9.0 fix (3704f691). "
+    "`handle_get_prompt()` checked no store scope, so a token scoped to one store could "
+    "read memories from others through the memory_analysis, knowledge_export, memory_review"
+    " and memory_cleanup prompts (CVE-2026-157290, CVSS 3.1 6.5, CWE-862, "
+    "GHSA-wpp8-2qcw-x4pc). And GET /api/server/status returned the process id, operating "
+    "system, kernel and Python version to any reader (CVE-2026-157292, 4.3, CWE-497, "
+    "GHSA-hm53-3f6c-cm5h). Read in PyPI's wheels: 10.5.1 has no /api/server/status route "
+    "and 10.6.0 adds it with the host details; 12.4.0 adds store scoping, which the "
+    "prompts skip through 12.8.0; "
+    "12.9.0 asks the prompts for a global read scope and keeps host details for admin "
+    "callers.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.9.0 or later and pin it. Until then give "
+    "store-scoped tokens only to clients you would let read every store, and block "
+    "/api/server/status at a reverse proxy.",
+    sarif_name="McpMemoryServicePromptScopeAndHostInfo",
+    cve_references=["CVE-2026-157290", "CVE-2026-157292"],
+    owasp_mcp_references=["MCP07:2025", "MCP10:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 10.6.0 below 12.9.0 where a version is stated: "
+        "a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at"
+        " the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. A finding names the records the stated release has: CVE-2026-157292 from "
+        "10.6.0 and CVE-2026-157290 from 12.4.0, as the records give them. It reads the "
+        "version, not whether tokens are scoped to stores or who can reach the HTTP API. The "
+        "`doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the records do not "
+        "name. NVD's records name the package, so after `aak update` AAK-KNOWN-VULN-001 reports"
+        " the same ranges. A pyproject.toml below the root (`services/api/pyproject.toml`) is "
+        "not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile "
+        "entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157282-001",
+    "mcp-memory-service from 10.20.0 below 12.10.0: the OAuth consent page shows no client, redirect URI or scope",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Its OAuth authorize page asked for the API key and showed "
+    "nothing else, so a client that registered itself through open Dynamic Client "
+    "Registration could send the owner a link that looked like any other request and, once "
+    "the owner entered the key, receive an admin-scoped token that reads, changes and "
+    "deletes memories (CVE-2026-157282, CVSS 3.1 8.3, CWE-451, GHSA-w8p9-5v6q-h9ch). Read "
+    "in PyPI's wheels: 10.19.0 has no consent page; 10.20.0 adds the page, which names "
+    "neither the client nor the redirect URI nor the scope, as 12.9.0's does; 12.10.0 "
+    "(19940279) shows them, grants admin only to a client that declared it, and refuses to "
+    "be framed.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 12.10.0 or later and pin it. Until then close Dynamic "
+    "Client Registration with MCP_DCR_REGISTRATION_KEY, and do not enter the API key on an "
+    "authorize page you did not open yourself.",
+    sarif_name="McpMemoryServiceOAuthConsentMisrepresentation",
+    cve_references=["CVE-2026-157282"],
+    owasp_mcp_references=["MCP07:2025", "MCP01:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI09"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` from 10.20.0 below 12.10.0 where a version is "
+        "stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile "
+        "entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads "
+        "or claude_desktop_config.json, a range that admits an affected version included. "
+        "`latest` was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not"
+        " reported. The record gives no lower bound; 10.20.0 is the first release with the "
+        "page. It reads the version, not whether OAuth is on or registration open. The "
+        "`doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the record does not"
+        " name. NVD's record names the package with no lower bound, so after `aak update` "
+        "AAK-KNOWN-VULN-001 reports it below 10.20.0 too. A pyproject.toml below the root "
+        "(`services/api/pyproject.toml`) is not read. A file over 2 MB, or a lockfile over 32 "
+        "MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157291-001",
+    "mcp-memory-service below 13.2.1: mcp-memory-server on a 127/8 address checks no Host or Origin, and an updated memory type renders as HTML",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. Two records share the 13.2.1 fix (57a6281a, 85aac328). The "
+    "`mcp-memory-server` command has no authentication and relied on the MCP SDK's Host and"
+    " Origin check, which the SDK turns on only for 127.0.0.1, localhost and ::1, so bound "
+    "to another 127/8 address it let a DNS-rebinding page call its tools (CVE-2026-157291, "
+    "CVSS 3.1 7.5, CWE-346, GHSA-w5c8-7f4v-22fv). And PUT /api/memories/{hash} without "
+    "content stored any memory_type unchanged, which the dashboard's details modal rendered"
+    " as HTML (CVE-2026-157293, 3.5, CWE-79, GHSA-6wcg-fr6r-q2m5). Read in PyPI's wheels: "
+    "8.24.0, PyPI's first release, builds the FastMCP server with no transport security and"
+    " renders the type raw, as 13.2.0 does; 13.2.1 passes Host and Origin checks for the "
+    "bind address and coerces and escapes the type.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` to 13.2.1 or later and pin it. Until then bind "
+    "`mcp-memory-server` to 127.0.0.1 itself, and give memory write access only to clients "
+    "you trust.",
+    sarif_name="McpMemoryServerLoopbackRebinding",
+    cve_references=["CVE-2026-157291", "CVE-2026-157293"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` below 13.2.1 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest`"
+        " was 14.0.0 on 2026-12-22, fixed, so a reference that states no version is not "
+        "reported. The records give no lower bound, and 8.24.0, PyPI's first release, has both "
+        "flaws. It reads the version, not whether the project runs `mcp-memory-server` or where"
+        " it binds it. The `doobidoo/mcp-memory-service` image tag is not read, and neither is "
+        "`mcp-memory-service-lite`, the same repository's ONNX build, which the records do not "
+        "name. NVD's records name the package, so after `aak update` AAK-KNOWN-VULN-001 reports"
+        " the same range. A pyproject.toml below the root (`services/api/pyproject.toml`) is "
+        "not read. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile "
+        "entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MEMSERVICE-CVE-2026-157283-001",
+    "mcp-memory-service and mcp-memory-service-lite below 13.6.0: document page labels run stored HTML in the dashboard",
+    "mcp-memory-service (`mcp-memory-service` on PyPI, doobidoo/mcp-memory-service) is a "
+    "semantic memory MCP server with an HTTP API, a web dashboard and an OAuth 2.1 "
+    "authorization server. The dashboard's `showDocumentChunks()` and "
+    "`viewDocumentMemory()` put a memory's page label into the page unencoded, so a client "
+    "with write access could store HTML that runs in the browser of whoever opens the "
+    "document view, where the dashboard keeps the API key or OAuth token in localStorage "
+    "(CVE-2026-157283, CVSS 3.1 8.7, CWE-79, GHSA-89fp-vjff-8j6v). The record names "
+    "`mcp-memory-service-lite` too, the same repository's ONNX build on its own PyPI name. "
+    "Read in PyPI's wheels: 8.24.0, the first release of `mcp-memory-service`, and 8.76.0, "
+    "the first of `mcp-memory-service-lite`, interpolate `memory.metadata.page` and "
+    "`memory.page` raw, as both 13.5.0 do; 13.6.0 (0e0db8fb) escapes them.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-memory-service` or `mcp-memory-service-lite` to 13.6.0 or later and pin "
+    "it. Until then give memory write access only to clients you would trust with the "
+    "dashboard's credentials.",
+    sarif_name="McpMemoryServiceDocumentPageXss",
+    cve_references=["CVE-2026-157283"],
+    owasp_mcp_references=["MCP10:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI04", "ASI06"],
+    limitations=(
+        "Reports PyPI `mcp-memory-service` and `mcp-memory-service-lite` below 13.6.0 where a "
+        "version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile "
+        "or lockfile entry at the project root, or a `uvx` launch in the MCP configs "
+        "AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected "
+        "version included. `latest` was 14.0.0 on 2026-12-22, fixed, so a reference that states"
+        " no version is not reported. The record gives no lower bound, and each package's first"
+        " release has the flaw. It reads the version, not whether the dashboard is served or "
+        "who can write memories. The `doobidoo/mcp-memory-service` image tag is not read. NVD's"
+        " record names both packages, so after `aak update` AAK-KNOWN-VULN-001 reports the same"
+        " range. A pyproject.toml below the root (`services/api/pyproject.toml`) is not read. A"
+        " file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more "
+        "than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server "
+        "more than 62) is still judged, and reported without a line; a lockfile entry keeps its"
+        " line at any depth."
+    ),
+)
+
+
+_r(
     "AAK-MCP-MCPHUB-CVE-2026-150769-001",
     "MCPHub from 0.12.1 below 1.3.2: a Better Auth SSO login takes over the local account whose email or username the identity provider names",
     "MCPHub (`@samanhappy/mcphub` on npm, `samanhappy/mcphub` on Docker Hub) fronts many MCP "
@@ -37677,12 +38243,16 @@ _r(
     "a secret-named key to a placeholder, written out or as a `${VAR:-replace-me}` fallback, or an "
     "env file a service loads through `env_file` still holds one. The placeholders are the words "
     "that say they are placeholders: `replace-me`, `changeme`, `change-this`, `your-secret-here`, "
-    "`your-key-here`, `your-token-here`, `placeholder` and their other spellings, compared with the "
-    "whole value, any case. Whoever has read the source or its example env file holds the key "
-    "(CWE-1392, CWE-1393 where the key is a password, CWE-1188). Agenta's API before 0.133.2 fell "
-    "back to `replace-me` for `AGENTA_AUTH_KEY`, its example env files shipped the same value, and "
-    "a request carrying that key reset passwords, created API keys and transferred organization "
-    "ownership through the admin routes (CVE-2026-155908). A name holding `auth`, `admin`, "
+    "`your-key-here`, `your-token-here`, `your-secure-api-key-here`, `placeholder` and their other "
+    "spellings, compared with the whole value, any case. Whoever has read the source or its "
+    "example env file holds the key (CWE-1392, CWE-1393 where the key is a password, CWE-1188). "
+    "Agenta's API before 0.133.2 fell back to `replace-me` for `AGENTA_AUTH_KEY`, its example env "
+    "files shipped the same value, and a request carrying that key reset passwords, created API "
+    "keys and transferred organization ownership through the admin routes (CVE-2026-155908). "
+    "mcp-memory-service's HTTP compose file, from 5.0.4 before 13.0.0, set "
+    "`MCP_API_KEY=${MCP_API_KEY:-your-secure-api-key-here}` and published port 8000 on every "
+    "interface, and its documentation printed that key, so the HTTP API answered anyone who sent "
+    "it (CVE-2026-157278). A name holding `auth`, `admin`, "
     "`master` or `root` is CRITICAL, any other HIGH; a compose finding is HIGH at most when no "
     "service in its compose file publishes a port beyond loopback or runs on the host's network.",
     Severity.CRITICAL,
@@ -37694,7 +38264,7 @@ _r(
     "refuses.",
     sarif_name="ServerKeyPlaceholderFallback",
     owasp_agentic_references=["ASI03"],
-    cve_references=["CVE-2026-155908"],
+    cve_references=["CVE-2026-155908", "CVE-2026-157278"],
     limitations=(
         "Reads Python files (`.py`), compose files (YAML with a `services` key) and the env files "
         "a compose service names in `env_file`; a Python file over 512,000 bytes and a compose or "

@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The CVE watcher reads every NVD record in its seven-day window. It asked for 50 per keyword, oldest first, and never read past them. On 22 December 2026 the window for `mcp` held 65, and seven of the 15 it missed had no ledger row, CVE-2026-155815 (CVSS 9.8, mcp-python-interpreter) among them. It also retries a failed NVD read now, where a timeout used to drop the keyword for that run.
 
+### Security
+
+- Thirteen rules pin `mcp-memory-service` for 18 of the 19 records VulnCheck published on 22 December 2026, one rule per fix release from 11.8.2 to 13.6.0, each range read in PyPI's wheels. Among them, AAK-MCP-MEMSERVICE-CVE-2026-157276-001 (CRITICAL) reports releases below 11.11.0, whose SSE transport served the memory tools with no API key or OAuth check and whose client_credentials grant issued read-write tokens without the owner's key, and AAK-MCP-MEMSERVICE-CVE-2026-157279-001 (CRITICAL) reports releases below 11.15.0, whose `mcp-memory-server` HTTP entry point ignored its authentication settings. AAK-MCP-MEMSERVICE-CVE-2026-157283-001 also reads `mcp-memory-service-lite`, which its record names. Each rule needs a stated version. (#1585)
+- AAK-AUTH-PLACEHOLDER-KEY-001 counts `your-secure-api-key-here` as a placeholder. mcp-memory-service's HTTP compose file fell back to it for `MCP_API_KEY` from 5.0.4 below 13.0.0 and published port 8000 on every interface (CVE-2026-157278). On 0.7.14 that file got no finding; it is now reported at HIGH. AAK-MCP-NOAUTH-DEFAULT shares the word list. (#1585)
+- Six more records published on 22 December are disposed in CHANGELOG.cves.md with no rule. Sylius's two MCP plugins ship only on Packagist, which the pin table does not read, and no NVD or OSV entry names their packages yet (CVE-2026-151211, CVE-2026-151212, CVE-2026-151213). PraisonAI's Claude Code integration record is off the MCP path and names no package (CVE-2026-156831). Two Linux kernel records matched the watcher on a credit line. (#1585)
+
 ## [0.7.14] - 2026-12-22
 
 ### Added
