@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-21 (unreleased): 3 records, 1 filed as #1569, 2 pinned by new rules, 1 left to the advisory feed, 2 new rules
+## 2026-12-21 (unreleased): 3 records, 2 filed as #1569 and #1573, 2 pinned by new rules, 1 left to the advisory feed, 2 new rules
 
 The 21 Dec order names #1569 and Logfire's `instrument_mcp()` record, and anything a dry run of
 the watcher shows. The watcher filed VulnCheck's record for ContextForge's A2A agent routes as #1569
@@ -33,7 +33,8 @@ the three records: with this section it files none. A dry run of the watcher wit
 on 2026-12-21 before this section, filed CVE-2026-156489 and no other record. Run again with the
 two new rules and the rows for the other two records in place, it filed CVE-2026-156488 alone: the
 pin tables now name `logfire`, and the watcher reads NVD's records for every name they carry. The
-same dry run with this whole section in place filed none.
+same dry run with this whole section in place filed none. The watcher filed CVE-2026-156489 as
+#1573 at 00:36 UTC on 2026-12-22, before this section reached `main`.
 
 ### CVE-2026-156321 (#1569, filed as a stale floor): pinned by a new rule
 
@@ -85,7 +86,7 @@ puts `logfire` in the bundled advisory feed's lane, as a package the pin tables 
 refresh of the bundled feed carries this record offline; the bundle built at 19:05 UTC that day
 does not.
 
-### CVE-2026-156489 (not filed): pinned by a new rule
+### CVE-2026-156489 (#1573): pinned by a new rule
 
 **Logfire gets a CRITICAL pin from 3.12.0 below 6.0.1.** The record (CVSS 4.0 9.2, CWE-134; NVD
 status Received) is pydantic/logfire's advisory GHSA-rgqf-mf77-7rcf: with version 1 of the `mcp`
@@ -116,7 +117,7 @@ the pin's, measured. The bundled feed, built at 19:05 UTC that day, does not hol
 |---|---|---|---|---|
 | CVE-2026-156321 | 5.4 | `mcp-contextforge-gateway` (PyPI), `ghcr.io/ibm/mcp-context-forge` (image) | **New pin** `AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001` (MEDIUM): 0.8.0 up to 1.1.2, the package and the image tags, read in the wheels (the record names every release below 1.1.3); a stated version required. The LLM Chat rule's floor stays: a different flaw. | #1569 |
 | CVE-2026-156488 | 9.2 (4.0) | `logfire` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 0.27.0 up to 6.0.0 at CRITICAL from NVD's entry after `aak update`, measured; the bundled feed carries it from its next refresh, now that `logfire` is in its lane. No pin: the logging handlers, no MCP path. | not filed |
-| CVE-2026-156489 | 9.2 (4.0) | `logfire` (PyPI) | **New pin** `AAK-MCP-LOGFIRE-CVE-2026-156489-001` (CRITICAL): 3.12.0 up to 6.0.0, read in the wheels; a stated version required. `logfire-sdk` is not read. | not filed |
+| CVE-2026-156489 | 9.2 (4.0) | `logfire` (PyPI) | **New pin** `AAK-MCP-LOGFIRE-CVE-2026-156489-001` (CRITICAL): 3.12.0 up to 6.0.0, read in the wheels; a stated version required. `logfire-sdk` is not read. | #1573 |
 
 ## 2026-12-21 (unreleased): 77 records the watcher has not filed, 27 pinned by a new rule, 45 left to the advisory feed, 5 not reported, 1 new rule
 
