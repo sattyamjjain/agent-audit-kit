@@ -10,7 +10,7 @@ The handler shapes follow each SDK's own documentation, checked on 2026-12-21:
 | Directory | Shape | Source |
 |---|---|---|
 | `mcp-server-tool/` | `[McpServerToolType]` class with `[McpServerTool]` methods whose non-injected parameters are tool arguments | MCP C# SDK, [tools.html](https://csharp.sdk.modelcontextprotocol.io/concepts/tools/tools.html) and [McpServerToolAttribute](https://csharp.sdk.modelcontextprotocol.io/api/ModelContextProtocol.Server.McpServerToolAttribute.html) |
-| `call-tool-handler/` | `builder.Services.AddMcpServer()...WithCallToolHandler(async (request, cancellationToken) => ...)` reading `request.Params.Arguments` | MCP C# SDK, [README.md](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/README.md) and [tools.html](https://csharp.sdk.modelcontextprotocol.io/concepts/tools/tools.html) |
+| `call-tool-handler/` | `builder.Services.AddMcpServer()...WithCallToolHandler(async (request, cancellationToken) => ...)` reading `request.Params.Arguments` | MCP C# SDK, [McpServerBuilderExtensions](https://csharp.sdk.modelcontextprotocol.io/v1/api/Microsoft.Extensions.DependencyInjection.McpServerBuilderExtensions.html) |
 | `kernel-function/` | `[KernelFunction]` methods accepting scalar parameters or a `KernelArguments` dictionary | Semantic Kernel, [Adding native plugins](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-native-plugins), [KernelFunctionAttribute](https://learn.microsoft.com/en-us/dotnet/api/microsoft.semantickernel.kernelfunctionattribute), and [KernelArguments](https://learn.microsoft.com/en-us/dotnet/api/microsoft.semantickernel.kernelarguments) |
 
 Parameters filled in by dependency injection are never sources: `IMcpServer`,
