@@ -185,7 +185,8 @@ def test_no_mcp_word_is_needed_and_the_word_list_is_the_shared_one() -> None:
     assert "mcp" not in AGENTA_V0_133_1.lower()
     assert PLACEHOLDER_SECRET_WORDS == {
         "replace-me", "replace_me", "replaceme", "change-me", "change_me", "changeme", "change-this",
-        "changethis", "your-secret-here", "your_secret_here", "your-key-here", "your-token-here", "placeholder",
+        "changethis", "your-secret-here", "your_secret_here", "your-key-here", "your-token-here",
+        "your-secure-api-key-here", "placeholder",
     }
     assert not {"secret", "password", "admin", "test", ""} & PLACEHOLDER_SECRET_WORDS
 
@@ -440,7 +441,7 @@ def test_agenta_v0_133_2s_code_is_silent_and_a_kept_placeholder_still_reported(t
 
 def test_the_rule_names_its_record_and_weaknesses() -> None:
     rule = RULES[RULE]
-    assert rule.severity == Severity.CRITICAL and rule.cve_references == ["CVE-2026-155908"]
+    assert rule.severity == Severity.CRITICAL and rule.cve_references == ["CVE-2026-155908", "CVE-2026-157278"]
     assert rule.category.value == "secret-exposure"
     for cwe in ("CWE-1392", "CWE-1393", "CWE-1188"):
         assert cwe in rule.description

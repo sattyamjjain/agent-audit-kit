@@ -690,6 +690,15 @@ available) before shipping:
   - mcp-memory-service             12.4.0 <= v < 12.11.0  (CVE-2026-151186; `auto_extract`
     wrote a store-scoped client's memories into the default store. Its own rule beside the
     10.67.1 row; PyPI only, a stated version required)
+  - mcp-memory-service             one row per fix release of the records of 22 December:
+    10.20.0 <= v < 11.8.2 (CVE-2026-157275, CRITICAL), < 11.11.0 (three records, CRITICAL),
+    8.24.0 <= v < 11.14.0 (CVE-2026-157285), < 11.15.0 (CVE-2026-157279, CRITICAL),
+    10.20.0 <= v < 12.0.1 (CVE-2026-157286), 7.2.1 <= v < 12.1.0 (CVE-2026-157280),
+    8.5.7 <= v < 12.1.1 (two records, HIGH), 10.73.0 <= v < 12.3.0 (CVE-2026-157288),
+    10.18.0 <= v < 12.6.0 (CVE-2026-157289), 10.6.0 <= v < 12.9.0 (two records),
+    10.20.0 <= v < 12.10.0 (CVE-2026-157282), < 13.2.1 (two records, HIGH) and < 13.6.0
+    (CVE-2026-157283, which also names `mcp-memory-service-lite`). PyPI only, a stated
+    version required)
   - @samanhappy/mcphub             0.12.1 <= v < 1.3.2  (CVE-2026-150769; a Better Auth SSO login
     was matched to the local account whose email or username the identity provider names.
     The image is a row in container_image_pins; a stated version required)
@@ -4481,6 +4490,96 @@ _PINS: tuple[_Pin, ...] = (
     # names `logfire` alone, so `logfire-sdk` is not read. `latest` is 6.3.0.
     _Pin("AAK-MCP-LOGFIRE-CVE-2026-156489-001", "logfire", ("logfire",), (6, 0, 1),
          introduced=(3, 12, 0), fix_label="6.0.1 (affected from 3.12.0)",
+         requires_version=True, ecosystem="py"),
+    # --- 2026-12-22: mcp-memory-service, the records VulnCheck published on 22 December ---
+    # mcp-memory-service (PyPI, doobidoo): eighteen records on the server's own code, each
+    # citing a repository advisory, one row per fix release (the 2026-12-16 mcp-atlassian
+    # ruling). Read in PyPI's wheels, 8.24.0 (the first release on PyPI) to 14.0.0: each fix
+    # release lacks the record's code and the release before it has it, and a record that
+    # gives no lower bound starts where its code first ships, or at (0, 0, 0) when 8.24.0
+    # already has it. A record whose lower bound is below 8.24.0 keeps it. None of these
+    # floors is 10.67.1 or 12.11.0, so nothing joins the two older rows. Not on npm. `latest`
+    # is 14.0.0, fixed. The `doobidoo/mcp-memory-service` image is not read.
+    # 11.8.2 (abfadad4): the client_credentials grant issued read-write tokens without
+    # checking the client registered for it (CVE-2026-157275, from 10.20.0 as the record says;
+    # the grant ships in 8.24.0).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157275-001", "mcp-memory-service", ("mcp-memory-service",),
+         (11, 8, 2), introduced=(10, 20, 0), fix_label="11.8.2 (affected from 10.20.0)",
+         requires_version=True, ecosystem="py"),
+    # 11.11.0 (34c91781): the grant issued tokens to any self-registered client while
+    # registration was open (CVE-2026-157277; 8.24.0 has it inline), `run_sse()` served /sse
+    # and /messages/ with no check (157276, from 10.18.0, its first SSE transport), and
+    # `run_streamable_http()` served memory_ingest to remote callers (157284, from 10.20.0,
+    # its first Streamable HTTP transport). CRITICAL, the highest of the three.
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157276-001", "mcp-memory-service", ("mcp-memory-service",),
+         (11, 11, 0), fix_label="11.11.0", requires_version=True, ecosystem="py",
+         records=(("CVE-2026-157277", (0, 0, 0)), ("CVE-2026-157276", (10, 18, 0)),
+                  ("CVE-2026-157284", (10, 20, 0)))),
+    # 11.14.0 (4a225345): GET /mcp/health returned storage statistics to anyone
+    # (CVE-2026-157285, from 8.24.0 as the record says).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157285-001", "mcp-memory-service", ("mcp-memory-service",),
+         (11, 14, 0), introduced=(8, 24, 0), fix_label="11.14.0 (affected from 8.24.0)",
+         requires_version=True, ecosystem="py"),
+    # 11.15.0 (b6ca78fc): the `mcp-memory-server` entry point served its tools over
+    # streamable HTTP with no authentication on any bind (CVE-2026-157279; 8.24.0 has it).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157279-001", "mcp-memory-service", ("mcp-memory-service",),
+         (11, 15, 0), fix_label="11.15.0", requires_version=True, ecosystem="py"),
+    # 12.0.1 (a044563f): SSE and Streamable HTTP dropped a token's scope, so a read-only
+    # token wrote memories (CVE-2026-157286, from 10.20.0 as the record says).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157286-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 0, 1), introduced=(10, 20, 0), fix_label="12.0.1 (affected from 10.20.0)",
+         requires_version=True, ecosystem="py"),
+    # 12.1.0 (494b5feb): the dashboard's escapeHtml() left quotes alone, so a stored tag broke
+    # out of data-tag="..." (CVE-2026-157280, from 7.2.1 as the record says; 8.24.0 has it).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157280-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 1, 0), introduced=(7, 2, 1), fix_label="12.1.0 (affected from 7.2.1)",
+         requires_version=True, ecosystem="py"),
+    # 12.1.1 (c5796d89): tag and type labels in Tag Management and Analytics went in
+    # unescaped (CVE-2026-157281, from 8.5.7 as the record says; 8.24.0 has it), and
+    # memory_graph's extract_entities wrote with a read-only token (157287, MEDIUM, from
+    # 11.8.0 as the record says). HIGH, the higher of the two.
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157281-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 1, 1), introduced=(8, 5, 7), fix_label="12.1.1 (affected from 8.5.7)",
+         requires_version=True, ecosystem="py",
+         records=(("CVE-2026-157281", (8, 5, 7)), ("CVE-2026-157287", (11, 8, 0)))),
+    # 12.3.0 (cbf50f31): get_bootstrap_profile, and the bootstrap resource that calls it,
+    # reset an agent's session counter for a read-only caller (CVE-2026-157288, from 10.73.0,
+    # where both first ship; 10.74.0 adds the readOnlyHint the record names).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157288-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 3, 0), introduced=(10, 73, 0), fix_label="12.3.0 (affected from 10.73.0)",
+         requires_version=True, ecosystem="py"),
+    # 12.6.0 (3c67ff07): an unauthenticated loopback SSE or Streamable HTTP server checked no
+    # Host or Origin header and answered any origin's preflight (CVE-2026-157289, from
+    # 10.18.0, the first SSE transport).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157289-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 6, 0), introduced=(10, 18, 0), fix_label="12.6.0 (affected from 10.18.0)",
+         requires_version=True, ecosystem="py"),
+    # 12.9.0 (3704f691): /api/server/status returned host details below admin scope
+    # (CVE-2026-157292, from 10.6.0 as the record says) and prompts/get skipped a token's
+    # store scope (157290, from 12.4.0, where store scoping arrives). MEDIUM, both.
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157290-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 9, 0), introduced=(10, 6, 0), fix_label="12.9.0 (affected from 10.6.0)",
+         requires_version=True, ecosystem="py",
+         records=(("CVE-2026-157292", (10, 6, 0)), ("CVE-2026-157290", (12, 4, 0)))),
+    # 12.10.0 (19940279): the OAuth consent page asked for the API key and showed no client,
+    # redirect URI or scope (CVE-2026-157282, from 10.20.0, where the page first ships).
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157282-001", "mcp-memory-service", ("mcp-memory-service",),
+         (12, 10, 0), introduced=(10, 20, 0), fix_label="12.10.0 (affected from 10.20.0)",
+         requires_version=True, ecosystem="py"),
+    # 13.2.1 (57a6281a, 85aac328): `mcp-memory-server` bound to a 127/8 address other than
+    # 127.0.0.1 checked no Host or Origin (CVE-2026-157291), and a metadata-only update stored
+    # any memory_type that the details modal rendered as HTML (157293, LOW). 8.24.0 has both.
+    # HIGH, the higher of the two.
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157291-001", "mcp-memory-service", ("mcp-memory-service",),
+         (13, 2, 1), fix_label="13.2.1", requires_version=True, ecosystem="py",
+         records=(("CVE-2026-157291", (0, 0, 0)), ("CVE-2026-157293", (0, 0, 0)))),
+    # 13.6.0 (0e0db8fb): showDocumentChunks() and viewDocumentMemory() put page labels in
+    # unescaped (CVE-2026-157283; 8.24.0 has it). This record alone also names
+    # `mcp-memory-service-lite`, the same repository's ONNX build on its own PyPI name, whose
+    # wheels carry the same dashboard: 8.76.0, its first release, to 13.5.0 have the flaw and
+    # 13.6.0 does not.
+    _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157283-001", "mcp-memory-service / mcp-memory-service-lite",
+         ("mcp-memory-service", "mcp-memory-service-lite"), (13, 6, 0), fix_label="13.6.0",
          requires_version=True, ecosystem="py"),
 )
 

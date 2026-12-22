@@ -3474,11 +3474,12 @@ def is_loopback_bind(host: str) -> bool:
 #: back to one, and AAK-MCP-NOAUTH-DEFAULT counts them among its weak values. `secret`,
 #: `password`, `admin`, `test` and the empty string stay out: they are the MCP rule's
 #: alone, since a development settings file falls back to `secret` too often to report
-#: it everywhere.
+#: it everywhere. `your-secure-api-key-here` is the value mcp-memory-service's HTTP compose
+#: file fell back to before 13.0.0 (CVE-2026-157278).
 PLACEHOLDER_SECRET_WORDS: frozenset[str] = frozenset({
     "replace-me", "replace_me", "replaceme", "change-me", "change_me", "changeme", "change-this",
     "changethis", "your-secret-here", "your_secret_here", "your-key-here", "your-token-here",
-    "placeholder",
+    "your-secure-api-key-here", "placeholder",
 })
 
 
