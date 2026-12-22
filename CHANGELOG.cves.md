@@ -20,6 +20,108 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-22 (unreleased): 8 records the watcher has not filed, 5 left to the advisory feed, 3 not reported
+
+The 22 Dec order names seven records NVD published on 21 December that the watcher had not read.
+Its keyword search asked NVD for 50 records and read one answer, and NVD answers oldest first: on
+2026-12-22 at 04:52 UTC the week's `mcp` search held 65 records, the 50th published on
+18 December, and seven of the 15 newest had no ledger row. The same change makes the watcher read
+every page. A dry run of the watcher with its caps lifted, an empty state file and the issue
+tracker read, filed exactly these seven on 2026-12-22 at 04:48 UTC with the paged read, and none at
+04:49 UTC with the old one. This section also disposes AWS's earlier record for the same server,
+CVE-2026-116635, which the awslabs/mcp row this change adds puts in the advisory feed: NVD's `mcp`
+search returned it among the first 50 for the whole week after 2 November, and no issue was filed
+for it before it left the seven-day window on 9 November. The repository source reads a week back
+as well, so no run of the watcher files it now. Each record is read on 2026-12-22 against NVD's API record (saved
+unedited under tests/fixtures/nvd_cna), the project's repository and fix, and the PyPI wheels where
+there are any, each checked against PyPI's SHA-256. Each claim is measured in
+tests/test_cve_batch_2026_12_22.py, which also runs the watcher offline on the eight records: with
+this section it files none.
+
+### CVE-2026-155815 (not filed): left to the advisory feed
+
+**mcp-python-interpreter's HTTP transport gets no pin: no release on PyPI is in its range.**
+VulnCheck's record (CVSS 3.1 9.8, NVD's own score; CWE-306; NVD status Deferred): mcp-python-interpreter
+1.2.4 through 1.2.5 serves the streamable-http and SSE transports on 0.0.0.0:8000 by default with
+no authentication, and its `run_python_code` tool passes the caller's Python to `eval()` and
+`exec()` in the server process, so any client that reaches the port runs code as the server. The
+project's Dockerfile turns the HTTP transport on and DNS rebinding protection off. Read at the tag:
+v1.2.5 (2026-11-01) picks the transport from `MCP_TRANSPORT`, stdio by default, and is the only tag
+on yzfly/mcp-python-interpreter; the report, the repository's issue 17, is open and no fix is
+released. PyPI holds 1.1 and 1.2.3 alone, and 1.2.3's wheel runs stdio only. The record names the
+package by its PyPI collectionURL, and the bundled advisory feed carries NVD's entry, so
+AAK-KNOWN-VULN-001 reports a declared 1.2.4 or 1.2.5 at CRITICAL and 1.2.3 not at all, measured. No
+image is published from the Dockerfile: Docker Hub has none, and the repository has no workflow. A
+pin would report nothing a PyPI install can hold.
+
+### CVE-2026-155816 and CVE-2026-25871 (not filed): left to the advisory feed
+
+**cli-mcp-server's two ways out of ALLOWED_DIR are reported from NVD's entries.** VulnCheck's
+CVE-2026-155816 (CVSS 3.1 5.9, CWE-22): `_is_path_safe` compares the resolved path with
+ALLOWED_DIR as a plain string prefix, so a sibling directory whose name begins with it (`/app2`
+beside `/app`) passes, and an allowlisted `cat` or `ls` reads and lists it. VulnCheck's
+CVE-2026-25871 (5.3, CWE-22): `_validate_single_command` checks only the arguments it classifies as
+paths, and a bare `..` is not one, so `ls ..` lists the parent of ALLOWED_DIR, and an allowlisted
+recursive command reads outside it. Both name every release through 0.2.5, the newest on PyPI
+(4 July 2025). Read in the 0.2.5 wheel: `real_path.startswith(allowed_dir_real)` with no separator,
+and a path test that matches `./`, `../`, `/` and `.` but not `..`. The fix for both is the
+repository's PR 26, open and unmerged since 27 October 2026, so no release fixes either. Each
+record names the package by its PyPI collectionURL, and the bundled advisory feed carries NVD's
+entries, so AAK-KNOWN-VULN-001 reports every release through 0.2.5 for both at MEDIUM, measured. No
+pin.
+
+### CVE-2026-155803 and CVE-2026-116635 (not filed): left to the advisory feed
+
+**AWS's Serverless MCP server is read from the advisories AWS publishes on awslabs/mcp.** AWS's
+CVE-2026-155803 (CVSS 3.1 7.8, CVSS 4.0 8.4, CWE-94 and CWE-1336; GHSA-55vw-9v3p-3p7g): before
+0.2.5, the web application deployment tool renders deployment request values into the SAM
+template unchecked, so content the agent processes can create resources in the user's AWS account,
+IAM roles among them, and change the CloudFront Function serving the site, when the server runs
+with write access, as its README recommends. AWS's CVE-2026-116635 (6.1, CWE-23 and CWE-36;
+GHSA-r6mm-377j-qg8m): before 0.2.1, the deployment status component joins the project name into
+its file path, so an agent steered to a `..` or absolute name reads JSON files outside the status
+directory, and with write access creates or overwrites them. Read in the wheels: 0.2.5 rejects any
+interpolated value holding a non-printable character, line breaks included, and checks each
+request field against a pattern, where 0.2.4 checks neither; 0.2.1 builds the status path through
+`get_deployment_status_file_path`, which rejects such names, where 0.2.0 joins it as given. Both
+records name AWS's product and no package, so NVD's entries map to nothing. This change adds
+`awslabs.aws-serverless-mcp-server` to the repository advisory lane, whose row pypi.org's record
+backs, so the bundled advisory feed carries both advisories and AAK-KNOWN-VULN-001 reports 0.2.4
+at HIGH for CVE-2026-155803, 0.2.0 for both, and 0.2.5 for neither, measured. No pin.
+
+### CVE-2026-156561, CVE-2026-156571 and CVE-2026-156786 (not filed): not reported
+
+**EnvKit's, TeamCP's and Octelium's records name no package AAK reads.** VulnCheck's
+CVE-2026-156561 (CVSS 3.1 8.8, CWE-829): EnvKit before 1.0.13 runs the processes a repository's
+`envkit.json` and its Composer and npm clone scripts name, without asking, so cloning or linking a
+hostile repository, starter or blueprint, through its MCP server's `clone` and
+`apply_project_config` actions among other ways, runs commands as the user. EnvKit is a desktop
+app: Env-Kit/envkit-releases ships installers (rpm, deb, AppImage, DMG, Windows setup) and its own
+Homebrew tap and Scoop bucket, and no PyPI, npm or image release; PyPI's `envkit`
+(codeberg.org/theo-guerin/envkit) and npm's `@envkit/cli` and `envkit-cli` are other projects.
+VulnCheck's CVE-2026-156571 (7.1, CWE-639): TeamCP before commit aeb3df9 lets an authenticated
+member take over another member's MCP session, across organizations too, by sending its
+`Mcp-Session-Id`. TeamCP has no release: its package.json is private, its compose file builds the
+image locally, and the repository has no tags. VulnCheck's CVE-2026-156786 (5.4, NVD's own score;
+CWE-348): Octelium before 0.43.0 takes a client address from the `X-Octelium-Client-Address` header a
+connected user sends, past IP-based policy rules on its HTTP, MCP, LLM, gRPC and Kubernetes
+services alike. Octelium ships a CLI and cluster images, `ghcr.io/octelium/octelium-vigil` among
+them, and the flaw is in Vigil's request middleware, shared by every service type, so under the
+2026-11-11 own-MCP-code ruling it gets no image pin. Each record names only its GitHub repository,
+as a `pkg:github` packageURL, and OSV holds all three with git ranges alone, so nothing reports
+any of them, after `aak update` included, measured.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-155815 | 9.8 | `mcp-python-interpreter` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports 1.2.4 and 1.2.5 at CRITICAL from NVD's entry, which the bundled feed carries, measured. No pin: PyPI holds 1.1 and 1.2.3 alone, below the range. | not filed |
+| CVE-2026-156561 | 8.8 | EnvKit (Env-Kit/envkit-releases) | **Not reported**: the record names only the GitHub repository, and EnvKit ships desktop installers, no PyPI, npm or image release. No pin. | not filed |
+| CVE-2026-155803 | 7.8 | `awslabs.aws-serverless-mcp-server` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 0.2.5 at HIGH from the repository's advisory (GHSA-55vw-9v3p-3p7g), which the bundled feed carries through this change's awslabs/mcp row, measured. No pin. | not filed |
+| CVE-2026-156571 | 7.1 | TeamCP (ksaitor/teamcp) | **Not reported**: the record names only the GitHub repository, and TeamCP has no release on a registry or as an image. No pin. | not filed |
+| CVE-2026-116635 | 6.1 | `awslabs.aws-serverless-mcp-server` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 0.2.1 at MEDIUM from the repository's advisory (GHSA-r6mm-377j-qg8m), which the bundled feed carries through this change's awslabs/mcp row, measured. No pin. | not filed |
+| CVE-2026-155816 | 5.9 | `cli-mcp-server` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release through 0.2.5 at MEDIUM from NVD's entry, which the bundled feed carries, measured. No pin. | not filed |
+| CVE-2026-156786 | 5.4 | Octelium (octelium/octelium) | **Not reported**: the record names only the GitHub repository; the cluster images are not pinned for a flaw every Octelium service type shares. No pin. | not filed |
+| CVE-2026-25871 | 5.3 | `cli-mcp-server` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release through 0.2.5 at MEDIUM from NVD's entry, which the bundled feed carries, measured. No pin. | not filed |
+
 ## 2026-12-21 (v0.7.14): 3 records, 2 filed as #1569 and #1573, 2 pinned by new rules, 1 left to the advisory feed, 2 new rules
 
 The 21 Dec order names #1569 and Logfire's `instrument_mcp()` record, and anything a dry run of
