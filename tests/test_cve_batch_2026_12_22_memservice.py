@@ -391,7 +391,7 @@ def test_after_aak_update_the_lite_record_stands_down_too(tmp_path: Path) -> Non
     assert _known(_project(tmp_path, "requirements.txt", f"{LITE}==13.5.0\n")) == {}
 
 
-@pytest.mark.shipped_feeds
+@pytest.mark.usefixtures("feed_as_bundled_on_2026_12_22")
 def test_the_bundled_feed_holds_none_of_them() -> None:
     data = json.loads(advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
     assert data["generated_at"] == "2026-12-22T05:03:27Z"

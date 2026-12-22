@@ -327,6 +327,11 @@ FEED_SHIPPED_IN_0_7_2_SHA256 = "b271a87e164b47b7cf332a0ce37519c0bb640b51c5ed5f3e
 FEED_SHIPPED_IN_0_7_7 = FIXTURES_DIR / "feeds" / "advisories-shipped-0.7.7.json.gz"
 #: SHA-256 of the uncompressed file, the bytes of agent_audit_kit/data/advisories.json at v0.7.7.
 FEED_SHIPPED_IN_0_7_7_SHA256 = "d76e18eb35fad65d09b8082c8ffeb0b88fe64329d91a6f5d24765034c30bb1c0"
+#: The advisory feed `main` bundled from #1578 (generated 2026-12-22T05:03:27Z) until 0.7.15's
+#: refresh, gzipped; no release shipped these bytes. The CVE batch of 2026-12-22 (b) measured it.
+FEED_BUNDLED_ON_2026_12_22 = FIXTURES_DIR / "feeds" / "advisories-bundled-2026-12-22.json.gz"
+#: SHA-256 of the uncompressed file, the bytes of agent_audit_kit/data/advisories.json at eee293420.
+FEED_BUNDLED_ON_2026_12_22_SHA256 = "d6dc21ce9929268fdff402d312805893a443d26cd89a5786fd0634976fbb6d8f"
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -395,6 +400,28 @@ def _feed_shipped_in_0_7_7_file(tmp_path_factory: pytest.TempPathFactory) -> Pat
     path = tmp_path_factory.mktemp("feed-0.7.7") / "advisories.json"
     path.write_bytes(data)
     return path
+
+
+@pytest.fixture(scope="session")
+def _feed_bundled_on_2026_12_22_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The feed `main` bundled on 2026-12-22, unpacked once per session after its digest is checked."""
+    import gzip
+
+    data = gzip.decompress(FEED_BUNDLED_ON_2026_12_22.read_bytes())
+    assert hashlib.sha256(data).hexdigest() == FEED_BUNDLED_ON_2026_12_22_SHA256
+    path = tmp_path_factory.mktemp("feed-2026-12-22") / "advisories.json"
+    path.write_bytes(data)
+    return path
+
+
+@pytest.fixture
+def feed_as_bundled_on_2026_12_22(_frozen_advisory_bundle: None, _feed_bundled_on_2026_12_22_file: Path,
+                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read the advisory feed `main` bundled on 2026-12-22 as the bundled copy, as
+    `feed_as_shipped_in_0_7_2` does for 0.7.2's."""
+    from agent_audit_kit import advisory_feed
+
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", _feed_bundled_on_2026_12_22_file)
 
 
 @pytest.fixture

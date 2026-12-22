@@ -19,10 +19,13 @@ the rulings behind them, who made them, and the traps. Related pages:
 
 ## Where things stand (22 Dec 2026)
 
-- 0.7.14 is cut on 22 Dec out of band under the monthly cadence's KEV-or-CRITICAL case (below), for
-  LiteLLM's CRITICAL repository advisories and Logfire's CRITICAL CVE-2026-156489. 0.7.13 (19 Dec)
-  went out under the security-fix case and 0.7.12 (19 Dec) under the KEV-or-CRITICAL case. The next
-  planned cut is in the first week of January 2027, on or after 5 Jan.
+- 0.7.15 is cut on 22 Dec out of band under the monthly cadence's KEV-or-CRITICAL case (below), for
+  mcp-memory-service's CRITICAL CVE-2026-157275, CVE-2026-157276, CVE-2026-157277 and CVE-2026-157279,
+  which reach users only as pins: OSV holds none of them and the Action's update reads no NVD.
+  0.7.14 (22 Dec) went out under the same case, for LiteLLM's CRITICAL repository advisories and
+  Logfire's CRITICAL CVE-2026-156489; 0.7.13 (19 Dec) under the security-fix case and 0.7.12 (19 Dec)
+  under the KEV-or-CRITICAL case. The next planned cut is in the first week of January 2027, on or
+  after 5 Jan.
 - Between 0.7.4 (12 Dec) and 0.7.12 a patch went out almost daily. That pace is what the cadence ruling
   ended.
 - 0.6.32 and 0.6.33 were tagged but never published. 0.6.34 was the first installable version after

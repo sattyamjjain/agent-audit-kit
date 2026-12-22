@@ -10,7 +10,7 @@ tag, not from `main`:
 ```yaml
 # .gitlab-ci.yml
 include:
-  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.14/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/v0.7.15/ci/gitlab/agent-audit-kit.gitlab-ci.yml'
 ```
 
 It adds two jobs to the `test` stage. Both run the release's image,
@@ -98,7 +98,7 @@ agent-security-scan:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --fail-on high --format json
 ```
 
@@ -113,7 +113,7 @@ agent-security-scan:
   stage: test
   image: python:3.12-slim
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --fail-on high --extra-report junit=aak-junit.xml
   artifacts:
     when: always
@@ -124,7 +124,7 @@ agent-security-sast:
   stage: test
   image: python:3.12-slim
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --format gitlab-sast -o gl-sast-report.json --fail-on none
   artifacts:
     when: always
@@ -139,7 +139,7 @@ agent-security-report:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --format sarif -o agent-audit-results.sarif --fail-on none
   artifacts:
     reports:
@@ -168,7 +168,7 @@ agent-security-scan:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --fail-on high --score
 ```
 
@@ -183,7 +183,7 @@ agent-compliance:
   stage: test
   image: python:3.11-slim
   script:
-    - pip install "agent-audit-kit==0.7.14"
+    - pip install "agent-audit-kit==0.7.15"
     - agent-audit-kit scan . --compliance eu-ai-act
     - agent-audit-kit scan . --compliance soc2
   only:
@@ -197,7 +197,7 @@ agent-compliance:
 agent-security-scan:
   stage: test
   image:
-    name: ghcr.io/sattyamjjain/agent-audit-kit:0.7.14
+    name: ghcr.io/sattyamjjain/agent-audit-kit:0.7.15
     entrypoint: [""]
   script:
     - agent-audit-kit scan . --fail-on high
