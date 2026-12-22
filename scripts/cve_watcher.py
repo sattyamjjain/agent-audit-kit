@@ -293,27 +293,33 @@ def open_untriaged_count(owner_repo: str | None, token: str | None) -> int:
 
 
 def _fetch(keyword: str, window_hours: int = 168) -> list[dict]:
+    """Every NVD record published in the last `window_hours` that matches `keyword`.
+
+    NVD answers a keyword query oldest first. Until 22 Dec 2026 this asked for 50
+    records and read one response, so in a week with more than 50 the newest were
+    out of view until older ones left the window: that day `mcp` matched 65, and
+    the 15 newest, a CVSS 9.8 among them, were not read. One timeout also cost the
+    keyword its whole run, as nothing retried it. `nvd_feed.iter_pages`, which
+    `aak update` reads NVD's records with, reads every page by `totalResults`,
+    paces the requests and retries a rate limit, a server error or a timeout.
+
+    A read that still fails keeps what was read before it and says so on stderr;
+    the other keywords and sources go on. `iter_pages` may hand the same record
+    over twice, and `collect_new_cves` keeps one.
+    """
     now = datetime.now(timezone.utc)
-    start = (now - timedelta(hours=window_hours)).strftime("%Y-%m-%dT%H:%M:%S.000")
-    end = now.strftime("%Y-%m-%dT%H:%M:%S.000")
-    params = {
+    query = {
         "keywordSearch": keyword,
-        "pubStartDate": start,
-        "pubEndDate": end,
-        "resultsPerPage": 50,
+        "pubStartDate": nvd_feed.stamp(now - timedelta(hours=window_hours)),
+        "pubEndDate": nvd_feed.stamp(now),
     }
-    url = f"{NVD_SEARCH}?{urllib.parse.urlencode(params)}"
-    req = urllib.request.Request(url, headers={"User-Agent": "agent-audit-kit cve-watcher"})
-    api_key = os.environ.get("NVD_API_KEY")
-    if api_key:
-        req.add_header("apiKey", api_key)
+    out: list[dict] = []
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        for page in nvd_feed.iter_pages(query, api_key=os.environ.get("NVD_API_KEY") or None):
+            out.extend(page.get("vulnerabilities") or ())
     except Exception as exc:  # noqa: BLE001
-        sys.stderr.write(f"NVD fetch failed for keyword {keyword!r}: {exc}\n")
-        return []
-    return data.get("vulnerabilities", [])
+        sys.stderr.write(f"NVD fetch failed for keyword {keyword!r} after {len(out)} record(s): {exc}\n")
+    return out
 
 
 # Which CVSS score a filed issue carries.

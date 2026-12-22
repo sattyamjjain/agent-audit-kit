@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The CVE watcher reads every NVD record in its seven-day window. It asked for 50 per keyword, oldest first, and never read past them. On 22 December 2026 the window for `mcp` held 65, and seven of the 15 it missed had no ledger row, CVE-2026-155815 (CVSS 9.8, mcp-python-interpreter) among them. It also retries a failed NVD read now, where a timeout used to drop the keyword for that run.
+
 ## [0.7.14] - 2026-12-22
 
 ### Added
