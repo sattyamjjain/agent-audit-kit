@@ -20,6 +20,35 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-22 (v0.7.15, c): 1 record the watcher has not filed, 1 out of scope
+
+The watcher's dry run for 0.7.15, with its caps lifted, an empty state file and the issue tracker
+read, at 19:16 UTC on the release branch, found one record waiting: GitHub's record for
+DelphiMVCFramework, published on 2026-12-22 at 18:19 UTC and not yet filed. It is read on
+2026-12-22 against NVD's API record (saved unedited under tests/fixtures/nvd_cna) and the
+repository advisory it cites. Each claim is measured in tests/test_cve_batch_2026_12_22_dmvc.py,
+which also runs the watcher offline on the record: with this section it files none.
+
+### CVE-2026-102651 (not filed): out of scope
+
+**DelphiMVCFramework is a Delphi library with no package coordinate AAK reads.** GitHub's
+CVE-2026-102651 (CVSS 3.1 8.2, CWE-798; NVD status Received): in 3.5.0-silicon-rc4 and earlier,
+the JWT middleware signs with a publicly known secret when an application enables it without its
+own, so an unauthenticated caller can forge a token those deployments accept. 3.5.0-silicon-rc5
+fixes it. The record names no package and no CPE. Its references are the fix commit, the
+v3.5.0-silicon release and the repository advisory GHSA-hgv7-ch4w-2f47, which names the package
+`delphimvcframework` in the `other` ecosystem and is not in GitHub's global advisory database. The
+framework ships as Object Pascal source and release archives on GitHub. AAK reads no Delphi
+package manifest and no Delphi source, and the pin table reads no coordinate for it, so no pin can
+judge it, as with projects installed only by `git clone`. The middleware serves the framework's
+REST and JSON-RPC servers as well as its MCP servers, so the flaw is one MCP shares with the whole
+framework. A reader for a Delphi package manager's manifest would reopen it. Upgrade to
+3.5.0-silicon-rc5 or later, or pass the middleware a secret of your own.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-102651 | 8.2 | DelphiMVCFramework (Delphi source on GitHub) | **Out of scope**, non-pinnable: no package coordinate or source AAK reads. No pin. | not filed |
+
 ## 2026-12-22 (v0.7.15, b): 25 records, 4 filed as #1581 to #1584 and 21 the watcher has not filed, 18 pinned by new rules, 1 class-covered by an existing rule, 1 not reported, 5 out of scope, 13 new rules
 
 The watcher filed four records on 2026-12-22 at 14:01 UTC: cert.pl's three for Sylius's two MCP
