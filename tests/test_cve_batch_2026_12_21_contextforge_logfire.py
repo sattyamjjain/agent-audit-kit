@@ -1,6 +1,7 @@
 """2026-12-21: IBM ContextForge's A2A agent routes (CVE-2026-156321, #1569), which the watcher
 filed as a stale floor against the LLM Chat rule, and Logfire's `instrument_mcp()` (CVE-2026-156489)
-and logging handler (CVE-2026-156488), which it has not filed.
+and logging handler (CVE-2026-156488), which it had not filed. It filed CVE-2026-156489 as #1573
+before this section reached `main`.
 
 ContextForge's A2A agent update, state and delete routes ignored an API token's team scope. The
 LLM Chat rule's 1.1.2 floor stays, since the flaw is a different one with a later fix, and
@@ -363,7 +364,7 @@ def _dry_run(w: Any, ledger: Path, state: Path) -> list[dict[str, Any]]:
     return list(found)
 
 
-_HEADING = re.compile(r"\n## 2026-12-21 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records, 1 filed as #1569")
+_HEADING = re.compile(r"\n## 2026-12-21 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records, 2 filed as #1569 and #1573")
 _LABEL = re.compile(r"\((?:unreleased|v\d+\.\d+\.\d+)\)")
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 _DATED = re.compile(r"\n## (\d{4}-\d{2}-\d{2}) ")
@@ -416,7 +417,7 @@ def test_the_rows() -> None:
     assert rows[A2A].startswith(f"| {A2A} | 5.4 | `{CONTEXTFORGE}` (PyPI), `{IMAGE}` (image) | **New pin** `{A2A_PIN}` (MEDIUM): ")
     assert rows[A2A].rstrip().endswith("| #1569 |")
     assert rows[LOGFIRE].startswith(f"| {LOGFIRE} | 9.2 (4.0) | `logfire` (PyPI) | **New pin** `{LOGFIRE_PIN}` (CRITICAL): ")
-    assert rows[LOGFIRE].rstrip().endswith("| not filed |")
+    assert rows[LOGFIRE].rstrip().endswith("| #1573 |")
     for row in rows.values():
         assert "out of scope" not in row
 
@@ -425,9 +426,9 @@ def test_the_headings() -> None:
     headings = [line for line in _section().splitlines() if line.startswith("### ")]
     assert headings == [f"### {A2A} (#1569, filed as a stale floor): pinned by a new rule",
                         f"### {HANDLER} (not filed): left to the advisory feed",
-                        f"### {LOGFIRE} (not filed): pinned by a new rule"]
+                        f"### {LOGFIRE} (#1573): pinned by a new rule"]
     assert _LABEL.sub("(LABEL)", _section().splitlines()[1], count=1) == (
-        "## 2026-12-21 (LABEL): 3 records, 1 filed as #1569, 2 pinned by new rules, "
+        "## 2026-12-21 (LABEL): 3 records, 2 filed as #1569 and #1573, 2 pinned by new rules, "
         "1 left to the advisory feed, 2 new rules")
 
 
@@ -453,7 +454,8 @@ def test_the_section_states_what_was_read() -> None:
                   "`logfire-sdk` 6.0.1 sets the template from `record.msg` after merging the mapping",
                   "0.26.0's handler merges the mapping the same way",
                   "with no MCP path",
-                  "with this section it files none"):
+                  "with this section it files none",
+                  "The watcher filed CVE-2026-156489 as #1573 at 00:36 UTC on 2026-12-22"):
         assert words in section, words
 
 
