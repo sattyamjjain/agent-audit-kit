@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The bundled malicious-release feed takes misspellings of `@modelcontextprotocol`, `mcp-remote`, `mcp-handler` and `chrome-devtools-mcp`. GitHub listed 33 malicious npm packages of that kind on 22 December 2026, and the feed in 0.7.15 held five of them. The other 28, `@modelcontextprotcol/sever` and `mpc-remote` among them, are in it now. (#1592)
+
 ## [0.7.15] - 2026-12-22
 
 ### Added

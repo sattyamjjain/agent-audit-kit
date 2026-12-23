@@ -8,8 +8,9 @@ name: Bundled malicious-release feed
 # advisory does not list) and the malicious agent, MCP and model-runtime packages
 # (a name token such as mcp, claude, agent, qwen or gradio, a token that starts
 # with one such as skilldrop or mcpserver, a typosquat of an agent-host
-# dependency such as agentkeepalive, or a package the pin tables name;
-# at most 50 a run), and appends their OSV records to the file. Other typosquats stay out;
+# dependency such as agentkeepalive, a misspelling of a real MCP package name
+# such as @modelcontextprotcol/sever or mpc-remote, or a package the pin tables
+# name; at most 50 a run), and appends their OSV records to the file. Other typosquats stay out;
 # `agent-audit-kit update` builds the full list.
 #
 # When the file changed, the job pushes it to the chore/malicious-feed-bundle

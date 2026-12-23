@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-21
+last_verified: 2026-12-23
 ---
 # Advisory feeds
 
@@ -181,7 +181,11 @@ What a fresh install, a pre-commit hook and an Action run with `update-feeds: 'f
   ([why](../decisions/2026-11-26-agent-lane-in-bundle.md));
 - model and runtime names and typosquats of agent-host dependencies
   ([why](../decisions/2026-11-28-model-lane-and-typosquats.md));
-- compound names such as skilldrop or mcpserver ([why](../decisions/2026-11-29-compound-lane-tokens.md)).
+- compound names such as skilldrop or mcpserver ([why](../decisions/2026-11-29-compound-lane-tokens.md));
+- misspellings of real MCP package names: a name, or one of its tokens, at most two edits from
+  `@modelcontextprotocol`, `mcp-remote`, `mcp-handler` or `chrome-devtools-mcp` (`@modelcontextprotcol/sever`,
+  `mpc-remote`). This test is `malware_lane`'s alone: the advisory feed's refresh reads `agent_lane`,
+  which does not take it ([why](../decisions/2026-12-23-mcp-lookalikes-in-the-malware-lane.md)).
 
 It leaves out brand-new typosquats outside the lane, generic names (waveferry), range-only takeovers
 ([why](../decisions/2026-12-06-range-only-takeovers-left-to-update.md)), and malware in registries the
