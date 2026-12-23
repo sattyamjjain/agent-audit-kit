@@ -19,7 +19,7 @@ the rulings behind them, who made them, and the traps. Related pages:
 
 ## Where things stand (22 Dec 2026)
 
-- 0.7.15 is cut on 22 Dec out of band under the monthly cadence's KEV-or-CRITICAL case (below), for
+- 0.7.15 went out on 22 Dec out of band under the monthly cadence's KEV-or-CRITICAL case (below), for
   mcp-memory-service's CRITICAL CVE-2026-157275, CVE-2026-157276, CVE-2026-157277 and CVE-2026-157279,
   which reach users only as pins: OSV holds none of them and the Action's update reads no NVD.
   0.7.14 (22 Dec) went out under the same case, for LiteLLM's CRITICAL repository advisories and
@@ -205,7 +205,10 @@ Rules for the cut:
   serially after it (pull requests time only 3.9 and 3.13, so this is where every version gates), so expect
   about 30 to 40 minutes; publishing takes about 13 minutes after the tests. A slow 3.9 leg is not a hang.
   The release's macOS job ("Test suite (macOS)") gates `build` too; one cancelled early with no log is a lost
-  runner: re-run it when the rest finishes.
+  runner: re-run it when the rest finishes. The darwin arm64 binary build in `build-and-attest.yml` (`macos-15`)
+  loses its runner the same way: GitHub cancels it after about 15 minutes queued, with "not acquired by Runner
+  of type hosted even after multiple attempts". No publish job runs until it passes, so re-run the failed jobs
+  until it gets a runner; 0.7.15 needed six attempts.
 - Put a timeout on every `gh` call in a polling loop; one hung call stalled a loop for 52 minutes.
 - Re-running one job of a finished release run also re-queues every job that needs it, the store jobs
   among them, which then wait on the `distribution` approval. Cancel the run once the job you wanted
