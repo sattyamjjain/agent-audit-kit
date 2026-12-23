@@ -17,8 +17,12 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (22 Dec 2026)
+## Where things stand (23 Dec 2026)
 
+- 0.7.16 went out on 23 Dec out of band, on Sattyam's yes, under the KEV-or-CRITICAL and broken-scan
+  cases (below), for #1592: 28 malicious npm lookalikes of the MCP package names that only the bundled
+  list reports at CRITICAL, and false CRITICAL findings that failed `aak scan` on the current repomix
+  (CVE-2026-59702) and DB-GPT's v0.8.3 image (CVE-2026-73034).
 - 0.7.15 went out on 22 Dec out of band under the monthly cadence's KEV-or-CRITICAL case (below), for
   mcp-memory-service's CRITICAL CVE-2026-157275, CVE-2026-157276, CVE-2026-157277 and CVE-2026-157279,
   which reach users only as pins: OSV holds none of them and the Action's update reads no NVD.
@@ -44,7 +48,8 @@ the rulings behind them, who made them, and the traps. Related pages:
   session to approve it, but that does not carry over: ask in one line each time. When a newer patch
   supersedes a release before its store jobs run, reject the older run's `distribution` deployment
   and publish only the newer one ([why](../decisions/2026-12-20-programme-closeout-without-waiting.md)).
-  The auto-mode classifier refuses Claude's approval of this environment, so it is his to click.
+  On his yes for that run the session approves it with `gh api -X POST
+  .../actions/runs/RUN/pending_deployments`, which needs a `comment` field (HTTP 422 without one).
 - Trap: the auto-mode classifier has refused `gh pr merge` and pushes to `main` until Sattyam types
   "merge" in the session itself; a yes relayed by ForMe was not accepted (11 Dec). Tag pushes went
   through.

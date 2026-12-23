@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-23 (unreleased): 55 records, 10 filed as #1587 to #1591 and #1593 to #1597, 45 the watcher has not filed, 52 left to the advisory feed, 3 not reported
+## 2026-12-23 (v0.7.16): 55 records, 10 filed as #1587 to #1591 and #1593 to #1597, 45 the watcher has not filed, 52 left to the advisory feed, 3 not reported
 
 The 23 Dec order names the five OpenClaw records the watcher filed on 2026-12-22 at 23:07 UTC as
 #1587 to #1591 and the two its cap held back, FastMCP's five advisories of 22 December and Eve's,
