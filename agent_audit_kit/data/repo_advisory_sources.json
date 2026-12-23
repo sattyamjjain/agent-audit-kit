@@ -56,6 +56,20 @@
       "repo": "https://github.com/zereight/gitlab-mcp",
       "reviewed": "2026-12-23",
       "checked": "npm's registry record for @zereight/mcp-gitlab (latest 3.4.3) gives repository.url git+https://github.com/zereight/gitlab-mcp.git."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "fastmcp",
+      "repo": "https://github.com/PrefectHQ/fastmcp",
+      "reviewed": "2026-12-23",
+      "checked": "pypi.org's record for fastmcp (4.2.11) names https://github.com/PrefectHQ/fastmcp as its Repository project URL."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "fastmcp-slim",
+      "repo": "https://github.com/PrefectHQ/fastmcp",
+      "reviewed": "2026-12-23",
+      "checked": "pypi.org's record for fastmcp-slim (4.2.11) names https://github.com/PrefectHQ/fastmcp as its Repository project URL."
     }
   ]
 }

@@ -170,8 +170,12 @@ def test_the_reviewed_map_names_each_package_s_own_repository() -> None:
          "github.com/opena2a-org/agent-identity-management"),
         # A monorepo: npm's vite names its packages/vite (see the row's `checked`).
         ("vitejs", "vite", "npm", "vite", "github.com/vitejs/vite"),
+        # The code ships in fastmcp-slim, which fastmcp requires at its own version; a record
+        # naming fastmcp maps to fastmcp alone (see the row's `checked`).
+        ("PrefectHQ", "fastmcp", "PyPI", "fastmcp", "github.com/prefecthq/fastmcp"),
     ]
-    assert {row.reviewed for row in rows} == {"2026-10-30", "2026-11-02", "2026-11-07", "2026-12-11", "2026-12-12"}
+    assert {row.reviewed for row in rows} == {"2026-10-30", "2026-11-02", "2026-11-07", "2026-12-11", "2026-12-12",
+                                              "2026-12-23"}
 
 
 # ---- the order's cases, on the bundled feed -----------------------------------------------------------

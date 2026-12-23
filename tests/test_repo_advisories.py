@@ -287,13 +287,15 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("PyPI", "langgraph-checkpoint", "langchain-ai/langgraph"),
         ("PyPI", "open-webui", "open-webui/open-webui"),
         ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp"),
-        ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp")]
+        ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp"),
+        ("PyPI", "fastmcp", "PrefectHQ/fastmcp"),
+        ("PyPI", "fastmcp-slim", "PrefectHQ/fastmcp")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
     # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
-    # 22 Dec, and mcp-gitlab on 23 Dec.
+    # 22 Dec, and mcp-gitlab, fastmcp and fastmcp-slim on 23 Dec.
     assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22", "2026-12-23") for row in rows)
     dates = [row["reviewed"] for row in rows]
-    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 1)
+    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 3)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -382,6 +384,43 @@ def test_the_gitlab_mcp_row_reads_only_the_package_it_names(tmp_path: Path, monk
     rows = json.loads(_bundled_from(monkeypatch, tmp_path, "zereight/gitlab-mcp").read_text())["repo_advisories"]
     assert {(r["ecosystem"], r["name"]) for r in rows} == {("npm", "@zereight/mcp-gitlab")}
     assert len({r["id"] for r in rows}) == 32
+
+
+#: fastmcp's advisory of 22 Dec 2026: a malicious MCP server makes the client call its own functions.
+FASTMCP_CLIENT_CALL = "GHSA-c2xp-w798-5c6j"
+
+
+@pytest.mark.parametrize(("version", "reported"), [("4.2.10", True), ("4.2.11", False), ("3.4.16", True),
+                                                   ("3.4.17", False), ("2.9.0", False)])
+def test_fastmcp_reports_ghsa_c2xp_w798_5c6j_below_its_fixes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                            version: str, reported: bool) -> None:
+    """A malicious MCP server can make the fastmcp client call its own internal functions:
+    fastmcp from 2.10.0 below 3.4.17 and from 4.0.0a1 below 4.2.11. The bundled feed held no
+    entry for fastmcp, whose name holds no lane token."""
+    _bundled_from(monkeypatch, tmp_path, "PrefectHQ/fastmcp")
+    findings = scan(_project(tmp_path, f"fastmcp=={version}"))[0]
+    hits = [f for f in findings if FASTMCP_CLIENT_CALL in evidence_ids(f.evidence)]
+    assert bool(hits) is reported
+    assert all(f.severity is Severity.HIGH for f in hits)
+
+
+def test_fastmcp_4_2_11_is_quiet_and_fastmcp_slim_is_read_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _bundled_from(monkeypatch, tmp_path, "PrefectHQ/fastmcp")
+    assert scan(_project(tmp_path, "fastmcp==4.2.11"))[0] == []
+    slim = scan(_project(tmp_path, "fastmcp-slim==4.2.10"))[0]
+    assert any(FASTMCP_CLIENT_CALL in evidence_ids(f.evidence) for f in slim)
+
+
+def test_a_file_naming_fastmcp_and_fastmcp_slim_reports_each_advisory_once_per_package(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`fastmcp` requires `fastmcp-slim` at its own version, and the advisory names both, so a
+    lock file that lists both gets one finding per package for it, not one in all."""
+    _bundled_from(monkeypatch, tmp_path, "PrefectHQ/fastmcp")
+    findings = scan(_project(tmp_path, "fastmcp==4.2.10\nfastmcp-slim==4.2.10"))[0]
+    hits = [f for f in findings if FASTMCP_CLIENT_CALL in evidence_ids(f.evidence)]
+    assert len(hits) == 2
+    assert sorted(f.evidence.split(" in requirements.txt")[0] for f in hits) == [
+        "`fastmcp-slim==4.2.10`", "`fastmcp==4.2.10`"]
 
 
 # ---- the feed -------------------------------------------------------------------------------------

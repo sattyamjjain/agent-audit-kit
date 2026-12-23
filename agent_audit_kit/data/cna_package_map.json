@@ -95,6 +95,15 @@
       "name": "vite",
       "reviewed": "2026-12-12",
       "checked": "npm's https://registry.npmjs.org/vite/latest (8.4.2) names git+https://github.com/vitejs/vite.git, directory packages/vite, and npm's abbreviated document for vite lists 774 releases, 4.0.0 to 8.4.2 among them, with 6.4.5, 6.4.6, 7.3.7, 7.3.8, 8.1.7, 8.3.6 and 8.3.7 and no 8.2.5. GitHub's repository advisory GHSA-p4f5-76q4-ffq7 (CVE-2026-140097, vitejs/vite, read through the API on 2026-12-12) names npm vite: >=4.0.0 <=6.4.5, >=7.0.0 <=7.3.7, >=8.0.0 <=8.1.6, >=8.2.0 <=8.2.4 and >=8.3.0 <=8.3.6, patched in 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, which NVD's record writes as vitejs / vite. The repository also publishes create-vite (packages/create-vite), which npm's search links to it, and a record that names only vitejs / vite maps here whichever package it concerns. The same advisory names npm vite-plus below 1.5.1, which NVD writes as vitejs / vite-plus; npm's vite-plus names git+https://github.com/voidzero-dev/vite-plus.git (packages/cli), not a repository of vitejs, and github.com/vitejs/vite-plus answers 404, so no row maps it."
+    },
+    {
+      "vendor": "PrefectHQ",
+      "product": "fastmcp",
+      "repo": "https://github.com/PrefectHQ/fastmcp",
+      "ecosystem": "PyPI",
+      "name": "fastmcp",
+      "reviewed": "2026-12-23",
+      "checked": "pypi.org's record for fastmcp (4.2.11) names https://github.com/PrefectHQ/fastmcp as its Repository project URL. VulDB's CVE-2026-156830 (22 Dec 2026) names vendor PrefectHQ and product fastmcp with no package, and cites that repository's commit 3152cc0 and release v4.2.8. The code it names is under fastmcp_slim/, which PyPI fastmcp-slim ships and fastmcp requires at the same version; a record that names fastmcp maps to fastmcp alone."
     }
   ],
   "launch": [
