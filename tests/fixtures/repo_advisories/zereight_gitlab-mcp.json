@@ -1,0 +1,1087 @@
+[
+  {
+    "ghsa_id": "GHSA-3fwh-c74v-78v3",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-3fwh-c74v-78v3",
+    "summary": "Private-Token and JOB-TOKEN headers forwarded to cross-origin redirect targets",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-03T21:08:06Z",
+    "updated_at": "2026-12-03T21:08:07Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 3.1.1",
+        "patched_versions": "3.1.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+        "score": 7.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-39rw-p6gr-5xrr",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-39rw-p6gr-5xrr",
+    "summary": "Incomplete fix of #566: update_default_branch bypasses project-response redaction",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-11-24T16:41:19Z",
+    "updated_at": "2026-11-24T16:41:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.19, < 3.0.0",
+        "patched_versions": "3.0.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:L/I:N/A:N",
+        "score": 2.2
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-m5c2-qwp8-3jwx",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-m5c2-qwp8-3jwx",
+    "summary": "ENABLE_STRICT_PROJECT_SCOPE does not refuse get_ci_catalog_resource / list_ci_catalog_resources (reads projects outside the allowlist)",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-11-24T16:41:17Z",
+    "updated_at": "2026-11-24T16:41:18Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 3.0.0",
+        "patched_versions": "3.0.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 3.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-j3v2-3fr4-48w8",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-j3v2-3fr4-48w8",
+    "summary": "Windows command injection in CLI replay line bypasses single-quote fix in gitlab-mcp",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-11-20T05:20:58Z",
+    "updated_at": "2026-11-20T05:20:59Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.69, <= 2.3.29",
+        "patched_versions": "2.3.30"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+        "score": 8.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-mfp5-5gv8-2ph2",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-mfp5-5gv8-2ph2",
+    "summary": "Command injection in @zereight/mcp-gitlab CLI replay command",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-11-13T14:49:30Z",
+    "updated_at": "2026-11-23T09:57:53Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.69, <= 2.3.26",
+        "patched_versions": "2.3.27"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+        "score": 8.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wgqr-h4c5-gw82",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-wgqr-h4c5-gw82",
+    "summary": "ReDoS in @zereight/mcp-gitlab diff filtering can block the entire server",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-13T14:49:33Z",
+    "updated_at": "2026-11-13T14:49:33Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 1.0.60, <= 2.3.26",
+        "patched_versions": "2.3.27"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-582m-wh92-4vhr",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-582m-wh92-4vhr",
+    "summary": "GITLAB_PERMISSION_MODE=modify delete guard bypassed by a comma between mutation variables and the selection set",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-11-12T07:00:55Z",
+    "updated_at": "2026-11-12T07:00:55Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.3.25",
+        "patched_versions": "2.3.26"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-m9qr-545q-8xc6",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-m9qr-545q-8xc6",
+    "summary": "Docker image ships Node.js 22.21.1, vulnerable to CVE-2026-111497 (Brotli decoder RCE), reachable before authentication",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-30T02:54:27Z",
+    "updated_at": "2026-10-30T02:54:28Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "other",
+          "name": "zereight050/gitlab-mcp"
+        },
+        "vulnerable_version_range": "<= 2.3.15",
+        "patched_versions": "2.3.16"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-rr94-3mff-76gg",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-rr94-3mff-76gg",
+    "summary": "Startup version check sends GitLab credentials from the environment to a registry chosen by the working directory's `.npmrc`",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-27T01:15:09Z",
+    "updated_at": "2026-10-27T01:15:10Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.55, <= 2.3.11",
+        "patched_versions": "2.3.12"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-q96h-922g-m3h3",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-q96h-922g-m3h3",
+    "summary": "Remote download capability URLs bypass the per-session project allowlist (ENABLE_DYNAMIC_PROJECT_SCOPE)",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-24T13:10:40Z",
+    "updated_at": "2026-10-24T13:10:41Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.58, <= 2.3.7",
+        "patched_versions": "2.3.8"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2p72-j379-vmm3",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-2p72-j379-vmm3",
+    "summary": "Missing session owner binding in REMOTE_AUTHORIZATION mode and GITLAB_DOWNLOAD_DIR confinement/exclusive-write bypass in download_job_artifacts",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-25T02:48:16Z",
+    "updated_at": "2026-10-25T02:48:17Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.3.9",
+        "patched_versions": "2.3.10"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5xhm-p3jx-2fmc",
+    "cve_id": "CVE-2026-137187",
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-5xhm-p3jx-2fmc",
+    "summary": "gitlab_api_request: project allowlist is silently skipped for any GitLab API path that has no parseable project ID",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-23T01:20:16Z",
+    "updated_at": "2026-11-30T18:42:06Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.2.5, <= 2.3.6",
+        "patched_versions": "2.3.7"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+        "score": 5.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-g4cw-m236-q72h",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-g4cw-m236-q72h",
+    "summary": "Session IDs are logged in plaintext and MCP OAuth sessions are not bound to their owner",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:23Z",
+    "updated_at": "2026-10-15T00:59:23Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.0.8, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:L/I:L/A:N",
+        "score": 3.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2jv7-p2g4-9f2h",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-2jv7-p2g4-9f2h",
+    "summary": "GITLAB_OAUTH_ALLOWED_GROUPS is only checked at OAuth code exchange",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:38Z",
+    "updated_at": "2026-10-15T00:59:38Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.19, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3gfg-wh5g-cf74",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-3gfg-wh5g-cf74",
+    "summary": "GITLAB_TOOL_POLICY_HIDDEN makes tools from disabled toolsets callable",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:37Z",
+    "updated_at": "2026-10-15T00:59:37Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.0, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+        "score": 4.2
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-64g9-hrwx-9g6m",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-64g9-hrwx-9g6m",
+    "summary": "Local OAuth callback server returns GitLab tokens to any local caller",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:35Z",
+    "updated_at": "2026-10-15T00:59:36Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.0.11, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:N",
+        "score": 6.6
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-ffr3-5f57-gf93",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-ffr3-5f57-gf93",
+    "summary": "Project allowlist bypass through target_project_id and work item note emoji tools",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:34Z",
+    "updated_at": "2026-10-15T00:59:34Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 1.0.77, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+        "score": 5.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-vhp9-2xfv-rrfv",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-vhp9-2xfv-rrfv",
+    "summary": "download_attachment overwrites files in the working directory, including in readonly mode",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:32Z",
+    "updated_at": "2026-10-15T00:59:33Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 1.0.77, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+        "score": 7.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5w3p-qj7g-79v5",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-5w3p-qj7g-79v5",
+    "summary": "OAuth callback proxy lets any registered client receive a victim's GitLab tokens",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-15T00:59:31Z",
+    "updated_at": "2026-10-15T00:59:31Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.4, <= 2.2.6",
+        "patched_versions": "2.3.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-qcj2-qcc2-5fg4",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-qcj2-qcc2-5fg4",
+    "summary": "Project Scope Authorization Bypass",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-14T18:54:26Z",
+    "updated_at": "2026-10-14T18:54:26Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.58, <= 2.2.5",
+        "patched_versions": "2.2.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-24vp-rch2-gjqq",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-24vp-rch2-gjqq",
+    "summary": "Unauthenticated session exhaustion denies service to legitimate clients",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-19T15:22:37Z",
+    "updated_at": "2026-11-07T00:06:51Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 2.1.30",
+        "patched_versions": "2.1.30"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+        "score": 7.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-64mg-3vx9-g74j",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-64mg-3vx9-g74j",
+    "summary": "execute_graphql bypasses read-only mode",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-19T15:22:36Z",
+    "updated_at": "2026-12-22T22:59:17Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 2.1.30",
+        "patched_versions": "2.1.30"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-7cr4-55f8-p36f",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-7cr4-55f8-p36f",
+    "summary": "GITLAB_PERMISSION_MODE=modify delete-ban bypassed: comma-separated GraphQL operations make mutations invisible to graphqlQueryContainsDeleteOperation (distinct mechanism from GHSA-f492)",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:31Z",
+    "updated_at": "2026-09-23T14:24:31Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.1.63",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-v279-9wq4-63rm",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-v279-9wq4-63rm",
+    "summary": "GITLAB_PERMISSION_MODE=modify exposes destructive stop/cancel pipeline and environment tools missing from the deleteTools registry (REST-tool layer sibling of GHSA-f492)",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:32Z",
+    "updated_at": "2026-09-23T14:24:32Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.1.63",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+        "score": 7.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-m682-5gg2-5rc9",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-m682-5gg2-5rc9",
+    "summary": "encodeGitLabPath never blocks '../': GHSA-4rm9 patch bypass leads to path traversal (4 call sites)",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:33Z",
+    "updated_at": "2026-09-23T14:24:33Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 0.0.1",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-cjfw-chc3-4r4v",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-cjfw-chc3-4r4v",
+    "summary": "Server GitLab credential exfiltration: Private-Token/JOB-TOKEN forwarded across an unvalidated download redirect",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:34Z",
+    "updated_at": "2026-09-23T14:24:34Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.1.62",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:L/A:N",
+        "score": 8.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-frxm-jmmc-j2xh",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-frxm-jmmc-j2xh",
+    "summary": "SSRF: download proxy follows an attacker-set GitLab redirect to internal hosts without re-validating the target",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:35Z",
+    "updated_at": "2026-09-23T14:24:35Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.1.62",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N",
+        "score": 7.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-ph8m-54rc-77fp",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-ph8m-54rc-77fp",
+    "summary": "Session-exhaustion DoS in @zereight/mcp-gitlab SSE transport: /sse lacks the session cap, rate limit, and idle timeout",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:27Z",
+    "updated_at": "2026-09-23T14:24:27Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "<= 2.1.62",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-f492-qxqp-m79r",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-f492-qxqp-m79r",
+    "summary": "GITLAB_PERMISSION_MODE=modify delete-ban bypassed: destructive GraphQL mutations with non-delete verb names (environmentStop, clusterAgentTokenRevoke, pipelineCancel) pass graphqlQueryContainsDeleteOperation and execute against the operator's GitLab instance",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-23T14:24:36Z",
+    "updated_at": "2026-09-23T14:24:36Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.30",
+        "patched_versions": "2.1.65"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+        "score": 7.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4rm9-rfp2-j39q",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-4rm9-rfp2-j39q",
+    "summary": "Path escape in download_release_asset via direct_asset_path enables same-host project-scope bypass",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-07-19T04:47:58Z",
+    "updated_at": "2026-07-19T04:47:58Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 2.1.41",
+        "patched_versions": "2.1.41"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5648-rgj9-v224",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-5648-rgj9-v224",
+    "summary": "execute_graphql bypasses the GITLAB_ALLOWED_PROJECT_IDS project allow-list",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-07-05T16:12:20Z",
+    "updated_at": "2026-12-22T22:59:19Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 2.1.30",
+        "patched_versions": "2.1.30"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-vmp7-252j-cwp7",
+    "cve_id": "CVE-2026-61568",
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-vmp7-252j-cwp7",
+    "summary": "DNS rebinding reaches local Streamable HTTP MCP transport",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-07-03T10:11:37Z",
+    "updated_at": "2026-07-10T17:34:32Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 2.1.30",
+        "patched_versions": "2.1.30"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+        "score": 9.6
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2h44-8472-frjj",
+    "cve_id": "CVE-2026-61559",
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-2h44-8472-frjj",
+    "summary": "Server-Side Request Forgery (SSRF) in zereight/mcp-gitlab",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-07-01T08:58:52Z",
+    "updated_at": "2026-07-10T17:32:58Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": " >= 0.0.1",
+        "patched_versions": "2.1.27"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N",
+        "score": 9.6
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-7c3w-fxgh-frc7",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-7c3w-fxgh-frc7",
+    "summary": "Path traversal in job_id turns a job tool into an arbitrary GitLab API request under the operator token",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-07-19T04:43:09Z",
+    "updated_at": "2026-07-19T04:43:09Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": "< 2.1.32",
+        "patched_versions": "2.1.32"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-cv3r-c5h8-f4g5",
+    "cve_id": "CVE-2026-61560",
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-cv3r-c5h8-f4g5",
+    "summary": "Unauthenticated arbitrary file read via `upload_markdown` enables PAT exfiltration and full account takeover",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-06-22T14:38:42Z",
+    "updated_at": "2026-07-26T04:25:56Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "",
+          "name": "gitlab-mcp"
+        },
+        "vulnerable_version_range": "< 2.1.27",
+        "patched_versions": "2.1.27"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "score": 9.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

@@ -49,6 +49,13 @@
       "repo": "https://github.com/awslabs/mcp",
       "reviewed": "2026-12-22",
       "checked": "pypi.org's record for awslabs.aws-serverless-mcp-server names https://github.com/awslabs/mcp.git as its Source project URL."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@zereight/mcp-gitlab",
+      "repo": "https://github.com/zereight/gitlab-mcp",
+      "reviewed": "2026-12-23",
+      "checked": "npm's registry record for @zereight/mcp-gitlab (latest 3.4.3) gives repository.url git+https://github.com/zereight/gitlab-mcp.git."
     }
   ]
 }

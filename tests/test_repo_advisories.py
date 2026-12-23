@@ -286,11 +286,14 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("npm", "@modelcontextprotocol/inspector", "modelcontextprotocol/inspector"),
         ("PyPI", "langgraph-checkpoint", "langchain-ai/langgraph"),
         ("PyPI", "open-webui", "open-webui/open-webui"),
-        ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp")]
+        ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp"),
+        ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
-    # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on 22 Dec.
-    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22") for row in rows)
-    assert [row["reviewed"] for row in rows].count("2026-12-22") == 1
+    # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
+    # 22 Dec, and mcp-gitlab on 23 Dec.
+    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22", "2026-12-23") for row in rows)
+    dates = [row["reviewed"] for row in rows]
+    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 1)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -332,6 +335,53 @@ def test_aws_serverless_mcp_server_0_2_4_is_reported_and_0_2_5_is_not(tmp_path: 
     assert all(ghsa in " ".join(f.evidence for f in older) for ghsa in (SERVERLESS, SERVERLESS_OLDER))
     assert scan(_project(tmp_path, "awslabs.aws-serverless-mcp-server==0.2.5"))[0] == []
     assert scan(_project(tmp_path, "awslabs.aws-healthomics-mcp-server==0.1.9"))[0] == []
+
+
+def _bundled_from(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *repos: str) -> Path:
+    """A bundled feed holding only what the shipped rows read from the saved pages of `repos`."""
+    rows = advisory_feed.load_repo_sources()
+    entries = [e for repo in repos for a in _page(repo) for e in advisory_feed.repo_advisory_entries(a, repo, rows)]
+    path = tmp_path / "repo-advisories.json"
+    path.write_text(json.dumps({"generated_at": "2026-12-23T04:00:00Z", "source": "test", "entries": [], "nvd": [],
+                                "launch": [], "repo_advisories": entries}), encoding="utf-8")
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", path)
+    return path
+
+
+def _package_json(tmp_path: Path, name: str, version: str) -> Path:
+    root = tmp_path / "project"
+    root.mkdir(exist_ok=True)
+    (root / "package.json").write_text(json.dumps({"name": "demo", "version": "1.0.0",
+                                                   "dependencies": {name: version}}), encoding="utf-8")
+    return root
+
+
+#: zereight/gitlab-mcp's advisory for the job_id path traversal NVD's CVE-2026-61462 records.
+GITLAB_JOB_ID = "GHSA-7c3w-fxgh-frc7"
+
+
+@pytest.mark.parametrize(("version", "reported"), [
+    ("2.1.17", True), ("2.1.18", True), ("2.1.30", True),   # NVD's record ends at 2.1.18; the fix is later
+    ("2.1.38", False),                                     # npm's first release with it (no 2.1.31 to 2.1.37)
+])
+def test_mcp_gitlab_is_reported_below_2_1_32_by_its_repository_advisory(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, reported: bool) -> None:
+    """GitHub's global database and OSV do not carry GHSA-7c3w-fxgh-frc7, and it names no CVE,
+    so only the repository's own advisory reports 2.1.18 to 2.1.30 once NVD's range for
+    CVE-2026-61462 ends where the CNA wrote it."""
+    _bundled_from(monkeypatch, tmp_path, "zereight/gitlab-mcp")
+    findings = scan(_package_json(tmp_path, "@zereight/mcp-gitlab", version))[0]
+    hits = [f for f in findings if GITLAB_JOB_ID in evidence_ids(f.evidence)]
+    assert bool(hits) is reported
+    assert all(f.rule_id == RULE and f.severity is Severity.HIGH for f in hits)
+
+
+def test_the_gitlab_mcp_row_reads_only_the_package_it_names(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Three of the repository's 35 advisories name another package (`zereight/mcp-gitlab`
+    without the scope, `gitlab-mcp`, a Docker image): those are not read."""
+    rows = json.loads(_bundled_from(monkeypatch, tmp_path, "zereight/gitlab-mcp").read_text())["repo_advisories"]
+    assert {(r["ecosystem"], r["name"]) for r in rows} == {("npm", "@zereight/mcp-gitlab")}
+    assert len({r["id"] for r in rows}) == 32
 
 
 # ---- the feed -------------------------------------------------------------------------------------
