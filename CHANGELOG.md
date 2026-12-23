@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.16] - 2026-12-23
+
 ### Added
 
 - The bundled advisory feed reads the security advisories of zereight/gitlab-mcp for `@zereight/mcp-gitlab`. A scan now reports releases below 2.1.32 for its GHSA-7c3w-fxgh-frc7, a path traversal through `job_id`. NVD's record of the same flaw, CVE-2026-61462, ends at 2.1.18. (#1592)
 - The bundled advisory feed reads the security advisories of PrefectHQ/fastmcp for `fastmcp` and `fastmcp-slim`, and of vercel/eve for `eve`. A scan with the bundled feed reported no advisory for any `fastmcp` release before this. It now reports 4.2.10 for GHSA-c2xp-w798-5c6j, where a malicious MCP server can run code in the client, and `eve` from 0.7.0 below 0.83.0 for GHSA-jhmh-wq24-gp3p. (#1592)
+
+### Changed
+
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-23): the advisory feed holds 4,207 OSV entries for 655 packages, 939 NVD and 39 launch entries and 225 repository advisories read from GitHub (2.3 MB); the KEV catalog is CISA's 2026.12.22; and the malicious-release feed checked the 223 packages named by malware advisories since its last check and kept none, 239 entries in all, the 28 MCP lookalikes above among them. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 
 ### Fixed
 
