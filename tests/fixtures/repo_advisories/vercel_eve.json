@@ -1,0 +1,33 @@
+[
+  {
+    "ghsa_id": "GHSA-jhmh-wq24-gp3p",
+    "cve_id": null,
+    "html_url": "https://github.com/vercel/eve/security/advisories/GHSA-jhmh-wq24-gp3p",
+    "summary": "Unauthenticated remote code execution in self-hosted Eve using the local Workflow world",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-12-18T23:04:29Z",
+    "updated_at": "2026-12-18T23:04:29Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "eve"
+        },
+        "vulnerable_version_range": ">= 0.7.0, < 0.83.0",
+        "patched_versions": "0.83.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 9.3
+      }
+    }
+  }
+]

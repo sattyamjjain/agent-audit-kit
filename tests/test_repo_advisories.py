@@ -286,11 +286,17 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("npm", "@modelcontextprotocol/inspector", "modelcontextprotocol/inspector"),
         ("PyPI", "langgraph-checkpoint", "langchain-ai/langgraph"),
         ("PyPI", "open-webui", "open-webui/open-webui"),
-        ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp")]
+        ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp"),
+        ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp"),
+        ("PyPI", "fastmcp", "PrefectHQ/fastmcp"),
+        ("PyPI", "fastmcp-slim", "PrefectHQ/fastmcp"),
+        ("npm", "eve", "vercel/eve")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
-    # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on 22 Dec.
-    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22") for row in rows)
-    assert [row["reviewed"] for row in rows].count("2026-12-22") == 1
+    # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
+    # 22 Dec, and mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec.
+    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22", "2026-12-23") for row in rows)
+    dates = [row["reviewed"] for row in rows]
+    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 4)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -332,6 +338,110 @@ def test_aws_serverless_mcp_server_0_2_4_is_reported_and_0_2_5_is_not(tmp_path: 
     assert all(ghsa in " ".join(f.evidence for f in older) for ghsa in (SERVERLESS, SERVERLESS_OLDER))
     assert scan(_project(tmp_path, "awslabs.aws-serverless-mcp-server==0.2.5"))[0] == []
     assert scan(_project(tmp_path, "awslabs.aws-healthomics-mcp-server==0.1.9"))[0] == []
+
+
+def _bundled_from(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *repos: str) -> Path:
+    """A bundled feed holding only what the shipped rows read from the saved pages of `repos`."""
+    rows = advisory_feed.load_repo_sources()
+    entries = [e for repo in repos for a in _page(repo) for e in advisory_feed.repo_advisory_entries(a, repo, rows)]
+    path = tmp_path / "repo-advisories.json"
+    path.write_text(json.dumps({"generated_at": "2026-12-23T04:00:00Z", "source": "test", "entries": [], "nvd": [],
+                                "launch": [], "repo_advisories": entries}), encoding="utf-8")
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", path)
+    return path
+
+
+def _package_json(tmp_path: Path, name: str, version: str) -> Path:
+    root = tmp_path / "project"
+    root.mkdir(exist_ok=True)
+    (root / "package.json").write_text(json.dumps({"name": "demo", "version": "1.0.0",
+                                                   "dependencies": {name: version}}), encoding="utf-8")
+    return root
+
+
+#: zereight/gitlab-mcp's advisory for the job_id path traversal NVD's CVE-2026-61462 records.
+GITLAB_JOB_ID = "GHSA-7c3w-fxgh-frc7"
+
+
+@pytest.mark.parametrize(("version", "reported"), [
+    ("2.1.17", True), ("2.1.18", True), ("2.1.30", True),   # NVD's record ends at 2.1.18; the fix is later
+    ("2.1.38", False),                                     # npm's first release with it (no 2.1.31 to 2.1.37)
+])
+def test_mcp_gitlab_is_reported_below_2_1_32_by_its_repository_advisory(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, reported: bool) -> None:
+    """GitHub's global database and OSV do not carry GHSA-7c3w-fxgh-frc7, and it names no CVE,
+    so only the repository's own advisory reports 2.1.18 to 2.1.30 once NVD's range for
+    CVE-2026-61462 ends where the CNA wrote it."""
+    _bundled_from(monkeypatch, tmp_path, "zereight/gitlab-mcp")
+    findings = scan(_package_json(tmp_path, "@zereight/mcp-gitlab", version))[0]
+    hits = [f for f in findings if GITLAB_JOB_ID in evidence_ids(f.evidence)]
+    assert bool(hits) is reported
+    assert all(f.rule_id == RULE and f.severity is Severity.HIGH for f in hits)
+
+
+def test_the_gitlab_mcp_row_reads_only_the_package_it_names(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Three of the repository's 35 advisories name another package (`zereight/mcp-gitlab`
+    without the scope, `gitlab-mcp`, a Docker image): those are not read."""
+    rows = json.loads(_bundled_from(monkeypatch, tmp_path, "zereight/gitlab-mcp").read_text())["repo_advisories"]
+    assert {(r["ecosystem"], r["name"]) for r in rows} == {("npm", "@zereight/mcp-gitlab")}
+    assert len({r["id"] for r in rows}) == 32
+
+
+#: fastmcp's advisory of 22 Dec 2026: a malicious MCP server makes the client call its own functions.
+FASTMCP_CLIENT_CALL = "GHSA-c2xp-w798-5c6j"
+
+
+@pytest.mark.parametrize(("version", "reported"), [("4.2.10", True), ("4.2.11", False), ("3.4.16", True),
+                                                   ("3.4.17", False), ("2.9.0", False)])
+def test_fastmcp_reports_ghsa_c2xp_w798_5c6j_below_its_fixes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                            version: str, reported: bool) -> None:
+    """A malicious MCP server can make the fastmcp client call its own internal functions:
+    fastmcp from 2.10.0 below 3.4.17 and from 4.0.0a1 below 4.2.11. The bundled feed held no
+    entry for fastmcp, whose name holds no lane token."""
+    _bundled_from(monkeypatch, tmp_path, "PrefectHQ/fastmcp")
+    findings = scan(_project(tmp_path, f"fastmcp=={version}"))[0]
+    hits = [f for f in findings if FASTMCP_CLIENT_CALL in evidence_ids(f.evidence)]
+    assert bool(hits) is reported
+    assert all(f.severity is Severity.HIGH for f in hits)
+
+
+def test_fastmcp_4_2_11_is_quiet_and_fastmcp_slim_is_read_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _bundled_from(monkeypatch, tmp_path, "PrefectHQ/fastmcp")
+    assert scan(_project(tmp_path, "fastmcp==4.2.11"))[0] == []
+    slim = scan(_project(tmp_path, "fastmcp-slim==4.2.10"))[0]
+    assert any(FASTMCP_CLIENT_CALL in evidence_ids(f.evidence) for f in slim)
+
+
+def test_a_file_naming_fastmcp_and_fastmcp_slim_reports_each_advisory_once_per_package(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`fastmcp` requires `fastmcp-slim` at its own version, and the advisory names both, so a
+    lock file that lists both gets one finding per package for it, not one in all."""
+    _bundled_from(monkeypatch, tmp_path, "PrefectHQ/fastmcp")
+    findings = scan(_project(tmp_path, "fastmcp==4.2.10\nfastmcp-slim==4.2.10"))[0]
+    hits = [f for f in findings if FASTMCP_CLIENT_CALL in evidence_ids(f.evidence)]
+    assert len(hits) == 2
+    assert sorted(f.evidence.split(" in requirements.txt")[0] for f in hits) == [
+        "`fastmcp-slim==4.2.10`", "`fastmcp==4.2.10`"]
+
+
+#: Eve's advisory of 18 Dec 2026: unauthenticated code execution on the local Workflow world.
+EVE_RCE = "GHSA-jhmh-wq24-gp3p"
+
+
+@pytest.mark.parametrize(("version", "reported"), [("0.82.0", True), ("0.7.0", True), ("0.83.0", False),
+                                                   ("0.6.0", False)])
+def test_eve_below_0_83_0_is_critical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str,
+                                      reported: bool) -> None:
+    """Unauthenticated remote code execution in self-hosted Eve on the local Workflow world,
+    from 0.7.0 below 0.83.0; the advisory names no CVE and scores CVSS 4.0 9.3."""
+    _bundled_from(monkeypatch, tmp_path, "vercel/eve")
+    findings = scan(_package_json(tmp_path, "eve", version))[0]
+    if not reported:
+        assert findings == []
+        return
+    (finding,) = findings
+    assert (finding.rule_id, finding.severity, evidence_ids(finding.evidence)) == (RULE, Severity.CRITICAL, {EVE_RCE})
+    assert "advisory on github.com/vercel/eve" in finding.evidence
 
 
 # ---- the feed -------------------------------------------------------------------------------------

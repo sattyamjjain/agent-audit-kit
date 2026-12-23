@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-21
+last_verified: 2026-12-23
 ---
 # Advisory feeds
 
@@ -105,6 +105,12 @@ Also:
   project's own repository. No launch row when every launch by name would be reported for each advisory
   (Gortex, 25 Nov).
 - OSV's range wins over NVD's backport lines, so LiteLLM's backports stay reported for CVE-2026-145673.
+- A CNA block with `defaultStatus: affected` is affected in every release it does not exclude, except
+  one shape: nothing excluded, no single release listed, and every affected range ending at a version.
+  That block is affected in its ranges alone. VulnCheck writes records this way, and read strictly AAK
+  reported every release of repomix (CVE-2026-59702) at CRITICAL. Where the CNA's end is earlier than
+  the fix, cover the gap another way (mcp-gitlab's repository row)
+  ([why](../decisions/2026-12-23-cna-closed-range-under-default-affected.md)).
   OSV records whose only range is a git range, and NVD records with CPE data only, add nothing.
 - `aak update` prints the most frequent unmapped (vendor, product) pairs so the map grows from evidence,
   and GitHub CNA's on their own line: the mixed list was all Microsoft Windows products.
@@ -118,9 +124,16 @@ ever carry them. LiteLLM published 27 between 16 and 18 Dec 2026, two CRITICAL, 
 nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-published-on-a-project-repository.md)).
 
 - A package is read only through a reviewed row of `data/repo_advisory_sources.json`, added once the
-  package's own registry record names the repository (`checked` says which field). Six rows on 21 Dec:
-  litellm, mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
-  langgraph-checkpoint, open-webui. A repository's advisories for packages no row names are not read.
+  package's own registry record names the repository (`checked` says which field). The rows: litellm,
+  mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
+  langgraph-checkpoint, open-webui, awslabs.aws-serverless-mcp-server, @zereight/mcp-gitlab, fastmcp,
+  fastmcp-slim and eve. A repository's advisories for packages no row names are not read (FastMCP's
+  for npm `@prefecthq/fastmcp-ts`, gitlab-mcp's for its Docker image).
+- `fastmcp` requires `fastmcp-slim` at its own version, and FastMCP's advisories name both, so a file
+  that declares both reports each advisory once per package. The @zereight/mcp-gitlab row is there for
+  GHSA-7c3w-fxgh-frc7, below 2.1.32: NVD's CVE-2026-61462 for the same flaw ends at 2.1.18, and no other
+  source covers 2.1.18 to 2.1.30
+  ([why](../decisions/2026-12-23-cna-closed-range-under-default-affected.md)).
 - Only the release refresh reads them (`GITHUB_TOKEN=$(gh auth token) make bundled-feeds`); without a
   token it keeps the list the file has and says so. `aak update` makes no call for them: its cache has
   no `repo_advisories` key and borrows the bundled list, so every cached feed's `bundledLists` names it,
@@ -181,7 +194,11 @@ What a fresh install, a pre-commit hook and an Action run with `update-feeds: 'f
   ([why](../decisions/2026-11-26-agent-lane-in-bundle.md));
 - model and runtime names and typosquats of agent-host dependencies
   ([why](../decisions/2026-11-28-model-lane-and-typosquats.md));
-- compound names such as skilldrop or mcpserver ([why](../decisions/2026-11-29-compound-lane-tokens.md)).
+- compound names such as skilldrop or mcpserver ([why](../decisions/2026-11-29-compound-lane-tokens.md));
+- misspellings of real MCP package names: a name, or one of its tokens, at most two edits from
+  `@modelcontextprotocol`, `mcp-remote`, `mcp-handler` or `chrome-devtools-mcp` (`@modelcontextprotcol/sever`,
+  `mpc-remote`). This test is `malware_lane`'s alone: the advisory feed's refresh reads `agent_lane`,
+  which does not take it ([why](../decisions/2026-12-23-mcp-lookalikes-in-the-malware-lane.md)).
 
 It leaves out brand-new typosquats outside the lane, generic names (waveferry), range-only takeovers
 ([why](../decisions/2026-12-06-range-only-takeovers-left-to-update.md)), and malware in registries the

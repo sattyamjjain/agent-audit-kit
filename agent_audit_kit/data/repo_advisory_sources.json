@@ -49,6 +49,34 @@
       "repo": "https://github.com/awslabs/mcp",
       "reviewed": "2026-12-22",
       "checked": "pypi.org's record for awslabs.aws-serverless-mcp-server names https://github.com/awslabs/mcp.git as its Source project URL."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@zereight/mcp-gitlab",
+      "repo": "https://github.com/zereight/gitlab-mcp",
+      "reviewed": "2026-12-23",
+      "checked": "npm's registry record for @zereight/mcp-gitlab (latest 3.4.3) gives repository.url git+https://github.com/zereight/gitlab-mcp.git."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "fastmcp",
+      "repo": "https://github.com/PrefectHQ/fastmcp",
+      "reviewed": "2026-12-23",
+      "checked": "pypi.org's record for fastmcp (4.2.11) names https://github.com/PrefectHQ/fastmcp as its Repository project URL."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "fastmcp-slim",
+      "repo": "https://github.com/PrefectHQ/fastmcp",
+      "reviewed": "2026-12-23",
+      "checked": "pypi.org's record for fastmcp-slim (4.2.11) names https://github.com/PrefectHQ/fastmcp as its Repository project URL."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "eve",
+      "repo": "https://github.com/vercel/eve",
+      "reviewed": "2026-12-23",
+      "checked": "npm's registry record for eve (latest 1.25.0) gives repository.url git+https://github.com/vercel/eve.git, directory packages/eve, as every release from 0.6.0-beta.3 (9 Jun 2026) does; 0.2.4 to 0.5.4 (2011 to 2017) name adobe-webplatform/eve, and the advisories read start at 0.7.0."
     }
   ]
 }

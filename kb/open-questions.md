@@ -11,6 +11,13 @@ answered, record the answer as a decision and delete the question here.
   out, so a dispute can correct a wrong finding but cannot take a file off the Index. Ruling R4 of
   19 Dec holds the Index's output as it is until Sattyam decides after legal advice. Ask: Sattyam.
   Raised 2026-12-19 by sattyamjjain.
+- **May a CNA map row rest on other evidence when the package's npm page names no repository?** VulDB's
+  CVE-2026-157062 names vendor claude-did-this, product MCPControl, version 0.2.0 (SSE transport with no
+  authentication). npm's `mcp-control` 0.2.0 names no repository; its one maintainer is the npm user
+  claude-did-this, the archived repository's package.json names `mcp-control` 0.2.0, and the tarball's
+  `build/server.js` holds the `createHttpServer` the record names. The rule in
+  `kb/areas/advisory-feeds.md` (CNA map step 3) asks for the page to name the repository, so no row was
+  added and the record is disposed as not reported. Ask: Sattyam. Raised 2026-12-23 by sattyamjjain.
 
 ## Where the code and a ruling disagree
 

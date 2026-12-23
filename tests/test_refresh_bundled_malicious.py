@@ -451,7 +451,7 @@ def test_every_bundled_entry_is_read_and_the_added_ones_have_the_takeover_or_lan
     for entry in entries[7:]:  # after the seven hand-picked entries: the script's
         assert entry["id"] in data["source"], entry["id"]
         assert not entry.get("ranges"), entry["id"]
-        if script.agent_lane(entry["ecosystem"], entry["name"]) is None:
+        if script.malware_lane(entry["ecosystem"], entry["name"]) is None:
             assert entry["versions"] and not entry.get("all_versions"), entry["id"]
         else:
             assert entry["versions"] or entry.get("all_versions") is True, entry["id"]
@@ -688,6 +688,82 @@ def test_the_28_nov_skill_names_are_kept_without_the_registry(feed: Path) -> Non
         "skilldrop-cli": ("kept", "agent lane: skilldrop (COMPOUND; skill+drop); the advisory lists = 1.19.0"),
         "lilith-skill": ("kept", "agent lane: skill (AGENT_LANE_TOKENS); the advisory lists = 0.1.3"),
     }
+
+
+# ---- misspellings of the MCP package names (2026-12-23) --------------------------------------
+
+
+LOOKALIKE = "MCP_PACKAGE_NAMES"
+
+
+@pytest.mark.parametrize(("name", "lane"), [
+    # One per name in MCP_PACKAGE_NAMES, from GitHub's 33 npm malware advisories of 22 Dec
+    # 2026 at 18:21Z; no agent token admits any of them.
+    ("@modelcontextprotcol/sever", "modelcontextprotcol (MCP_PACKAGE_NAMES; 1 edit from modelcontextprotocol)"),
+    ("mpc-remote", "mpc-remote (MCP_PACKAGE_NAMES; 2 edits from mcp-remote)"),
+    ("mpc-handler", "mpc-handler (MCP_PACKAGE_NAMES; 2 edits from mcp-handler)"),
+    ("chrome-devtools-mp", "chrome-devtools-mp (MCP_PACKAGE_NAMES; 1 edit from chrome-devtools-mcp)"),
+])
+def test_a_misspelt_mcp_package_is_kept_with_its_reason_and_no_registry_request(feed: Path, name: str,
+                                                                                lane: str) -> None:
+    assert script.agent_lane("npm", name) is None
+    ghsa = "GHSA-test-1222-0001"   # the real ids are in the bundled feed now
+    network = Network(advisories={"npm": [_advisory(ghsa, "npm", name, ">= 0")]},
+                      osv={name: [_osv_every("MAL-2026-91222", "npm", name, [ghsa])]},
+                      refuse=("https://registry.npmjs.org",))
+    [decision] = script.refresh_bundled(feed, opener=network, now=NOW).decisions
+    assert (decision.outcome, decision.reason) == ("kept", f"agent lane: {lane}; the advisory lists >= 0")
+    assert all(urllib.parse.urlsplit(r.full_url).hostname != "registry.npmjs.org" for r in network.requests)
+    entry = json.loads(feed.read_text())["entries"][-1]
+    assert (entry["id"], entry["name"], entry["all_versions"]) == ("MAL-2026-91222", name, True)
+
+
+@pytest.mark.parametrize("name", ["simple-timer-util", "tiny-json-format"])
+def test_an_unrelated_name_from_the_same_batch_is_still_dropped(feed: Path, name: str) -> None:
+    """The other two npm malware advisories GitHub published at 18:21Z on 22 Dec."""
+    assert script.malware_lane("npm", name) is None
+    network = Network(advisories={"npm": [_advisory("GHSA-test-1222-0002", "npm", name, ">= 0")]},
+                      refuse=("https://registry.npmjs.org", "https://api.osv.dev"))
+    [decision] = script.refresh_bundled(feed, opener=network, now=NOW).decisions
+    assert decision.outcome == "dropped" and "every version (>= 0)" in decision.reason
+
+
+@pytest.mark.parametrize("name", [
+    "@modelcontxtprtcol/sdk",   # 3 edits from modelcontextprotocol
+    "mpc-remotes",              # 3 edits from mcp-remote
+    "chrome-devtool",           # 5 edits from chrome-devtools-mcp
+])
+def test_a_name_three_edits_away_is_not_a_lookalike(name: str) -> None:
+    assert script.malware_lane("npm", name) is None
+
+
+def test_the_advisory_lane_stays_agent_lane_without_the_lookalikes() -> None:
+    """scripts/refresh_bundled_advisories.py reads ordinary advisories through `agent_lane`,
+    and tests/test_refresh_bundled_advisories.py keeps @modelcontextprotocolx/sdk out
+    there; the malware lane admits it."""
+    assert script.agent_lane("npm", "@modelcontextprotocolx/sdk") is None
+    match = script.malware_lane("npm", "@modelcontextprotocolx/sdk")
+    assert match is not None and (match.source, match.detail) == (LOOKALIKE, "1 edit from modelcontextprotocol")
+
+
+def test_an_agent_lane_name_keeps_its_agent_lane_reason() -> None:
+    """chroe-devtools-mcp, from the same batch, holds `mcp` and was bundled by 0.7.15."""
+    assert script.malware_lane("npm", "chroe-devtools-mcp") == script.agent_lane("npm", "chroe-devtools-mcp") \
+        == script.LaneMatch("mcp", "AGENT_LANE_TOKENS")
+
+
+def test_a_scan_reports_the_bundled_misspelt_modelcontextprotocol_package(tmp_path: Path) -> None:
+    """On 0.7.15, with the bundled feeds, this project got three MEDIUM findings and
+    nothing about malware; MAL-2026-22238 (GHSA-jx74-4gwh-3gw5) lists every release."""
+    from agent_audit_kit.engine import run_scan
+
+    (tmp_path / "package.json").write_text(json.dumps(
+        {"name": "demo", "version": "1.0.0", "dependencies": {"@modelcontextprotcol/sever": "1.0.0"}}))
+    (tmp_path / ".mcp.json").write_text(json.dumps(
+        {"mcpServers": {"fs": {"command": "npx", "args": ["-y", "@modelcontextprotcol/sever@1.0.0"]}}}))
+    hits = [f for f in run_scan(tmp_path).findings if f.rule_id == "AAK-MALICIOUS-RELEASE-001"]
+    assert sorted(f.file_path for f in hits) == [".mcp.json", "package.json"]
+    assert all("MAL-2026-22238" in f.evidence and f.severity.name == "CRITICAL" for f in hits)
 
 
 # ---- --since-checked (`make bundled-feeds`) ------------------------------------------------
