@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The bundled malicious-release feed takes misspellings of `@modelcontextprotocol`, `mcp-remote`, `mcp-handler` and `chrome-devtools-mcp`. GitHub listed 33 malicious npm packages of that kind on 22 December 2026, and the feed in 0.7.15 held five of them. The other 28, `@modelcontextprotcol/sever` and `mpc-remote` among them, are in it now. (#1592)
+- AAK-KNOWN-VULN-001 no longer reports every release of `repomix`, `@zereight/mcp-gitlab` and `openclaw`. NVD's records for CVE-2026-59702, CVE-2026-61462 and CVE-2026-59261 give an affected range that ends at 1.14.1, 2.1.18 and 2026.5.28, and AAK read their default status as every release. For repomix that was a CRITICAL, so `aak scan` failed on the current version. (#1592)
 
 ## [0.7.15] - 2026-12-22
 

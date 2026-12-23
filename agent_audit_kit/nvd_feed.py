@@ -146,7 +146,15 @@ another type (a git commit) is not read:
   entries exclude. That is read when each exclusion is a range ending before a
   version (`lessThan`) or open-ended, since a feed interval starts inclusively;
   an excluded single release, an inclusive end or `changes` leave the record
-  unread rather than reported wider than the CNA wrote it.
+  unread rather than reported wider than the CNA wrote it. One shape is read
+  otherwise, since 2026-12-23: a block that excludes nothing and lists no single
+  release, and whose every affected range ends at a version, is affected in those
+  ranges alone. Read strictly, the default would still cover every release after
+  them, and a range repeating the default would say nothing; VulnCheck writes its
+  records this way, and read strictly AAK reported every release of repomix
+  (CVE-2026-59702, below 1.14.1), the current 1.19.0 at CRITICAL, and of
+  @zereight/mcp-gitlab and openclaw. A range ending at "*", or no range at all,
+  still leaves every release affected.
 
 Severity is the record's CVSS 3.x score computed from its vector
 (`advisory_feed.cvss3_base_score`, NVD's own Primary metric before a CNA's),
@@ -816,9 +824,23 @@ def cna_ranges(affected: dict[str, Any], ecosystem: str) -> tuple[list[Range], l
             if span is None:
                 return None
             excluded.append(span)
-    if default == "affected":
+    if default == "affected" and not _ends_where_its_ranges_end(ranges, excluded, listed):
         ranges = _gaps(excluded, ecosystem) + ranges
     return list(dict.fromkeys(ranges)), sorted(set(listed))
+
+
+def _ends_where_its_ranges_end(ranges: list[Range], excluded: list[tuple[str, str]], listed: list[str]) -> bool:
+    """True when a `defaultStatus: affected` block is read as its affected ranges alone:
+    it excludes nothing, lists no single release, and every affected range read ends
+    (`lessThan` or `lessThanOrEqual` a version). VulnCheck writes records this way:
+    repomix's CVE-2026-59702 is affected from 0 below 1.14.1, default affected, and read
+    with the default covering the rest it reported every repomix release, the current one
+    at CRITICAL. Read strictly, the CVE format does make the default cover what the rows
+    do not name, so this is a judgement: a range that repeats the default would say
+    nothing. A range that ends at "*", or no range at all, still reads as every release.
+    Since 2026-12-23."""
+    return bool(ranges) and not excluded and not listed and all(
+        row.fixed is not None or row.last_affected is not None for row in ranges)
 
 
 # ---- severity --------------------------------------------------------------------------------

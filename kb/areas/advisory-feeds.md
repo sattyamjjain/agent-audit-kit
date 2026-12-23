@@ -105,6 +105,12 @@ Also:
   project's own repository. No launch row when every launch by name would be reported for each advisory
   (Gortex, 25 Nov).
 - OSV's range wins over NVD's backport lines, so LiteLLM's backports stay reported for CVE-2026-145673.
+- A CNA block with `defaultStatus: affected` is affected in every release it does not exclude, except
+  one shape: nothing excluded, no single release listed, and every affected range ending at a version.
+  That block is affected in its ranges alone. VulnCheck writes records this way, and read strictly AAK
+  reported every release of repomix (CVE-2026-59702) at CRITICAL. Where the CNA's end is earlier than
+  the fix, cover the gap another way (mcp-gitlab's repository row)
+  ([why](../decisions/2026-12-23-cna-closed-range-under-default-affected.md)).
   OSV records whose only range is a git range, and NVD records with CPE data only, add nothing.
 - `aak update` prints the most frequent unmapped (vendor, product) pairs so the map grows from evidence,
   and GitHub CNA's on their own line: the mixed list was all Microsoft Windows products.

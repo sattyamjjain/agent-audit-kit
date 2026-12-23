@@ -416,6 +416,50 @@ def test_default_status_affected_leaves_every_release_the_entries_do_not_exclude
         [{"introduced": "0", "fixed": "2.0.0"}, {"introduced": "2.4.1", "fixed": "3.0.0"}], [])
 
 
+@pytest.mark.parametrize(("cve", "ecosystem", "name", "end"), [
+    # VulnCheck's records as NVD served them on 2026-12-23: default affected, affected from 0
+    # below a version, nothing excluded. repomix's has a second row, lessThanOrEqual
+    # c748b52, which is a commit, not a version, so it is not read.
+    ("CVE-2026-59702", "npm", "repomix", "1.14.1"),
+    ("CVE-2026-61462", "npm", "@zereight/mcp-gitlab", "2.1.18"),
+    ("CVE-2026-59261", "npm", "openclaw", "2026.5.28"),
+])
+def test_default_status_affected_ends_where_its_only_ranges_end(cve: str, ecosystem: str, name: str,
+                                                                end: str) -> None:
+    """Read with the default covering the rest, each reported every release: repomix's
+    current 1.19.0 at CRITICAL, so `aak scan` failed on it."""
+    (affected,) = nvd_feed._cna_data(_record(cve)["cve"])
+    assert affected["defaultStatus"] == "affected"
+    assert _ranges(affected["versions"], ecosystem, default="affected") == (
+        [{"introduced": "0", "fixed": end}], [])
+    (entry,) = nvd_feed.record_entries(_record(cve), nvd_feed.load_package_map())
+    assert (entry["ecosystem"], entry["name"], entry["ranges"]) == (ecosystem, name, [{"introduced": "0", "fixed": end}])
+
+
+@pytest.mark.parametrize(("versions", "expected"), [
+    # an end of "*" is open: every release
+    ([{"version": "0", "lessThan": "*", "versionType": "semver", "status": "affected"}],
+     ([{"introduced": "0"}], [])),
+    # no version rows: the default alone, every release
+    ([], ([{"introduced": "0"}], [])),
+    # one closed range beside an open one: the open one already covers the rest
+    ([{"version": "0", "lessThan": "1.0.0", "versionType": "semver", "status": "affected"},
+      {"version": "2.0.0", "lessThan": "*", "versionType": "semver", "status": "affected"}],
+     ([{"introduced": "0"}, {"introduced": "0", "fixed": "1.0.0"}, {"introduced": "2.0.0"}], [])),
+    # a listed release beside a closed range: the default still covers the rest
+    ([{"version": "0", "lessThan": "1.0.0", "versionType": "semver", "status": "affected"},
+      {"version": "1.5.0", "versionType": "semver", "status": "affected"}],
+     ([{"introduced": "0"}, {"introduced": "0", "fixed": "1.0.0"}], ["1.5.0"])),
+    # an affected row and an excluded one: unchanged, the gaps around the exclusion
+    ([{"version": "0", "lessThan": "1.0.0", "versionType": "semver", "status": "affected"},
+      {"version": "2.0.0", "lessThan": "2.4.1", "versionType": "semver", "status": "unaffected"}],
+     ([{"introduced": "0", "fixed": "2.0.0"}, {"introduced": "2.4.1"}, {"introduced": "0", "fixed": "1.0.0"}], [])),
+])
+def test_default_status_affected_still_covers_the_rest_in_every_other_shape(
+        versions: list[dict[str, Any]], expected: object) -> None:
+    assert _ranges(versions, "npm", default="affected") == expected
+
+
 @pytest.mark.parametrize("versions", [
     [{"version": "2.4.1", "status": "unaffected"}],
     [{"version": "2.0.0", "lessThanOrEqual": "2.4.0", "versionType": "semver", "status": "unaffected"}],
