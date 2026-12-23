@@ -124,9 +124,16 @@ ever carry them. LiteLLM published 27 between 16 and 18 Dec 2026, two CRITICAL, 
 nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-published-on-a-project-repository.md)).
 
 - A package is read only through a reviewed row of `data/repo_advisory_sources.json`, added once the
-  package's own registry record names the repository (`checked` says which field). Six rows on 21 Dec:
-  litellm, mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
-  langgraph-checkpoint, open-webui. A repository's advisories for packages no row names are not read.
+  package's own registry record names the repository (`checked` says which field). The rows: litellm,
+  mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
+  langgraph-checkpoint, open-webui, awslabs.aws-serverless-mcp-server, @zereight/mcp-gitlab, fastmcp,
+  fastmcp-slim and eve. A repository's advisories for packages no row names are not read (FastMCP's
+  for npm `@prefecthq/fastmcp-ts`, gitlab-mcp's for its Docker image).
+- `fastmcp` requires `fastmcp-slim` at its own version, and FastMCP's advisories name both, so a file
+  that declares both reports each advisory once per package. The @zereight/mcp-gitlab row is there for
+  GHSA-7c3w-fxgh-frc7, below 2.1.32: NVD's CVE-2026-61462 for the same flaw ends at 2.1.18, and no other
+  source covers 2.1.18 to 2.1.30
+  ([why](../decisions/2026-12-23-cna-closed-range-under-default-affected.md)).
 - Only the release refresh reads them (`GITHUB_TOKEN=$(gh auth token) make bundled-feeds`); without a
   token it keeps the list the file has and says so. `aak update` makes no call for them: its cache has
   no `repo_advisories` key and borrows the bundled list, so every cached feed's `bundledLists` names it,

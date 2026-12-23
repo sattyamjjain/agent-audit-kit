@@ -10,11 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The bundled advisory feed reads the security advisories of zereight/gitlab-mcp for `@zereight/mcp-gitlab`. A scan now reports releases below 2.1.32 for its GHSA-7c3w-fxgh-frc7, a path traversal through `job_id`. NVD's record of the same flaw, CVE-2026-61462, ends at 2.1.18. (#1592)
+- The bundled advisory feed reads the security advisories of PrefectHQ/fastmcp for `fastmcp` and `fastmcp-slim`, and of vercel/eve for `eve`. A scan with the bundled feed reported no advisory for any `fastmcp` release before this. It now reports 4.2.10 for GHSA-c2xp-w798-5c6j, where a malicious MCP server can run code in the client, and `eve` from 0.7.0 below 0.83.0 for GHSA-jhmh-wq24-gp3p. (#1592)
 
 ### Fixed
 
 - The bundled malicious-release feed takes misspellings of `@modelcontextprotocol`, `mcp-remote`, `mcp-handler` and `chrome-devtools-mcp`. GitHub listed 33 malicious npm packages of that kind on 22 December 2026, and the feed in 0.7.15 held five of them. The other 28, `@modelcontextprotcol/sever` and `mpc-remote` among them, are in it now. (#1592)
 - AAK-KNOWN-VULN-001 no longer reports every release of `repomix`, `@zereight/mcp-gitlab` and `openclaw`. NVD's records for CVE-2026-59702, CVE-2026-61462 and CVE-2026-59261 give an affected range that ends at 1.14.1, 2.1.18 and 2026.5.28, and AAK read their default status as every release. For repomix that was a CRITICAL, so `aak scan` failed on the current version. (#1592)
+- AAK-KNOWN-VULN-002 no longer reports DB-GPT's `eosphorosai/dbgpt` and `eosphorosai/dbgpt-openai` images from v0.8.2 for CVE-2026-73034. NVD's record ends at 0.8.1, and the same default-status reading made it every release, so a compose file on the current v0.8.3 failed `aak scan` at CRITICAL. (#1592)
 
 ## [0.7.15] - 2026-12-22
 

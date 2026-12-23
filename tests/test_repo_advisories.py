@@ -289,13 +289,14 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("PyPI", "awslabs.aws-serverless-mcp-server", "awslabs/mcp"),
         ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp"),
         ("PyPI", "fastmcp", "PrefectHQ/fastmcp"),
-        ("PyPI", "fastmcp-slim", "PrefectHQ/fastmcp")]
+        ("PyPI", "fastmcp-slim", "PrefectHQ/fastmcp"),
+        ("npm", "eve", "vercel/eve")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
     # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
-    # 22 Dec, and mcp-gitlab, fastmcp and fastmcp-slim on 23 Dec.
+    # 22 Dec, and mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec.
     assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22", "2026-12-23") for row in rows)
     dates = [row["reviewed"] for row in rows]
-    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 3)
+    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 4)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -421,6 +422,26 @@ def test_a_file_naming_fastmcp_and_fastmcp_slim_reports_each_advisory_once_per_p
     assert len(hits) == 2
     assert sorted(f.evidence.split(" in requirements.txt")[0] for f in hits) == [
         "`fastmcp-slim==4.2.10`", "`fastmcp==4.2.10`"]
+
+
+#: Eve's advisory of 18 Dec 2026: unauthenticated code execution on the local Workflow world.
+EVE_RCE = "GHSA-jhmh-wq24-gp3p"
+
+
+@pytest.mark.parametrize(("version", "reported"), [("0.82.0", True), ("0.7.0", True), ("0.83.0", False),
+                                                   ("0.6.0", False)])
+def test_eve_below_0_83_0_is_critical(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str,
+                                      reported: bool) -> None:
+    """Unauthenticated remote code execution in self-hosted Eve on the local Workflow world,
+    from 0.7.0 below 0.83.0; the advisory names no CVE and scores CVSS 4.0 9.3."""
+    _bundled_from(monkeypatch, tmp_path, "vercel/eve")
+    findings = scan(_package_json(tmp_path, "eve", version))[0]
+    if not reported:
+        assert findings == []
+        return
+    (finding,) = findings
+    assert (finding.rule_id, finding.severity, evidence_ids(finding.evidence)) == (RULE, Severity.CRITICAL, {EVE_RCE})
+    assert "advisory on github.com/vercel/eve" in finding.evidence
 
 
 # ---- the feed -------------------------------------------------------------------------------------
