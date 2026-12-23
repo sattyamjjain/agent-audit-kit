@@ -48,7 +48,9 @@ OPENCLAW = {_cve(100580): "GHSA-8xxh-v4vc-qvm4", _cve(100570): "GHSA-5mrc-77hj-x
             _cve(100597): "GHSA-crg9-c62w-j2p5", _cve(100579): "GHSA-4wvr-f35r-f8w4",
             _cve(59261): "GHSA-4pqj-3c56-5fqq", _cve(100593): "GHSA-q9j5-4xr6-xqqw",
             _cve(100574): "GHSA-72p2-79fg-pvph"}
-ISSUES = {_cve(100580): 1587, _cve(100570): 1588, _cve(100597): 1589, _cve(100579): 1590, _cve(59261): 1591}
+ISSUES = {_cve(100580): 1587, _cve(100570): 1588, _cve(100597): 1589, _cve(100579): 1590, _cve(59261): 1591,
+          # Filed at 06:02 UTC on 23 Dec, before the section reached main.
+          _cve(158256): 1593, _cve(158234): 1594, _cve(158327): 1595, _cve(158328): 1596, _cve(157949): 1597}
 FIXED_IN_2026_7_1 = (_cve(100580), _cve(100597), _cve(100579), _cve(100593))
 FIXED_IN_2026_8_1 = (_cve(100570), _cve(100574))
 DOTENV = _cve(59261)
@@ -378,7 +380,8 @@ def _dry_run(w: Any, ledger: Path, state: Path) -> list[str]:
     return sorted(entry["id"] for entry in found)
 
 
-_HEADING = re.compile(r"\n## 2026-12-23 \((?:unreleased|v\d+\.\d+\.\d+)\): 55 records, 5 filed as #1587 to #1591")
+_HEADING = re.compile(r"\n## 2026-12-23 \((?:unreleased|v\d+\.\d+\.\d+)\): 55 records, 10 filed as #1587 to #1591 "
+                      r"and #1593 to #1597")
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 
 
@@ -459,6 +462,6 @@ def test_the_heading_counts_match_the_rows() -> None:
     quiet = [i for i, r in rows.items() if "**Not reported**" in r]
     heading = _section().splitlines()[1]
     assert re.sub(r"\([^)]*\)", "(LABEL)", heading, count=1) == (
-        f"## 2026-12-23 (LABEL): {len(rows)} records, {len(filed)} filed as #1587 to #1591 and "
+        f"## 2026-12-23 (LABEL): {len(rows)} records, {len(filed)} filed as #1587 to #1591 and #1593 to #1597, "
         f"{len(rows) - len(filed)} the watcher has not filed, {len(feed)} left to the advisory feed, "
         f"{len(quiet)} not reported")

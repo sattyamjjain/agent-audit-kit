@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-23 (unreleased): 55 records, 5 filed as #1587 to #1591 and 50 the watcher has not filed, 52 left to the advisory feed, 3 not reported
+## 2026-12-23 (unreleased): 55 records, 10 filed as #1587 to #1591 and #1593 to #1597, 45 the watcher has not filed, 52 left to the advisory feed, 3 not reported
 
 The 23 Dec order names the five OpenClaw records the watcher filed on 2026-12-22 at 23:07 UTC as
 #1587 to #1591 and the two its cap held back, FastMCP's five advisories of 22 December and Eve's,
@@ -40,7 +40,9 @@ advisories under tests/fixtures/osv, and the three repositories' advisories, tri
 tests/fixtures/repo_advisories. Each claim is measured in tests/test_cve_batch_2026_12_23.py and in
 scans of one-file projects with the bundled feed, on 0.7.15 and on this change; the test also runs
 the watcher offline on this week's records, and with this section it files none. No record gets a
-pin: this change adds no rule.
+pin: this change adds no rule. The watcher filed CVE-2026-158256, CVE-2026-158234, CVE-2026-158327,
+CVE-2026-158328 and CVE-2026-157949 as #1593 to #1597 at 06:02 UTC on 2026-12-23, before this
+section reached `main`.
 
 ### CVE-2026-100580 (#1587), CVE-2026-100570 (#1588), CVE-2026-100597 (#1589), CVE-2026-100579 (#1590), CVE-2026-100593 and CVE-2026-100574 (not filed): left to the advisory feed
 
@@ -150,7 +152,7 @@ to 4.2.7 at MEDIUM and 4.2.8 not at all, measured. The code ships in `fastmcp-sl
 requires at its own version; the record names fastmcp alone, so a project that declares only
 `fastmcp-slim` is not reported for it. No pin.
 
-### CVE-2026-158234, CVE-2026-158327 and CVE-2026-158328 (not filed): left to the advisory feed
+### CVE-2026-158234 (#1594), CVE-2026-158327 (#1595) and CVE-2026-158328 (#1596): left to the advisory feed
 
 **Flowise's and SGLang's records of 22 December, 23:18 UTC.** VulnCheck's CVE-2026-158234 (CVSS 3.1
 7.5, 4.0 8.7, CWE-212; NVD status Deferred): Flowise 3.1.0 through 3.1.4's
@@ -172,7 +174,7 @@ carries NVD's three entries: AAK-KNOWN-VULN-001 reports `flowise` 3.1.4 at HIGH 
 this record, and `sglang` 1.0.0 for both at HIGH and 1.0.1 for CVE-2026-158328, measured. The
 Flowise pins name other records. No pin: this change adds no rule.
 
-### CVE-2026-158277 and CVE-2026-158256 (not filed): left to the advisory feed
+### CVE-2026-158277 (not filed) and CVE-2026-158256 (#1593): left to the advisory feed
 
 **Laravel Boost's and Tidewave's records name their packages.** VulnCheck's CVE-2026-158277 (CVSS
 3.1 4.8, 4.0 6.3, CWE-295; NVD status Received): before 2.11.2, Laravel Boost's
@@ -189,7 +191,7 @@ a scan with the bundled feed reports neither, measured; after `aak update`, AAK-
 reports laravel/boost v2.11.1 in a composer.lock at MEDIUM and tidewave 0.9.1 in a Gemfile.lock at
 HIGH, and neither fixed release, measured. No pin: this change adds no rule.
 
-### CVE-2026-157062, CVE-2026-157949 and CVE-2026-158275 (not filed): not reported
+### CVE-2026-157062 (not filed), CVE-2026-157949 (#1597) and CVE-2026-158275 (not filed): not reported
 
 **MCPControl's, Quarkus's and Snipe-IT's records name nothing AAK maps.** VulDB's CVE-2026-157062
 (CVSS 3.1 7.3, CWE-287): MCPControl 0.2.0's `createHttpServer` in src/server.ts serves the SSE
@@ -229,7 +231,7 @@ The three gitlab-mcp pins report their own records on those lines. No pin.
 | GHSA-jhmh-wq24-gp3p | 9.3 | `eve` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 0.7.0 below 0.83.0 at CRITICAL from the repository's advisory, which the bundled feed carries through this change's vercel/eve row, measured. No pin. | not filed |
 | CVE-2026-100580 | 8.8 | `openclaw` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.7.1 at HIGH from OSV's record (GHSA-8xxh-v4vc-qvm4), which the bundled feed carries, measured. No pin. | #1587 |
 | GHSA-c2xp-w798-5c6j | 8.8 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 2.10.0 below 3.4.17 and from 4.0.0a1 below 4.2.11 at HIGH, and `fastmcp-slim` from 3.3.0b1, from the repository's advisory, which the bundled feed carries through this change's PrefectHQ/fastmcp rows, measured. No pin. | not filed |
-| CVE-2026-158256 | 8.8 | `tidewave` (RubyGems) | **Advisory feed**: after `aak update` `AAK-KNOWN-VULN-001` reports from 0.2.0 below 0.9.2 at HIGH in a Gemfile.lock from NVD's entry, measured; the bundled feed's lane does not admit the name. No pin. | not filed |
+| CVE-2026-158256 | 8.8 | `tidewave` (RubyGems) | **Advisory feed**: after `aak update` `AAK-KNOWN-VULN-001` reports from 0.2.0 below 0.9.2 at HIGH in a Gemfile.lock from NVD's entry, measured; the bundled feed's lane does not admit the name. No pin. | #1593 |
 | GHSA-j3v2-3fr4-48w8 | 8.8 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.1.69 up to 2.3.29 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | GHSA-mfp5-5gv8-2ph2 | 8.8 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.1.69 up to 2.3.26 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | CVE-2026-61462 | 8.6 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.1.18 at HIGH from NVD's entry, which the bundled feed carries, and 3.4.3 no longer; the project's GHSA-7c3w-fxgh-frc7 for the same flaw reports below 2.1.32, measured. No pin. | not filed |
@@ -243,9 +245,9 @@ The three gitlab-mcp pins report their own records on those lines. No pin.
 | CVE-2026-100570 | 7.8 | `openclaw` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2026.3.28 below 2026.8.1 at HIGH from OSV's record (GHSA-5mrc-77hj-xjxv), which the bundled feed carries, measured. No pin. | #1588 |
 | GHSA-frxm-jmmc-j2xh | 7.7 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2.1.62 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | CVE-2026-100579 | 7.6 | `openclaw` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.7.1 at HIGH from OSV's record (GHSA-4wvr-f35r-f8w4), which the bundled feed carries, measured. No pin. | #1590 |
-| CVE-2026-158234 | 7.5 | `flowise` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 3.1.0 up to 3.1.4, the latest release, at HIGH from NVD's entry, which the bundled feed carries, measured. No pin. | not filed |
-| CVE-2026-158327 | 7.5 | `sglang` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 1.0.1 at HIGH from NVD's entry, which the bundled feed carries, measured. No pin: `AAK-SGLANG-CVE-2026-126021-001`'s floor is another flaw's. | not filed |
-| CVE-2026-158328 | 7.5 | `sglang` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 1.0.1, the latest, at HIGH from NVD's entry, which the bundled feed carries, measured. No pin: no fixed release. | not filed |
+| CVE-2026-158234 | 7.5 | `flowise` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 3.1.0 up to 3.1.4, the latest release, at HIGH from NVD's entry, which the bundled feed carries, measured. No pin. | #1594 |
+| CVE-2026-158327 | 7.5 | `sglang` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 1.0.1 at HIGH from NVD's entry, which the bundled feed carries, measured. No pin: `AAK-SGLANG-CVE-2026-126021-001`'s floor is another flaw's. | #1595 |
+| CVE-2026-158328 | 7.5 | `sglang` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 1.0.1, the latest, at HIGH from NVD's entry, which the bundled feed carries, measured. No pin: no fixed release. | #1596 |
 | GHSA-24vp-rch2-gjqq | 7.5 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.1.30 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | GHSA-vhp9-2xfv-rrfv | 7.5 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.77 up to 2.2.6 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | GHSA-3fwh-c74v-78v3 | 7.4 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 3.1.1 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
@@ -254,7 +256,7 @@ The three gitlab-mcp pins report their own records on those lines. No pin.
 | GHSA-v279-9wq4-63rm | 7.1 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2.1.63 at HIGH from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | GHSA-64g9-hrwx-9g6m | 6.6 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.0.11 up to 2.2.6 at MEDIUM from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | CVE-2026-59261 | 6.5 | `openclaw` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.5.28 at HIGH from OSV's record (GHSA-4pqj-3c56-5fqq), which the bundled feed carries, and 2026.5.28 and later no longer, measured. No pin. | #1591 |
-| CVE-2026-157949 | 6.5 | Quarkus MCP server (`io.quarkiverse.mcp:quarkus-mcp-server-core`) | **Not reported**: the record names a Red Hat product and a package in Red Hat's own browser, no registry coordinate, and the project publishes no advisory for it. No pin. | not filed |
+| CVE-2026-157949 | 6.5 | Quarkus MCP server (`io.quarkiverse.mcp:quarkus-mcp-server-core`) | **Not reported**: the record names a Red Hat product and a package in Red Hat's own browser, no registry coordinate, and the project publishes no advisory for it. No pin. | #1597 |
 | GHSA-7cr4-55f8-p36f | 6.5 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2.1.63 at MEDIUM from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | GHSA-ph8m-54rc-77fp | 6.5 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2.1.62 at MEDIUM from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
 | GHSA-q96h-922g-m3h3 | 6.5 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.1.58 up to 2.3.7 at MEDIUM from the repository's advisory, which the bundled feed carries through this change's zereight/gitlab-mcp row, measured. No pin. | not filed |
