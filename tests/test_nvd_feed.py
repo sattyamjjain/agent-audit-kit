@@ -173,9 +173,13 @@ def test_the_reviewed_map_names_each_package_s_own_repository() -> None:
         # The code ships in fastmcp-slim, which fastmcp requires at its own version; a record
         # naming fastmcp maps to fastmcp alone (see the row's `checked`).
         ("PrefectHQ", "fastmcp", "PyPI", "fastmcp", "github.com/prefecthq/fastmcp"),
+        # IBM's records name the product with no package; the image is the image pins' (see `checked`).
+        ("IBM", "ContextForge MCP Gateway", "PyPI", "mcp-contextforge-gateway", "github.com/ibm/mcp-context-forge"),
+        # MongoDB's record names two more npm packages and an image; this row maps only the server.
+        ("MongoDB", "MongoDB MCP Server", "npm", "mongodb-mcp-server", "github.com/mongodb-js/mongodb-mcp-server"),
     ]
     assert {row.reviewed for row in rows} == {"2026-10-30", "2026-11-02", "2026-11-07", "2026-12-11", "2026-12-12",
-                                              "2026-12-23"}
+                                              "2026-12-23", "2026-12-24"}
 
 
 # ---- the order's cases, on the bundled feed -----------------------------------------------------------

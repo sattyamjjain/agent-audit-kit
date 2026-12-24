@@ -629,8 +629,8 @@ available) before shipping:
     DBHub rows; the image is a row in container_image_pins. A stated version required)
   - deeptutor                      >= 1.4.10, no fix  (CVE-2026-142227; a partner turn's MCP
     tools were judged by the partner's saved list alone, so a revoked grant stayed usable.
-    The floor is the next patch after 1.7.5, the newest, so an unversioned reference is
-    reported; PyPI only)
+    The floor is the next patch after 1.7.7, the newest on 2026-12-24, so an unversioned
+    reference is reported; PyPI only)
   - @gomission/mcp                 0.2.0 <= v < 0.2.2  (CVE-2026-142158; compound tool names
     such as get_and_send_email were classed as reads and skipped the hold. npm only, a stated
     version required; 0.3.0-beta.1 reads as 0.3.0 and is not reported)
@@ -1536,7 +1536,9 @@ _PINS: tuple[_Pin, ...] = (
     # (1.0.2), CVE-2026-78573 (1.0.8), CVE-2026-53709 (a published default JWT key
     # and the platform-admin bootstrap, fixed 1.0.2), CVE-2026-53711 (an Admin UI
     # stored XSS, fixed 0.3.1) and CVE-2026-8355 (OAuth gateway registration posts
-    # to a caller's token URL, fixed 1.0.6). No `introduced`, so every one of them
+    # to a caller's token URL, fixed 1.0.6); on 2026-12-24 IBM's CVE-2026-11918 (nested
+    # payloads past the filter plugins, fixed 1.0.5) and CVE-2026-77825 (admin log download
+    # outside the log folder, fixed 1.0.9). No `introduced`, so every one of them
     # fires. The image the README runs has a row in `container_image_pins`.
     _Pin("AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001", "mcp-contextforge-gateway",
          ("mcp-contextforge-gateway",), (1, 0, 9),
@@ -3839,14 +3841,17 @@ _PINS: tuple[_Pin, ...] = (
     # administrator revoked stayed callable through the partner (CVE-2026-142227, MEDIUM).
     # Read in the wheels: 1.4.9 intersects the partner's list with the grant; 1.4.10's
     # pipeline skips the grant on a partner turn; 1.5.7 moves the same rule into
-    # runtime/providers/authorize.py, unchanged in 1.7.4, 1.7.5 (the newest) and main. No
-    # release is fixed, so the floor is the next patch after 1.7.5. The partners API ships in
-    # `deeptutor-partners`; the decision is in `deeptutor`, the package the record names.
-    _Pin("AAK-MCP-DEEPTUTOR-CVE-2026-142227-001", "deeptutor", ("deeptutor",), (1, 7, 6),
+    # runtime/providers/authorize.py, byte for byte the same from 1.7.4 to 1.7.7 (2026-12-13,
+    # the newest) and in main on 2026-12-24 (blob 6d80537c). No release is fixed, so the floor
+    # is the next patch after 1.7.7. Until 2026-12-24 it was 1.7.6, the next patch after 1.7.5,
+    # and 1.7.6 and 1.7.7 scanned clean. The floor names no published release, so `aak fix`
+    # does not raise it (`no_release`). The partners API ships in `deeptutor-partners`; the
+    # decision is in `deeptutor`, the package the record names.
+    _Pin("AAK-MCP-DEEPTUTOR-CVE-2026-142227-001", "deeptutor", ("deeptutor",), (1, 7, 8),
          introduced=(1, 4, 10),
-         fix_label="no release yet: 1.7.5, the newest, still judges a partner's tools by its "
+         fix_label="no release yet: 1.7.7, the newest, still judges a partner's tools by its "
                    "saved list (affected from 1.4.10)",
-         ecosystem="py"),
+         ecosystem="py", no_release=True),
     # Mission MCP: `classifyToolCall` returned the first matching pattern, and the
     # consequential patterns skipped names holding a read word, so get_and_send_email was a
     # read and went to the wrapped server with no hold (CVE-2026-142158, MEDIUM,
@@ -4466,8 +4471,9 @@ _PINS: tuple[_Pin, ...] = (
          requires_version=True, ecosystem="py"),
     # IBM ContextForge, 2026-12-21: the A2A agent update, state and delete routes ignored an
     # API token's team scope, so a team-scoped token changed, disabled or deleted agents
-    # outside its team (CVE-2026-156321, MEDIUM; VulnCheck's record names every release below
-    # 1.1.3). Read in the wheels: 0.7.0's API tokens carry a team that nothing reads; 0.8.0's
+    # outside its team (CVE-2026-156321; VulnCheck's record names every release below 1.1.3,
+    # and IBM's CVE-2026-128880, the same flaw at 8.1, 1.0.0 through 1.1.2, so the rule is HIGH
+    # from 2026-12-24). Read in the wheels: 0.7.0's API tokens carry a team that nothing reads; 0.8.0's
     # token middleware holds a team-scoped token to its team's servers, tools, resources and
     # prompts (`_check_resource_team_ownership`), and 1.0.0 adds gateways, but no release
     # through 1.1.2 lists A2A agents; 1.1.3 (a784f4ea, IBM/mcp-context-forge PR 7690) adds

@@ -277,6 +277,59 @@ def test_a_range_with_no_end_stays_open_without_one_patched_release_above_it(pat
     assert row["ranges"] == [{"introduced": "1.86.0"}]
 
 
+def _npm(*bounds: tuple[str, str | None, str | None]) -> list[Range]:
+    return [Range(low, fixed, last, "npm") for low, fixed, last in bounds]
+
+
+@pytest.mark.parametrize(("ranges", "expected"), [
+    # n8n's GHSA-2mww-g3mx-q2gq of 23 Dec 2026: `< 1.123.112` and `< 2.50.19`, one fix per line.
+    (_npm(("0", "1.123.112", None), ("0", "2.50.19", None)),
+     _npm(("0", "1.123.112", None), ("2.0.0", "2.50.19", None))),
+    # The order an advisory lists them in is kept; the line is found from the sorted ends.
+    (_npm(("0", "2.50.19", None), ("0", "1.123.112", None)),
+     _npm(("2.0.0", "2.50.19", None), ("0", "1.123.112", None))),
+    # Two minor lines of one major (GHSA-3gj2-h35g-8228: `< 2.50.2`, `< 2.49.7`).
+    (_npm(("0", "2.49.7", None), ("0", "2.50.2", None)),
+     _npm(("0", "2.49.7", None), ("2.50.0", "2.50.2", None))),
+    # Three lines (GHSA-q8rc-7m84-mfvj: `< 2.48.3`, `< 2.47.6`, `< 3.2.2`).
+    (_npm(("0", "2.48.3", None), ("0", "2.47.6", None), ("0", "3.2.2", None)),
+     _npm(("2.48.0", "2.48.3", None), ("0", "2.47.6", None), ("3.0.0", "3.2.2", None))),
+    # An inclusive end marks a line as a fixed one does.
+    (_npm(("0", None, "1.123.111"), ("0", "2.50.19", None)),
+     _npm(("0", None, "1.123.111"), ("2.0.0", "2.50.19", None))),
+    # A range left with no release in it is dropped: `< 2.50.0` after `< 2.49.7` names nothing on 2.50.
+    (_npm(("0", "2.49.7", None), ("0", "2.50.0", None)), _npm(("0", "2.49.7", None))),
+])
+def test_one_fixed_release_per_line_starts_each_later_range_at_its_line(ranges: list[Range],
+                                                                         expected: list[Range]) -> None:
+    """Read as written, `< 2.50.19` admits 1.123.112, which fixes `< 1.123.112`, so every fixed
+    1.x release would be reported."""
+    assert advisory_feed._by_release_line(ranges) == expected
+
+
+@pytest.mark.parametrize("ranges", [
+    _npm(("1.0.0", "1.123.112", None), ("0", "2.50.19", None)),     # one range has a start: one open range
+    _npm(("1.0.0", "1.123.112", None), ("2.0.0", "2.50.19", None)),  # both have a start
+    _npm(("0", "2.50.19", None)),                                    # a single range
+    _npm(("0", "2.50.2", None), ("0", "2.50.7", None)),              # two ends on one minor line
+    _npm(("0", "2.50.2", None), ("0", "2.50.7", None), ("0", "1.123.1", None)),
+    _npm(("0", "2.0.0-rc.3", None), ("0", "1.5.0", None)),           # an end with a suffix
+    _npm(("0", "2.0.0-rc.3", None), ("0", "1.5.0", None), ("0", "3.1.0", None)),
+    _npm(("0", None, "2.1.0-beta.1"), ("0", "1.5.0", None)),
+    _npm(("0", "2.50", None), ("0", "1.123.112", None)),             # an end that is not x.y.z
+])
+def test_ranges_that_say_nothing_about_a_line_stay_as_read(ranges: list[Range]) -> None:
+    assert advisory_feed._by_release_line(ranges) == ranges
+
+
+def test_an_advisory_listing_one_fix_per_line_reports_no_fixed_release() -> None:
+    """The same reading through `repo_advisory_entries`: LiteLLM's 1.108.33 stays fixed."""
+    (row,) = advisory_feed.repo_advisory_entries(_litellm(("< 1.108.33", "1.108.33"), ("< 1.109.5", "1.109.5")),
+                                                 "BerriAI/litellm", SOURCES)
+    assert row["ranges"] == [{"introduced": "0", "fixed": "1.108.33"}, {"introduced": "1.109.0", "fixed": "1.109.5"}]
+    assert row["fixed"] == ["1.108.33", "1.109.5"]
+
+
 def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
     shipped = advisory_feed.load_repo_sources()
     assert [(s.ecosystem, s.name, s.repo) for s in shipped] == [
@@ -290,13 +343,15 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp"),
         ("PyPI", "fastmcp", "PrefectHQ/fastmcp"),
         ("PyPI", "fastmcp-slim", "PrefectHQ/fastmcp"),
-        ("npm", "eve", "vercel/eve")]
+        ("npm", "eve", "vercel/eve"),
+        ("npm", "n8n", "n8n-io/n8n")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
     # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
-    # 22 Dec, and mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec.
-    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22", "2026-12-23") for row in rows)
+    # 22 Dec, mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec, and n8n on 24 Dec.
+    days = ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24")
+    assert all(row["checked"] and row["reviewed"] in days for row in rows)
     dates = [row["reviewed"] for row in rows]
-    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 4)
+    assert tuple(dates.count(day) for day in days) == (6, 1, 4, 1)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -442,6 +497,52 @@ def test_eve_below_0_83_0_is_critical(tmp_path: Path, monkeypatch: pytest.Monkey
     (finding,) = findings
     assert (finding.rule_id, finding.severity, evidence_ids(finding.evidence)) == (RULE, Severity.CRITICAL, {EVE_RCE})
     assert "advisory on github.com/vercel/eve" in finding.evidence
+
+
+#: n8n's advisory of 23 Dec 2026: a member who can edit workflows runs code on the host through the
+#: Code node's HTTP Request agent options. Fixed in 1.123.112 and 2.50.19; no CVE id.
+N8N_CODE_NODE = "GHSA-2mww-g3mx-q2gq"
+#: The five of the seven advisories of 23 Dec that n8n fixed on both lines (`< 1.123.112`, `< 2.50.19`).
+N8N_BOTH_LINES = {N8N_CODE_NODE, "GHSA-35pc-7m6h-6c56", "GHSA-p92p-r46p-g8gw", "GHSA-grmv-q83v-hvpr",
+                  "GHSA-74cg-w924-5fhq", "GHSA-w8hp-vwfm-fppx"}
+
+
+@pytest.mark.parametrize(("version", "reported"), [
+    ("2.50.18", True), ("2.50.19", False), ("2.50.20", False),
+    ("1.123.111", True), ("1.123.112", False),   # read as written, `< 2.50.19` admits the fixed 1.123.112
+    ("2.0.0", True),
+])
+def test_n8n_reports_ghsa_2mww_g3mx_q2gq_below_each_lines_fix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                              version: str, reported: bool) -> None:
+    """n8n published seven advisories on 23 Dec 2026 with no CVE id, and OSV answered 404 for
+    each, so 0.7.16 reported nothing for `n8n` 2.50.18."""
+    _bundled_from(monkeypatch, tmp_path, "n8n-io/n8n")
+    findings = scan(_package_json(tmp_path, "n8n", version))[0]
+    hits = [f for f in findings if N8N_CODE_NODE in evidence_ids(f.evidence)]
+    assert bool(hits) is reported
+    assert all(f.rule_id == RULE and f.severity is Severity.HIGH for f in hits)
+    assert all("advisory on github.com/n8n-io/n8n" in f.evidence for f in hits)
+
+
+def test_n8n_2_50_18_gets_all_seven_and_the_fixed_releases_only_the_one_with_no_1_x_fix(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """GHSA-73vr-6rfj-jg48 lists only `< 2.50.19` for npm, so 1.123.112 stays reported for it."""
+    _bundled_from(monkeypatch, tmp_path, "n8n-io/n8n")
+    ids = {v: {i for f in scan(_package_json(tmp_path, "n8n", v))[0] for i in evidence_ids(f.evidence)}
+           for v in ("2.50.18", "2.50.19", "1.123.112")}
+    assert ids["2.50.18"] == N8N_BOTH_LINES | {"GHSA-73vr-6rfj-jg48"}
+    assert ids["2.50.19"] == set()
+    assert ids["1.123.112"] == {"GHSA-73vr-6rfj-jg48"}
+
+
+def test_the_n8n_row_reads_only_the_npm_package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """n8n's advisories also name the n8nio/n8n image, as `docker` or `other`; the row reads npm alone."""
+    rows = json.loads(_bundled_from(monkeypatch, tmp_path, "n8n-io/n8n").read_text())["repo_advisories"]
+    assert {(r["ecosystem"], r["name"]) for r in rows} == {("npm", "n8n")}
+    assert len(rows) == 7
+    (code_node,) = [r for r in rows if r["id"] == N8N_CODE_NODE]
+    assert code_node["ranges"] == [{"introduced": "0", "fixed": "1.123.112"}, {"introduced": "2.0.0", "fixed": "2.50.19"}]
+    assert (code_node["severity"], code_node["scored_by"], code_node["rated"]) == ("HIGH", "github", "HIGH")
 
 
 # ---- the feed -------------------------------------------------------------------------------------

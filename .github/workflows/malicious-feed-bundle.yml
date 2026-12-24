@@ -9,7 +9,8 @@ name: Bundled malicious-release feed
 # (a name token such as mcp, claude, agent, qwen or gradio, a token that starts
 # with one such as skilldrop or mcpserver, a typosquat of an agent-host
 # dependency such as agentkeepalive, a misspelling of a real MCP package name
-# such as @modelcontextprotcol/sever or mpc-remote, or a package the pin tables
+# such as @modelcontextprotcol/sever or mpc-remote, a name token that names a
+# coding agent such as codebuff or opencode, or a package the pin tables
 # name; at most 50 a run), and appends their OSV records to the file. Other typosquats stay out;
 # `agent-audit-kit update` builds the full list.
 #

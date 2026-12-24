@@ -228,6 +228,8 @@ _REPO_URL_RE = re.compile(r"https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38
 _CONSTRAINT_RE = re.compile(r"(>=|<=|<|=)\s*([0-9A-Za-z][0-9A-Za-z.+!_-]{0,63})")
 _PATCHED_RE = re.compile(r"(?<![0-9A-Za-z.])[0-9][0-9A-Za-z.+!_-]{0,63}")
 _REPO_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}")
+#: A release with no suffix, the only end `_by_release_line` reads a release line from.
+_PLAIN_RELEASE_RE = re.compile(r"(\d{1,9})\.(\d{1,9})\.(\d{1,9})")
 
 
 def cache_path() -> Path:
@@ -755,6 +757,49 @@ def _closed_at_patch(row: Range, patched: list[str]) -> Range:
     return Range(row.introduced, fix, None, row.ecosystem)
 
 
+def _by_release_line(ranges: list[Range]) -> list[Range]:
+    """`ranges`, with each range that has no start begun at the release line after the one
+    the range below it ends on.
+
+    A project that keeps several release lines can publish one fixed release per line, each
+    as a range with no start: n8n wrote `< 1.123.112` beside `< 2.50.19` on 23 Dec 2026.
+    Read as written the second range admits 1.123.112, the first range's fix, so every fixed
+    1.x release would be reported; GitHub's reviewed copies of such advisories start the
+    later line at its first release. So when two or more ranges have no start and each ends
+    at a plain x.y.z release on a minor line of its own, the ends are sorted, the lowest
+    keeps its open start, and each later one starts at the next line after the end below it:
+    the next major where the two ends' majors differ (1.123.112 then 2.50.19 gives 2.0.0),
+    else the next minor (2.49.7 then 2.50.2 gives 2.50.0). A range left with no release in
+    it is dropped. A range with a start is kept as read, and is not an end below another.
+    Two ends on one minor line, or an end with a pre-release or other suffix, say nothing
+    about where a line begins, so every range then stays as read.
+    """
+    ends: list[tuple[tuple[int, int, int], Range]] = []
+    for row in ranges:
+        if row.introduced != "0":
+            continue
+        end = row.fixed if row.fixed is not None else row.last_affected
+        found = _PLAIN_RELEASE_RE.fullmatch(end) if end is not None else None
+        if found is None:
+            return ranges
+        ends.append(((int(found.group(1)), int(found.group(2)), int(found.group(3))), row))
+    if len(ends) < 2 or len({key[:2] for key, _ in ends}) != len(ends):
+        return ranges
+    ends.sort(key=lambda pair: pair[0])
+    starts: dict[Range, tuple[tuple[int, int, int], tuple[int, int, int]]] = {}
+    for (below, _), (upper, row) in zip(ends, ends[1:]):
+        starts[row] = ((below[0] + 1, 0, 0) if upper[0] != below[0] else (below[0], below[1] + 1, 0), upper)
+    out: list[Range] = []
+    for row in ranges:
+        if row not in starts:
+            out.append(row)
+            continue
+        start, upper = starts[row]
+        if start < upper or (row.fixed is None and start == upper):
+            out.append(Range(".".join(map(str, start)), row.fixed, row.last_affected, row.ecosystem))
+    return out
+
+
 def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSource]) -> list[dict[str, Any]]:
     """Feed entries, one per package a reviewed row names, for one security advisory
     the GitHub repository `repo` ("owner/name") published, as GitHub's REST API returns it
@@ -763,7 +808,8 @@ def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSou
     The entry has the OSV entries' shape (`advisory_entries`): `id` the GHSA id and its
     CVE, when GitHub gives one, in `aliases`, as OSV files a GitHub advisory; `ranges`
     from each `vulnerable_version_range` (`repo_version_range`), a range with no end
-    ended at its one patched release (`_closed_at_patch`), and `fixed` from those and
+    ended at its one patched release (`_closed_at_patch`), ranges that give one fixed
+    release per release line read one per line (`_by_release_line`), and `fixed` from those and
     `patched_versions`; `severity`, `score` and `scored_by` as `_repo_severity`
     decides them; `modified` the advisory's `updated_at`; `url` its page; plus
     `source: "repo"` and `repo`. An advisory that is not published, is withdrawn or has
@@ -804,7 +850,7 @@ def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSou
         patched.extend(named)
     out: list[dict[str, Any]] = []
     for (ecosystem, canonical), (ranges, listed, patched) in packages.items():
-        unique = list(dict.fromkeys(ranges))
+        unique = _by_release_line(list(dict.fromkeys(ranges)))
         extra = sorted({v for v in listed if not any(row.admits(v) for row in unique)})
         fixed = list(dict.fromkeys([row.fixed for row in unique if row.fixed is not None] + patched))
         out.append({

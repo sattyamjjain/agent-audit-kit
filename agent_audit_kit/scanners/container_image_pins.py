@@ -589,7 +589,7 @@ _PINS: tuple[_ImagePin, ...] = (
         (1, 0, 9), "below 1.0.9", "Fixed in 1.0.9.",
         ("CVE-2026-77822", "CVE-2026-18905", "CVE-2026-18486", "CVE-2026-18489",
          "CVE-2026-53710", "CVE-2026-78573", "CVE-2026-53709", "CVE-2026-53711",
-         "CVE-2026-8355"),
+         "CVE-2026-8355", "CVE-2026-11918", "CVE-2026-77825"),
     ),
     # CVE-2026-18484 (MEDIUM): a federated tool whose computed name collides with an
     # existing tool's makes `tools/call` fail for everyone, fixed in 1.1.0 (#6534). The
@@ -628,15 +628,16 @@ _PINS: tuple[_ImagePin, ...] = (
         (1, 1, 2), "from 1.0.0 below 1.1.2", "Fixed in 1.1.2.", ("CVE-2026-136657",),
         introduced=(1, 0, 0),
     ),
-    # CVE-2026-156321 (MEDIUM), fixed only in 1.1.3: the A2A agent update, state and delete
-    # routes ignored an API token's team scope. The pin table's row reads the package from
+    # CVE-2026-156321, fixed only in 1.1.3: the A2A agent update, state and delete routes
+    # ignored an API token's team scope. IBM's CVE-2026-128880 (8.1) is the same flaw (PR 7690),
+    # so the rule is HIGH from 2026-12-24, where VulnCheck's record alone made it MEDIUM. The pin table's row reads the package from
     # 0.8.0, where the token middleware first holds a team-scoped token to its team; the
     # image carries 0.8.0 and v0.8.0 tags. On 2026-12-21 `latest` was the v1.1.3 digest
     # (sha256:527b7e26), fixed.
     _ImagePin(
         "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001", "IBM ContextForge MCP Gateway",
         "ghcr.io/ibm/mcp-context-forge",
-        (1, 1, 3), "from 0.8.0 below 1.1.3", "Fixed in 1.1.3.", ("CVE-2026-156321",),
+        (1, 1, 3), "from 0.8.0 below 1.1.3", "Fixed in 1.1.3.", ("CVE-2026-156321", "CVE-2026-128880"),
         introduced=(0, 8, 0),
     ),
     # Amazon's MCP Gateway & Registry (agentic-community/mcp-gateway-registry) runs

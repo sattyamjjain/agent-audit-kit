@@ -77,6 +77,13 @@
       "repo": "https://github.com/vercel/eve",
       "reviewed": "2026-12-23",
       "checked": "npm's registry record for eve (latest 1.25.0) gives repository.url git+https://github.com/vercel/eve.git, directory packages/eve, as every release from 0.6.0-beta.3 (9 Jun 2026) does; 0.2.4 to 0.5.4 (2011 to 2017) name adobe-webplatform/eve, and the advisories read start at 0.7.0."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "n8n",
+      "repo": "https://github.com/n8n-io/n8n",
+      "reviewed": "2026-12-24",
+      "checked": "npm's registry record for n8n (latest 2.50.20) gives repository.url git+https://github.com/n8n-io/n8n.git."
     }
   ]
 }

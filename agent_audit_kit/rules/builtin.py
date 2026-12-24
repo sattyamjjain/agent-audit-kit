@@ -20455,7 +20455,13 @@ _r(
     "`token_url`, but token requests still followed redirects; 1.0.6 stops "
     "following them and checks `redirect_uri` and `jwks_uri` too, below this "
     "floor as well. "
-    "Treat < 1.0.9 (and unpinned) as exposed.",
+    "CVE-2026-11918 (MEDIUM, CVSS 3.1 6.5 from NVD, 5.4 from IBM): through 1.0.4 a signed-in "
+    "user gets nested payload content past checks that inspect it incompletely; IBM names 1.0.5 "
+    "as the fix, where 55fcf010 (IBM/mcp-context-forge PR 5243) makes the regex and deny filter "
+    "plugins scan recursively. CVE-2026-77825 (MEDIUM, 4.9 from IBM): 1.0.0 through 1.0.8 "
+    "confine the admin log download, `GET /v1/admin/logs/file`, with `str.startswith()`, so an "
+    "admin reads `.log`, `.json` and `.jsonl` files in a folder whose path starts with the log "
+    "folder's, fixed in 1.0.9 (904111ae, PR 6393). Treat < 1.0.9 (and unpinned) as exposed.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Upgrade `mcp-contextforge-gateway` to >= 1.0.9 and pin it, or run the "
@@ -20499,6 +20505,13 @@ _r(
         # checking `token_url` itself. Below the floor, so the pin table's row
         # stays as it is.
         "CVE-2026-8355",
+        # 2026-12-24. IBM's records of September name no package, so no section disposed
+        # them until the 24 Dec map row did: CVE-2026-11918 (nested payloads past incomplete
+        # checks, fixed in 1.0.5 per IBM, where 55fcf010 makes the regex and deny filter
+        # plugins scan recursively) and CVE-2026-77825 (the admin log download read outside
+        # the log folder, fixed in 1.0.9 by 904111ae, PR 6393).
+        "CVE-2026-11918",
+        "CVE-2026-77825",
     ],
     owasp_mcp_references=["MCP04:2025", "MCP05:2025", "MCP07:2025", "MCP10:2025"],
     owasp_agentic_references=["ASI02", "ASI03", "ASI04"],
@@ -25037,12 +25050,15 @@ _r(
     "`useClientOAuth` off the check never happens (CVE-2026-115487, CVSS 4.0 9.5, CWE-306 and CWE-862, "
     "googleapis/mcp-toolbox#4254). npm's first release in NVD's range is 0.26.0 (2026-01-27); 1.15.0 "
     "(2026-10-23) checks `authRequired` centrally. AAK-MCP-TOOLBOX-AUTHREQ-001 reports the tools file "
-    "itself.",
+    "itself. 1.15.0 also fixes CVE-2026-158188 (CVSS 4.0 7.6, CWE-287, googleapis/mcp-toolbox PR 4296), "
+    "from 0.31.0: the generic auth provider in tool-level mode checks a token's signature and audience "
+    "but not its issuer, so a token another issuer signed with the same keys and audience passes "
+    "`authRequired` on `/mcp` and `/api`.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Upgrade `@toolbox-sdk/server` to 1.15.0 or later and pin it.",
     sarif_name="McpToolboxAuthRequiredBypassVersion",
-    cve_references=["CVE-2026-115487"],
+    cve_references=["CVE-2026-115487", "CVE-2026-158188"],
     owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-AUTH-01"],
@@ -25051,8 +25067,9 @@ _r(
         "root only, package.json, the MCP configs AAK-SUPPLY-001 reads, claude_desktop_config.json and the "
         "package-lock.json, pnpm-lock.yaml and yarn.lock lockfiles, a range that admits an affected version "
         "included. `latest` was 1.20.0 on 2026-12-15, so a launch that states no version is not reported. It "
-        "reads the version, not whether a tools file uses one of the 25 types; "
-        "AAK-MCP-TOOLBOX-AUTHREQ-001 reads that. The Go module, the container image and a toolbox binary "
+        "reads the version, not whether a tools file uses one of the 25 types or the generic auth "
+        "provider; AAK-MCP-TOOLBOX-AUTHREQ-001 reads the types. CVE-2026-158188 starts at 0.31.0, so "
+        "from 0.26.0 below 0.31.0 the rule names it too. The Go module, the container image and a toolbox binary "
         "started by path state no version AAK reads. "
         "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels "
         "deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, "
@@ -32548,15 +32565,17 @@ _r(
     "team-scoped token to its team's servers, tools, resources and prompts, and 1.0.0 adds "
     "gateways, but no release through 1.1.2 includes A2A agents, whose delete checks only "
     "that the user owns the agent; 1.1.3 (a784f4ea, IBM/mcp-context-forge PR 7690) adds A2A "
-    "agents to the middleware and passes the token's teams to the A2A service.",
-    Severity.MEDIUM,
+    "agents to the middleware and passes the token's teams to the A2A service. IBM's own record "
+    "of the flaw, CVE-2026-128880 (CVSS 3.1 8.1, CWE-863), names 1.0.0 through 1.1.2 and the "
+    "same PR, and this rule takes its score.",
+    Severity.HIGH,
     Category.SUPPLY_CHAIN,
     "Upgrade `mcp-contextforge-gateway` to 1.1.3 or later and pin it, or run the "
     "`ghcr.io/ibm/mcp-context-forge` image at v1.1.3 or later. Until you can, do not hand "
     "team-scoped tokens to callers you would not let manage every A2A agent their user "
     "owns.",
     sarif_name="ContextForgeA2aTeamScopeIgnored",
-    cve_references=["CVE-2026-156321"],
+    cve_references=["CVE-2026-156321", "CVE-2026-128880"],
     owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-SUPPLY-08"],
@@ -32569,9 +32588,9 @@ _r(
         "not reported. The record names every release below 1.1.3; 0.7.0 and earlier are "
         "below this rule's range, since no route of theirs reads a token's team, and are "
         "reported by the CRITICAL ContextForge version pin, below 1.0.9. The bundled advisory "
-        "feed holds the record's own range, so AAK-KNOWN-VULN-001 reports every release below "
-        "1.1.3 at MEDIUM; on a line this rule reports, that finding stands down for this "
-        "rule's. It reads the version, not "
+        "feed holds both records' ranges, so AAK-KNOWN-VULN-001 reports every release below "
+        "1.1.3 at MEDIUM for VulnCheck's and 1.0.0 through 1.1.2 at HIGH for IBM's; on a line "
+        "this rule reports, both stand down for this rule's. It reads the version, not "
         "whether the gateway runs A2A agents or hands out team-scoped tokens. It also reads "
         "`ghcr.io/ibm/mcp-context-forge` tags from 0.8.0 below v1.1.3 in compose files, "
         "Kubernetes manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP "
@@ -35356,8 +35375,8 @@ _r(
     "VulnCheck: through 1.7.4). Read in the wheels: 1.4.9 intersects a partner's list with "
     "`allowed_mcp_tools()`, the grant of the user the turn runs as; 1.4.10 skips the grant on "
     "a partner turn in the chat pipeline; 1.5.7 moves the same rule into `authorize_mcp_tools` "
-    "(runtime/providers/authorize.py), which 1.7.4, 1.7.5 (2026-12-03, the newest) and main "
-    "on 2026-12-07 carry unchanged.",
+    "(runtime/providers/authorize.py), which 1.7.4 to 1.7.7 (2026-12-13, the newest) and main "
+    "on 2026-12-24 carry unchanged.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
     "No fixed release exists. When a user's MCP grant shrinks, remove the revoked tools from "
@@ -35369,13 +35388,13 @@ _r(
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-SUPPLY-08"],
     limitations=(
-        "Reports PyPI `deeptutor` from 1.4.10 through 1.7.5: a requirements*.txt entry at any "
+        "Reports PyPI `deeptutor` from 1.4.10 through 1.7.7: a requirements*.txt entry at any "
         "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
         "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range "
         "that admits an affected version included, and an extra such as `deeptutor[full]` as "
-        "`deeptutor`. No release was fixed on 2026-12-07, so the floor is the next patch, "
-        "1.7.6: a later release is not reported, which is not a claim that it is fixed. "
-        "`latest` was 1.7.5, so a reference that states no version is reported. Releases below "
+        "`deeptutor`. No release was fixed on 2026-12-24, so the floor is the next patch, "
+        "1.7.8: a later release is not reported, which is not a claim that it is fixed. "
+        "`latest` was 1.7.7, so a reference that states no version is reported. Releases below "
         "1.4.10 are not reported: 1.4.0 has no partners and 1.4.9 applies the grant. It reads "
         "the `deeptutor` version, not whether `deeptutor-partners` is installed or partners "
         "are in use, and not `deeptutor-partners` or `deeptutor-server`, which the record does "
@@ -37149,7 +37168,7 @@ _r(
 
 _r(
     "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001",
-    "LiteLLM below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the proxy advisories LiteLLM published on 16 and 18 December 2026, among them any virtual key reading the proxy's credentials",
+    "LiteLLM below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the proxy advisories LiteLLM published from 16 to 23 December 2026, among them any virtual key reading the proxy's credentials",
     "LiteLLM published 27 security advisories for its proxy on its GitHub repository "
     "(BerriAI/litellm) between 16 and 18 December 2026, none with a CVE id. The five of 18 "
     "December: a form Content-Type written in mixed case (`Multipart/form-data`) makes the "
@@ -37168,7 +37187,10 @@ _r(
     "and 1.114.1. The 22 of 16 December (7 HIGH, 12 MEDIUM and 3 LOW, CVSS 3.1 2.7 to "
     "8.5, among them stdio MCP servers set to true_passthrough taking tool calls without "
     "authentication, GHSA-4gmp-6c2c-jx7g) end at 1.108.32, 1.112.8, 1.113.6 and 1.114.0, "
-    "inside this rule's ranges.",
+    "inside this rule's ranges. So does GHSA-92r7-2f3m-h55v of 23 December (CVSS 3.1 8.1): "
+    "from 1.95.0 the MCP gateway's `POST /token` redeemed any `llm_gcode_` ciphertext the "
+    "proxy's shared cipher made, so a team admin could turn one into a 24-hour bearer token "
+    "for any user, proxy admin included.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
     "Upgrade `litellm` to 1.108.33, 1.112.9, 1.113.7, 1.114.1 or later on your release "
@@ -37185,7 +37207,7 @@ _r(
         "GHSA-4qv7-pqh5-76j2", "GHSA-c66c-rh2j-r8qc", "GHSA-4m97-2326-7ghj", "GHSA-cj9v-83wf-546w",
         "GHSA-64mg-x7c3-hgj7", "GHSA-32cr-5g4j-jxgv", "GHSA-jq5f-ffpw-xj7v", "GHSA-j6xq-gq5v-jr64",
         "GHSA-66f6-xwjj-2w44", "GHSA-hhhc-pw35-9c3m", "GHSA-hpwv-qgxp-c4rw", "GHSA-9g9p-q4rr-2ch5",
-        "GHSA-88j6-m55w-9whj", "GHSA-3r6x-69x7-386g", "GHSA-grcm-25j3-jhgf",
+        "GHSA-88j6-m55w-9whj", "GHSA-3r6x-69x7-386g", "GHSA-grcm-25j3-jhgf", "GHSA-92r7-2f3m-h55v",
     ],
     limitations=(
         "Reports `litellm` below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below "
@@ -37196,10 +37218,10 @@ _r(
         "`latest` was 1.114.2 on 2026-12-21, fixed, so a reference that states no version is "
         "not reported. A pre-release folds into its release: 1.113.0rc1 and 1.114.0.dev1 are "
         "reported, as the 16 December advisories list them. It reads the version, not whether "
-        "the proxy runs or which routes and settings it uses, and it names the 27 advisories "
+        "the proxy runs or which routes and settings it uses, and it names the 28 advisories "
         "together: a release from 1.108.21 below 1.108.33 is not affected by "
         "GHSA-pr9m-xfj5-j534, and 1.108.32, 1.112.8 and 1.113.6 by none of the 16 December "
-        "ones. It sets no lower bound: the mixed-case Content-Type read starts in 1.55.3, but "
+        "ones or GHSA-92r7-2f3m-h55v, which starts at 1.95.0. It sets no lower bound: the mixed-case Content-Type read starts in 1.55.3, but "
         "1.55.2 lets a virtual key past the same body check with a Python-literal body, which "
         "the fix's commit also closes, and the earliest affected release of the other "
         "advisories was not read. Neither OSV nor GitHub's global advisory database held these "

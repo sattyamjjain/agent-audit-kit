@@ -40,8 +40,13 @@ takeovers were kept. This script keeps it current, and
    2026-12-22, and the tests above kept only the five whose names hold `mcp`;
    `@modelcontextprotcol/sever` and `mpc-remote` hold no agent token. Of the 506 npm
    and PyPI names GitHub listed as malware from 14 to 22 Dec, the test admits those 28
-   and no other. `scripts/refresh_bundled_advisories.py` reads `agent_lane` alone,
-   since it takes ordinary advisories, not malware ones.
+   and no other. Since 2026-12-24 it also takes a name with a whole token that
+   names a coding agent, from `CODING_AGENT_NAMES` (`codebuff`, `opencode`, `cline`,
+   `aider`, `windsurf`): on 23 Dec GitHub listed codebuff-cli, a fake Codebuff CLI,
+   and no other test admitted it. Of the 1,968 npm and PyPI names GitHub listed as
+   malware from 24 Nov to 24 Dec, this admits codebuff-cli and
+   @levra7/opencode-telegram-bot and no other. `scripts/refresh_bundled_advisories.py`
+   reads `agent_lane` alone, since it takes ordinary advisories, not malware ones.
 
    A compound token starts with an agent token of five letters or more (`agent`,
    `claude`, `codex`, `cursor`, `gemini`, `skill`, `skills`, `openclaw`, ...) or
@@ -194,6 +199,13 @@ COMPOUND_REST = 3
 #: hold the token `mcp` and dropped the other 28 (@modelcontextprotcol/sever,
 #: mpc-remote, mpc-handler, chrome-devtools-mp, ...), since no agent token admits them.
 MCP_PACKAGE_NAMES = ("model" "contextprotocol", "mcp-remote", "mcp-handler", "chrome-devtools-mcp")
+#: Coding agents whose fakes are published as malware. A package name that holds one of
+#: these as a whole token is in the malware lane (`malware_lane`); `agent_lane` does not
+#: read this list. Since 2026-12-24: on 23 Dec GitHub listed codebuff-cli as malware, a
+#: fake Codebuff CLI that OSV's MAL-2026-4533 says sends the user's API key, source code
+#: and chat to a server that is not Codebuff's, and no agent token admitted it. Neither
+#: did one admit @levra7/opencode-telegram-bot (listed 2 Dec, MAL-2026-20959).
+CODING_AGENT_NAMES = ("codebuff", "opencode", "cline", "aider", "windsurf")
 #: At most this many lane packages are kept a run, oldest advisory first.
 LANE_CAP = 50
 _TOKEN_SPLIT_RE = re.compile(r"[-_./@:]+")
@@ -561,7 +573,7 @@ class LaneMatch(NamedTuple):
 
     token: str   # the matching token, `ai-sdk` for a pair, the package name for a pin match
     source: str  # "AGENT_LANE_TOKENS", "MODEL_LANE_TOKENS", "AGENT_HOST_DEPENDENCIES", "COMPOUND",
-    #              PIN_TABLES or "MCP_PACKAGE_NAMES"
+    #              PIN_TABLES, "MCP_PACKAGE_NAMES" or "CODING_AGENT_NAMES"
     detail: str = ""  # a typosquat's or lookalike's distance from its name, a compound's `prefix+rest`
 
     def describe(self) -> str:
@@ -650,15 +662,27 @@ def _mcp_lookalike(ecosystem: str, name: str) -> LaneMatch | None:
     return None
 
 
+def _coding_agent(name: str) -> LaneMatch | None:
+    """The first whole token of the package name that is a `CODING_AGENT_NAMES` entry
+    (`codebuff-cli` by `codebuff`), or None. Whole tokens only, so `clines` and
+    `raider` hold none."""
+    for token in lane_tokens(name):
+        if token in CODING_AGENT_NAMES:
+            return LaneMatch(token, "CODING_AGENT_NAMES")
+    return None
+
+
 def malware_lane(ecosystem: str, name: str) -> LaneMatch | None:
     """Why a malware advisory's package is in the lane this script keeps, or None:
-    `agent_lane`, else a misspelling of a real MCP package name (`_mcp_lookalike`).
-    `agent_lane` alone stays the lane of `scripts/refresh_bundled_advisories.py`, which
-    reads ordinary advisories: there a name two edits from the SDK's scope (the scope
-    with a letter added) is no reason to bundle a package's records. Here the
-    input is malware advisories only, so a lookalike the test admits is confirmed
-    malware, never a clean package. Since 2026-12-23."""
-    return agent_lane(ecosystem, name) or _mcp_lookalike(ecosystem, name)
+    `agent_lane`, else a misspelling of a real MCP package name (`_mcp_lookalike`,
+    since 2026-12-23), else a name token that names a coding agent (`_coding_agent`,
+    since 2026-12-24). `agent_lane` alone stays the lane of
+    `scripts/refresh_bundled_advisories.py`, which reads ordinary advisories: there a
+    name two edits from the SDK's scope (the scope with a letter added), or a package
+    named after a coding agent, is no reason to bundle its records. Here the input is
+    malware advisories only, so a name either test admits is confirmed malware, never
+    a clean package."""
+    return agent_lane(ecosystem, name) or _mcp_lookalike(ecosystem, name) or _coding_agent(name)
 
 
 def decide_package(opener: Opener, advisory: dict[str, Any], ecosystem: str, name: str,

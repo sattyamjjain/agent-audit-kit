@@ -1039,15 +1039,26 @@ def test_g4_each_records_score(cve: str, metric: str, score: float) -> None:
         assert "cvssMetricV31" not in _nvd(cve)["cve"]["metrics"]
 
 
-@pytest.mark.parametrize("cve", [CLAWCODE, CONTEXTFORGE_LLMCHAT, STRANDSTOOLS, POWERSHELL])
+@pytest.mark.parametrize("cve", [CLAWCODE, STRANDSTOOLS, POWERSHELL])
 def test_g4_records_map_to_nothing_in_the_advisory_feed(cve: str) -> None:
     """No packageURL, collectionURL, package row or launch row names them, so `aak update`
-    carries none of the four and only the pins report anything."""
+    carries none of the three and only the pins report anything."""
     assert nvd_feed.record_packages(_nvd(cve), nvd_feed.load_package_map()) == []
     assert nvd_feed.map_launch(_g4_affected(cve), nvd_feed.load_launch_map()) is None
     tally = nvd_feed.Tally()
     assert nvd_feed.record_entries(_nvd(cve), nvd_feed.load_package_map(), tally, nvd_feed.load_launch_map()) == []
     assert tally.unmapped == 1
+
+
+def test_the_contextforge_record_maps_to_the_gateway_package() -> None:
+    """Until 2026-12-24 nothing mapped IBM's record either; the reviewed row for IBM /
+    ContextForge MCP Gateway now maps it to PyPI mcp-contextforge-gateway with IBM's range."""
+    package_map = nvd_feed.load_package_map()
+    assert nvd_feed.record_packages(_nvd(CONTEXTFORGE_LLMCHAT), package_map) == [
+        ("PyPI", "mcp-contextforge-gateway", "map")]
+    (entry,) = nvd_feed.record_entries(_nvd(CONTEXTFORGE_LLMCHAT), package_map, nvd_feed.Tally(),
+                                       nvd_feed.load_launch_map())
+    assert entry["ranges"] == [{"introduced": "1.0.0", "last_affected": "1.1.1"}]
 
 
 @pytest.mark.parametrize("rule_id", sorted(G4_PIN_RULES))
