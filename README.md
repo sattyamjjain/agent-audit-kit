@@ -289,11 +289,11 @@ published malware, and `known_vulns` checks them against OSV's, NVD's and reposi
 `aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,720<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,721<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
-Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->297<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->856<!-- /rule-count --> rules
-(<!-- fix-recipe-coverage:pct -->34.7<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
+Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->296<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->856<!-- /rule-count --> rules
+(<!-- fix-recipe-coverage:pct -->34.6<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
 ships only where the remediation is **deterministic and one-line**: exactly one
 correct edit, confirmable from the diff. [Why the rest stay
 advisory](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/fix.md#the-recipes).

@@ -35356,8 +35356,8 @@ _r(
     "VulnCheck: through 1.7.4). Read in the wheels: 1.4.9 intersects a partner's list with "
     "`allowed_mcp_tools()`, the grant of the user the turn runs as; 1.4.10 skips the grant on "
     "a partner turn in the chat pipeline; 1.5.7 moves the same rule into `authorize_mcp_tools` "
-    "(runtime/providers/authorize.py), which 1.7.4, 1.7.5 (2026-12-03, the newest) and main "
-    "on 2026-12-07 carry unchanged.",
+    "(runtime/providers/authorize.py), which 1.7.4 to 1.7.7 (2026-12-13, the newest) and main "
+    "on 2026-12-24 carry unchanged.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
     "No fixed release exists. When a user's MCP grant shrinks, remove the revoked tools from "
@@ -35369,13 +35369,13 @@ _r(
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-SUPPLY-08"],
     limitations=(
-        "Reports PyPI `deeptutor` from 1.4.10 through 1.7.5: a requirements*.txt entry at any "
+        "Reports PyPI `deeptutor` from 1.4.10 through 1.7.7: a requirements*.txt entry at any "
         "depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` "
         "launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range "
         "that admits an affected version included, and an extra such as `deeptutor[full]` as "
-        "`deeptutor`. No release was fixed on 2026-12-07, so the floor is the next patch, "
-        "1.7.6: a later release is not reported, which is not a claim that it is fixed. "
-        "`latest` was 1.7.5, so a reference that states no version is reported. Releases below "
+        "`deeptutor`. No release was fixed on 2026-12-24, so the floor is the next patch, "
+        "1.7.8: a later release is not reported, which is not a claim that it is fixed. "
+        "`latest` was 1.7.7, so a reference that states no version is reported. Releases below "
         "1.4.10 are not reported: 1.4.0 has no partners and 1.4.9 applies the grant. It reads "
         "the `deeptutor` version, not whether `deeptutor-partners` is installed or partners "
         "are in use, and not `deeptutor-partners` or `deeptutor-server`, which the record does "

@@ -5,7 +5,8 @@
 * CVE-2026-142224 (DBHub, npm and image): `explain_sql` ran the statement behind PostgreSQL's
   ANALYSE spelling. AAK-MCP-DBHUB-CVE-2026-142224-001, MEDIUM, 1.1.0 below 1.6.1.
 * CVE-2026-142227 (DeepTutor, PyPI): a partner turn's MCP tools judged by the partner's saved
-  list alone. AAK-MCP-DEEPTUTOR-CVE-2026-142227-001, MEDIUM, from 1.4.10, no fixed release.
+  list alone. AAK-MCP-DEEPTUTOR-CVE-2026-142227-001, MEDIUM, from 1.4.10, no fixed release
+  (floor 1.7.6 until 2026-12-24, 1.7.8 since: 1.7.6 and 1.7.7 carry the same authorize.py).
 * CVE-2026-142158 (Mission MCP, npm): compound tool names classed as reads skipped the hold.
   AAK-MCP-MISSION-CVE-2026-142158-001, MEDIUM, 0.2.0 below 0.2.2.
 * CVE-2026-144962 (Nginx UI, image): the directive denylist's lexer stopped a word at `#`.
@@ -254,7 +255,8 @@ def test_rule_metadata(rule_id: str) -> None:
     assert rule.owasp_agentic_references == agentic
     assert rule.adversa_references == [adversa]
     assert "STA-08" in rule.aicm_references
-    assert "2026-12-07" in rule.limitations
+    # DeepTutor's floor was re-read on 2026-12-24 (1.7.6 and 1.7.7 still affected).
+    assert ("2026-12-24" if rule_id == DEEPTUTOR_PIN else "2026-12-07") in rule.limitations
     assert "<" not in rule.title and ">" not in rule.title
 
 
@@ -285,7 +287,7 @@ def test_pin_rows() -> None:
     assert rows == {
         PROXY_PIN: (("mcp-proxy",), (0, 13, 3), (0, 10, 0), (), True, "py", None),
         DBHUB_PIN: (("@bytebase/dbhub",), (1, 6, 1), (1, 1, 0), (), True, "js", None),
-        DEEPTUTOR_PIN: (("deeptutor",), (1, 7, 6), (1, 4, 10), (), False, "py", None),
+        DEEPTUTOR_PIN: (("deeptutor",), (1, 7, 8), (1, 4, 10), (), False, "py", None),
         MISSION_PIN: (("@gomission/mcp",), (0, 2, 2), (0, 2, 0), (), True, "js", None),
     }
     assert len([p for p in mcp_cve_pins_2026_07._PINS if p.rule_id in NEW]) == 4
@@ -396,13 +398,26 @@ def test_dbhub_image_other_references(tmp_path: Path) -> None:
     ("deeptutor==1.5.6", True),    # the last release with the rule in the pipeline
     ("deeptutor==1.5.7", True),    # the rule moves into authorize_mcp_tools
     ("deeptutor==1.7.4", True),    # the record's upper bound
-    ("deeptutor==1.7.5", True),    # the newest, read: unchanged
-    ("deeptutor==1.7.6", False),   # the floor, the next patch: not a claim that it is fixed
+    ("deeptutor==1.7.5", True),    # the newest on 2026-12-07, read: unchanged
+    ("deeptutor==1.7.6", True),    # read 2026-12-24: authorize.py byte for byte as in 1.7.5
+    ("deeptutor==1.7.7", True),    # the newest on 2026-12-24, read: unchanged
+    ("deeptutor==1.7.8", False),   # the floor, the next patch: not a claim that it is fixed
     ("deeptutor", True),           # no fixed release, so an unversioned reference is reported
     ("deeptutor[full]==1.7.4", True),
 ])
 def test_deeptutor_requirements(tmp_path: Path, line: str, fires: bool) -> None:
     assert (DEEPTUTOR_PIN in _pin_ids(_requirements(tmp_path, line))) is fires
+
+
+def test_deeptutor_floor_names_no_release_so_aak_fix_leaves_it() -> None:
+    """1.7.8 is not on PyPI (1.7.7 was the newest on 2026-12-24): `aak fix` would write a
+    floor pip cannot resolve, and 1.7.6, the floor until then, is not fixed either."""
+    from agent_audit_kit.autofix.dependency_pins import TABLE_RULES
+    from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
+
+    [row] = [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == DEEPTUTOR_PIN]
+    assert row.no_release is True
+    assert DEEPTUTOR_PIN not in TABLE_RULES and DEEPTUTOR_PIN not in PIN_TABLE_FIXABLE
 
 
 def test_deeptutor_other_declarations(tmp_path: Path) -> None:
