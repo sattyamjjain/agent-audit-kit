@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
+
 ## [0.7.16] - 2026-12-23
 
 ### Added

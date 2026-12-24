@@ -766,6 +766,87 @@ def test_a_scan_reports_the_bundled_misspelt_modelcontextprotocol_package(tmp_pa
     assert all("MAL-2026-22238" in f.evidence and f.severity.name == "CRITICAL" for f in hits)
 
 
+# ---- fakes of named coding agents (2026-12-24) -----------------------------------------------
+
+
+CODING = "CODING_AGENT_NAMES"
+
+
+@pytest.mark.parametrize(("name", "lane"), [
+    # GitHub's npm malware advisories: codebuff-cli on 23 Dec 2026 at 16:52Z (OSV's
+    # MAL-2026-4533), @levra7/opencode-telegram-bot on 2 Dec (MAL-2026-20959). No earlier
+    # test admits either; of the 1,968 npm and PyPI names GitHub listed from 24 Nov to
+    # 24 Dec, this one admits these two and no other.
+    ("codebuff-cli", "codebuff (CODING_AGENT_NAMES)"),
+    ("@levra7/opencode-telegram-bot", "opencode (CODING_AGENT_NAMES)"),
+])
+def test_a_fake_of_a_named_coding_agent_is_kept_with_its_reason(feed: Path, name: str, lane: str) -> None:
+    assert script.agent_lane("npm", name) is None
+    assert script.malware_lane("npm", name) == script.LaneMatch(lane.split()[0], CODING)
+    ghsa = "GHSA-test-1224-0001"   # the real ids are in the bundled feed now
+    network = Network(advisories={"npm": [_advisory(ghsa, "npm", name, ">= 0")]},
+                      osv={name: [_osv_every("MAL-2026-91224", "npm", name, [ghsa])]},
+                      refuse=("https://registry.npmjs.org",))
+    [decision] = script.refresh_bundled(feed, opener=network, now=NOW).decisions
+    assert (decision.outcome, decision.reason) == ("kept", f"agent lane: {lane}; the advisory lists >= 0")
+    assert all(urllib.parse.urlsplit(r.full_url).hostname != "registry.npmjs.org" for r in network.requests)
+    entry = json.loads(feed.read_text())["entries"][-1]
+    assert (entry["id"], entry["name"], entry["all_versions"]) == ("MAL-2026-91224", name, True)
+
+
+@pytest.mark.parametrize("name", ["orbitron-cli", "orbitron-tui"])
+def test_a_fake_coding_cli_that_names_no_listed_agent_is_still_dropped(feed: Path, name: str) -> None:
+    """The same campaign as codebuff-cli, listed by GitHub on 23 Dec 2026; neither name holds
+    an agent on the list, so `aak update` carries them and the bundle does not."""
+    assert script.malware_lane("npm", name) is None
+    network = Network(advisories={"npm": [_advisory("GHSA-test-1224-0002", "npm", name, ">= 0")]},
+                      refuse=("https://registry.npmjs.org", "https://api.osv.dev"))
+    [decision] = script.refresh_bundled(feed, opener=network, now=NOW).decisions
+    assert decision.outcome == "dropped" and "every version (>= 0)" in decision.reason
+
+
+@pytest.mark.parametrize("name", ["clines", "windsurfing", "raider-cli", "opencoder", "codebuffer"])
+def test_a_coding_agent_name_counts_only_as_a_whole_token(name: str) -> None:
+    assert script.malware_lane("npm", name) is None
+
+
+def test_the_advisory_lane_does_not_take_coding_agent_names() -> None:
+    """scripts/refresh_bundled_advisories.py reads ordinary advisories through `agent_lane`;
+    a package named after a coding agent is no reason to bundle its records there."""
+    assert script.agent_lane("npm", "codebuff-cli") is None
+    assert script.malware_lane("npm", "codebuff-cli") == script.LaneMatch("codebuff", CODING)
+
+
+def test_a_scan_reports_the_bundled_fake_coding_agent_clis(tmp_path: Path) -> None:
+    """On 0.7.16, with the bundled feeds, this project got only MEDIUM findings and nothing
+    about malware. MAL-2026-4533 (codebuff-cli) and MAL-2026-22303 (replit-agent, listed the
+    same minute) list every release."""
+    from agent_audit_kit.engine import run_scan
+
+    (tmp_path / "package.json").write_text(json.dumps(
+        {"name": "demo", "version": "1.0.0", "dependencies": {"codebuff-cli": "1.1.12", "replit-agent": "1.1.0"}}))
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {
+        "cb": {"command": "npx", "args": ["-y", "codebuff-cli@1.1.12"]},
+        "ra": {"command": "npx", "args": ["-y", "replit-agent@1.1.0"]}}}))
+    hits = [f for f in run_scan(tmp_path).findings if f.rule_id == "AAK-MALICIOUS-RELEASE-001"]
+    assert sorted((f.file_path, f.evidence.split("(", 1)[0].split()[-1]) for f in hits) == [
+        (".mcp.json", "MAL-2026-22303"), (".mcp.json", "MAL-2026-4533"),
+        ("package.json", "MAL-2026-22303"), ("package.json", "MAL-2026-4533")]
+    assert all(f.severity.name == "CRITICAL" for f in hits)
+
+
+def test_the_real_coding_agents_get_no_malware_finding(tmp_path: Path) -> None:
+    """codebuff, opencode-ai and cline at their npm `latest` on 2026-12-24."""
+    from agent_audit_kit.engine import run_scan
+
+    real = {"codebuff": "1.0.689", "opencode-ai": "1.19.6", "cline": "3.0.77"}
+    (tmp_path / "package.json").write_text(json.dumps({"name": "demo", "version": "1.0.0", "dependencies": real}))
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {
+        name: {"command": "npx", "args": ["-y", f"{name}@{version}"]} for name, version in real.items()}}))
+    rule_ids = {f.rule_id for f in run_scan(tmp_path).findings}
+    assert not {r for r in rule_ids if r.startswith("AAK-MALICIOUS-")}
+
+
 # ---- --since-checked (`make bundled-feeds`) ------------------------------------------------
 
 

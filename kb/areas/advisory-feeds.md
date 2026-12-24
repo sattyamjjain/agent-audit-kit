@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-23
+last_verified: 2026-12-24
 ---
 # Advisory feeds
 
@@ -198,7 +198,11 @@ What a fresh install, a pre-commit hook and an Action run with `update-feeds: 'f
 - misspellings of real MCP package names: a name, or one of its tokens, at most two edits from
   `@modelcontextprotocol`, `mcp-remote`, `mcp-handler` or `chrome-devtools-mcp` (`@modelcontextprotcol/sever`,
   `mpc-remote`). This test is `malware_lane`'s alone: the advisory feed's refresh reads `agent_lane`,
-  which does not take it ([why](../decisions/2026-12-23-mcp-lookalikes-in-the-malware-lane.md)).
+  which does not take it ([why](../decisions/2026-12-23-mcp-lookalikes-in-the-malware-lane.md));
+- fakes of named coding agents: a whole name token in `CODING_AGENT_NAMES` (`codebuff`, `opencode`,
+  `cline`, `aider`, `windsurf`), as in `codebuff-cli`. Also `malware_lane`'s alone. A fake that names
+  no listed agent (`orbitron-cli`, of the same campaign as `codebuff-cli`) stays out
+  ([why](../decisions/2026-12-24-coding-agent-fakes-in-the-malware-lane.md)).
 
 It leaves out brand-new typosquats outside the lane, generic names (waveferry), range-only takeovers
 ([why](../decisions/2026-12-06-range-only-takeovers-left-to-update.md)), and malware in registries the
