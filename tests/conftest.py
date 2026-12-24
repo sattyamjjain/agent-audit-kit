@@ -12,6 +12,7 @@ from click.testing import CliRunner
 
 from _os_legs import reads_a_clock, refuse_symlinks
 from _shards import SHARD_ENV, parse_shard, part_of
+from _trashable import make_trashable
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -141,6 +142,20 @@ def _isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest
     # AAK_HOME each time a path is needed.
     monkeypatch.setattr(surfaces, "_SYSTEM_ROOT", home / "system-root")
     return home
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _temp_folders_left_trashable(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """When the session ends, remove the pipes and sockets tests left in this worker's temp folders.
+
+    Those tests prove a reader refuses a pipe or a socket, and pytest keeps a run's
+    folders after it ends; Finder stops on each such entry when the folder is moved
+    to the Trash. Folders a test locked get their owner's access back too.
+    `tests/_trashable.py` says what it changes and what it leaves.
+    """
+    base = tmp_path_factory.getbasetemp()
+    yield
+    make_trashable(base)
 
 
 @pytest.fixture(autouse=True)

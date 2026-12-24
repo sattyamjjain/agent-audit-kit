@@ -261,10 +261,10 @@ def test_install_precommit_reports_a_config_it_cannot_read(tmp_path: Path, monke
     config = project / ".pre-commit-config.yaml"
     config.write_bytes(b"repos:\n")
     config.chmod(0o000)
-
-    result = _invoke(_COMMANDS[0], project, monkeypatch)
-
-    config.chmod(0o644)
+    try:
+        result = _invoke(_COMMANDS[0], project, monkeypatch)
+    finally:
+        config.chmod(0o644)
     assert (result.exit_code, result.output) == (
         2, _refusal(_COMMANDS[0], "could not be read (Permission denied)")
     )
