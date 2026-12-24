@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `aak update` maps IBM's records for ContextForge to `mcp-contextforge-gateway`, and MongoDB's to `mongodb-mcp-server`. IBM published 11 ContextForge records on 23 December 2026 that name no package, so 0.7.16 reports none of them. A scan now reports 1.1.1 for all 11 and 1.1.2 for four.
+- The bundled advisory feed reads n8n's own security advisories. n8n published seven on 23 December 2026 with no CVE id, five of them rated high, and `n8n` 2.50.18 had no advisory finding on 0.7.16. It has eight now, seven of them from those advisories.
 
 ### Fixed
 

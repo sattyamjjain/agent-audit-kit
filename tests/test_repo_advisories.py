@@ -343,13 +343,15 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("npm", "@zereight/mcp-gitlab", "zereight/gitlab-mcp"),
         ("PyPI", "fastmcp", "PrefectHQ/fastmcp"),
         ("PyPI", "fastmcp-slim", "PrefectHQ/fastmcp"),
-        ("npm", "eve", "vercel/eve")]
+        ("npm", "eve", "vercel/eve"),
+        ("npm", "n8n", "n8n-io/n8n")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
     # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
-    # 22 Dec, and mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec.
-    assert all(row["checked"] and row["reviewed"] in ("2026-12-21", "2026-12-22", "2026-12-23") for row in rows)
+    # 22 Dec, mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec, and n8n on 24 Dec.
+    days = ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24")
+    assert all(row["checked"] and row["reviewed"] in days for row in rows)
     dates = [row["reviewed"] for row in rows]
-    assert (dates.count("2026-12-21"), dates.count("2026-12-22"), dates.count("2026-12-23")) == (6, 1, 4)
+    assert tuple(dates.count(day) for day in days) == (6, 1, 4, 1)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},
@@ -495,6 +497,52 @@ def test_eve_below_0_83_0_is_critical(tmp_path: Path, monkeypatch: pytest.Monkey
     (finding,) = findings
     assert (finding.rule_id, finding.severity, evidence_ids(finding.evidence)) == (RULE, Severity.CRITICAL, {EVE_RCE})
     assert "advisory on github.com/vercel/eve" in finding.evidence
+
+
+#: n8n's advisory of 23 Dec 2026: a member who can edit workflows runs code on the host through the
+#: Code node's HTTP Request agent options. Fixed in 1.123.112 and 2.50.19; no CVE id.
+N8N_CODE_NODE = "GHSA-2mww-g3mx-q2gq"
+#: The five of the seven advisories of 23 Dec that n8n fixed on both lines (`< 1.123.112`, `< 2.50.19`).
+N8N_BOTH_LINES = {N8N_CODE_NODE, "GHSA-35pc-7m6h-6c56", "GHSA-p92p-r46p-g8gw", "GHSA-grmv-q83v-hvpr",
+                  "GHSA-74cg-w924-5fhq", "GHSA-w8hp-vwfm-fppx"}
+
+
+@pytest.mark.parametrize(("version", "reported"), [
+    ("2.50.18", True), ("2.50.19", False), ("2.50.20", False),
+    ("1.123.111", True), ("1.123.112", False),   # read as written, `< 2.50.19` admits the fixed 1.123.112
+    ("2.0.0", True),
+])
+def test_n8n_reports_ghsa_2mww_g3mx_q2gq_below_each_lines_fix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                              version: str, reported: bool) -> None:
+    """n8n published seven advisories on 23 Dec 2026 with no CVE id, and OSV answered 404 for
+    each, so 0.7.16 reported nothing for `n8n` 2.50.18."""
+    _bundled_from(monkeypatch, tmp_path, "n8n-io/n8n")
+    findings = scan(_package_json(tmp_path, "n8n", version))[0]
+    hits = [f for f in findings if N8N_CODE_NODE in evidence_ids(f.evidence)]
+    assert bool(hits) is reported
+    assert all(f.rule_id == RULE and f.severity is Severity.HIGH for f in hits)
+    assert all("advisory on github.com/n8n-io/n8n" in f.evidence for f in hits)
+
+
+def test_n8n_2_50_18_gets_all_seven_and_the_fixed_releases_only_the_one_with_no_1_x_fix(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """GHSA-73vr-6rfj-jg48 lists only `< 2.50.19` for npm, so 1.123.112 stays reported for it."""
+    _bundled_from(monkeypatch, tmp_path, "n8n-io/n8n")
+    ids = {v: {i for f in scan(_package_json(tmp_path, "n8n", v))[0] for i in evidence_ids(f.evidence)}
+           for v in ("2.50.18", "2.50.19", "1.123.112")}
+    assert ids["2.50.18"] == N8N_BOTH_LINES | {"GHSA-73vr-6rfj-jg48"}
+    assert ids["2.50.19"] == set()
+    assert ids["1.123.112"] == {"GHSA-73vr-6rfj-jg48"}
+
+
+def test_the_n8n_row_reads_only_the_npm_package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """n8n's advisories also name the n8nio/n8n image, as `docker` or `other`; the row reads npm alone."""
+    rows = json.loads(_bundled_from(monkeypatch, tmp_path, "n8n-io/n8n").read_text())["repo_advisories"]
+    assert {(r["ecosystem"], r["name"]) for r in rows} == {("npm", "n8n")}
+    assert len(rows) == 7
+    (code_node,) = [r for r in rows if r["id"] == N8N_CODE_NODE]
+    assert code_node["ranges"] == [{"introduced": "0", "fixed": "1.123.112"}, {"introduced": "2.0.0", "fixed": "2.50.19"}]
+    assert (code_node["severity"], code_node["scored_by"], code_node["rated"]) == ("HIGH", "github", "HIGH")
 
 
 # ---- the feed -------------------------------------------------------------------------------------

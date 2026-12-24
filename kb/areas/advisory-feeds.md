@@ -132,8 +132,8 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   package's own registry record names the repository (`checked` says which field). The rows: litellm,
   mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
   langgraph-checkpoint, open-webui, awslabs.aws-serverless-mcp-server, @zereight/mcp-gitlab, fastmcp,
-  fastmcp-slim and eve. A repository's advisories for packages no row names are not read (FastMCP's
-  for npm `@prefecthq/fastmcp-ts`, gitlab-mcp's for its Docker image).
+  fastmcp-slim, eve and n8n. A repository's advisories for packages no row names are not read (FastMCP's
+  for npm `@prefecthq/fastmcp-ts`, gitlab-mcp's and n8n's for their Docker images).
 - `fastmcp` requires `fastmcp-slim` at its own version, and FastMCP's advisories name both, so a file
   that declares both reports each advisory once per package. The @zereight/mcp-gitlab row is there for
   GHSA-7c3w-fxgh-frc7, below 2.1.32: NVD's CVE-2026-61462 for the same flaw ends at 2.1.18, and no other
@@ -155,6 +155,21 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   GHSA-mpqq-3cc5-fgh2: `>= 1.86.0`, patched in 1.86.3) ends at that release, as GitHub's OSV records
   read `first_patched_version`; read as written it reported every litellm release since 1.86.0. A
   range the reader cannot parse (`>1.83.14, < 1.83.3`) is skipped.
+- A project that keeps several release lines can write one fixed release per line as ranges with no
+  start: n8n's `< 1.123.112` beside `< 2.50.19`. Read as written the second range admits the fixed
+  1.123.112. When two or more ranges have no start and end at plain x.y.z releases on minor lines of
+  their own, each later one starts at the next line after the end below it (2.0.0; 2.50.0 after 2.49.7),
+  and a range left empty is dropped; two ends on one minor line, or a suffixed end, leave every range as
+  read ([why](../decisions/2026-12-24-repository-advisory-ranges-one-per-release-line.md)). Measured on
+  24 Dec over the 102 n8n advisories of that shape whose GitHub-reviewed copy the bundle holds, counting
+  plain npm releases: 0 name the same releases as GitHub's copy as read, 94 by line. Of the other eight,
+  three have an end in n8n's text that GitHub's copy does not (GHSA-cw9w-vv67-hf73, GHSA-65xw-2v52-jhxc,
+  GHSA-xwx6-jjhv-84p8), and in five GitHub starts the 2.17 line at 2.17.0 where this reads 2.0.0. GitHub
+  also starts n8n's 2.x line at 2.0.0-rc.0, so this reading leaves out 2.0.0's five pre-releases. An
+  advisory that lists no fix on a line keeps that line reported: GHSA-73vr-6rfj-jg48 gives only
+  `< 2.50.19` for npm, so 1.123.112 stays reported for it.
+- 20 of n8n's 260 npm advisories write constraints the reader cannot parse (`< 1.123.22, >= 2.0.0 < 2.9.3`,
+  `<1.123.17, <2.5.2`) and add nothing; GitHub-reviewed copies of all 20 were in the bundle on 24 Dec.
 - A finding names the GHSA id and the repository: `GHSA-6g5v-v6mm-qqfv (advisory on
   github.com/BerriAI/litellm, CVSS 3.x 9.9)`. A pin that names the GHSA id in `incident_references`
   stands it down, as a CVE pin does.
