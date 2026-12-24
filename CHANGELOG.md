@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `aak update` maps IBM's records for ContextForge to `mcp-contextforge-gateway`, and MongoDB's to `mongodb-mcp-server`. IBM published 11 ContextForge records on 23 December 2026 that name no package, so 0.7.16 reports none of them. A scan now reports 1.1.1 for all 11 and 1.1.2 for four.
+
 ### Fixed
 
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.

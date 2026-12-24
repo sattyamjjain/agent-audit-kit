@@ -112,6 +112,11 @@ Also:
   the fix, cover the gap another way (mcp-gitlab's repository row)
   ([why](../decisions/2026-12-23-cna-closed-range-under-default-affected.md)).
   OSV records whose only range is a git range, and NVD records with CPE data only, add nothing.
+- A row maps every record of its vendor and product, older ones included. IBM's ContextForge row
+  (24 Dec) also maps the 13 Nov and 2 Dec records the pins already report; each stands down
+  beside its pin on the same line, so it is reported once. MongoDB's record of 23 Dec names its
+  server, two more npm packages and an image under one vendor and product, so its row maps all four
+  blocks to `mongodb-mcp-server` and the other three stay unreported.
 - `aak update` prints the most frequent unmapped (vendor, product) pairs so the map grows from evidence,
   and GitHub CNA's on their own line: the mixed list was all Microsoft Windows products.
 - Trap: npm scoped names are fetched URL-encoded (`@scope%2Fname`); a test mock keyed on the plain name

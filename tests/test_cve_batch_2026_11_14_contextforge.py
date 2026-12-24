@@ -22,8 +22,11 @@ mcp-contextforge-gateway (0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 1.0.0, 1.0.7,
 
 NVD's records are saved unedited under tests/fixtures/nvd_cna as the API returned them
 on 2026-11-14. OSV has no record of any of them and none for the package at 1.0.11 or
-1.1.0, so only these rules report them. `CHANGELOG.cves.md` holds the reasoning. Nothing
-here touches the network.
+1.1.0, so on 2026-11-14 only these rules reported them. Since 2026-12-24 a reviewed row of
+data/cna_package_map.json maps IBM's records to the PyPI package, so the advisory feed carries
+them after `aak update`, and where one of these pins reports a record on a line, the feed's
+finding for it stands down. `CHANGELOG.cves.md` holds the reasoning. Nothing here touches the
+network.
 """
 
 from __future__ import annotations
@@ -39,12 +42,15 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Category, Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07
+from agent_audit_kit.scanners.known_vulns import RULE as KNOWN
+from agent_audit_kit.scanners.known_vulns import evidence_ids
 
 UPSTREAM_PIN = "AAK-MCP-CONTEXTFORGE-CVE-2026-110279-001"
 MEDIUM_PIN = "AAK-MCP-CONTEXTFORGE-CVE-2026-18484-001"
 CRITICAL_PIN = "AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001"
 CONTEXTFORGE_RULES = {UPSTREAM_PIN, MEDIUM_PIN, CRITICAL_PIN}
 IMAGE = "ghcr.io/ibm/mcp-context-forge"
+GATEWAY = "mcp-contextforge-gateway"
 
 JOINED_MEDIUM = ("CVE-2026-110178", "CVE-2026-110194", "CVE-2026-110195", "CVE-2026-110199",
                  "CVE-2026-94407")
@@ -227,17 +233,52 @@ def test_the_image_finding_names_the_three_records(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("cve", RECORDS)
-def test_nvds_records_map_to_nothing(cve: str) -> None:
-    """IBM's CNA data names the product with a bare version range and no packageURL, and no
-    reviewed row maps it, so `aak update` keeps none of them: the pins are the only thing
-    that reports these records."""
+def test_nvds_records_map_to_the_gateway_package(cve: str) -> None:
+    """IBM's CNA data names the product with a bare version range and no packageURL. Until
+    2026-12-24 no reviewed row mapped it, so `aak update` kept none of them; the row for IBM /
+    ContextForge MCP Gateway now maps each to PyPI mcp-contextforge-gateway, with IBM's range."""
     vuln = _nvd_record(cve)
     assert vuln["cve"]["id"] == cve and vuln["cve"]["sourceIdentifier"] == "psirt@us.ibm.com"
     (metric,) = vuln["cve"]["metrics"]["cvssMetricV31"]
     assert metric["type"] == "Primary" and metric["cvssData"]["baseScore"] == SCORES[cve]
-    assert nvd_feed.record_packages(vuln, nvd_feed.load_package_map()) == []
-    assert nvd_feed.record_entries(vuln, nvd_feed.load_package_map(), nvd_feed.Tally(),
-                                   launch_rows=nvd_feed.load_launch_map()) == []
+    assert nvd_feed.record_packages(vuln, nvd_feed.load_package_map()) == [("PyPI", GATEWAY, "map")]
+    (entry,) = nvd_feed.record_entries(vuln, nvd_feed.load_package_map(), nvd_feed.Tally(),
+                                       launch_rows=nvd_feed.load_launch_map())
+    assert (entry["id"], entry["ecosystem"], entry["name"], entry["mapped_by"]) == (cve, "PyPI", GATEWAY, "map")
+
+
+@pytest.fixture
+def records_bundled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A bundled feed holding only what the map makes of IBM's eight records."""
+    rows = nvd_feed.load_package_map()
+    entries = nvd_feed.merged(e for cve in RECORDS for e in nvd_feed.record_entries(_nvd_record(cve), rows))
+    path = tmp_path / "feed" / "advisories.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"generated_at": "2026-12-24T06:00:00Z", "source": "test", "entries": [],
+                                "nvd": entries, "launch": [], "repo_advisories": []}), encoding="utf-8")
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", path)
+
+
+@pytest.mark.parametrize(("version", "reported"), [
+    ("1.0.0", set(RECORDS) - {"CVE-2026-110189"}),        # 110189 is 1.0.8 to 1.0.11, and 1.1.0
+    ("1.0.11", set(RECORDS)),
+    ("1.1.0", {"CVE-2026-110278", "CVE-2026-110279", "CVE-2026-110189"}),
+    ("1.1.1", set()),
+])
+def test_the_feed_stands_down_where_a_pin_reports_the_record(tmp_path: Path, records_bundled: None,
+                                                             version: str, reported: set[str]) -> None:
+    """On a line a ContextForge pin reports, AAK-KNOWN-VULN-001's finding for the same record
+    is dropped: the pin (MEDIUM for the five joined records, HIGH for the other three) is at or
+    above the feed's level, so each record is reported once, by its pin."""
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "requirements.txt").write_text(f"mcp-contextforge-gateway=={version}\n", encoding="utf-8")
+    feed_alone = {i for f in run_scan(project_root=root, rules=[KNOWN]).findings for i in evidence_ids(f.evidence)}
+    assert feed_alone & set(RECORDS) == reported
+    findings = run_scan(project_root=root).findings
+    assert not {i for f in findings if f.rule_id == KNOWN for i in evidence_ids(f.evidence)} & set(RECORDS)
+    by_pins = [cve for f in findings if f.rule_id in CONTEXTFORGE_RULES for cve in f.cve_references if cve in RECORDS]
+    assert {cve: by_pins.count(cve) for cve in reported} == dict.fromkeys(reported, 1)
 
 
 def test_no_record_is_bundled() -> None:
