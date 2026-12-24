@@ -277,6 +277,59 @@ def test_a_range_with_no_end_stays_open_without_one_patched_release_above_it(pat
     assert row["ranges"] == [{"introduced": "1.86.0"}]
 
 
+def _npm(*bounds: tuple[str, str | None, str | None]) -> list[Range]:
+    return [Range(low, fixed, last, "npm") for low, fixed, last in bounds]
+
+
+@pytest.mark.parametrize(("ranges", "expected"), [
+    # n8n's GHSA-2mww-g3mx-q2gq of 23 Dec 2026: `< 1.123.112` and `< 2.50.19`, one fix per line.
+    (_npm(("0", "1.123.112", None), ("0", "2.50.19", None)),
+     _npm(("0", "1.123.112", None), ("2.0.0", "2.50.19", None))),
+    # The order an advisory lists them in is kept; the line is found from the sorted ends.
+    (_npm(("0", "2.50.19", None), ("0", "1.123.112", None)),
+     _npm(("2.0.0", "2.50.19", None), ("0", "1.123.112", None))),
+    # Two minor lines of one major (GHSA-3gj2-h35g-8228: `< 2.50.2`, `< 2.49.7`).
+    (_npm(("0", "2.49.7", None), ("0", "2.50.2", None)),
+     _npm(("0", "2.49.7", None), ("2.50.0", "2.50.2", None))),
+    # Three lines (GHSA-q8rc-7m84-mfvj: `< 2.48.3`, `< 2.47.6`, `< 3.2.2`).
+    (_npm(("0", "2.48.3", None), ("0", "2.47.6", None), ("0", "3.2.2", None)),
+     _npm(("2.48.0", "2.48.3", None), ("0", "2.47.6", None), ("3.0.0", "3.2.2", None))),
+    # An inclusive end marks a line as a fixed one does.
+    (_npm(("0", None, "1.123.111"), ("0", "2.50.19", None)),
+     _npm(("0", None, "1.123.111"), ("2.0.0", "2.50.19", None))),
+    # A range left with no release in it is dropped: `< 2.50.0` after `< 2.49.7` names nothing on 2.50.
+    (_npm(("0", "2.49.7", None), ("0", "2.50.0", None)), _npm(("0", "2.49.7", None))),
+])
+def test_one_fixed_release_per_line_starts_each_later_range_at_its_line(ranges: list[Range],
+                                                                         expected: list[Range]) -> None:
+    """Read as written, `< 2.50.19` admits 1.123.112, which fixes `< 1.123.112`, so every fixed
+    1.x release would be reported."""
+    assert advisory_feed._by_release_line(ranges) == expected
+
+
+@pytest.mark.parametrize("ranges", [
+    _npm(("1.0.0", "1.123.112", None), ("0", "2.50.19", None)),     # one range has a start: one open range
+    _npm(("1.0.0", "1.123.112", None), ("2.0.0", "2.50.19", None)),  # both have a start
+    _npm(("0", "2.50.19", None)),                                    # a single range
+    _npm(("0", "2.50.2", None), ("0", "2.50.7", None)),              # two ends on one minor line
+    _npm(("0", "2.50.2", None), ("0", "2.50.7", None), ("0", "1.123.1", None)),
+    _npm(("0", "2.0.0-rc.3", None), ("0", "1.5.0", None)),           # an end with a suffix
+    _npm(("0", "2.0.0-rc.3", None), ("0", "1.5.0", None), ("0", "3.1.0", None)),
+    _npm(("0", None, "2.1.0-beta.1"), ("0", "1.5.0", None)),
+    _npm(("0", "2.50", None), ("0", "1.123.112", None)),             # an end that is not x.y.z
+])
+def test_ranges_that_say_nothing_about_a_line_stay_as_read(ranges: list[Range]) -> None:
+    assert advisory_feed._by_release_line(ranges) == ranges
+
+
+def test_an_advisory_listing_one_fix_per_line_reports_no_fixed_release() -> None:
+    """The same reading through `repo_advisory_entries`: LiteLLM's 1.108.33 stays fixed."""
+    (row,) = advisory_feed.repo_advisory_entries(_litellm(("< 1.108.33", "1.108.33"), ("< 1.109.5", "1.109.5")),
+                                                 "BerriAI/litellm", SOURCES)
+    assert row["ranges"] == [{"introduced": "0", "fixed": "1.108.33"}, {"introduced": "1.109.0", "fixed": "1.109.5"}]
+    assert row["fixed"] == ["1.108.33", "1.109.5"]
+
+
 def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
     shipped = advisory_feed.load_repo_sources()
     assert [(s.ecosystem, s.name, s.repo) for s in shipped] == [
