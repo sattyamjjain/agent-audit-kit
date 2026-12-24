@@ -100,6 +100,11 @@ def test_contextforge_rule_cites_all_five_cves() -> None:
         # 2026-10-20: CVE-2026-8355 (an OAuth token-URL SSRF, fixed 1.0.6), below
         # the floor too. tests/test_cve_triage_2026_10_20.py holds its proof.
         "CVE-2026-8355",
+        # 2026-12-24: IBM's September records CVE-2026-11918 (fixed 1.0.5) and
+        # CVE-2026-77825 (fixed 1.0.9), mapped by the ContextForge CNA row.
+        # tests/test_cve_batch_2026_12_24.py holds their proof.
+        "CVE-2026-11918",
+        "CVE-2026-77825",
     }
 
 

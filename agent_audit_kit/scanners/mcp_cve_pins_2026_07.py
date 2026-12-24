@@ -1536,7 +1536,9 @@ _PINS: tuple[_Pin, ...] = (
     # (1.0.2), CVE-2026-78573 (1.0.8), CVE-2026-53709 (a published default JWT key
     # and the platform-admin bootstrap, fixed 1.0.2), CVE-2026-53711 (an Admin UI
     # stored XSS, fixed 0.3.1) and CVE-2026-8355 (OAuth gateway registration posts
-    # to a caller's token URL, fixed 1.0.6). No `introduced`, so every one of them
+    # to a caller's token URL, fixed 1.0.6); on 2026-12-24 IBM's CVE-2026-11918 (nested
+    # payloads past the filter plugins, fixed 1.0.5) and CVE-2026-77825 (admin log download
+    # outside the log folder, fixed 1.0.9). No `introduced`, so every one of them
     # fires. The image the README runs has a row in `container_image_pins`.
     _Pin("AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001", "mcp-contextforge-gateway",
          ("mcp-contextforge-gateway",), (1, 0, 9),
@@ -4469,8 +4471,9 @@ _PINS: tuple[_Pin, ...] = (
          requires_version=True, ecosystem="py"),
     # IBM ContextForge, 2026-12-21: the A2A agent update, state and delete routes ignored an
     # API token's team scope, so a team-scoped token changed, disabled or deleted agents
-    # outside its team (CVE-2026-156321, MEDIUM; VulnCheck's record names every release below
-    # 1.1.3). Read in the wheels: 0.7.0's API tokens carry a team that nothing reads; 0.8.0's
+    # outside its team (CVE-2026-156321; VulnCheck's record names every release below 1.1.3,
+    # and IBM's CVE-2026-128880, the same flaw at 8.1, 1.0.0 through 1.1.2, so the rule is HIGH
+    # from 2026-12-24). Read in the wheels: 0.7.0's API tokens carry a team that nothing reads; 0.8.0's
     # token middleware holds a team-scoped token to its team's servers, tools, resources and
     # prompts (`_check_resource_team_ownership`), and 1.0.0 adds gateways, but no release
     # through 1.1.2 lists A2A agents; 1.1.3 (a784f4ea, IBM/mcp-context-forge PR 7690) adds

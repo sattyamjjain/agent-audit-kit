@@ -12,11 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `aak update` maps IBM's records for ContextForge to `mcp-contextforge-gateway`, and MongoDB's to `mongodb-mcp-server`. IBM published 11 ContextForge records on 23 December 2026 that name no package, so 0.7.16 reports none of them. A scan now reports 1.1.1 for all 11 and 1.1.2 for four.
 - The bundled advisory feed reads n8n's own security advisories. n8n published seven on 23 December 2026 with no CVE id, five of them rated high, and `n8n` 2.50.18 had no advisory finding on 0.7.16. It has eight now, seven of them from those advisories.
 
+### Changed
+
+- AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
+
 ### Fixed
 
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.
+
+### Security
+
+- The ContextForge, n8n and Agent Mesh records of 23 December, and the other records of 23 and 24 December the watcher held back, are disposed in CHANGELOG.cves.md. MCP Toolbox's CVE-2026-158188 joins AAK-MCP-TOOLBOX-CVE-2026-115487-001, LiteLLM's GHSA-92r7-2f3m-h55v joins AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001, and IBM's ContextForge records of September, CVE-2026-11918 and CVE-2026-77825, join AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001. Google's Agent Mesh records, one-mcp's and Plannotator's name no package AAK reads, and are not reported.
 
 ## [0.7.16] - 2026-12-23
 

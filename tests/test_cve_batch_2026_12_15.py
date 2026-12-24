@@ -245,7 +245,9 @@ def test_the_bundled_feed_holds_none_of_them(tmp_path: Path) -> None:
 def test_the_rules(rule_id: str, cve: str, severity: Severity, title_start: str) -> None:
     rule = RULES[rule_id]
     assert rule.severity is severity
-    assert rule.cve_references == [cve]
+    # The Toolbox pin also names CVE-2026-158188, fixed in the same 1.15.0 (joined 2026-12-24).
+    joined = ["CVE-2026-158188"] if rule_id == TOOLBOX_RULE else []
+    assert rule.cve_references == [cve, *joined]
     assert rule.title.startswith(title_start)
     assert rule.limitations.endswith(CAP_ENDING)
     assert cve in rule.description

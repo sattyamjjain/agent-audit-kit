@@ -196,7 +196,9 @@ def test_the_fixture_pair() -> None:
 def test_the_rule_names_the_27_advisories_and_no_cve() -> None:
     rule = RULES[PIN]
     assert rule.severity is Severity.CRITICAL and rule.cve_references == []
-    assert sorted(rule.incident_references) == sorted(LITELLM_ADVISORIES) and len(set(LITELLM_ADVISORIES)) == 27
+    # GHSA-92r7-2f3m-h55v (23 Dec, the same four fix releases) joined on 2026-12-24.
+    assert sorted(rule.incident_references) == sorted([*LITELLM_ADVISORIES, "GHSA-92r7-2f3m-h55v"])
+    assert len(set(LITELLM_ADVISORIES)) == 27
     assert PIN in PIN_TABLE_FIXABLE
     for ghsa in OF_18_DECEMBER:
         assert ghsa in rule.description, ghsa

@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-23T09:49:16Z",
+  "last_updated": "2026-12-24T16:04:22Z",
   "aak_version": "0.7.16",
   "rule_count": 856,
   "coverage": [
@@ -1122,6 +1122,7 @@
           "id": "AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-11918",
             "CVE-2026-18486",
             "CVE-2026-18489",
             "CVE-2026-18905",
@@ -1129,6 +1130,7 @@
             "CVE-2026-53710",
             "CVE-2026-53711",
             "CVE-2026-77822",
+            "CVE-2026-77825",
             "CVE-2026-78573",
             "CVE-2026-8355"
           ],
@@ -3752,8 +3754,9 @@
         },
         {
           "id": "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001",
-          "severity": "medium",
+          "severity": "high",
           "cve_references": [
+            "CVE-2026-128880",
             "CVE-2026-156321"
           ],
           "aicm_references": [
@@ -3781,6 +3784,7 @@
           "id": "AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-11918",
             "CVE-2026-18486",
             "CVE-2026-18489",
             "CVE-2026-18905",
@@ -3788,6 +3792,7 @@
             "CVE-2026-53710",
             "CVE-2026-53711",
             "CVE-2026-77822",
+            "CVE-2026-77825",
             "CVE-2026-78573",
             "CVE-2026-8355"
           ],
@@ -5323,7 +5328,8 @@
           "id": "AAK-MCP-TOOLBOX-CVE-2026-115487-001",
           "severity": "critical",
           "cve_references": [
-            "CVE-2026-115487"
+            "CVE-2026-115487",
+            "CVE-2026-158188"
           ],
           "aicm_references": [
             "IAM-02",
@@ -7711,8 +7717,9 @@
         },
         {
           "id": "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001",
-          "severity": "medium",
+          "severity": "high",
           "cve_references": [
+            "CVE-2026-128880",
             "CVE-2026-156321"
           ],
           "aicm_references": [
@@ -7740,6 +7747,7 @@
           "id": "AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001",
           "severity": "critical",
           "cve_references": [
+            "CVE-2026-11918",
             "CVE-2026-18486",
             "CVE-2026-18489",
             "CVE-2026-18905",
@@ -7747,6 +7755,7 @@
             "CVE-2026-53710",
             "CVE-2026-53711",
             "CVE-2026-77822",
+            "CVE-2026-77825",
             "CVE-2026-78573",
             "CVE-2026-8355"
           ],
@@ -10600,7 +10609,8 @@
           "id": "AAK-MCP-TOOLBOX-CVE-2026-115487-001",
           "severity": "critical",
           "cve_references": [
-            "CVE-2026-115487"
+            "CVE-2026-115487",
+            "CVE-2026-158188"
           ],
           "aicm_references": [
             "IAM-02",

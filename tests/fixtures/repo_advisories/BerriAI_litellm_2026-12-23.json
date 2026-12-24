@@ -1,0 +1,375 @@
+[
+  {
+    "ghsa_id": "GHSA-92r7-2f3m-h55v",
+    "cve_id": null,
+    "url": "https://api.github.com/repos/BerriAI/litellm/security-advisories/GHSA-92r7-2f3m-h55v",
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-92r7-2f3m-h55v",
+    "summary": "MCP gateway /token endpoint redeemed ciphertext from other proxy features as authorization codes",
+    "description": "### Summary\r\n\r\nThe MCP gateway issues OAuth authorization codes that are encrypted with the proxy's salt key and redeemed at `POST /token`, which takes no credentials. The endpoint accepted a code after checking only its `llm_gcode_` string prefix and decrypting it with the same cipher the proxy uses for other stored values. Ciphertext produced by another part of the proxy could therefore be prefixed and redeemed as an authorization code.\r\n\r\nA team admin on a proxy that stores models in the database could get such ciphertext from `POST /model/new`, as described in GHSA-64mg-x7c3-hgj7. By submitting an authorization code payload as a model parameter and redeeming the returned ciphertext at `/token`, they received a 24-hour bearer token for any user id they named, including a proxy admin.\r\n\r\nGateway authorization codes are now encrypted in a way that is bound to their purpose, so ciphertext from other features is rejected.\r\n\r\n### Impact\r\n\r\nA team admin could escalate to proxy admin. Only deployments that store models in the database and let team admins add team models are affected. A caller with no account could not produce a valid code without already knowing the proxy's salt key.",
+    "severity": "high",
+    "author": null,
+    "publisher": {
+      "login": "ojensen-berri",
+      "id": 320704401,
+      "node_id": "U_kgDOEx2PkQ",
+      "avatar_url": "https://avatars.githubusercontent.com/u/320704401?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/ojensen-berri",
+      "html_url": "https://github.com/ojensen-berri",
+      "followers_url": "https://api.github.com/users/ojensen-berri/followers",
+      "following_url": "https://api.github.com/users/ojensen-berri/following{/other_user}",
+      "gists_url": "https://api.github.com/users/ojensen-berri/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/ojensen-berri/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/ojensen-berri/subscriptions",
+      "organizations_url": "https://api.github.com/users/ojensen-berri/orgs",
+      "repos_url": "https://api.github.com/users/ojensen-berri/repos",
+      "events_url": "https://api.github.com/users/ojensen-berri/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/ojensen-berri/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "identifiers": [
+      {
+        "value": "GHSA-92r7-2f3m-h55v",
+        "type": "GHSA"
+      }
+    ],
+    "state": "published",
+    "created_at": null,
+    "updated_at": "2026-12-23T22:50:52Z",
+    "published_at": "2026-12-23T22:50:52Z",
+    "closed_at": null,
+    "withdrawn_at": null,
+    "submission": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": ">= 1.95.0, < 1.108.32",
+        "patched_versions": "1.108.32",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": ">= 1.109.0, < 1.112.8",
+        "patched_versions": "1.112.8",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": ">= 1.113.0rc1, < 1.113.6",
+        "patched_versions": "1.113.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": ">= 1.114.0.dev1, < 1.114.0",
+        "patched_versions": "1.114.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    },
+    "cwes": [
+      {
+        "cwe_id": "CWE-345",
+        "name": "Insufficient Verification of Data Authenticity"
+      }
+    ],
+    "cwe_ids": [
+      "CWE-345"
+    ],
+    "credits": [
+      {
+        "login": "Hama1cco",
+        "type": "reporter"
+      },
+      {
+        "login": "NoSpaceAvailable",
+        "type": "reporter"
+      },
+      {
+        "login": "tritsystem",
+        "type": "reporter"
+      },
+      {
+        "login": "bveiseh",
+        "type": "reporter"
+      }
+    ],
+    "credits_detailed": [
+      {
+        "user": {
+          "login": "Hama1cco",
+          "id": 115479378,
+          "node_id": "U_kgDOBuITUg",
+          "avatar_url": "https://avatars.githubusercontent.com/u/115479378?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/Hama1cco",
+          "html_url": "https://github.com/Hama1cco",
+          "followers_url": "https://api.github.com/users/Hama1cco/followers",
+          "following_url": "https://api.github.com/users/Hama1cco/following{/other_user}",
+          "gists_url": "https://api.github.com/users/Hama1cco/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/Hama1cco/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/Hama1cco/subscriptions",
+          "organizations_url": "https://api.github.com/users/Hama1cco/orgs",
+          "repos_url": "https://api.github.com/users/Hama1cco/repos",
+          "events_url": "https://api.github.com/users/Hama1cco/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/Hama1cco/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "type": "reporter",
+        "state": "accepted"
+      },
+      {
+        "user": {
+          "login": "NoSpaceAvailable",
+          "id": 143888307,
+          "node_id": "U_kgDOCJOPsw",
+          "avatar_url": "https://avatars.githubusercontent.com/u/143888307?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/NoSpaceAvailable",
+          "html_url": "https://github.com/NoSpaceAvailable",
+          "followers_url": "https://api.github.com/users/NoSpaceAvailable/followers",
+          "following_url": "https://api.github.com/users/NoSpaceAvailable/following{/other_user}",
+          "gists_url": "https://api.github.com/users/NoSpaceAvailable/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/NoSpaceAvailable/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/NoSpaceAvailable/subscriptions",
+          "organizations_url": "https://api.github.com/users/NoSpaceAvailable/orgs",
+          "repos_url": "https://api.github.com/users/NoSpaceAvailable/repos",
+          "events_url": "https://api.github.com/users/NoSpaceAvailable/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/NoSpaceAvailable/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "type": "reporter",
+        "state": "accepted"
+      },
+      {
+        "user": {
+          "login": "tritsystem",
+          "id": 279600467,
+          "node_id": "U_kgDOEKpdUw",
+          "avatar_url": "https://avatars.githubusercontent.com/u/279600467?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/tritsystem",
+          "html_url": "https://github.com/tritsystem",
+          "followers_url": "https://api.github.com/users/tritsystem/followers",
+          "following_url": "https://api.github.com/users/tritsystem/following{/other_user}",
+          "gists_url": "https://api.github.com/users/tritsystem/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/tritsystem/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/tritsystem/subscriptions",
+          "organizations_url": "https://api.github.com/users/tritsystem/orgs",
+          "repos_url": "https://api.github.com/users/tritsystem/repos",
+          "events_url": "https://api.github.com/users/tritsystem/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/tritsystem/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "type": "reporter",
+        "state": "accepted"
+      },
+      {
+        "user": {
+          "login": "bveiseh",
+          "id": 71043855,
+          "node_id": "MDQ6VXNlcjcxMDQzODU1",
+          "avatar_url": "https://avatars.githubusercontent.com/u/71043855?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/bveiseh",
+          "html_url": "https://github.com/bveiseh",
+          "followers_url": "https://api.github.com/users/bveiseh/followers",
+          "following_url": "https://api.github.com/users/bveiseh/following{/other_user}",
+          "gists_url": "https://api.github.com/users/bveiseh/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/bveiseh/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/bveiseh/subscriptions",
+          "organizations_url": "https://api.github.com/users/bveiseh/orgs",
+          "repos_url": "https://api.github.com/users/bveiseh/repos",
+          "events_url": "https://api.github.com/users/bveiseh/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/bveiseh/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "type": "reporter",
+        "state": "accepted"
+      }
+    ],
+    "collaborating_users": null,
+    "collaborating_teams": null,
+    "private_fork": null,
+    "comments": 3,
+    "cvss": {
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+      "score": 8.1
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5vhm-jqff-fx7h",
+    "cve_id": null,
+    "url": "https://api.github.com/repos/BerriAI/litellm/security-advisories/GHSA-5vhm-jqff-fx7h",
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-5vhm-jqff-fx7h",
+    "summary": "Unauthenticated virtual API key issuance via the /sso/callback CLI session-token short-circuit",
+    "description": "### Summary\r\n\r\nBefore version 1.77.5, the LiteLLM proxy treated any `GET /sso/callback` request whose `state` parameter began with the `litellm-session-token:` prefix as a CLI login, and it minted a virtual API key before any SSO authentication ran. The key's value was taken straight from the attacker-supplied state parameter, so an unauthenticated caller could choose their own key value and have the proxy create a working 24 hour key for it.\r\n\r\n### Impact\r\n\r\nAny unauthenticated attacker who can reach the proxy can obtain a valid virtual key. The issued key has no user and no management role, but can call every configured model, the model info routes, the MCP routes, and the provider pass-through routes. In practice, an anonymous caller gains use of the gateway and the upstream provider credentials it fronts, access to whatever those models, tools, and pass-through targets expose, and the ability to spend against shared budgets and provider quota.\r\n\r\nThis issue was originally reported as the first step of a longer chain that went on to disclose the proxy master key and reach remote code execution. Those later steps depend on separate issues, which were tracked and addressed separately. This advisory covers the unauthenticated key issuance, which is the step that gives an anonymous attacker a foothold.",
+    "severity": "high",
+    "author": null,
+    "publisher": {
+      "login": "ojensen-berri",
+      "id": 320704401,
+      "node_id": "U_kgDOEx2PkQ",
+      "avatar_url": "https://avatars.githubusercontent.com/u/320704401?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/ojensen-berri",
+      "html_url": "https://github.com/ojensen-berri",
+      "followers_url": "https://api.github.com/users/ojensen-berri/followers",
+      "following_url": "https://api.github.com/users/ojensen-berri/following{/other_user}",
+      "gists_url": "https://api.github.com/users/ojensen-berri/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/ojensen-berri/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/ojensen-berri/subscriptions",
+      "organizations_url": "https://api.github.com/users/ojensen-berri/orgs",
+      "repos_url": "https://api.github.com/users/ojensen-berri/repos",
+      "events_url": "https://api.github.com/users/ojensen-berri/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/ojensen-berri/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "identifiers": [
+      {
+        "value": "GHSA-5vhm-jqff-fx7h",
+        "type": "GHSA"
+      }
+    ],
+    "state": "published",
+    "created_at": null,
+    "updated_at": "2026-12-23T21:59:46Z",
+    "published_at": "2026-12-23T21:59:46Z",
+    "closed_at": null,
+    "withdrawn_at": null,
+    "submission": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "< 1.77.5",
+        "patched_versions": "1.77.5",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L",
+        "score": 7.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    },
+    "cwes": [
+      {
+        "cwe_id": "CWE-306",
+        "name": "Missing Authentication for Critical Functionality"
+      }
+    ],
+    "cwe_ids": [
+      "CWE-306"
+    ],
+    "credits": [
+      {
+        "login": "0xSADAT",
+        "type": "reporter"
+      },
+      {
+        "login": "nguyenbtkma",
+        "type": "reporter"
+      }
+    ],
+    "credits_detailed": [
+      {
+        "user": {
+          "login": "0xSADAT",
+          "id": 74021745,
+          "node_id": "MDQ6VXNlcjc0MDIxNzQ1",
+          "avatar_url": "https://avatars.githubusercontent.com/u/74021745?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/0xSADAT",
+          "html_url": "https://github.com/0xSADAT",
+          "followers_url": "https://api.github.com/users/0xSADAT/followers",
+          "following_url": "https://api.github.com/users/0xSADAT/following{/other_user}",
+          "gists_url": "https://api.github.com/users/0xSADAT/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/0xSADAT/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/0xSADAT/subscriptions",
+          "organizations_url": "https://api.github.com/users/0xSADAT/orgs",
+          "repos_url": "https://api.github.com/users/0xSADAT/repos",
+          "events_url": "https://api.github.com/users/0xSADAT/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/0xSADAT/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "type": "reporter",
+        "state": "accepted"
+      },
+      {
+        "user": {
+          "login": "nguyenbtkma",
+          "id": 145045703,
+          "node_id": "U_kgDOCKU4xw",
+          "avatar_url": "https://avatars.githubusercontent.com/u/145045703?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/nguyenbtkma",
+          "html_url": "https://github.com/nguyenbtkma",
+          "followers_url": "https://api.github.com/users/nguyenbtkma/followers",
+          "following_url": "https://api.github.com/users/nguyenbtkma/following{/other_user}",
+          "gists_url": "https://api.github.com/users/nguyenbtkma/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/nguyenbtkma/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/nguyenbtkma/subscriptions",
+          "organizations_url": "https://api.github.com/users/nguyenbtkma/orgs",
+          "repos_url": "https://api.github.com/users/nguyenbtkma/repos",
+          "events_url": "https://api.github.com/users/nguyenbtkma/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/nguyenbtkma/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "type": "reporter",
+        "state": "accepted"
+      }
+    ],
+    "collaborating_users": null,
+    "collaborating_teams": null,
+    "private_fork": null,
+    "comments": 4,
+    "cvss": {
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L",
+      "score": 7.3
+    }
+  }
+]

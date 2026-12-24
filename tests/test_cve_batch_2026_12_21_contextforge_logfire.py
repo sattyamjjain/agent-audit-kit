@@ -163,7 +163,8 @@ def test_the_feed_entries() -> None:
 
 def test_the_two_rules() -> None:
     a2a, logfire = RULES[A2A_PIN], RULES[LOGFIRE_PIN]
-    assert (a2a.severity, a2a.cve_references) == (Severity.MEDIUM, [A2A])
+    # HIGH, and citing IBM's record of the same flaw, from the 24 Dec batch on.
+    assert (a2a.severity, a2a.cve_references) == (Severity.HIGH, [A2A, "CVE-2026-128880"])
     assert (logfire.severity, logfire.cve_references) == (Severity.CRITICAL, [LOGFIRE])
     assert {A2A_PIN, LOGFIRE_PIN} <= PIN_TABLE_FIXABLE
     assert [rule_id for rule_id, rule in RULES.items() if A2A in rule.cve_references] == [A2A_PIN]
@@ -186,12 +187,12 @@ def test_the_llmchat_floor_the_watcher_called_stale_stays() -> None:
 def test_the_image_row() -> None:
     (row,) = [p for p in container_image_pins._PINS if p.rule_id == A2A_PIN]
     assert (row.image, row.floor, row.introduced, row.cves, row.floating_affected) == (
-        IMAGE, (1, 1, 3), (0, 8, 0), (A2A,), False)
+        IMAGE, (1, 1, 3), (0, 8, 0), (A2A, "CVE-2026-128880"), False)
     assert not [p for p in container_image_pins._PINS if p.rule_id == LOGFIRE_PIN]
 
 
 @pytest.mark.parametrize(("fixture", "rule_id", "severity"), [
-    ("cve-2026-156321-contextforge", A2A_PIN, Severity.MEDIUM),
+    ("cve-2026-156321-contextforge", A2A_PIN, Severity.HIGH),
     ("cve-2026-156489-logfire", LOGFIRE_PIN, Severity.CRITICAL),
 ])
 def test_fixtures_positive_and_negative(fixture: str, rule_id: str, severity: Severity) -> None:
@@ -265,7 +266,7 @@ def test_contextforge_lockfile_and_uvx_launch_are_judged(tmp_path: Path) -> None
     ("1.1.3", False),
 ])
 def test_contextforge_feed_finding_stands_down_for_the_pin(tmp_path: Path, version: str, feed_left: bool) -> None:
-    """NVD's entry gives every release below 1.1.3 at MEDIUM. On a line the MEDIUM pin reports,
+    """NVD's entry gives every release below 1.1.3 at MEDIUM. On a line the pin reports,
     the feed's finding stands down; below 0.8.0 it stays, beside the CRITICAL row's."""
     _update()
     findings = run_scan(_requirements(tmp_path, f"{CONTEXTFORGE}=={version}")).findings

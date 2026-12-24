@@ -15382,6 +15382,7 @@
         "MCP-T11"
       ],
       "cve_references": [
+        "CVE-2026-128880",
         "CVE-2026-156321"
       ],
       "detection": "static",
@@ -15421,7 +15422,7 @@
         "owasp_llm_references": "derived"
       },
       "rule_id": "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001",
-      "severity": "medium",
+      "severity": "high",
       "title": "IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3: the A2A agent update, state and delete routes ignore an API token's team scope"
     },
     {
@@ -15492,6 +15493,7 @@
         "MCP-T11"
       ],
       "cve_references": [
+        "CVE-2026-11918",
         "CVE-2026-18486",
         "CVE-2026-18489",
         "CVE-2026-18905",
@@ -15499,6 +15501,7 @@
         "CVE-2026-53710",
         "CVE-2026-53711",
         "CVE-2026-77822",
+        "CVE-2026-77825",
         "CVE-2026-78573",
         "CVE-2026-8355"
       ],
@@ -22192,7 +22195,7 @@
       },
       "rule_id": "AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001",
       "severity": "critical",
-      "title": "LiteLLM below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the proxy advisories LiteLLM published on 16 and 18 December 2026, among them any virtual key reading the proxy's credentials"
+      "title": "LiteLLM below 1.108.33, from 1.109.0 below 1.112.9, from 1.113.0 below 1.113.7, and 1.114.0: the proxy advisories LiteLLM published from 16 to 23 December 2026, among them any virtual key reading the proxy's credentials"
     },
     {
       "category": "supply-chain",
@@ -30821,7 +30824,8 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-115487"
+        "CVE-2026-115487",
+        "CVE-2026-158188"
       ],
       "detection": "static",
       "eu_ai_act": [
@@ -41986,10 +41990,10 @@
     },
     "by_severity": {
       "critical": 153,
-      "high": 373,
+      "high": 374,
       "info": 14,
       "low": 47,
-      "medium": 269
+      "medium": 268
     },
     "reference_provenance": {
       "cosai_mcp": {
@@ -42013,7 +42017,7 @@
         "reviewed": 0
       }
     },
-    "total_cves_covered": 895,
+    "total_cves_covered": 899,
     "total_rules": 856
   },
   "tool": "agent-audit-kit"

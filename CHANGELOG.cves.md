@@ -20,6 +20,247 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-24 (unreleased): 38 records, 10 filed as #1601 to #1610, 28 the watcher has not filed, 26 left to the advisory feed, 5 joining a rule, 7 not reported
+
+The 24 Dec order names the five records the watcher filed on 2026-12-23 as #1601 to #1605, the 17
+its cap held back at 22:57 UTC that day, Google Agent Mesh's CVE-2026-158228, CVE-2026-158229 and
+CVE-2026-158230, n8n's seven advisories of 23 December and its CVE-2026-159204, and three records the
+watcher had not listed: one-mcp's CVE-2026-159135, Plannotator's CVE-2026-158878 and Aimeos's
+CVE-2026-159156. The watcher filed five of the held records as #1606 to #1610 at 06:04 UTC on
+2026-12-24, after the order was written. A dry run of the watcher at 13:51 UTC on 2026-12-24, its caps
+lifted, a scratch state file and the issue tracker read, printed the other twelve held records and
+CVE-2026-159156, CVE-2026-159135 and CVE-2026-159204, which NVD published after 22:57 UTC; with this
+change's n8n row it also prints n8n's seven advisories. It does not keep Agent Mesh's last three
+records or Plannotator's. The ContextForge row also maps two IBM records of September that name no
+package and that no section had named, CVE-2026-11918 and CVE-2026-77825; this section disposes them
+too, since the watcher would otherwise file them as new. Every NVD record is read on 2026-12-24 from
+NVD's API and saved unedited under tests/fixtures/nvd_cna, LiteLLM's two
+advisories under tests/fixtures/repo_advisories, and n8n's seven, trimmed, there too. Each claim is
+measured in tests/test_cve_batch_2026_12_24.py and in scans of one-file projects with the bundled feed,
+on 0.7.16 and on this change; the test also runs the watcher offline on these records, and with this
+section it files none. No record gets a pin: this change adds no rule. Five join an existing rule,
+each fixed at or below that rule's floor, and one of those rules goes from MEDIUM to HIGH.
+
+### CVE-2026-127068 (#1603), CVE-2026-133123 (#1604), CVE-2026-128883 (#1606) and seven more ContextForge records (not filed): left to the advisory feed
+
+**IBM's 11 ContextForge records of 23 December name the product and no package.** IBM published
+them on 2026-12-23 between 20:19 and 21:18 UTC, each with vendor "IBM", product "ContextForge MCP
+Gateway", a version range and a support bulletin, and no packageURL, collectionURL or repository, so
+the feed AAK 0.7.16 ships maps none of them and a scan reports none. This change's reviewed row maps
+that vendor and product to PyPI's `mcp-contextforge-gateway`, whose page on pypi.org names
+https://github.com/IBM/mcp-context-forge as its Repository (1.1.4, read on 2026-12-24). Seven run
+from 1.0.0 through 1.1.1 and are fixed in 1.1.2: CVE-2026-127068 (CVSS 3.1 8.5), `elicitation/create`
+does not check who owns the session (IBM/mcp-context-forge PR 7553); CVE-2026-128883 (8.1), team
+endpoints ignore a token's team restriction (PR 7593); CVE-2026-128882 (7.4), session tokens outlive a
+password reset (PR 7632); CVE-2026-130564 (7.4), single sign-on links accounts without the
+email-verified claim (PR 7564); CVE-2026-130570 (7.4), propagated identity claims are signed
+incompletely and carry no expiry (PR 7625); CVE-2026-130559 (7.2), a team-scoped role grant can make
+a platform administrator (PR 7554); and CVE-2026-130568 (7.1), a virtual server's OAuth issuer is not
+checked, so a caller can pass as another user (PR 7641). Four run through 1.1.2 and are fixed in
+1.1.3: CVE-2026-133123 (8.2), an A2A tool calls another tenant's private agent with that tenant's
+credential (PR 7700); CVE-2026-128880 (8.1), a team-scoped token can change, disable or delete another
+team's A2A agent (PR 7690); CVE-2026-130558 (7.1), a gateway's client certificate takes a server file
+path without an administrator's approval (PR 7764); and CVE-2026-141359 (6.4), stored cross-site
+scripting in the admin UI (PR 7725). IBM's bulletins put CVE-2026-127068's fix in 1.1.2 (node/7300250)
+and CVE-2026-128880's in 1.1.3 (node/7302156). IBM's bulletin for CVE-2026-141359 gives 7.2 and calls
+it unauthenticated, but its own vector, PR:L, computes to the 6.4 NVD shows. With the bundled feed of
+0.7.16, `mcp-contextforge-gateway` 1.1.1 had two MEDIUM pin findings and 1.1.2 one; with this change
+the bundled feed reports 1.1.1 for all 11 records, ten at HIGH and CVE-2026-141359 at MEDIUM, 1.1.2
+for the four fixed in 1.1.3, and 1.1.3 and 1.1.4 for none, measured. The row covers the package
+alone: `ghcr.io/ibm/mcp-context-forge` below v1.1.3 stays with the image pins, at MEDIUM. It also maps
+IBM's earlier ContextForge records, from September to December: 14 of them are records
+ContextForge's pins already name, and on every release measured, from 0.7.0 to 1.1.4, their feed
+findings stand down beside those pins. CVE-2026-128880 and the two September records join pins, below.
+
+### CVE-2026-128880 (#1605), CVE-2026-11918 and CVE-2026-77825 (not filed): join ContextForge's pins
+
+**IBM's CVE-2026-128880 is the flaw ContextForge's A2A team-scope pin of 21 December reports under
+VulnCheck's record.** Both describe the A2A agent routes that ignore a team-scoped token's team, IBM's
+bulletin (node/7302156) names PR 7690, which merged as a784f4ea, the commit VulnCheck's record cites,
+and both put the fix in 1.1.3. IBM scores it 8.1 and VulnCheck 5.4. With the row, the feed reported
+IBM's record at HIGH beside the MEDIUM pin on 1.0.0 to 1.1.2, one flaw twice, since a pin covers a feed
+finding only at or above its severity. On Sattyam Jain's ruling of 24 December the pin goes to HIGH and
+cites both records, so a scan reports the flaw once, at HIGH, measured on 1.0.0 and 1.1.2. The pin's
+image arm, `ghcr.io/ibm/mcp-context-forge` below v1.1.3, is the same rule and is HIGH too, where the
+order had said the image stays at MEDIUM. IBM published CVE-2026-11918 on 2026-09-15 (CVSS 3.1 6.5
+from NVD, 5.4 from IBM): up to 1.0.4 a signed-in user gets nested payload content past checks that
+inspect it incompletely. IBM's bulletin (node/7285720) names 1.0.5 as the fix and no change; in v1.0.5
+and not v1.0.4, 55fcf010 (PR 5243) makes the regex and deny filter plugins scan recursively. IBM
+published CVE-2026-77825 on 2026-09-24 (4.9): from 1.0.0 through 1.0.8 the admin log download, `GET
+/v1/admin/logs/file`, confines paths with `str.startswith()`, so an admin reads `.log`, `.json` and
+`.jsonl` files in a folder whose path starts with the log folder's, fixed in 1.0.9 by 904111ae (PR
+6393, which IBM's bulletin, node/7289314, names), which is in v1.0.9 and not v1.0.8. Both join ContextForge's CRITICAL version pin below 1.0.9:
+CVE-2026-77825 is fixed in that pin's own release and CVE-2026-11918 below it, as the pin's other
+MEDIUM records are. The feed reads the first record's `v1.0.4` as 1.0.4, and on the pin's lines both
+feed findings stand down, measured on 1.0.4 and 1.0.8.
+
+### CVE-2026-159017 (not filed): left to the advisory feed
+
+**MongoDB's record names three packages and an image; the row maps the server.** MongoDB published
+CVE-2026-159017 on 2026-12-23 at 20:19 UTC (CVSS 3.1 6.5, 4.0 7.1, the CNA's): over the HTTP
+transport, one user of a shared server can read another user's exports. It gives 3.0.0 below 3.6.0
+for npm's `mongodb-mcp-server`, `@mongodb-js/mcp-cli` and `@mongodb-js/mcp-tools-mongodb` and for the
+image `mongodb/mongodb-mcp-server`, by vendor and product with no packageURL. This change's reviewed
+row maps MongoDB / MongoDB MCP Server to `mongodb-mcp-server`, whose npm record names
+https://github.com/mongodb-js/mongodb-mcp-server as its repository (3.6.0, read on 2026-12-24). It
+reports none of the other three: `@mongodb-js/mcp-cli` 3.5.0, `@mongodb-js/mcp-tools-mongodb` 3.5.0
+and `mongodb/mongodb-mcp-server:3.5.0` have no finding, measured. MongoDB's own advisory for the flaw,
+GHSA-8rgp-3933-3hp2, rates it high from CVSS 4.0; it is not in GitHub's reviewed database, and OSV's
+record of the CVE holds a git range alone, so the row is the only way AAK reports it.
+
+### CVE-2026-158901 (#1601): left to the advisory feed
+
+**DeepTutor's API takes any web origin with credentials while authentication is off, its default.**
+VulnCheck's CVE-2026-158901 (CVSS 3.1 8.8, 4.0 8.7; published 2026-12-23 at 15:18 UTC) names
+`pkg:pypi/deeptutor` through 1.7.7, the newest, with no fix. It is another flaw than the one
+DeepTutor's partner-grant pin of 7 December reports, whose floor this change raises past 1.7.7, and it
+stays off that MEDIUM pin. The bundled feed reports `deeptutor` 1.7.7 at HIGH from NVD's entry,
+measured; 0.7.16 reported nothing for 1.7.7.
+
+### CVE-2026-158226 (#1602), CVE-2026-158227 (#1610), CVE-2026-158228, CVE-2026-158229 and CVE-2026-158230 (not filed): not reported
+
+**Google's Agent Mesh records name a Go module, which AAK does not read.** Google published the five
+on 2026-12-23 at 21:18 UTC, scored under CVSS 4.0 alone (8.6, 7.6, 7.1, 8.6 and 7.6), for Agent Mesh
+from 0.1.0-rc.9 below 0.3.0 (v0.3.0 of 2026-11-27; v0.4.0 is the newest). CVE-2026-158226: the mesh
+trusts a client's `X-Mesh-Mcp-Tool` header for its `allowed_tools` check. CVE-2026-158227: a
+case-insensitive or duplicate-key JSON-RPC read lets a disallowed MCP tool past that check.
+CVE-2026-158228: the node sidecar's token endpoints hand the brokered upstream credential to any
+Biscuit holder. CVE-2026-158229: `/sts/token` takes an audience pinned for another destination.
+CVE-2026-158230: `/sts/token` fails open when its store cannot be read. Each cited fix commit is in
+v0.3.0 and not v0.2.0, read on GitHub. The records name the module `github.com/google/agentmesh` and
+no packageURL or registry, so nothing maps them, and `ghcr.io/google/agentmesh-node:v0.2.0` has no
+finding, measured. The October section ruled the project's first two records out of scope because the
+images that carried the affected releases had been deleted. That does not hold for these five:
+`ghcr.io/google/agentmesh-node`, `-control-plane`, `-router` and `-console` carry the affected
+v0.1.0-rc.10 to v0.2.0 tags today, beside v0.3.0 and v0.4.0, so an image pin could report them. No
+pin: this change adds no rule.
+
+### CVE-2026-158188 (#1609): joins MCP Toolbox's version pin
+
+**MCP Toolbox's issuer check is fixed in the release its version pin of 15 December floors at.**
+Google's CVE-2026-158188 (CVSS 4.0 7.6, CWE-287; published 2026-12-23 at 21:18 UTC) names MCP Toolbox
+for Databases from 0.31.0 below 1.15.0, by vendor, product and repository with no packageURL: the
+generic auth provider in tool-level mode checks a token's signature and audience but not its issuer,
+so a token another issuer signed with the same keys and audience passes `authRequired` on `/mcp` and
+`/api`. The fix, e0d655a2 (googleapis/mcp-toolbox PR 4296), is in v1.15.0 and not v1.14.0. The pin
+reports `@toolbox-sdk/server` from 0.26.0 below 1.15.0, the same fix release, so the record joins its
+CVE references: the rule names it on 0.31.0 and 1.14.0, and 1.15.0 has no finding, measured. NVD's
+entry maps nothing, so no feed finding stands beside it.
+
+### GHSA-92r7-2f3m-h55v (#1607) and GHSA-5vhm-jqff-fx7h (not filed): one joins `AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001`, one left to the advisory feed
+
+**LiteLLM published two more advisories on its repository on 23 December, neither with a CVE id.**
+GHSA-92r7-2f3m-h55v (CVSS 3.1 8.1, published 22:50 UTC): the MCP gateway's `POST /token` redeemed any
+`llm_gcode_` ciphertext the proxy's shared cipher made, so a team admin could turn one into a 24-hour
+bearer token for any user, proxy admin included. It runs from 1.95.0 below 1.108.32, from 1.109.0
+below 1.112.8, from 1.113.0rc1 below 1.113.6 and from 1.114.0.dev1 below 1.114.0. Read in the PyPI
+wheels: 1.108.31 encrypts the code with the shared helper and 1.108.32 binds it to its purpose. Those
+are the fix releases of the proxy advisories of 16 December, so it joins the rule's advisory
+references. The bundled feed reads it from the repository through the litellm row; on the rule's line
+its finding stands down, measured on 1.108.31, and without the rule the feed reports 1.108.31 at
+HIGH. GHSA-5vhm-jqff-fx7h (7.3, published 21:59 UTC): `GET /sso/callback` with a `state` that starts
+`litellm-session-token:` minted a 24-hour virtual key the caller named before any sign-in ran, below
+1.77.5. It is LiteLLM's sign-in page, off the MCP path, as the 11 November ruling has it, so it is
+left to the feed, which reports 1.77.4 at HIGH beside the pins, measured; 1.77.5 has no finding from
+it.
+
+### CVE-2026-158812 (#1608), CVE-2026-158880, CVE-2026-158945, CVE-2026-158882 and CVE-2026-159156 (not filed): left to the advisory feed
+
+**Each names its package, and the bundled feed carries each.** VulnCheck's CVE-2026-158812 (CVSS 3.1
+7.8; published 2026-12-23 at 15:18 UTC): `mcp-workspace`'s `normalize_path()` takes absolute paths
+with `..` or symlinks, so its `read_file`, `save_file` and `delete_this_file` tools act outside the
+project, below 0.1.13 (fix 5e270c29). CVE-2026-158880 (6.5, 15:18 UTC): `code-review-graph`'s
+`get_review_context()` reads any file a `changed_files` entry names by traversal or an absolute path,
+so a reviewed repository can steer the MCP tool into returning SSH keys and tokens, below 2.4.0
+(d5698790, PR 1179). CVE-2026-158945 (7.1, 17:18 UTC): `9router`'s OAuth callback page sends the code
+and state to `window.opener` with a wildcard origin, below 0.4.30. npm never published 0.4.30; read in
+npm's tarballs, 0.4.29 posts to `"*"` and 0.4.31 only to its own origin and localhost, so 0.4.31 is
+the first fixed npm release. It is the router's web page, off the MCP path, and the CRITICAL 9router
+pin's floor belongs to another flaw. CVE-2026-158882 (4.3, 15:18 UTC): Aimeos's `admin/{site}/mcp`
+route lacks the `verified` middleware, so an unverified self-registered seller gets MCP tokens, from
+2026.10.1 below 2026.10.4. CVE-2026-159156 (6.8, 2026-12-24 at 00:19 UTC): an Aimeos password change
+or reset keeps the old sessions and Sanctum tokens, the MCP server's access among them, from 2023.04.1
+below 2026.10.4. `code-review-graph` and `aimeos/aimeos` were outside the bundled feed's lane; this
+change admits both by name, as the order names them. The bundled feed reports `mcp-workspace` 0.1.12,
+`code-review-graph` 2.3.9, `9router` 0.4.29 and `aimeos/aimeos` 2026.10.3 and 2026.04.1, and none of
+0.1.13, 2.4.0, 0.4.31 or 2026.10.4, measured.
+
+### n8n's seven advisories of 23 December and CVE-2026-159204 (not filed): left to the advisory feed
+
+**n8n published seven advisories with no CVE id, and VulnCheck one record.** n8n published the seven
+on its repository on 2026-12-23 between 10:02 and 10:04 UTC, scored under CVSS 4.0, which GitHub's
+labels follow: GHSA-grmv-q83v-hvpr (8.7), the Edit Image node's colour parameters let a member who
+edits workflows run code on the host; GHSA-2mww-g3mx-q2gq (8.7), the Code node's HTTP Request agent
+options do the same; GHSA-74cg-w924-5fhq (8.7), the Onfleet node runs a member's code in the main
+process; GHSA-p92p-r46p-g8gw (7.5), disabling community packages does not stop their install or
+loading; GHSA-35pc-7m6h-6c56 (7.1), binary data in expressions exposes the main process's memory;
+GHSA-73vr-6rfj-jg48 (6.0), external-secrets project restrictions are not applied when credentials are
+tested or connected; and GHSA-w8hp-vwfm-fppx (5.8), SQL injection in the MySQL node under
+`NO_BACKSLASH_ESCAPES`. Six give `< 1.123.112` beside `< 2.50.19` for npm; GHSA-73vr-6rfj-jg48 gives
+`< 2.50.19` alone. OSV answered 404 for each on 2026-12-24, and none is on the MCP path that n8n's two
+pins cover. This change's n8n row reads them from the repository, one range per release line, so the
+bundled feed reports `n8n` 2.50.18 for all seven, 1.123.112 for GHSA-73vr-6rfj-jg48 alone, and 2.50.19
+for none, measured. VulnCheck's CVE-2026-159204 (CVSS 3.1 6.5; published 2026-12-24 at 02:18 UTC):
+n8n's LangChain nodes for NVIDIA, Azure AI Foundry and custom endpoints leak `OPENAI_CUSTOM_HEADERS`,
+from 2.22.0 below 2.50.19, from 3.0.0 below 3.7.5 and from 3.8.0 below 3.8.1, by `pkg:npm/n8n`. The
+watcher would title it a stale floor of n8n's MCP pin; it is another flaw, and the pin's floor stays.
+The bundled feed reports 2.50.18 at MEDIUM from NVD's entry, and 2.50.19 not, measured.
+
+### CVE-2026-159135 and CVE-2026-158878 (not filed): not reported
+
+**one-mcp's and Plannotator's records name repositories, not packages.** VulnCheck's CVE-2026-159135
+(CVSS 3.1 6.5; published 2026-12-24 at 00:19 UTC): one-mcp's `GET /api/mcp_market/installed` lacks its
+admin check, so any self-registered account reads the stored MCP services' API keys, bearer tokens and
+passwords, through 1.0.13. The fix, 905de3f8 of 23 December, is in no release. The record names
+`pkg:github/burugo/one-mcp` alone, and the project's Docker Hub image `buru2020/one-mcp:v1.0.13` has no
+finding, measured. VulnCheck's CVE-2026-158878 (5.3; 2026-12-23 at 15:18 UTC): Plannotator's local
+plan-review server takes `/api/approve` and `/api/deny` posts with no origin or session check, so a
+web page can approve a plan and set `permissionMode` to `bypassPermissions`, below 0.28.21 (7e66f1cb,
+PR 1921). It is a coding agent's plan hook, not MCP. The record names `pkg:github` alone; npm's
+`@plannotator/opencode` 0.28.20 carries the route and has no finding, measured. No pin: this change
+adds no rule.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-158901 | 8.8 | `deeptutor` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 1.7.7, the latest, at HIGH from NVD's entry, which the bundled feed carries, measured. No pin: another flaw than the partner-grant pin's, whose floor this change raises past 1.7.7; no fixed release. | #1601 |
+| GHSA-grmv-q83v-hvpr | 8.7 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.112 and from 2.0.0 below 2.50.19 at HIGH from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-2mww-g3mx-q2gq | 8.7 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.112 and from 2.0.0 below 2.50.19 at HIGH from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-74cg-w924-5fhq | 8.7 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.112 and from 2.0.0 below 2.50.19 at HIGH from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-158226 | 8.6 (4.0) | Google Agent Mesh (`github.com/google/agentmesh` Go module, `ghcr.io/google/agentmesh-*` images) | **Not reported**: the record names a Go module and no package or image AAK reads, so nothing maps it, and `ghcr.io/google/agentmesh-node:v0.2.0` has no finding, measured. Affected from 0.1.0-rc.9 below 0.3.0, on live image tags. No pin: this change adds no rule. | #1602 |
+| CVE-2026-158229 | 8.6 (4.0) | Google Agent Mesh (`github.com/google/agentmesh` Go module, `ghcr.io/google/agentmesh-*` images) | **Not reported**: the record names a Go module and no package or image AAK reads, so nothing maps it, and `ghcr.io/google/agentmesh-node:v0.2.0` has no finding, measured. Affected from 0.1.0-rc.9 below 0.3.0, on live image tags. No pin: this change adds no rule. | not filed |
+| CVE-2026-127068 | 8.5 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | #1603 |
+| CVE-2026-133123 | 8.2 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.2 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.3 no longer, measured. No pin. | #1604 |
+| CVE-2026-128880 | 8.1 | `mcp-contextforge-gateway` (PyPI), `ghcr.io/ibm/mcp-context-forge` (image) | **Joins** ContextForge's A2A team-scope pin of 21 December, which goes from MEDIUM to HIGH on IBM's score, Sattyam Jain's ruling of 24 December: the same flaw as that pin's record (IBM's PR 7690, merged as a784f4ea), fixed in the same 1.1.3. The feed's finding from IBM's record stands down on the pin's lines, measured on 1.0.0 and 1.1.2; the image below v1.1.3 is HIGH too. | #1605 |
+| CVE-2026-128883 | 8.1 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | #1606 |
+| GHSA-92r7-2f3m-h55v | 8.1 | `litellm` (PyPI) | **Joins** `AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001` (CRITICAL) as an advisory reference: from 1.95.0 below 1.108.32, from 1.109.0 below 1.112.8, from 1.113.0rc1 below 1.113.6 and from 1.114.0.dev1 below 1.114.0, the fix releases of that rule's advisories of 16 December, inside its ranges; read in the wheels. The bundled feed reads it from the repository through the litellm row, and its finding stands down on the rule's line, measured on 1.108.31. | #1607 |
+| CVE-2026-158812 | 7.8 | `mcp-workspace` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 0.1.13 at HIGH from NVD's entry, which the bundled feed carries, and 0.1.13 no longer, measured. No pin: this change adds no rule. | #1608 |
+| CVE-2026-158227 | 7.6 (4.0) | Google Agent Mesh (`github.com/google/agentmesh` Go module, `ghcr.io/google/agentmesh-*` images) | **Not reported**: the record names a Go module and no package or image AAK reads, so nothing maps it, and `ghcr.io/google/agentmesh-node:v0.2.0` has no finding, measured. Affected from 0.1.0-rc.9 below 0.3.0, on live image tags. No pin: this change adds no rule. | #1610 |
+| CVE-2026-158230 | 7.6 (4.0) | Google Agent Mesh (`github.com/google/agentmesh` Go module, `ghcr.io/google/agentmesh-*` images) | **Not reported**: the record names a Go module and no package or image AAK reads, so nothing maps it, and `ghcr.io/google/agentmesh-node:v0.2.0` has no finding, measured. Affected from 0.1.0-rc.9 below 0.3.0, on live image tags. No pin: this change adds no rule. | not filed |
+| CVE-2026-158188 | 7.6 (4.0) | `@toolbox-sdk/server` (npm) | **Joins** MCP Toolbox's version pin of 15 December (CRITICAL): from 0.31.0 below 1.15.0, inside the pin's range from 0.26.0 and fixed in the same 1.15.0, read at the tags; named in the evidence, measured on 0.31.0 and 1.14.0, and 1.15.0 has no finding. NVD's entry maps nothing. | #1609 |
+| GHSA-p92p-r46p-g8gw | 7.5 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.112 and from 2.0.0 below 2.50.19 at HIGH from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-128882 | 7.4 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | not filed |
+| CVE-2026-130564 | 7.4 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | not filed |
+| CVE-2026-130570 | 7.4 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | not filed |
+| GHSA-5vhm-jqff-fx7h | 7.3 | `litellm` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 1.77.5 at HIGH from the repository's advisory, which the bundled feed carries through the litellm row, and 1.77.5 no longer, measured. No pin: LiteLLM's sign-in page, off the MCP path. | not filed |
+| CVE-2026-130559 | 7.2 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | not filed |
+| CVE-2026-130558 | 7.1 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.2 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.3 no longer, measured. No pin. | not filed |
+| CVE-2026-130568 | 7.1 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.1 at HIGH from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.2 no longer, measured. No pin. | not filed |
+| CVE-2026-158945 | 7.1 | `9router` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 0.4.30 at HIGH from NVD's entry, which the bundled feed carries; npm never published 0.4.30, and 0.4.31 has no finding from it, measured. No pin: the router's OAuth page, off the MCP path, and the CRITICAL 9router pin's floor is another flaw's. | not filed |
+| CVE-2026-158228 | 7.1 (4.0) | Google Agent Mesh (`github.com/google/agentmesh` Go module, `ghcr.io/google/agentmesh-*` images) | **Not reported**: the record names a Go module and no package or image AAK reads, so nothing maps it, and `ghcr.io/google/agentmesh-node:v0.2.0` has no finding, measured. Affected from 0.1.0-rc.9 below 0.3.0, on live image tags. No pin: this change adds no rule. | not filed |
+| GHSA-35pc-7m6h-6c56 | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.112 and from 2.0.0 below 2.50.19 at HIGH from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-159156 | 6.8 | `aimeos/aimeos` (Packagist) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2023.04.1 below 2026.10.4 at MEDIUM in a composer.lock from NVD's entry, which the bundled feed carries now that this change admits the name, measured. No pin: a Composer package, and a flaw of the whole application. | not filed |
+| CVE-2026-159017 | 6.5 | `mongodb-mcp-server` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 3.0.0 below 3.6.0 at MEDIUM from NVD's entry, which MongoDB's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 3.6.0 no longer, measured. The record's `@mongodb-js/mcp-cli`, `@mongodb-js/mcp-tools-mongodb` and `mongodb/mongodb-mcp-server` image are not reported. No pin. | not filed |
+| CVE-2026-158880 | 6.5 | `code-review-graph` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.4.0 at MEDIUM from NVD's entry, which the bundled feed carries now that this change admits the name, and 2.4.0 no longer, measured. No pin: this change adds no rule. | not filed |
+| CVE-2026-11918 | 6.5 | `mcp-contextforge-gateway` (PyPI), `ghcr.io/ibm/mcp-context-forge` (image) | **Joins** ContextForge's CRITICAL version pin below 1.0.9: fixed in 1.0.5, IBM's bulletin says, below that pin's floor. The feed reports up to 1.0.4 at MEDIUM from NVD's entry, which this change's reviewed row maps; on the pin's lines that finding stands down, measured on 1.0.4. | not filed |
+| CVE-2026-159135 | 6.5 | one-mcp (`github.com/burugo/one-mcp`, `buru2020/one-mcp` image) | **Not reported**: the record names the repository alone, so nothing maps it, and `buru2020/one-mcp:v1.0.13` has no finding, measured. The fix is in no release. No pin: this change adds no rule. | not filed |
+| CVE-2026-159204 | 6.5 | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2.22.0 below 2.50.19, from 3.0.0 below 3.7.5 and from 3.8.0 below 3.8.1 at MEDIUM from NVD's entry, which the bundled feed carries, and 2.50.19 no longer, measured. No pin: another flaw than n8n's MCP pins, whose floors stay. | not filed |
+| CVE-2026-141359 | 6.4 | `mcp-contextforge-gateway` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 1.0.0 up to 1.1.2 at MEDIUM from NVD's entry, which IBM's record names by vendor and product and this change's reviewed row maps, and which the bundled feed carries; 1.1.3 no longer, measured. No pin. | not filed |
+| GHSA-73vr-6rfj-jg48 | 6.0 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.50.19, 1.123.112 included, as the advisory names no 1.x fix, at MEDIUM from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-w8hp-vwfm-fppx | 5.8 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.112 and from 2.0.0 below 2.50.19 at MEDIUM from the repository's advisory, which the bundled feed carries through this change's n8n-io/n8n row, read one range per release line; 2.50.19 no longer, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-158878 | 5.3 | Plannotator (`github.com/backnotprop/plannotator`) | **Not reported**: the record names the repository alone, so nothing maps it; npm's `@plannotator/opencode` 0.28.20 carries the route and has no finding, measured. No pin: a coding agent's plan hook, and this change adds no rule. | not filed |
+| CVE-2026-77825 | 4.9 | `mcp-contextforge-gateway` (PyPI), `ghcr.io/ibm/mcp-context-forge` (image) | **Joins** ContextForge's CRITICAL version pin below 1.0.9: fixed in that pin's own 1.0.9 (904111ae, PR 6393), read at the tags. The feed reports 1.0.0 to 1.0.8 at MEDIUM from NVD's entry, which this change's reviewed row maps; on the pin's lines that finding stands down, measured on 1.0.4 and 1.0.8. | not filed |
+| CVE-2026-158882 | 4.3 | `aimeos/aimeos` (Packagist) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2026.10.1 below 2026.10.4 at MEDIUM in a composer.lock from NVD's entry, which the bundled feed carries now that this change admits the name, measured. No pin: a Composer package. | not filed |
+
 ## 2026-12-23 (v0.7.16): 55 records, 10 filed as #1587 to #1591 and #1593 to #1597, 45 the watcher has not filed, 52 left to the advisory feed, 3 not reported
 
 The 23 Dec order names the five OpenClaw records the watcher filed on 2026-12-22 at 23:07 UTC as

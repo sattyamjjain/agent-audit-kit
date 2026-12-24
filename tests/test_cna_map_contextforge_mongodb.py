@@ -40,6 +40,10 @@ THROUGH_1_1_1 = {
 THROUGH_1_1_2 = {"CVE-2026-133123": 8.2, "CVE-2026-128880": 8.1, "CVE-2026-130558": 7.1, "CVE-2026-141359": 6.4}
 CONTEXTFORGE = {**THROUGH_1_1_1, **THROUGH_1_1_2}
 MONGODB_CVE = "CVE-2026-159017"
+# IBM's record of the flaw VulnCheck's CVE-2026-156321 describes. Its pin is HIGH from 24 Dec and
+# cites both, so on the pin's lines the feed's finding for it stands down.
+A2A_IBM = "CVE-2026-128880"
+A2A_PIN = "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001"
 
 
 def _record(cve: str) -> dict[str, Any]:
@@ -104,8 +108,24 @@ def _known(tmp_path: Path, name: str, text: str) -> dict[str, str]:
     ("0.9.0", {}),          # IBM names no release before 1.0.0
 ])
 def test_contextforge_releases(tmp_path: Path, records_bundled: None, version: str, named: dict[str, float]) -> None:
+    """Every record the release has, but IBM's A2A record, which the HIGH A2A pin reports."""
     found = _known(tmp_path, "requirements.txt", f"{GATEWAY}=={version}\n")
-    assert found == {cve: "high" if score >= 7 else "medium" for cve, score in named.items()}
+    assert found == {cve: "high" if score >= 7 else "medium" for cve, score in named.items() if cve != A2A_IBM}
+
+
+@pytest.mark.parametrize(("version", "fires"), [("1.0.0", True), ("1.1.2", True), ("1.1.3", False)])
+def test_the_a2a_pin_reports_ibm_s_record_once(tmp_path: Path, records_bundled: None, version: str,
+                                                fires: bool) -> None:
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "requirements.txt").write_text(f"{GATEWAY}=={version}\n", encoding="utf-8")
+    alone = {i for f in run_scan(project_root=root, rules=[KNOWN]).findings for i in evidence_ids(f.evidence)}
+    assert (A2A_IBM in alone) is fires
+    findings = run_scan(project_root=root).findings
+    pins = [f for f in findings if f.rule_id == A2A_PIN]
+    assert [(f.severity.value, f.cve_references) for f in pins] == (
+        [("high", ["CVE-2026-156321", A2A_IBM])] if fires else [])
+    assert A2A_IBM not in {i for f in findings if f.rule_id == KNOWN for i in evidence_ids(f.evidence)}
 
 
 @pytest.mark.parametrize(("package", "version", "reported"), [

@@ -296,7 +296,9 @@ def test_the_pin_row() -> None:
         ("@toolbox-sdk/server",), (1, 15, 0), (0, 26, 0), True, "js")
     assert RULES[PIN_RULE].severity is Severity.CRITICAL
     assert RULES[RULE].severity is Severity.CRITICAL
-    assert RULES[PIN_RULE].cve_references == RULES[RULE].cve_references == ["CVE-2026-115487"]
+    assert RULES[RULE].cve_references == ["CVE-2026-115487"]
+    # CVE-2026-158188 (fixed in the same 1.15.0) joined the pin on 2026-12-24.
+    assert RULES[PIN_RULE].cve_references == ["CVE-2026-115487", "CVE-2026-158188"]
 
 
 def test_a_lockfile_at_1_14_0_fires_the_115487_row(tmp_path: Path) -> None:
