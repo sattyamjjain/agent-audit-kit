@@ -49,6 +49,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from agent_audit_kit.models import ScanResult, Severity
+from agent_audit_kit.scanners._test_paths import TEST_PATH_NOTE
 from agent_audit_kit.scanners.secret_exposure import (
     ANTHROPIC_KEY,
     GITHUB_TOKEN,
@@ -331,8 +332,11 @@ def verify_findings(result: ScanResult, project_root: Path) -> ScanResult:
         status = statuses[key]
         finding.evidence += f" [verification: {status} (key: {_mask_key(key)})]"
 
-        # Auto-upgrade severity to CRITICAL when the key is confirmed active
-        if status == "CONFIRMED ACTIVE" and finding.severity != Severity.CRITICAL:
-            finding.severity = Severity.CRITICAL
+        # Auto-upgrade severity to CRITICAL when the key is confirmed active, in a
+        # test file too, whose finding the engine reported one level lower.
+        if status == "CONFIRMED ACTIVE":
+            finding.evidence = finding.evidence.replace(TEST_PATH_NOTE, "")
+            if finding.severity != Severity.CRITICAL:
+                finding.severity = Severity.CRITICAL
 
     return result

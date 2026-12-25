@@ -171,6 +171,11 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-TAINT-001 is HIGH, below the registry's CRITICAL, from the pattern arm, which shows a "
         "command built from a `format!` string but not that a tool's input reaches it"
     ),
+    "_test_paths.py": (
+        "every AAK-SECRET-* and AAK-INDIA-PII-* rule but AAK-SECRET-006 and -011 is one level below "
+        "the registry (CRITICAL as HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO) in a test or "
+        "fixture file, where a credential or personal number is usually there on purpose"
+    ),
     "mcp_gateway_deploy.py": (
         "AAK-MCP-GATEWAY-DEPLOY-001 is HIGH for a gateway port published beyond loopback, and MEDIUM "
         "for a gateway whose version no file states and for signature checks turned off, and HIGH "
@@ -219,6 +224,22 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-AGENT-004": {Severity.INFO},
     "AAK-AGENT-005": {Severity.INFO},
     "AAK-AGENT-006": {Severity.INFO},
+    # One level lower in a test or fixture file (`scanners/_test_paths.py`).
+    "AAK-SECRET-001": {Severity.HIGH},
+    "AAK-SECRET-002": {Severity.HIGH},
+    "AAK-SECRET-003": {Severity.HIGH},
+    "AAK-SECRET-004": {Severity.MEDIUM},
+    "AAK-SECRET-005": {Severity.MEDIUM},
+    "AAK-SECRET-007": {Severity.LOW},
+    "AAK-SECRET-008": {Severity.HIGH},
+    "AAK-SECRET-009": {Severity.MEDIUM},
+    "AAK-SECRET-010": {Severity.MEDIUM},
+    "AAK-INDIA-PII-001": {Severity.HIGH},
+    "AAK-INDIA-PII-002": {Severity.MEDIUM},
+    "AAK-INDIA-PII-003": {Severity.MEDIUM},
+    "AAK-INDIA-PII-004": {Severity.LOW},
+    "AAK-INDIA-PII-005": {Severity.LOW},
+    "AAK-INDIA-PII-006": {Severity.INFO},
 }
 
 # The fixtures root fires most scanners. These three only read configs at the
