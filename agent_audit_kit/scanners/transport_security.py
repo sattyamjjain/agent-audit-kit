@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -61,9 +62,9 @@ _REGISTRY_DIALECT = "registry-server-json"
 _PACKAGE_KEY_RE = re.compile(r"#pkg(\d+)$")
 
 
-def _written_url(config: Any, server_name: str) -> str | None:
-    """A Registry package's `transport.url` as written, each `{name}` shown as
-    `${name}`; None for any other server."""
+def _package_url_as_written(config: Any, server_name: str) -> str | None:
+    """A Registry package's `transport.url` exactly as the file writes it; None
+    for any other server."""
     if getattr(config, "dialect", None) != _REGISTRY_DIALECT:
         return None
     index = _PACKAGE_KEY_RE.search(server_name)
@@ -73,7 +74,16 @@ def _written_url(config: Any, server_name: str) -> str | None:
     package = packages[int(index.group(1))]
     transport = package.get("transport") if isinstance(package, dict) else None
     url = transport.get("url") if isinstance(transport, dict) else None
-    return _registry_value(url) if isinstance(url, str) and url else None
+    return url if isinstance(url, str) and url else None
+
+
+def _url_spot(raw: str | None, url: object) -> str | None:
+    """The text a Registry package's url findings are placed by: the url as the
+    file writes it, quoted as JSON writes a string, when the url the client builds
+    differs from it. The built url (`http://127.0.0.1:5000/mcp` from
+    `http://{host}:{port}/mcp`) is not in the file, so a finding placed by it fell
+    back to the package's `identifier` line; None where the url is written as built."""
+    return json.dumps(raw, ensure_ascii=False) if raw is not None and raw != url else None
 
 
 # ---- AAK-TRANSPORT-002: TLS validation disabling ----
@@ -117,7 +127,7 @@ def _check_server(
     """Run transport security rules against a single MCP server block; each finding
     comes with the key its line is found by (see `placed`). `written_url` is the
     Registry template the server's url was built from, when that differs from it
-    (`_written_url`): AAK-TRANSPORT-001 names both."""
+    (`_package_url_as_written`): AAK-TRANSPORT-001 names both."""
     findings: list[tuple[Finding, str]] = []
 
     # A malformed config can put a non-string here; the MCP-config scanner
@@ -230,9 +240,14 @@ def scan(
         # `url` are its URL.
         unplaced: list[tuple[Finding, object, str | None]] = []
         for server_name, server_cfg, _map in config.servers():
-            written = _written_url(config, server_name)
-            unplaced.extend((f, key, server_name) for f, key in _check_server(
-                server_name, server_cfg, rel_path, written if written != server_cfg.get("url") else None))
+            raw = _package_url_as_written(config, server_name)
+            written = _registry_value(raw) if raw is not None else None
+            url = server_cfg.get("url")
+            spot = _url_spot(raw, url)
+            unplaced.extend(
+                (f, spot if spot is not None and key == url else key, server_name)
+                for f, key in _check_server(server_name, server_cfg, rel_path, written if written != url else None)
+            )
         # Every finding's line in one pass over the file, not one search of it per finding.
         findings.extend(config.place(unplaced))
 
