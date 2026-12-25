@@ -57,11 +57,11 @@ a database MCP server, is started straight from an MCP config as
 read-only SQL validation (GHSA-j656-3hf2-fvjc, 2 Nov 2026). Such a launch names
 no release, so -001 had nothing to judge: it runs whatever npx resolves or finds
 in its cache. -003 reports a registry launch (not a git URL or a path) that
-pins no release, with no version, a tag (`@latest`) or a range, for every
-advisory of the package whose affected releases it admits, read as
-AAK-MALICIOUS-RELEASE-002 reads a launch. It carries the advisory's severity
+pins no release, with no version, a tag (`@latest`) or a range, once per launch,
+naming every advisory of the package whose affected releases it admits, read as
+AAK-MALICIOUS-RELEASE-002 reads a launch. An advisory counts at its own severity
 when every release the launch can fetch is affected (the advisory names no end,
-or a range admits only affected releases), and MEDIUM otherwise: the release
+or a range admits only affected releases), and at MEDIUM otherwise: the release
 that runs is the one the launcher picks, which the config does not say. A launch
 pinned to one release stays -001's. A `dnx` launch of a NuGet package is read
 the same way: `Pkg@1.2.3`, `--version 1.2.3` or `[1.2.3]` pins one release, and
@@ -75,7 +75,8 @@ NuGet's, RubyGems' and Composer's own orders for theirs (`agent_audit_kit.versio
 so Log4Shell's range from 2.0-beta9 takes 2.0-rc1, a NuGet 3.8.0.7 sits above 3.8.0,
 omniauth's from 2.0.0.pre.rc1 takes 2.0.0.rc1 and a Composer 2.7.1-pl sits above 2.7.1.
 A finding names the advisory,
-its CVE ids, the release and the fix, and carries the advisory's severity:
+its CVE ids, the release and the fix, and carries the advisory's severity (the
+highest of them, for a finding naming several, below):
 CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM otherwise (see
 `advisory_feed.record_severity`), INFO for a range. An advisory CISA's Known
 Exploited Vulnerabilities catalog lists (`advisory_feed`, "Known exploited") is
@@ -86,20 +87,39 @@ level that says the release is uncertain is kept and names KEV too: INFO for a
 range that admits affected and unaffected releases, -003's MEDIUM for a launch
 that may fetch a fixed one. When no copy of the catalog can be read, the scan
 files one INFO note (`_helpers.refuse`, AAK-INTERNAL-SCANNER-FAIL) and reports
-every advisory at its own severity. One finding per file,
-package and advisory, at the first entry that resolves an affected release. Where
+every advisory at its own severity. Where
 a uv.lock or poetry.lock shows a package pinning that release exactly, the finding says
 the fix needs an override, or, for the project's own pin, says to raise it. A fix
 on a date line npm has deprecated says so, for the packages the reviewed list
 `data/date_line_packages.json` names.
 
-Where a version-pin rule reports the advisory's CVEs on the same line of the same
-file (the declaration or lockfile entry both point at) at or above this
-finding's severity, that finding stands and this one is dropped
-(`engine._drop_known_vulns_a_rule_reports`): 82 of the 134 pin-table rows name
-a CVE OSV also lists for the package. The comparison needs the assembled
-finding list, so it runs in the engine, and it reads this rule's CVE ids back
-from its evidence (`evidence_cves`), the only place they are written.
+One finding per release and place, naming every advisory that lists it
+------------------------------------------------------------------------
+Through 0.7.16 the rule filed one finding per file, package and advisory, at the
+first entry resolving an affected release, so one locked release with many
+advisories printed one block each: on 16 MCP server repositories scanned on 25 Dec
+2026, one uv.lock entry gave 21 findings and the entry beside it 20 more, all for
+one dependency, and a pnpm-lock.yaml entry gave eight. A finding now stands for one
+release of one package in one place: each affected release a lockfile resolves (at
+its first entry, so a lockfile holding two releases gets two findings, where the
+second used to be a "1 more affected release" note on each advisory's finding), a
+declaration, an installed dist-info, a cached copy, and for -003 a launch. It
+names every advisory that lists the release, CVE and GHSA ids and CISA's KEV dates
+included, with each one's fix, carries the highest severity among them, and ends
+with the lowest release at or above every fix that no advisory in the feed lists,
+or says no single release fixes them all and which advisory names no fix
+(`_fix_all`). A finding naming one advisory reads as it always did.
+
+Where a version-pin rule reports an advisory's CVEs on the same line of the same
+file (the declaration or lockfile entry both point at) at or above the level the
+finding carries for it, that finding stands and the advisory leaves this one,
+which is dropped once it names none (`engine._drop_known_vulns_a_rule_reports`): 82
+of the 134 pin-table rows name a CVE OSV also lists for the package. The
+comparison needs the assembled finding list, so it runs in the engine. It reads the
+advisories off the finding's `FeedGroup` (`feed_group`), which knows how to write
+the finding again without the advisories a pin reports, and, for a finding with no
+group (one rebuilt by `dataclasses.replace`), the ids back from its evidence
+(`evidence_cves`), which every advisory's label names.
 """
 
 from __future__ import annotations
@@ -193,6 +213,190 @@ def evidence_scores_low(evidence: str) -> bool:
         return False
     scores = _RATING_RE.findall(evidence)
     return bool(scores) and all(score and float(score) < 4.0 for score in scores)
+
+
+# ---- one finding naming several advisories --------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class Part:
+    """One advisory a finding names: the level the finding carries for it, and the
+    text a finding naming several lists it by."""
+
+    advisory: Advisory
+    level: str
+    text: str
+
+    @property
+    def ids(self) -> frozenset[str]:
+        """What another rule must report on the finding's line before this advisory
+        leaves it: the ids `evidence_ids` reads from the advisory's label."""
+        return evidence_ids(self.advisory.label())
+
+    @property
+    def rank(self) -> int:
+        """`level` as the engine's stand-down pass compares it: a MEDIUM whose
+        advisory scores below 4.0 counts as LOW (`evidence_scores_low`)."""
+        severity = _LEVEL[self.level]
+        if severity is Severity.MEDIUM and evidence_scores_low(self.advisory.label()):
+            return Severity.LOW.numeric()
+        return severity.numeric()
+
+
+#: The attribute a finding of this module carries its `FeedGroup` in. Not a
+#: `Finding` field, so no report writes it; `dataclasses.replace` drops it.
+_GROUP = "_aak_feed_group"
+
+
+@dataclasses.dataclass(frozen=True)
+class FeedGroup:
+    """The advisories one finding names, and how its evidence is written from them.
+
+    The engine's stand-down pass (`engine._drop_known_vulns_a_rule_reports`) drops
+    an advisory another rule reports on the finding's line, and `without` writes
+    the finding again from the advisories left, at the highest level among them.
+    """
+
+    parts: tuple[Part, ...]
+    render: Callable[[tuple[Part, ...]], str]
+
+    def without(self, finding: Finding, covered: Callable[[Part], bool]) -> Finding | None:
+        """`finding` with the advisories `covered` accepts left out: the same
+        finding when there are none, None when it names nothing else."""
+        left = tuple(part for part in self.parts if not covered(part))
+        if not left:
+            return None
+        if len(left) == len(self.parts):
+            return finding
+        narrowed = dataclasses.replace(finding, severity=_LEVEL[_top(left)], evidence=self.render(left))
+        setattr(narrowed, _GROUP, dataclasses.replace(self, parts=left))
+        return narrowed
+
+
+def feed_group(finding: Finding) -> FeedGroup | None:
+    """The advisories a finding of this module names, or None for one it did not
+    build (or one rebuilt by `dataclasses.replace`), judged by its evidence alone."""
+    group = getattr(finding, _GROUP, None)
+    return group if isinstance(group, FeedGroup) else None
+
+
+def _top(parts: tuple[Part, ...]) -> str:
+    """The highest level among the parts."""
+    return max((part.level for part in parts), key=lambda level: _LEVEL[level].numeric())
+
+
+def _grouped_finding(rel: str, line: int | None, parts: tuple[Part, ...],
+                     render: Callable[[tuple[Part, ...]], str], rule: str = RULE) -> Finding:
+    """One finding naming `parts`, the highest level first, then by advisory id."""
+    parts = tuple(sorted(parts, key=lambda part: (-_LEVEL[part.level].numeric(), part.advisory.id)))
+    finding = _finding(rel, render(parts), line, _top(parts), rule)
+    setattr(finding, _GROUP, FeedGroup(parts, render))
+    return finding
+
+
+#: How many times a release that is itself listed as affected is followed to the next fix.
+_MAX_FIX_HOPS = 8
+
+
+def _order(ecosystem: str) -> Callable[[str], tuple[Any, ...]]:
+    return lambda version: (version_order(ecosystem, version) or (), version)
+
+
+def _and(ids: list[str]) -> str:
+    return ids[0] if len(ids) == 1 else f"{', '.join(ids[:-1])} and {ids[-1]}"
+
+
+def _fix_all(feed: AdvisoryFeed, ecosystem: str, name: str, parts: tuple[Part, ...],
+             version: str | None) -> tuple[str | None, str]:
+    """(the release, the sentence) a finding naming several advisories ends its list with.
+
+    From the highest of their fixes (each advisory's fix for `version`, or, for a
+    range or a launch that names no release, the highest fix it lists), it follows
+    fixes up while an advisory in the feed lists the release, as `aak fix` does
+    for this rule, and names the first release none lists. When one of them names
+    no fix, or the walk reaches a release an advisory lists with no fix above it,
+    the release is None and the sentence says no single release fixes them all and
+    which advisory that is.
+    """
+    order = _order(ecosystem)
+    count = len(parts)
+    fixes: list[str] = []
+    unfixed: list[str] = []
+    for part in parts:
+        advisory = part.advisory
+        fixed = advisory.fix_for(version) if version is not None else (
+            max(advisory.fixed, key=order) if advisory.fixed else None)
+        if fixed:
+            fixes.append(fixed)
+        else:
+            unfixed.append(advisory.id)
+    if unfixed:
+        return None, (f"No single release fixes all {count}: {_and(unfixed)} list"
+                      f"{'s' if len(unfixed) == 1 else ''} no fixed release")
+    current = max(fixes, key=order)
+    for _ in range(_MAX_FIX_HOPS):
+        listed = feed.match(ecosystem, name, current)
+        if not listed:
+            return current, f"{current} is the lowest release at or above all {count} fixes that no advisory lists"
+        above: list[str] = []
+        for advisory in listed:
+            fixed = advisory.fix_for(current)
+            if fixed is None:
+                return None, (f"No single release fixes all {count}: {advisory.id} lists {current}, at or above "
+                              "all their fixes, and no fixed release above it")
+            above.append(fixed)
+        current = max(above, key=order)
+    return None, (f"No release at or above all {count} fixes that no advisory lists was found in "
+                  f"{_MAX_FIX_HOPS} steps from them")
+
+
+def _fixed_in(advisory: Advisory, version: str) -> str:
+    """An advisory's fix for `version`, as a finding naming several lists it (the
+    date-line note follows the release that fixes them all, once: `_fix_all_text`)."""
+    fixed = advisory.fix_for(version)
+    if fixed:
+        return f", fixed in {fixed}"
+    last = advisory.last_affected_for(version)
+    return f", no fixed release listed, last affected {last}" if last else ", no fixed release listed"
+
+
+def _listed(parts: tuple[Part, ...]) -> str:
+    return "; ".join(part.text for part in parts)
+
+
+def _feed_only(feed: AdvisoryFeed) -> str:
+    return f" Feed: the {feed.origin} copy generated {feed.generated_at}."
+
+
+def _fix_all_text(feed: AdvisoryFeed, ecosystem: str, name: str, parts: tuple[Part, ...],
+                  version: str | None) -> tuple[str | None, str]:
+    """`_fix_all`, its sentence ending with the date-line note when the release it
+    names is on a line npm deprecated and no advisory of the finding lists a SemVer
+    release (`_left_date_line`), said once for them all."""
+    release, sentence = _fix_all(feed, ecosystem, name, parts, version)
+    if release is None:
+        return release, sentence
+    tail = f"none of these {len(parts)} advisories lists any of those releases"
+    notes = {_left_date_line(part.advisory, release, tail) for part in parts}
+    return release, sentence + notes.pop() if len(notes) == 1 else sentence
+
+
+def _release_text(feed: AdvisoryFeed, ecosystem: str, name: str, version: str, opening: str,
+                  closing: str, after: str, parts: tuple[Part, ...]) -> str:
+    """The evidence of a finding on one release: `<opening> <name> <version>, which
+    ... lists as affected`, then `closing` (an override note, a cache's caveat)
+    before the feed's note and `after` (go.mod's incomplete-list note) behind it."""
+    if len(parts) == 1:
+        advisory = parts[0].advisory
+        return (f"{opening} {name} {version}, which {advisory.label()} lists as affected"
+                f"{_fix(advisory, version)}{closing}{_feed_note(feed, advisory)}{after}")
+    return (f"{opening} {name} {version}, which {len(parts)} advisories list as affected: {_listed(parts)}. "
+            f"{_fix_all_text(feed, ecosystem, name, parts, version)[1]}{closing}.{_feed_only(feed)}{after}")
+
+
+def _release_parts(advisories: list[Advisory], version: str) -> tuple[Part, ...]:
+    return tuple(Part(advisory, advisory.level, f"{advisory.label()}{_fixed_in(advisory, version)}")
+                 for advisory in advisories)
 
 
 def _files(project_root: Path) -> tuple[list[Path], list[Path], list[Path]]:
@@ -295,7 +499,7 @@ def _touches_semver_line(advisory: Advisory, first: tuple[Any, ...], line: tuple
     return any(key is not None and first <= key < line for key in bounds + listed)
 
 
-def _left_date_line(advisory: Advisory, fixed: str) -> str:
+def _left_date_line(advisory: Advisory, fixed: str, tail: str = "this advisory lists none of those releases") -> str:
     """What to add when the fix an advisory names is on a date line npm deprecated.
 
     Four npm reference servers published date versions (2025.1.14 to 2026.8.31), then
@@ -316,7 +520,7 @@ def _left_date_line(advisory: Advisory, fixed: str) -> str:
     if _touches_semver_line(advisory, first, line):
         return ""
     return (f", on the date line npm has since deprecated: {row['name']} went back to semantic versioning at "
-            f"{row['semver_from']} on {row['semver_published']}, and this advisory lists none of those releases")
+            f"{row['semver_from']} on {row['semver_published']}, and {tail}")
 
 
 def _fix(advisory: Advisory, version: str) -> str:
@@ -350,7 +554,7 @@ def _lockfile_findings(
     findings: list[Finding] = []
     # A `require`, or a manifest's version, states what the build asks for, which it may
     # raise, so a go.mod or a manifest requires a release where a lockfile resolves one.
-    said = verb(reader_name)
+    opening = f"{path.name} {verb(reader_name)}"
     note = go_mod_incomplete_note(text) if reader_name == "go.mod" else ""
     parents: dict[tuple[str, str], tuple[str, bool]] | None = None
     for name, rows in sorted(entries(text, reader_name, wanted).items()):
@@ -362,25 +566,16 @@ def _lockfile_findings(
             if len(releases) == MAX_RELEASES_PER_PACKAGE:
                 break
             releases[version] = line
-        for advisory in feed.advisories(ecosystem, name):
-            hit = [(version, line) for version, line in releases.items() if advisory.matches(version)]
+        advisories = feed.advisories(ecosystem, name)
+        for version, line in releases.items():
+            hit = [advisory for advisory in advisories if advisory.matches(version)]
             if not hit:
                 continue
-            version, line = hit[0]
             if parents is None:
                 parents = _exact_parents(text, reader_name)
-            more = ""
-            if len(hit) > 1:
-                shown = ", ".join(v for v, _ in hit[1:4]) + (", ..." if len(hit) > 4 else "")
-                more = f" (and {len(hit) - 1} more affected release{'s' if len(hit) > 2 else ''}: {shown})"
-            findings.append(_finding(
-                rel,
-                f"{path.name} {said} {name} {version}{more}, which {advisory.label()} lists as "
-                f"affected{_fix(advisory, version)}{_override_note(parents, name, version)}"
-                f"{_feed_note(feed, advisory)}{note}",
-                line,
-                advisory.level,
-            ))
+            render = functools.partial(_release_text, feed, ecosystem, name, version, opening,
+                                       _override_note(parents, name, version), note)
+            findings.append(_grouped_finding(rel, line, _release_parts(hit, version), render))
     return findings
 
 
@@ -391,11 +586,26 @@ def _affected_spans(advisory: Advisory) -> Spans:
                           advisory.versions)
 
 
-def _below(advisory: Advisory) -> str:
+def _below(advisory: Advisory, date_line: bool = True) -> str:
+    """An advisory's fixes, as a finding on a range or a launch names them; a finding
+    naming several advisories gives the date-line note once (`_fix_all_text`)."""
     if advisory.fixed:
-        return f", fixed in {', '.join(advisory.fixed)}{_left_date_line(advisory, advisory.fixed[-1])}"
+        note = _left_date_line(advisory, advisory.fixed[-1]) if date_line else ""
+        return f", fixed in {', '.join(advisory.fixed)}{note}"
     last = sorted({row.last_affected for row in advisory.ranges if row.last_affected is not None})
     return f", no fixed release listed, last affected {', '.join(last)}" if last else ", no fixed release listed"
+
+
+def _range_text(feed: AdvisoryFeed, ecosystem: str, declaration: Declaration, file_name: str,
+                parts: tuple[Part, ...]) -> str:
+    """The evidence of a finding on a range every release of which is affected."""
+    if len(parts) == 1:
+        advisory = parts[0].advisory
+        return (f"every release `{declaration.text}` in {file_name} admits is one {advisory.label()} lists as "
+                f"affected{_below(advisory)}{_feed_note(feed, advisory)}")
+    return (f"every release `{declaration.text}` in {file_name} admits is one that each of {len(parts)} "
+            f"advisories lists as affected: {_listed(parts)}. "
+            f"{_fix_all_text(feed, ecosystem, declaration.name, parts, None)[1]}.{_feed_only(feed)}")
 
 
 def _manifest_findings(
@@ -434,14 +644,13 @@ def _declaration_findings(
         return _launch_findings(path, rel, feed, declaration, ecosystem, advisories, line, seen)
     spans = None if pinned is not None else parse_range(declaration.version, declaration.dialect)
     partial: list[Advisory] = []
+    every: list[Advisory] = []  # the advisories that list the pinned release, or every release the range admits
     for advisory in advisories:
         if (advisory.id, declaration.text) in seen:
             continue
         if pinned is not None:
             if not advisory.matches(pinned):
                 continue
-            evidence = (f"`{declaration.text}` in {path.name} installs {declaration.name} {pinned}, which "
-                        f"{advisory.label()} lists as affected{_fix(advisory, pinned)}")
         else:
             if not spans:
                 continue  # no readable version, or a range that admits nothing
@@ -451,10 +660,17 @@ def _declaration_findings(
             if overlap != spans:
                 partial.append(advisory)
                 continue
-            evidence = (f"every release `{declaration.text}` in {path.name} admits is one "
-                        f"{advisory.label()} lists as affected{_below(advisory)}")
         seen.add((advisory.id, declaration.text))
-        findings.append(_finding(rel, evidence + _feed_note(feed, advisory), line, advisory.level))
+        every.append(advisory)
+    if every and pinned is not None:
+        render = functools.partial(_release_text, feed, ecosystem, declaration.name, pinned,
+                                   f"`{declaration.text}` in {path.name} installs", "", "")
+        findings.append(_grouped_finding(rel, line, _release_parts(every, pinned), render))
+    elif every:
+        parts = tuple(Part(advisory, advisory.level, f"{advisory.label()}{_below(advisory, False)}")
+                      for advisory in every)
+        render = functools.partial(_range_text, feed, ecosystem, declaration, path.name)
+        findings.append(_grouped_finding(rel, line, parts, render))
     name = canonical_name(ecosystem, declaration.name)
     if partial and name not in resolved.get((path.parent, ecosystem), ()) and ("", declaration.text) not in seen:
         seen.add(("", declaration.text))
@@ -503,6 +719,24 @@ def _launch_fix(declaration: Declaration, ecosystem: str, advisory: Advisory) ->
         return ("The advisory names no fixed release, so every release the launch can fetch past its "
                 "start is affected: stop launching the package, or keep the flawed component unreachable.")
     fixed = max(advisory.fixed, key=lambda v: (version_order(ecosystem, v) or (), v))
+    return _launch_pin(declaration, ecosystem, fixed, "the advisory's range")
+
+
+def _launch_fix_all(feed: AdvisoryFeed, declaration: Declaration, ecosystem: str, parts: tuple[Part, ...]) -> str:
+    """`_launch_fix` for a launch several advisories list: the release `_fix_all`
+    names, or, when an advisory names no fix, what to do instead."""
+    unfixed = [part.advisory.id for part in parts if not part.advisory.fixed]
+    if unfixed:
+        return (f"{_and(unfixed)} name{'s' if len(unfixed) == 1 else ''} no fixed release, so every release the "
+                "launch can fetch past its start is affected: stop launching the package, or keep the flawed "
+                "component unreachable.")
+    fixed, summary = _fix_all_text(feed, ecosystem, declaration.name, parts, None)
+    if fixed is None:
+        return f"{summary}: stop launching the package, or keep the flawed component unreachable."
+    return f"{summary}. " + _launch_pin(declaration, ecosystem, fixed, "every advisory's range")
+
+
+def _launch_pin(declaration: Declaration, ecosystem: str, fixed: str, outside: str) -> str:
     launcher = declaration.text[: -len(declaration.spec)].strip() if declaration.spec else declaration.text.split(" ")[0]
     if ecosystem == "NuGet":
         # The text may go on past the spec (`dnx Pkg --version 1.*`); the launcher is what precedes it.
@@ -513,7 +747,7 @@ def _launch_fix(declaration: Declaration, ecosystem: str, advisory: Advisory) ->
     else:
         example = f"{launcher} {declaration.name}=={fixed}"
     return (f"The release that runs is whichever {launcher} resolves or finds in its cache, which this config "
-            f"does not control. Pin a release outside the advisory's range: `{example}` or later.")
+            f"does not control. Pin a release outside {outside}: `{example}` or later.")
 
 
 def _launch_findings(
@@ -526,7 +760,8 @@ def _launch_findings(
     with a range only those it admits, read on release triples as the pin table
     reads ranges; a git URL or a local path fetches nothing from the registry
     and is not judged. One finding per launch (a server of a top-level server map,
-    or the launch text) and advisory. The evidence opens with the launch's
+    or the launch text), naming every advisory whose releases it admits, each at
+    its own level (`Part.level`), the finding at the highest. The evidence opens with the launch's
     `launch_head`, as AAK-MALICIOUS-RELEASE-002's does, so the engine stands
     AAK-SUPPLY-001 and AAK-MCP-007 down on the same launch.
     """
@@ -545,7 +780,7 @@ def _launch_findings(
              "prints it) may hold an affected release already fetched, and AAK does not read it"
              if declaration.ecosystem == "nuget" else
              "`aak scan --include-user-config` reads npx's and uv's caches for an affected release already fetched")
-    findings: list[Finding] = []
+    parts: list[Part] = []
     for advisory in advisories:
         key = (RULE_LAUNCH + "\0" + advisory.id, repr((declaration.text, declaration.spec, where)))
         if key in seen:
@@ -555,16 +790,23 @@ def _launch_findings(
             continue  # the range admits no release the advisory lists
         seen.add(key)
         level = advisory.level if _open_ended(advisory) or (spans is not None and overlap == spans) else "MEDIUM"
-        findings.append(_finding(
-            rel,
-            f"{head} {state}, and {advisory.label()} lists {declaration.name} {_affected_text(advisory)} "
-            f"as affected{_below(advisory)}. {_launch_fix(declaration, ecosystem, advisory)} "
-            f"{cache}{_feed_note(feed, advisory)}",
-            line,
-            level,
-            RULE_LAUNCH,
-        ))
-    return findings
+        parts.append(Part(advisory, level, f"{advisory.label()}: {_affected_text(advisory)}{_below(advisory, False)}"))
+    if not parts:
+        return []
+    render = functools.partial(_launch_text, feed, declaration, ecosystem, f"{head} {state}", cache)
+    return [_grouped_finding(rel, line, tuple(parts), render, RULE_LAUNCH)]
+
+
+def _launch_text(feed: AdvisoryFeed, declaration: Declaration, ecosystem: str, opening: str, cache: str,
+                 parts: tuple[Part, ...]) -> str:
+    """The evidence of an AAK-KNOWN-VULN-003 finding, opening with the launch's head."""
+    if len(parts) == 1:
+        advisory = parts[0].advisory
+        return (f"{opening}, and {advisory.label()} lists {declaration.name} {_affected_text(advisory)} "
+                f"as affected{_below(advisory)}. {_launch_fix(declaration, ecosystem, advisory)} "
+                f"{cache}{_feed_note(feed, advisory)}")
+    return (f"{opening}, and {len(parts)} advisories list releases of {declaration.name} as affected: "
+            f"{_listed(parts)}. {_launch_fix_all(feed, declaration, ecosystem, parts)} {cache}.{_feed_only(feed)}")
 
 
 def _installed_findings(project_root: Path, feed: AdvisoryFeed, scanned: set[str],
@@ -587,21 +829,15 @@ def _installed_findings(project_root: Path, feed: AdvisoryFeed, scanned: set[str
             rel = where.relative_to(project_root).as_posix()
             scanned.add(rel)
             line = _version_line(metadata) if where is metadata else None
-            for advisory in advisories:
-                findings.append(_finding(
-                    rel,
-                    f"`{directory.relative_to(project_root).as_posix()}` is an installed {name} {version}, "
-                    f"which {advisory.label()} lists as affected{_fix(advisory, version)}"
-                    f"{_feed_note(feed, advisory)}",
-                    line,
-                    advisory.level,
-                ))
+            render = functools.partial(_release_text, feed, "PyPI", name, version,
+                                       f"`{directory.relative_to(project_root).as_posix()}` is an installed", "", "")
+            findings.append(_grouped_finding(rel, line, _release_parts(advisories, version), render))
     return findings
 
 
 def _cache_findings(feed: AdvisoryFeed, scanned: set[str], reported: set[Path]) -> list[Finding]:
     """Releases an advisory lists in the launchers' caches on this host: one finding
-    per cache path, package and advisory, at the advisory's severity."""
+    per cache path and package, naming every advisory that lists the release."""
     findings: list[Finding] = []
     for cached in [*npx_cached(feed.names("npm")), *uv_cached(feed.names("PyPI"))]:
         if cached.real in reported:
@@ -611,15 +847,10 @@ def _cache_findings(feed: AdvisoryFeed, scanned: set[str], reported: set[Path]) 
             continue
         shown = cached.where.as_posix()
         scanned.add(shown)
-        for advisory in advisories:
-            findings.append(_finding(
-                shown,
-                f"{cached.launcher} cache at {cached.directory.as_posix()} holds {cached.name} {cached.version}, "
-                f"which {advisory.label()} lists as affected{_fix(advisory, cached.version)}; a launch that pins no "
-                f"release can run it{_feed_note(feed, advisory)}",
-                cached.line,
-                advisory.level,
-            ))
+        render = functools.partial(_release_text, feed, cached.ecosystem, cached.name, cached.version,
+                                   f"{cached.launcher} cache at {cached.directory.as_posix()} holds",
+                                   "; a launch that pins no release can run it", "")
+        findings.append(_grouped_finding(shown, cached.line, _release_parts(advisories, cached.version), render))
     return findings
 
 

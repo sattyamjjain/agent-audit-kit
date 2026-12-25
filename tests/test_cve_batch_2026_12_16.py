@@ -33,6 +33,7 @@ from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import container_image_pins, known_vulns, mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -206,8 +207,9 @@ def _feed(root: Path) -> dict[str, str]:
     out: dict[str, str] = {}
     for f in run_scan(project_root=root).findings:
         if f.rule_id == KNOWN:
-            for cve in evidence_cves(f.evidence):
-                out[cve] = f.severity.name
+            for text, level in advisories(f):
+                for cve in evidence_cves(text):
+                    out[cve] = level.name
     return out
 
 
@@ -223,11 +225,12 @@ def test_after_aak_update_the_low_record_reports_once_at_its_rule_s_low(tmp_path
     """The feed holds the 3.1 record at MEDIUM, its floor, and stands down on the LOW rule's line."""
     _update()
     root = _requirements(tmp_path, "mcp-atlassian==0.24.1")
-    held = [f for f in known_vulns.scan(root)[0] if "CVE-2026-152950" in evidence_cves(f.evidence)]
-    assert [f.severity.name for f in held] == ["MEDIUM"]
+    held = [(f, level) for f in known_vulns.scan(root)[0] for text, level in advisories(f)
+            if "CVE-2026-152950" in evidence_cves(text)]
+    assert [level.name for _f, level in held] == ["MEDIUM"]
     assert "CVE-2026-152950" not in _feed(root)
     pins = [f for f in run_scan(project_root=root).findings if f.rule_id == _r("152950")]
-    assert [(f.severity, f.line_number) for f in pins] == [(Severity.LOW, held[0].line_number)]
+    assert [(f.severity, f.line_number) for f in pins] == [(Severity.LOW, held[0][0].line_number)]
 
 
 def test_after_aak_update_context_mode_below_2_0_0_is_reported(tmp_path: Path) -> None:

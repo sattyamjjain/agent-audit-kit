@@ -56,11 +56,23 @@ def test_a_lockfile_on_0_6_2_is_told_the_fix_is_on_the_deprecated_line(tmp_path:
     _cache(_records())
     (tmp_path / "package-lock.json").write_text(_lock(FILESYSTEM, "0.6.2"))
     findings = [f for f in run_scan(tmp_path).findings if f.rule_id == "AAK-KNOWN-VULN-001"]
-    assert len(findings) == 2
-    for finding in findings:
-        assert "it is fixed in 2025.7.1, on the date line npm has since deprecated" in finding.evidence
-        assert "went back to semantic versioning at 1.0.0 on 2026-10-11" in finding.evidence
-        assert "this advisory lists none of those releases" in finding.evidence
+    (finding,) = findings  # one release, one finding naming both advisories
+    assert f"{HC55} (" in finding.evidence and f"{Q66Q} (" in finding.evidence
+    assert finding.evidence.count("fixed in 2025.7.1") == 2
+    # The date line is said once, after the release that fixes both.
+    assert finding.evidence.count("npm has since deprecated") == 1
+    assert ("2025.7.1 is the lowest release at or above all 2 fixes that no advisory lists, on the date line "
+            "npm has since deprecated") in finding.evidence
+    assert "went back to semantic versioning at 1.0.0 on 2026-10-11" in finding.evidence
+    assert "none of these 2 advisories lists any of those releases" in finding.evidence
+
+
+def test_one_advisory_keeps_the_single_advisory_wording(tmp_path: Path) -> None:
+    _cache([record for record in _records() if record["id"] == HC55])
+    (tmp_path / "package-lock.json").write_text(_lock(FILESYSTEM, "0.6.2"))
+    (finding,) = [f for f in run_scan(tmp_path).findings if f.rule_id == "AAK-KNOWN-VULN-001"]
+    assert "it is fixed in 2025.7.1, on the date line npm has since deprecated" in finding.evidence
+    assert "this advisory lists none of those releases" in finding.evidence
 
 
 def test_an_install_on_the_date_line_is_told_the_same(tmp_path: Path) -> None:

@@ -31,6 +31,7 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import jvm_mcp_sdk_pins as jvm
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 RULE = "AAK-SPRINGAI-CVE-2026-22738-001"
 CODE_RULE = "AAK-SPRING-AI-FILTER-EXPR-001"
@@ -197,7 +198,8 @@ def _update() -> None:
 
 def _feed_cves(root: Path, rules: list[str] | None = None) -> dict[str, str]:
     findings = run_scan(project_root=root, rules=rules).findings
-    return {cve: f.severity.value for f in findings if f.rule_id == KNOWN for cve in evidence_cves(f.evidence)}
+    return {cve: level.value for f in findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for cve in evidence_cves(text)}
 
 
 def test_the_feed_stands_down_on_the_line_the_pin_reports(tmp_path: Path) -> None:

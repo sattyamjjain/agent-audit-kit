@@ -17,6 +17,7 @@ from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07, mcp_toolbox_hosts
 from agent_audit_kit.scanners.known_vulns import _exact_parents
 from agent_audit_kit.scanners.known_vulns import scan as known_vulns
+from _feed_parts import advisories
 
 TSSDK = "AAK-MCP-TSSDK-CVE-2026-111768-001"
 TASKS = "AAK-MCP-TSSDK-CVE-2026-111767-001"
@@ -123,9 +124,9 @@ UV = 'version = 1\n\n[[package]]\nname = "anyio"\nversion = "%s"\nsource = { reg
 def test_a_uv_lock_on_4_12_1_fires_for_both_records(tmp_path: Path) -> None:
     (tmp_path / "uv.lock").write_text(UV % "4.12.1")
     findings = known_vulns(tmp_path)[0]
-    assert {a: f.severity for a in ANYIO for f in findings if a in f.evidence} == {
+    assert {a: level for a in ANYIO for f in findings for text, level in advisories(f) if a in text} == {
         ANYIO[0]: Severity.CRITICAL, ANYIO[1]: Severity.MEDIUM}
-    assert all("it is fixed in 4.14.2" in f.evidence for f in findings)
+    assert all("fixed in 4.14.2" in text for f in findings for text, _level in advisories(f))
 
 
 def test_a_uv_lock_on_4_14_2_does_not_fire(tmp_path: Path) -> None:

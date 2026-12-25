@@ -858,9 +858,19 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
     gives. A `--severity medium` floor then hides it, as it hides every LOW
     finding. A record with no score keeps its MEDIUM: the feed's guess, not a LOW
     score.
+
+    An AAK-KNOWN-VULN-001 or -003 finding names every advisory that lists one
+    release in one place (`known_vulns`, "One finding per release and place"), so
+    the comparison is made advisory by advisory on the finding's `FeedGroup`
+    (`known_vulns.feed_group`): an advisory a pin reports leaves the finding, which
+    is written again from the rest at their highest level, and dropped when none is
+    left. Judged as one, a finding naming a pinned CRITICAL and an unpinned MEDIUM
+    advisory would report the CRITICAL a second time, beside its pin. A finding
+    without a group (one rebuilt by `dataclasses.replace`, or -002's) is judged by
+    its evidence, as one.
     """
     try:
-        from agent_audit_kit.scanners.known_vulns import RULE, evidence_ids, evidence_scores_low
+        from agent_audit_kit.scanners.known_vulns import RULE, evidence_ids, evidence_scores_low, feed_group
     except ImportError:
         return findings
     feed_rules = {RULE, "AAK-KNOWN-VULN-002", "AAK-KNOWN-VULN-003"}
@@ -873,14 +883,24 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
             reported.add((f.file_path, f.line_number, ident), f)
     if not reported:
         return findings
+
+    def _covered(f: Finding, ids: frozenset[str], level: int) -> bool:
+        return bool(ids) and all(reported.level((f.file_path, f.line_number, ident), f) >= level for ident in ids)
+
     kept: list[Finding] = []
     for f in findings:
         if f.rule_id in feed_rules and f.line_number is not None:
-            ids = evidence_ids(f.evidence)
+            group = feed_group(f)
+            if group is not None:
+                # One finding names every advisory of a release: each leaves it on its own terms.
+                narrowed = group.without(f, lambda part: _covered(f, part.ids, part.rank))
+                if narrowed is not None:
+                    kept.append(narrowed)
+                continue
             level = f.severity.numeric()
             if f.severity is Severity.MEDIUM and evidence_scores_low(f.evidence):
                 level = Severity.LOW.numeric()
-            if ids and all(reported.level((f.file_path, f.line_number, ident), f) >= level for ident in ids):
+            if _covered(f, evidence_ids(f.evidence), level):
                 continue
         kept.append(f)
     return kept

@@ -215,10 +215,15 @@ def test_a_non_kev_vite_advisory_keeps_its_own_severity(tmp_path: Path) -> None:
         "": {"name": "x"}, "node_modules/vite": {"version": "6.2.0"}}}, indent=2), encoding="utf-8")
     _cache_feed(_osv(OSV_VITE_NOT_KEV), nvd=_vite_nvd_entries())
     _slice_kev()
-    found = {f.evidence.split(" which ", 1)[1].split(" (", 1)[0]: f for f in known_vulns.scan(tmp_path)[0]}
-    assert {ident: f.severity for ident, f in found.items()} == {
-        "GHSA-x574-m823-4x7w": Severity.MEDIUM, VITE_CVE: Severity.CRITICAL}
-    assert "KEV" not in found["GHSA-x574-m823-4x7w"].evidence and KEV_TEXT in found[VITE_CVE].evidence
+    (finding,) = known_vulns.scan(tmp_path)[0]
+    group = known_vulns.feed_group(finding)
+    assert group is not None and finding.severity is Severity.CRITICAL
+    found = {part.advisory.id: part for part in group.parts}
+    assert {ident: part.level for ident, part in found.items()} == {
+        "GHSA-x574-m823-4x7w": "MEDIUM", VITE_CVE: "CRITICAL"}
+    assert "KEV" not in found["GHSA-x574-m823-4x7w"].text and KEV_TEXT in found[VITE_CVE].text
+    # The KEV-listed advisory, the highest level, is named first.
+    assert finding.evidence.index(VITE_CVE) < finding.evidence.index("GHSA-x574-m823-4x7w")
 
 
 def test_a_test_catalog_listing_a_pypi_cve_outside_the_agent_lane_turns_that_lockfile_hit_critical(

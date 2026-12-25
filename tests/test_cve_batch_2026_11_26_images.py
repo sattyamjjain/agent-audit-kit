@@ -30,6 +30,7 @@ from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 OBOT_RULE = "AAK-MCP-OBOT-CVE-2026-130766-001"
 OBOT_CRITICAL_RULE = "AAK-MCP-OBOT-CVE-2026-101084-001"
@@ -89,8 +90,8 @@ def _cache(*cves: str) -> None:
 
 
 def _feed(root: Path) -> dict[str, Severity]:
-    return {cve: f.severity for f in run_scan(root).findings if f.rule_id == KNOWN
-            for cve in evidence_cves(f.evidence)}
+    return {cve: level for f in run_scan(root).findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for cve in evidence_cves(text)}
 
 
 def _compose(root: Path, image: str) -> list[Any]:
