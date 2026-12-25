@@ -6,7 +6,8 @@ registers it:
   MCP TypeScript SDK   `<x>.registerTool(name, config, handler)` (when the config
                        declares an `inputSchema`), `<x>.tool(name, ..., handler)`
                        (when a schema sits before the handler), the low-level
-                       `<x>.setRequestHandler(CallToolRequestSchema, handler)`
+                       `<x>.setRequestHandler(CallToolRequestSchema, handler)`,
+                       or SDK 2.x's `<x>.setRequestHandler("tools/call", handler)`
                        (only `<request>.params.arguments` is a source), and
                        resource templates (`registerResource`, `resource`: the
                        handler's second parameter, the template's variables)
@@ -77,6 +78,7 @@ TS_SUFFIXES = (".ts", ".mts", ".cts")
 MARKER_RE = re.compile(
     r"\b(?:registerTool|tool|addTool|createTool|defineTool|registerResource|resource)\s*\("
     r"|\bCallToolRequestSchema\b|\bDynamic(?:Structured)?Tool\b"
+    r"|\bsetRequestHandler\s*\(\s*[`'\"]tools/call[`'\"]"
 )
 
 _FUNCTIONS = frozenset({
@@ -577,7 +579,12 @@ class _File:
             if any(self.string_value(arg) is None for arg in args[1:-1]):
                 self._add(args[-1], 0, None, "mcp-sdk", "tool", name, line)
         elif method == "setRequestHandler" and len(args) == 2:
-            if self.text(args[0], 128).rsplit(".", 1)[-1] == "CallToolRequestSchema":
+            # 1.x names the request by its schema, 2.x by its method:
+            # `setRequestHandler("tools/call", handler)`.
+            if (
+                self.text(args[0], 128).rsplit(".", 1)[-1] == "CallToolRequestSchema"
+                or self.string_value(args[0], 64) == "tools/call"
+            ):
                 self._add(args[1], 0, ("params", "arguments"), "mcp-sdk", "setRequestHandler", None, line)
         elif method in ("registerResource", "resource") and len(args) >= 3:
             if self.string_value(args[1]) is None:

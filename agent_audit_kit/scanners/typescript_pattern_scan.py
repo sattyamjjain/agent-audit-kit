@@ -234,7 +234,8 @@ def _composes_shell_command(line: str, window: str) -> bool:
 # repositories that measured the TypeScript gate it put 2 files back in scope
 # (a `createServer` entry point and its test) and no finding; on two more MCP
 # framework repositories, 12 files, JavaScript and TypeScript, and one
-# finding, in a script that smoke-tests a build.
+# finding, in a script that smoke-tests a build, which the fixed-call check
+# below (`_fixed_value`) now reads as running a fixed command.
 #
 # The handler gate took a bare `setRequestHandler` or `CallToolRequestSchema`
 # as well, but a client registers handlers with the same method (an

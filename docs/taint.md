@@ -56,7 +56,7 @@ same file defines (`.bind(this)` included).
 |---|---|---|
 | MCP TypeScript SDK | `server.registerTool(name, config, handler)` | the handler's first parameter, when `config` declares an `inputSchema` |
 | MCP TypeScript SDK | `server.tool(name, [description], schema, [annotations], handler)` | the handler's first parameter, when a schema sits before it |
-| MCP TypeScript SDK, low level | `server.setRequestHandler(CallToolRequestSchema, handler)` | `request.params.arguments` only, not the tool name |
+| MCP TypeScript SDK, low level | `server.setRequestHandler(CallToolRequestSchema, handler)`, or SDK 2.x's `server.setRequestHandler("tools/call", handler)` | `request.params.arguments` only, not the tool name |
 | MCP TypeScript SDK, resources | `server.registerResource(name, new ResourceTemplate(...), meta, handler)`, `server.resource(name, template, handler)` | the handler's second parameter, the template's variables |
 | FastMCP | `server.addTool({ execute })` | `execute`'s first parameter |
 | Vercel AI SDK | `tool({ execute })`, `tool` imported from `ai` | `execute`'s first parameter |

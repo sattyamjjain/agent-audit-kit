@@ -1137,6 +1137,13 @@ def _ts_pattern_nested_paths(k: int) -> dict[str, str]:
     return {"server.ts": _TS_PATH_HEAD + ("spawn(" + "join(" * 50 + '"a"' + ")" * 50 + ");\n") * k}
 
 
+def _ts_flow_request_handler_blanks(k: int) -> dict[str, str]:
+    """`k` `setRequestHandler(` calls, each followed by blanks and no method
+    string: the data-flow marker for SDK 2.x's `"tools/call"` handler reads
+    each run of blanks once."""
+    return {"server.ts": _TS_PATTERN_HEAD + ("setRequestHandler(" + " " * 50 + "x);\n") * k}
+
+
 def _ts_pattern_path_then_blanks(k: int) -> dict[str, str]:
     """A `.then(function` on `path` and `k` blanks, behind a call that reads the
     file's path names: the shape that took child_process's pattern 177 s."""
@@ -3795,6 +3802,7 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-pattern-long-path-call": (typescript_pattern_scan.scan, _ts_pattern_long_path_call, 10_000, False),
     "ts-pattern-nested-paths": (typescript_pattern_scan.scan, _ts_pattern_nested_paths, 250, True),
     "ts-pattern-path-then-blanks": (typescript_pattern_scan.scan, _ts_pattern_path_then_blanks, 10_000, False),
+    "ts-flow-request-handler-blanks": (typescript_pattern_scan.scan, _ts_flow_request_handler_blanks, 1_000, False),
     # Suppressions, before they were released: each finding reads its own line and
     # at most five comment lines above it, each cut to 4,096 characters, from one
     # read of the file; a directive per line, one line of directives near 1 MB, a
