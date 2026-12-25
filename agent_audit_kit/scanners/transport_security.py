@@ -51,6 +51,79 @@ def _cleartext_scheme(url: str) -> str | None:
             return reading.scheme
     return None
 
+# A Registry package's `transport.url` is a template: in a package, the schema's
+# `{name}` refers to one of the package's argument valueHints, argument names or
+# environment variable names, and the client fills it from that input. The
+# dialect writes it `${name}`. Through 0.7.16 the template was judged as written,
+# so `http://{host}:{port}/mcp`, with `{host}` an `--address` argument whose
+# value defaults to 127.0.0.1, read as cleartext to a remote host.
+_URL_VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_.-]*)\}")
+_INPUT_VAR_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_.-]*)\}")
+_REGISTRY_DIALECT = "registry-server-json"
+_PACKAGE_KEY_RE = re.compile(r"#pkg(\d+)$")
+
+
+def _default_value(item: dict[str, Any]) -> str | None:
+    """The value a Registry input takes when the user changes nothing: its
+    `value`, each `{name}` in it filled from its `variables` (their `value`, else
+    `default`), else its `default`; None when a `{name}` is left unfilled."""
+    raw = item.get("value")
+    if not (isinstance(raw, str) and raw):
+        raw = item.get("default")
+    if not (isinstance(raw, str) and raw):
+        return None
+    variables = item.get("variables")
+    variables = variables if isinstance(variables, dict) else {}
+
+    def fill(match: re.Match[str]) -> str:
+        var = variables.get(match.group(1))
+        if isinstance(var, dict):
+            for key in ("value", "default"):
+                if isinstance(var.get(key), str) and var[key]:
+                    return str(var[key])
+        return match.group(0)
+
+    value = _INPUT_VAR_RE.sub(fill, raw)
+    return None if _INPUT_VAR_RE.search(value) else value
+
+
+def _package_inputs(package: object) -> dict[str, str]:
+    """The names a Registry package's url template may use, each with its default
+    value: every argument's valueHint and name (and the name without its dashes),
+    every environment variable's name."""
+    inputs: dict[str, str] = {}
+    if not isinstance(package, dict):
+        return inputs
+    for field in ("runtimeArguments", "runtime_arguments", "packageArguments", "package_arguments",
+                  "environmentVariables", "environment_variables"):
+        items = package.get(field)
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            value = _default_value(item)
+            if value is None:
+                continue
+            for key in ("valueHint", "value_hint", "name"):
+                name = item.get(key)
+                if isinstance(name, str) and name:
+                    inputs.setdefault(name, value)
+                    inputs.setdefault(name.lstrip("-"), value)
+    return inputs
+
+
+def _client_url(url: str, config: Any, server_name: str) -> str:
+    """The url a client builds: a Registry package's template filled from its
+    inputs' defaults, a name with no default left as written. Any other url as is."""
+    if getattr(config, "dialect", None) != _REGISTRY_DIALECT or "${" not in url:
+        return url
+    index = _PACKAGE_KEY_RE.search(server_name)
+    packages = config.data.get("packages") if isinstance(config.data, dict) else None
+    if index is None or not isinstance(packages, list) or int(index.group(1)) >= len(packages):
+        return url
+    inputs = _package_inputs(packages[int(index.group(1))])
+    return _URL_VAR_RE.sub(lambda m: inputs.get(m.group(1), m.group(0)), url)
+
+
 # ---- AAK-TRANSPORT-002: TLS validation disabling ----
 _TLS_DISABLE_KEYS = {
     "NODE_TLS_REJECT_UNAUTHORIZED": "0",
@@ -87,9 +160,12 @@ def _check_server(
     server_name: str,
     server_cfg: dict[str, Any],
     rel_path: str,
+    client_url: str | None = None,
 ) -> list[tuple[Finding, str]]:
     """Run transport security rules against a single MCP server block; each finding
-    comes with the key its line is found by (see `placed`)."""
+    comes with the key its line is found by (see `placed`). `client_url` is the url
+    a client builds from it, when that differs from the one written (`_client_url`):
+    AAK-TRANSPORT-001 judges that one."""
     findings: list[tuple[Finding, str]] = []
 
     # A malformed config can put a non-string here; the MCP-config scanner
@@ -101,13 +177,15 @@ def _check_server(
     env: dict[str, Any] = server_cfg.get("env", {})
 
     # AAK-TRANSPORT-001: cleartext http:// or ws://, excluding loopback
-    scheme = _cleartext_scheme(url) if url else None
-    if scheme and not is_loopback_url(url):
+    judged = client_url if client_url is not None else url
+    scheme = _cleartext_scheme(judged) if judged else None
+    if scheme and not is_loopback_url(judged):
         secure = "wss" if scheme == "ws" else "https"
+        built = f", built from the package's defaults as {judged}" if judged != url else ""
         findings.append((make_finding(
             "AAK-TRANSPORT-001",
             rel_path,
-            f"Server '{server_name}' URL: {url} — cleartext {scheme}:// "
+            f"Server '{server_name}' URL: {url}{built} — cleartext {scheme}:// "
             f"(use {secure}://)",
         ), url))
 
@@ -201,7 +279,10 @@ def scan(
         # `url` are its URL.
         unplaced: list[tuple[Finding, object, str | None]] = []
         for server_name, server_cfg, _map in config.servers():
-            unplaced.extend((f, key, server_name) for f, key in _check_server(server_name, server_cfg, rel_path))
+            raw_url = server_cfg.get("url")
+            built = _client_url(raw_url, config, server_name) if isinstance(raw_url, str) else None
+            unplaced.extend((f, key, server_name) for f, key in _check_server(
+                server_name, server_cfg, rel_path, built if built != raw_url else None))
         # Every finding's line in one pass over the file, not one search of it per finding.
         findings.extend(config.place(unplaced))
 
