@@ -20,6 +20,7 @@ from agent_audit_kit.models import ScanResult, Severity
 from agent_audit_kit.output.sarif import format_results
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import runtime_advisories as ra
+from agent_audit_kit.scanners._versions import TOP
 
 FIXTURES = Path(__file__).parent / "fixtures" / "runtime_advisories"
 ADV_001, ADV_002, ADV_003 = "AAK-RUNTIME-ADV-001", "AAK-RUNTIME-ADV-002", "AAK-RUNTIME-ADV-003"
@@ -196,6 +197,125 @@ def test_engines_node_is_judged_at_the_lowest_release_it_admits(tmp_path: Path) 
     assert _found(tmp_path) == []
 
 
+def _engines(root: Path, spec: str):  # type: ignore[no-untyped-def]
+    return _only(_write(root, {"package.json": json.dumps({"name": "app", "engines": {"node": spec}}, indent=2)}))
+
+
+class TestEnginesRange:
+    """`engines` says which Node.js releases a package accepts, not which one runs.
+    Judged at its lowest release, `>=20` read as "Node.js 20.0.0" and failed builds
+    at CRITICAL although it admits every fixed release. An advisory keeps its
+    severity only where it reaches every release the range admits; a range that
+    also admits a release carrying the fix is a floor, reported LOW."""
+
+    @pytest.mark.parametrize("spec", [
+        ">=20", ">=18", ">=20.18.1", ">=22.13", ">= 22.11.0", ">=22.22",
+        "^20.19.0 || >=22.12.0", "^20.19.0 || ^22.13.0 || >= 24.0.0", "^20.19.0 || ^22.12.0 || >=23",
+        "^26.0.0", "24.x", "^22.12.0",
+    ])
+    def test_a_range_that_admits_a_fixed_release_is_a_floor_reported_low(self, tmp_path: Path, spec: str) -> None:
+        finding = _engines(tmp_path, spec)
+        assert finding.rule_id == ADV_001 and finding.severity is Severity.LOW
+        assert "so it is a floor that admits affected releases, not an affected runtime the project pins, and " \
+               "is reported LOW" in finding.evidence
+        assert "Every release the range admits" not in finding.evidence
+
+    def test_the_floor_names_the_fixed_releases_it_admits(self, tmp_path: Path) -> None:
+        evidence = _engines(tmp_path, ">=20").evidence
+        assert "Node.js 20.0.0 is on a line with no fixed release for CVE-2026-111497" in evidence
+        assert ("The range also admits releases that carry the fix (22.23.4, 24.22.1 and 26.12.1 for "
+                "CVE-2026-111497; 22.23.5, 24.22.3 and 26.13.1 for NODEJS-SEC-2026-11-11; 22.24.0, 24.24.0 "
+                "and 26.15.0 for NODEJS-SEC-2026-12-09)") in evidence
+        # Only the lines the range admits: `24.x` names the 24 line's fixes alone.
+        evidence = _engines(tmp_path, "24.x").evidence
+        assert "(24.22.1 for CVE-2026-111497; 24.22.3 for NODEJS-SEC-2026-11-11; 24.24.0 for " \
+               "NODEJS-SEC-2026-12-09)" in evidence
+        assert "22.23.4" not in evidence and "26.12.1" not in evidence
+
+    @pytest.mark.parametrize("spec", ["^20.19.0 || >=27", ">=24.0.0 <24.22.1 || >=27"])
+    def test_a_floor_whose_newer_releases_admit_no_fixed_one_names_the_first_it_does_not_reach(
+            self, tmp_path: Path, spec: str) -> None:
+        # 20 is end of life, a range ending at 24.22.1 stops below that fix, and 27 is newer
+        # than every fixed line: no fixed release lies in the range.
+        evidence = _engines(tmp_path, spec).evidence
+        assert "(27.0.0 for CVE-2026-111497; 27.0.0 for NODEJS-SEC-2026-11-11; 27.0.0 for " \
+               "NODEJS-SEC-2026-12-09)" in evidence
+
+    def test_the_release_named_is_where_the_advisory_stops_reaching_not_where_the_span_starts(
+            self, tmp_path: Path) -> None:
+        # Brotli reached Node.js 10.16.0 but the 11 line only from 11.7.0: 11.0.0 is clear of it,
+        # though the span starts at 10.17.0. Both security releases reach every release here.
+        finding = _engines(tmp_path, ">=10.17.0 <11.1.0")
+        assert finding.severity is Severity.HIGH
+        assert "it also admits releases that carry the fix for the rest (11.0.0 for CVE-2026-111497)" in \
+            finding.evidence
+
+    @pytest.mark.parametrize(("spec", "severity", "ids"), [
+        # An exact version: the one release the package accepts carries the KEV flaw.
+        ("20.19.0", Severity.CRITICAL, "CVE-2026-111497, NODEJS-SEC-2026-11-11 and NODEJS-SEC-2026-12-09"),
+        ("22.23.3", Severity.CRITICAL, "CVE-2026-111497, NODEJS-SEC-2026-11-11 and NODEJS-SEC-2026-12-09"),
+        # Upper-bounded, and wholly on an end-of-life line or below the fix.
+        ("^20.19.0", Severity.CRITICAL, "CVE-2026-111497, NODEJS-SEC-2026-11-11 and NODEJS-SEC-2026-12-09"),
+        (">=24.0.0 <24.22.1", Severity.CRITICAL, "CVE-2026-111497, NODEJS-SEC-2026-11-11 and NODEJS-SEC-2026-12-09"),
+        # Below 22.15: every release is affected by both security releases; Brotli did not
+        # reach the lowest, 0.0.0, so it is not named.
+        ("<22.15", Severity.HIGH, "NODEJS-SEC-2026-11-11 and NODEJS-SEC-2026-12-09"),
+    ])
+    def test_a_range_every_release_of_which_is_affected_keeps_the_advisorys_severity(
+            self, tmp_path: Path, spec: str, severity: Severity, ids: str) -> None:
+        finding = _engines(tmp_path, spec)
+        assert finding.rule_id == ADV_001 and finding.severity is severity
+        assert f"Every release the range admits is affected by {ids}, so no runtime the package accepts" in \
+            finding.evidence
+        assert "reported LOW" not in finding.evidence
+
+    def test_an_advisory_reaching_every_release_sets_the_severity_beside_one_that_does_not(
+            self, tmp_path: Path) -> None:
+        # 22.23.4 has Brotli's fix; November's arrives in 22.23.5, inside the range; December's is past it.
+        finding = _engines(tmp_path, ">=22.23.4 <22.24.0")
+        assert finding.severity is Severity.HIGH
+        assert ("Every release the range admits is affected by NODEJS-SEC-2026-12-09, so no runtime the package "
+                "accepts carries its fix; it also admits releases that carry the fix for the rest (22.23.5 for "
+                "NODEJS-SEC-2026-11-11), which alone would be reported LOW") in finding.evidence
+        assert "CVE-2026-111497" not in finding.evidence
+
+    @pytest.mark.parametrize("spec", [">=22.24.0", ">=24.24.0", "^22.24.0 || ^24.24.0 || >=26.15.0"])
+    def test_a_range_whose_lowest_release_is_fixed_is_not_reported(self, tmp_path: Path, spec: str) -> None:
+        # `>=22.24.0` still admits 24.0.0, which December's release reaches: a stated limitation.
+        root = _write(tmp_path, {"package.json": json.dumps({"engines": {"node": spec}})})
+        assert _found(root) == []
+
+    def test_a_pinned_runtime_beside_a_floor_keeps_its_severity(self, tmp_path: Path) -> None:
+        """The floor is LOW; the release the project runs, named in `.nvmrc` and the image,
+        keeps the advisory's severity, as it always has."""
+        _write(tmp_path, {"package.json": json.dumps({"engines": {"node": ">=20"}}, indent=2),
+                          ".nvmrc": "20.19.0\n", "Dockerfile": "FROM node:22.23.4-slim\n"})
+        findings, _ = ra.scan(tmp_path)
+        by_file = {f.file_path: f.severity for f in findings if f.rule_id == ADV_001}
+        assert by_file == {"package.json": Severity.LOW, ".nvmrc": Severity.CRITICAL, "Dockerfile": Severity.HIGH}
+
+    def test_the_rule_reads_no_other_runtime_range(self, tmp_path: Path) -> None:
+        """`volta.node`, `devEngines.runtime`, composer.json's `require.php` and
+        `requires-python` are not read, as the limitation says."""
+        _write(tmp_path, {
+            "package.json": json.dumps({"volta": {"node": "20.19.0"},
+                                        "devEngines": {"runtime": {"name": "node", "version": "20.19.0"}}}),
+            "composer.json": json.dumps({"require": {"php": "8.4.26"}}),
+            "pyproject.toml": '[project]\nname = "x"\nrequires-python = "==3.8.10"\n',
+        })
+        assert _found(tmp_path) == []
+
+    def test_the_pq_runtime_reader_sees_the_same_declaration(self, tmp_path: Path) -> None:
+        """pq_runtime reads `engines.node` through `_engines_declared`; the spans this rule
+        adds change nothing it reads."""
+        path = _write(tmp_path, {"package.json": json.dumps({"engines": {"node": "^20.19.0 || >=22.12.0"}})})
+        (declared,) = ra._engines_declared(path / "package.json", (path / "package.json").read_text())
+        assert declared.version == (20, 19, 0)
+        assert declared.note == "the lowest release `^20.19.0 || >=22.12.0` admits; engines says what the " \
+                                "package supports, not what runs"
+        assert declared.spans == (((20, 19, 0), (21, 0, 0)), ((22, 12, 0), TOP))
+
+
 @pytest.mark.parametrize(
     "file, text, rule",
     [
@@ -301,6 +421,24 @@ def test_a_repeated_value_or_lockfile_row_is_reported_once(tmp_path: Path) -> No
     findings, _ = ra.scan(tmp_path)
     assert sorted((f.rule_id, f.file_path, f.line_number) for f in findings) == [
         (ADV_001, ".tool-versions", 1), (ADV_003, "uv.lock", 2)]
+
+
+def test_an_engines_range_is_judged_per_piece_not_per_span(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whether an advisory reaches every release an `engines.node` range admits is
+    asked once per piece the advisory's fixes and line starts cut the releases
+    into, whatever the number of spans: a range of 10,000 alternatives calls
+    `judge` as often as one of 10. A check per span would call it 10,000 times."""
+    calls: list[int] = []
+    real = ra.judge
+    monkeypatch.setattr(ra, "judge", lambda *args: calls.append(1) or real(*args))
+    counts = []
+    for k in (10, 10_000):
+        calls.clear()
+        spec = " || ".join(f"20.0.{2 * i}" for i in range(k)) + " || >=26.15.0"
+        finding = _engines(tmp_path / str(k), spec)
+        assert finding.severity is Severity.LOW and "26.15.0 for NODEJS-SEC-2026-12-09" in finding.evidence
+        counts.append(len(calls))
+    assert counts[0] == counts[1] < 100, counts
 
 
 def test_an_arg_expansion_past_any_image_reference_is_not_read(tmp_path: Path) -> None:

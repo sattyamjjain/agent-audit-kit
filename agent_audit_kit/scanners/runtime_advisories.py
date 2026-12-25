@@ -33,7 +33,10 @@ What it reads, outside `SKIP_DIRS`:
   `php` or `python` image, through `startup_hooks`' Dockerfile reader, with
   global `ARG` defaults filled in;
 * `.nvmrc`, `.node-version`, `.python-version` and `.tool-versions`;
-* `engines.node` in package.json, judged at the lowest version the range admits;
+* `engines.node` in package.json, judged at the lowest version the range admits:
+  at the advisory's severity where it reaches every release the range admits,
+  and LOW where the range also admits one that carries the fix (a floor that
+  admits affected releases, not a runtime the project runs);
 * `runtime:` in App Engine `app.yaml` and Serverless `serverless.yml`;
 * MCP configs whose `command` (or an argument) is a runtime under a versioned
   install path: nvm, asdf, mise, Volta, fnm, n, pyenv and Homebrew's Cellar;
@@ -60,6 +63,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import re
+from bisect import bisect_right
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator
@@ -367,6 +371,9 @@ class Declared:
     folder: Path | None = None       # where the tool's own config files are looked for
     floor: Version | None = None     # a range resolved to its newest match: the oldest it admits
     ceiling: Version | None = None   # and the release its spans stop below
+    # Every `[lo, hi)` span of a range judged at its lowest release (`engines.node`):
+    # an advisory keeps its severity only where it reaches them all (`_floor_finding`).
+    spans: tuple[tuple[Version, Version], ...] = ()
 
 
 _OFFICIAL_PREFIXES = (
@@ -546,6 +553,7 @@ def _engines_declared(path: Path, text: str) -> list[Declared]:
         "node", f'"engines": {{"node": "{spec}"}}', "engines.node",
         find_line_number(text, '"engines"'), version=tuple(lowest),
         note=f"the lowest release `{spec}` admits; engines says what the package supports, not what runs",
+        spans=tuple(spans),
     )]
 
 
@@ -1222,7 +1230,10 @@ def _library_findings(path: Path, rel: str, advisories: Advisories) -> list[Find
 
 def _finding(rule: str, rel: str, lead: str, verdicts: list[Verdict], line: int | None, subject: str,
              version: Version | None, advisories: Advisories, note: str = "",
-             adjust: Callable[[Advisory], tuple[Severity, str] | None] | None = None) -> Finding:
+             adjust: Callable[[Advisory], tuple[Severity, str] | None] | None = None,
+             severity: Severity | None = None) -> Finding:
+    """One finding for a declaration's verdicts, at the most severe advisory's
+    severity, or at `severity` when the caller has decided it (`_floor_finding`)."""
     parts = []
     for verdict in verdicts:
         if verdict.fixed is not None:
@@ -1243,7 +1254,8 @@ def _finding(rule: str, rel: str, lead: str, verdicts: list[Verdict], line: int 
         severities.append(adjusted[0])
         evidence += f" ({verdict.advisory.id} is reported {adjusted[0].name}: {adjusted[1]}.)"
     finding = make_finding(rule, rel, evidence, line)
-    severity = max(severities, key=lambda s: s.numeric())
+    if severity is None:
+        severity = max(severities, key=lambda s: s.numeric())
     if severity is not finding.severity:
         # The advisory decides how severe its flaw is; a KEV entry is CRITICAL; a
         # tool advisory's severity can turn on a setting (`_adjust`).
@@ -1286,6 +1298,101 @@ def _range_reach(advisory: Advisory, subject: str, floor: Version,
     return probes[-1], top
 
 
+_WIDE = 4  # numbers a release is padded to before versions of any length are ordered as tuples
+
+
+@dataclass(frozen=True)
+class _Admitted:
+    """A range's spans, padded and split for binary search."""
+
+    lows: list[Version]
+    highs: list[Version]
+
+    @classmethod
+    def of(cls, spans: tuple[tuple[Version, Version], ...]) -> _Admitted:
+        return cls([_pad(lo, _WIDE) for lo, _ in spans], [_pad(hi, _WIDE) for _, hi in spans])
+
+    def admits(self, version: Version) -> bool:
+        at = bisect_right(self.lows, _pad(version, _WIDE)) - 1
+        return at >= 0 and _pad(version, _WIDE) < self.highs[at]
+
+    def lowest_in(self, start: Version, end: Version | None) -> Version | None:
+        """The lowest admitted release from `start` up to below `end` (no end: None)."""
+        at = bisect_right(self.highs, start)  # the first span that ends past `start`
+        if at == len(self.lows):
+            return None
+        lowest = max(self.lows[at], start)
+        return lowest if end is None or lowest < end else None
+
+
+def _first_unreached(advisory: Advisory, subject: str, admitted: _Admitted) -> Version | None:
+    """The lowest release the range admits that the advisory does not reach, or
+    None: it reaches them all. `_breakpoints` cut the releases into pieces, each
+    one answer of `judge` from its first release up to the next point, so only
+    the pieces it does not reach are searched, a binary search each."""
+    points = sorted({_pad(p, _WIDE) for p in _breakpoints(advisory, subject)})
+    starts = [_pad((), _WIDE), *points]
+    for piece, start in enumerate(starts):
+        if judge(advisory, subject, start) is not None:
+            continue
+        found = admitted.lowest_in(start, points[piece] if piece < len(points) else None)
+        if found is not None:
+            return found  # pieces run upward, so the first one the range meets holds the lowest
+    return None
+
+
+def _carrying_the_fix(advisory: Advisory, admitted: _Admitted, unreached: Version) -> list[str]:
+    """What the range admits that carries the fix: the fixed releases on the
+    advisory's lines it admits, or, where it admits none, `unreached`, the lowest
+    release it does not reach (on a line newer than every fix)."""
+    fixed = sorted((v, text) for text in advisory.fixed_by_line.values()
+                   if (v := parse_version(text)) is not None and admitted.admits(v))
+    return [text for _, text in fixed] or [_dotted(unreached[:3])]
+
+
+def _series(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _floor_finding(rel: str, lead: str, declared: Declared, verdicts: list[Verdict],
+                   advisories: Advisories) -> Finding:
+    """An `engines.node` range whose lowest release an advisory reaches.
+
+    `engines` says which releases the package accepts, not which one runs. An
+    advisory keeps its severity only where it reaches every release the range
+    admits (an exact version, or a range that stops below the fix): then no
+    runtime the package accepts carries the fix. Where the range also admits a
+    release that carries it (`>=20`, `^20.19.0 || >=22.12.0`, `24.x`), the range is
+    a floor that lets an affected release run, not an affected runtime the
+    project pins, and that advisory counts LOW. A range whose lowest release no
+    advisory reaches is never judged here, as before, though a later line it
+    admits may be affected."""
+    admitted = _Admitted.of(declared.spans)
+    whole: list[Verdict] = []
+    rest: list[str] = []
+    for verdict in verdicts:
+        unreached = _first_unreached(verdict.advisory, declared.subject, admitted)
+        if unreached is None:
+            whole.append(verdict)
+        else:
+            releases = _carrying_the_fix(verdict.advisory, admitted, unreached)
+            rest.append(f"{_series(releases)} for {verdict.advisory.id}")
+    note = declared.note + "."
+    if whole:
+        ids = _series([v.advisory.id for v in whole])
+        note += (f" Every release the range admits is affected by {ids}, so no runtime the package accepts "
+                 f"carries {'its fix' if len(whole) == 1 else 'their fixes'}")
+        if rest:
+            note += (f"; it also admits releases that carry the fix for the rest ({'; '.join(rest)}), "
+                     "which alone would be reported LOW")
+    else:
+        note += (f" The range also admits releases that carry the fix ({'; '.join(rest)}), so it is a floor "
+                 "that admits affected releases, not an affected runtime the project pins, and is reported LOW")
+    severity = max((v.advisory.severity for v in whole), key=lambda s: s.numeric()) if whole else Severity.LOW
+    return _finding(_ADV_001, rel, lead, verdicts, declared.line_no, declared.subject, declared.version,
+                    advisories, note, severity=severity)
+
+
 def _runtime_findings(rel: str, declared: Declared, advisories: Advisories,
                       settings: _Settings | None = None) -> list[Finding]:
     found = advisories.by_subject.get(declared.subject, ())
@@ -1301,6 +1408,8 @@ def _runtime_findings(rel: str, declared: Declared, advisories: Advisories,
         if not verdicts:
             return []
         lead = f"`{declared.shown}` ({declared.where}): {name} {_dotted(declared.version)}"
+        if declared.spans and not tool:
+            return [_floor_finding(rel, lead, declared, verdicts, advisories)]
         return [_finding(rule, rel, lead, verdicts, declared.line_no, declared.subject, declared.version,
                          advisories, declared.note, adjust)]
     if declared.note in ("not CPython", "not judged"):
