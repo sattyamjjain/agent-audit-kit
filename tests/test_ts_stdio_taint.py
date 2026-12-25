@@ -301,7 +301,7 @@ def test_a_regex_after_a_block_brace_hides_the_names_after_it_on_its_line() -> N
         ("a / b / c", [], ["a", "b", "c"]),
         ("s.replace(/'/g, h) + k", ["replace"], ["s", "h", "k"]),
         ("(a) / 2 + 'q\\'' + r", [], ["a", "r"]),
-        ("x = (/\n relay)", [], ["x", "relay"]),
+        ("x = (/ relay\n + more)", [], ["x", "relay", "more"]),
     ],
 )
 def test_the_names_an_expression_reads(text: str, calls: list[str], variables: list[str]) -> None:
