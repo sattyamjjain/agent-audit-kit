@@ -289,7 +289,9 @@ lone short word after a file-named key, so a refusal reason for a file ending `c
 - A rule that reads more `.md` files, or changes a guard a published number ran through, must re-measure that
   number on the final head from a `git archive` copy.
 - Ask Sattyam before skipping test paths in a scanner. No scanner skips them today, and that is an open
-  policy question, not a guard to add quietly.
+  policy question, not a guard to add quietly. The engine reports secret and personal-data findings on a
+  test or fixture path one level lower, after the stand-down passes ([rule-registry](rule-registry.md));
+  that keeps every finding.
 - Ask before un-holding a new-language taint arm or any held rule; the precision bars are recorded rulings.
 - A detection departure from a work order is allowed when the order's shape would miss the CVE's own code,
   but the PR body must say where and why.

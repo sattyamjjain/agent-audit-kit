@@ -38555,6 +38555,38 @@ def _apply_fixable_overlay() -> None:
 _apply_fixable_overlay()
 
 
+#: The secret and personal-data rules whose findings on a test or fixture path are
+#: reported one level lower (`scanners/_test_paths.lower_in_tests`, which the engine runs
+#: on every scan): every AAK-SECRET-* and AAK-INDIA-PII-* rule but AAK-SECRET-006 and
+#: -011, which read only files at the project's root.
+TEST_PATH_RULES = frozenset(
+    [f"AAK-SECRET-{n:03d}" for n in (1, 2, 3, 4, 5, 7, 8, 9, 10)]
+    + [f"AAK-INDIA-PII-{n:03d}" for n in range(1, 7)]
+)
+
+_TEST_PATH_LIMITATION = (
+    "A finding in a test or fixture file is reported one level below the rule's severity (CRITICAL as "
+    "HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO), its evidence saying so; `--verify-secrets` "
+    "reports a key the provider confirms live CRITICAL wherever it sits. A test or fixture file is one "
+    "under a folder named `test`, `tests`, `testdata`, `e2e`, `__tests__`, `fixture` or `fixtures`, or "
+    "one whose name ends in `test` or `tests` (`unittests/`, and so `attest/` too), a mock or fake "
+    "(`mock_server.py`, `fakes/`, `server-mocks/`), or a file named as a test (`*_test.go`, "
+    "`test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`). A folder spelt with a hyphen "
+    "(`integration-tests/`) or RSpec's `spec/` is not one, so a finding there keeps its severity, and so "
+    "does one in a user's or a machine-wide file."
+)
+
+
+def _apply_test_path_overlay() -> None:
+    """Say in every rule of `TEST_PATH_RULES` that a test file's finding is lowered."""
+    for rid in sorted(TEST_PATH_RULES):
+        rule = RULES[rid]
+        rule.limitations = f"{rule.limitations} {_TEST_PATH_LIMITATION}".strip()
+
+
+_apply_test_path_overlay()
+
+
 def _apply_taxonomy_overlay() -> None:
     """Give every rule its ATLAS, OWASP LLM, CoSAI, NIST AI 600-1 and MAESTRO ids."""
     from agent_audit_kit.rules.taxonomy_map import apply_taxonomy_overlay

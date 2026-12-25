@@ -67,6 +67,11 @@ Severity says what the setting does to a user today, not what the file intends.
 - The exception: AAK-TRUST-009's project arm stays CRITICAL as Sattyam ordered, though Codex 0.129.0
   and later ignore provider keys in a project config. Claude recommended HIGH; he has not answered
   ([why](../decisions/2026-11-07-trust-009-project-arm-stays-critical.md)).
+- A secret or personal number in a test or fixture file reports one level lower, its evidence saying
+  so (`scanners/_test_paths.py`, every AAK-SECRET-* and AAK-INDIA-PII-* rule but AAK-SECRET-006 and
+  -011). It is lowered, never dropped, since a test file can hold a real key, and a key
+  `--verify-secrets` confirms live is CRITICAL wherever it sits. Whether scanners should skip test
+  paths is still open ([scanners](scanners.md)).
 - When client docs contradict each other, report at full severity and write the doubt into the
   limitation or evidence. Never go silent (Amp workspace servers, Cursor's project
   `permissions.json`) ([why](../decisions/2026-12-06-report-and-state-uncertainty-when-client-docs-disagree.md)).

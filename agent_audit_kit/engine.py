@@ -656,11 +656,17 @@ def _scan(
             continue
         kept.append(finding)
 
+    # A secret or personal number in a test or fixture file is reported one level
+    # lower, after the stand-down passes, which compare severities and evidence.
+    from agent_audit_kit.scanners._test_paths import lower_in_tests
+
     result.findings.extend(
-        _drop_env_literals_mcp_003_reports(
-            _drop_known_vulns_a_rule_reports(
-                _drop_table_findings_the_feed_reports(
-                    _drop_launches_supply_chain_reports(_drop_covered_composition_findings(kept))
+        lower_in_tests(
+            _drop_env_literals_mcp_003_reports(
+                _drop_known_vulns_a_rule_reports(
+                    _drop_table_findings_the_feed_reports(
+                        _drop_launches_supply_chain_reports(_drop_covered_composition_findings(kept))
+                    )
                 )
             )
         )

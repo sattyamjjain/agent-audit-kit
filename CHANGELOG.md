@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
+- A finding of AAK-SECRET-001 to -010 (but -006) or AAK-INDIA-PII-001 to -006 in a test or fixture file reports one level lower, CRITICAL as HIGH and HIGH as MEDIUM, and its evidence says why. The finding stays, since a test file can hold a real key, and a key `--verify-secrets` confirms live is CRITICAL wherever it sits. On 16 vendor MCP server repositories, 48 of the 51 CRITICAL and 67 of the 110 HIGH secret and personal-data findings 0.7.16 reported sat in test or fixture files.
 
 ### Fixed
 
