@@ -30,7 +30,7 @@ from agent_audit_kit.scanners._launchers import (
     pin_problem,
     py_spec,
 )
-from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, load
+from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, bare_reference, load
 
 # Patterns for secret-like keys in MCP server env blocks. `AWS_` is not one: on the
 # real-configs study (benchmarks/neutral/real_configs/RESULTS.md) twelve of AAK-MCP-003's
@@ -496,9 +496,11 @@ _make_finding = make_finding
 
 
 def _check_server(
-    server_name: str, server_cfg: dict[str, Any], file_path: str
+    server_name: str, server_cfg: dict[str, Any], file_path: str, dialect: str | None = None
 ) -> list[tuple[Finding, str]]:
-    """One server's findings, each with the key its line is found by (see `placed`)."""
+    """One server's findings, each with the key its line is found by (see `placed`).
+    `dialect` is the file's (`McpFile.dialect`), which decides whether a bare `$NAME`
+    is a reference (`bare_reference`)."""
     findings: list[tuple[Finding, str]] = []
 
     # A field whose JSON type contradicts the MCP schema is reported by
@@ -554,9 +556,13 @@ def _check_server(
     if isinstance(env, dict):
         for key, value in env.items():
             if SECRET_KEY_PATTERNS.search(key) and isinstance(value, str):
-                # Allow variable references like ${VAR}, and literals that cannot
-                # be a credential (see _could_be_credential).
-                if not re.match(r"^\$\{.+\}$", value) and value and _could_be_credential(key, value):
+                # Allow variable references like ${VAR}, a bare $VAR where the client
+                # resolves one (Gemini CLI), and literals that cannot be a credential
+                # (see _could_be_credential).
+                if (
+                    not re.match(r"^\$\{.+\}$", value) and value and not bare_reference(value, dialect)
+                    and _could_be_credential(key, value)
+                ):
                     findings.append((_make_finding(
                         "AAK-MCP-003", file_path,
                         f"Server '{server_name}' env.{key} = (hardcoded value)",
@@ -701,7 +707,7 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
             if isinstance(server_cfg, dict):
                 name = str(server_name)
                 unplaced.extend((f, key, name) for f, key in _check_malformed_fields(name, server_cfg, rel_path))
-                unplaced.extend((f, key, name) for f, key in _check_server(name, server_cfg, rel_path))
+                unplaced.extend((f, key, name) for f, key in _check_server(name, server_cfg, rel_path, config.dialect))
         # AAK-OAUTH-011: per map, since another entry at the same URL can show the OAuth setup.
         unplaced.extend(_check_static_key_with_oauth(servers, rel_path))
 
