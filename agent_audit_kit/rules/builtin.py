@@ -9956,7 +9956,11 @@ _r(
         "grouped by spaces or hyphens that another number joins through a space or a "
         "hyphen, before or after it, as in the fields of a `/proc/<pid>/stat` line "
         "(`S 2345 6789 0124 0`): an Aadhaar number written into a UUID or into such a "
-        "row of numbers is not reported."
+        "row of numbers is not reported. A bare run of 12 digits, with no space or "
+        "hyphen between its groups, is reported only when `aadhaar`, `aadhar`, `uidai`, "
+        "`uid` as a word, or the Hindi word for Aadhaar, in any case, lies within the 64 "
+        "characters before it or the 24 after it: an unlabelled number, or one whose "
+        "label is further away, is not reported."
     ),
 )
 
