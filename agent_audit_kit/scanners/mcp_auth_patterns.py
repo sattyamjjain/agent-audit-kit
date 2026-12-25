@@ -49,9 +49,21 @@ _AUTH_IN_QUERY_RE = re.compile(
 
 # AAK-MCP-015: user-controlled path to file open
 _RESOURCE_OPEN_RE = re.compile(
-    r"""\b(?:open|fs\.(?:readFile|readFileSync)|Path\s*\()\s*\(\s*(?:req|request|params|input|args|tool_input|path|file|user_\w+)\b""",
+    r"""\b(?:open|fs\.(?:readFile|readFileSync)|Path\s*\()\s*\(\s*(req|request|params|input|args|tool_input|path|file|user_\w+)\b""",
     re.IGNORECASE,
 )
+# In JavaScript and TypeScript `path` and `file` are names, not inputs. Through
+# 0.7.16 a `readFile` of `path.join(dir, name)`, the Node `path` module, and an
+# `open` of a `const path = join(dir, "x.lock")` the file builds itself were
+# read as a request's path. A `path` or `file` the file declares counts
+# only when the first line of a declaration's value names a request value or a
+# destructured tool argument; the TypeScript arm below follows those through
+# `path.join`.
+_TS_LOCAL_PATH_RE = re.compile(
+    r"\b(?:const|let|var)[ \t]+(path|file)[ \t]*(?::[^=;\n]*)?=([^;\n]*)"
+)
+_TS_REQUEST_NAME_RE = re.compile(r"\b(?:req|request|params|input|args|tool_input|user_\w+)\b", re.IGNORECASE)
+_TS_IDENT_RE = re.compile(r"[A-Za-z_$][\w$]*")
 
 # AAK-MCP-015, TypeScript tool-handler arm (CVE-2026-94044). The regex above wants
 # the request value as the direct first argument of `open` / `fs.readFile`. The
@@ -105,6 +117,41 @@ def _ts_is_guarded(between: str, var: str) -> bool:
         or re.search(rf"realpath\w*\s*\(\s*{v}\b", between)
         or re.search(rf"\bif\s*\([^;{{]*\b{v}\b[^;{{]*\)\s*\{{?\s*(?:throw|return)\b", between)
     )
+
+
+def _ts_local_names(text: str, params: set[str]) -> set[str]:
+    """The `path` and `file` names a JS/TS file declares from values that name
+    no request value or tool argument: locals, not inputs."""
+    local: set[str] = set()
+    tainted: set[str] = set()
+    for m in _TS_LOCAL_PATH_RE.finditer(text):
+        value = m.group(2)
+        reads = _TS_REQUEST_NAME_RE.search(value) or not params.isdisjoint(_TS_IDENT_RE.findall(value))
+        (tainted if reads else local).add(m.group(1))
+    return local - tainted - params
+
+
+def _resource_open(text: str, is_ts: bool) -> re.Match[str] | None:
+    """The first file open that takes a request's path.
+
+    In a JS/TS file a `path` followed by `.` is the Node module, and a `path`
+    or `file` the file declares (see `_ts_local_names`) is a local; neither is
+    a request's path.
+    """
+    if not is_ts:
+        return _RESOURCE_OPEN_RE.search(text)
+    local: set[str] | None = None
+    for m in _RESOURCE_OPEN_RE.finditer(text):
+        name = m.group(1)
+        if name not in ("path", "file"):
+            return m
+        if name == "path" and text[m.end(): m.end() + 1] == ".":
+            continue
+        if local is None:
+            local = _ts_local_names(text, _ts_handler_params(text))
+        if name not in local:
+            return m
+    return None
 
 
 def _ts_tool_path_traversal(text: str) -> list[tuple[int, str]]:
@@ -240,18 +287,19 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
             )
         )
 
-    if _RESOURCE_OPEN_RE.search(text):
-        m = _RESOURCE_OPEN_RE.search(text)
+    is_ts = path.suffix.lower() in _TS_EXTS
+    m = _resource_open(text, is_ts)
+    if m is not None:
         findings.append(
             make_finding(
                 "AAK-MCP-015",
                 rel,
-                f"User-controlled path passed to file open: {m.group(0) if m else ''!r}",
-                line_number=find_line_number(text, m.group(0)) if m else None,
+                f"User-controlled path passed to file open: {m.group(0)!r}",
+                line_number=text.count("\n", 0, m.start()) + 1 if is_ts else find_line_number(text, m.group(0)),
             )
         )
 
-    if path.suffix.lower() in _TS_EXTS:
+    if is_ts:
         # A line the direct-argument regex above already reported is not repeated.
         reported = {f.line_number for f in findings if f.rule_id == "AAK-MCP-015"}
         for offset, evidence in _ts_tool_path_traversal(text):

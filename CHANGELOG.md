@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AAK-MCP-015 reads `path` and `file` in JavaScript and TypeScript as names. 0.7.16 reported `fs.readFile(path.join(dir, name))`, which calls the Node `path` module, and `open(path)` on a `path` the file builds from its own constants, as a request's path (CRITICAL). A `path` or `file` now counts when it is a destructured tool argument, a name the file never declares, or a declaration whose value names a request value or a tool argument on its first line. Python is read as before.
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.

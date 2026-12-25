@@ -46,6 +46,7 @@ from agent_audit_kit.scanners import (
     codex_config,
     mcp_browser_attach,
     mcp_auth_2026,
+    mcp_auth_patterns,
     mcp_client_handlers,
     mcp_meta_trust,
     mcp_sampling_capability,
@@ -2051,6 +2052,8 @@ def _hidden_memory(k: int) -> dict[str, str]:
             + "k32.VirtualAlloc(None, 1, 0x3000, 0x10 | 0x20 | 0x40)\nk32.CreateThread(None, 0, 0, None, 0, None)\n" * k}
 
 
+_MCP015_SERVER = 'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
     "browser-args": (mcp_browser_attach.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"chrome": {"command": "x", "args": ["--x"] * k + ["--no-sandbox"]}}})}, 5_000, False),
@@ -3467,6 +3470,19 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-stdio-fanout": (mcp_stdio_params.scan, _ts_fanout, 1, False),
     "ts-stdio-nested-functions": (mcp_stdio_params.scan, _ts_nested_functions, 400, False),
     "ts-stdio-nested-patterns": (mcp_stdio_params.scan, _ts_nested_patterns, 200, False),
+    # AAK-MCP-015's direct-argument arm in JS/TS reads every `open(` / `fs.readFile(` whose
+    # argument is `path` or `file` until one is a request's, and judges the file's
+    # declarations of those names once. Each call re-reading the declarations (k calls times
+    # the whole file) would grow with the square of the file.
+    "mcp-015-ts-local-paths": (mcp_auth_patterns.scan, lambda k: {"s.ts": _MCP015_SERVER + (
+        'const path = join(d, "x");\nopen(path, "r");\n' * k)}, 1_000, False),
+    "mcp-015-ts-path-module": (mcp_auth_patterns.scan, lambda k: {"s.ts": _MCP015_SERVER + (
+        ("fs.readFile" + "(path.join(d, f));\n") * k)}, 1_000, False),
+    # The declarations are judged against the tool's destructured arguments: matching each
+    # value against an alternation of every argument name grows with arguments times values.
+    "mcp-015-ts-args-and-locals": (mcp_auth_patterns.scan, lambda k: {"s.ts": _MCP015_SERVER + (
+        "server.tool('t', {}, async ({" + ", ".join(f"a{i}" for i in range(k)) + "}) => {});\n"
+        + 'const path = join(d, "x", b, c, e, g, h);\nopen(path);\n' * k)}, 500, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
     # was released, on [taint] installs. Each large file is 0.12 to 0.85 MB and took 0.17
     # to 0.71 s here (load 9 to 20). The rows hold the costs a version of it had or could
