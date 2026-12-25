@@ -23,6 +23,7 @@ from agent_audit_kit.scanners._helpers import (
     relative_posix,
     shown_path,
 )
+from agent_audit_kit.scanners._mcp_dialects import launch_spot
 from agent_audit_kit.scanners._mcp_dialects import load as load_mcp_config
 from agent_audit_kit.scanners._launchers import (
     Launched,
@@ -296,6 +297,7 @@ def _scan_mcp_configs_for_supply_chain(
 
         rel_path = shown_path(mcp_path, project_root)
         unplaced: list[tuple[Finding, object, str | None]] = []
+        own: list[tuple[Finding, tuple[str, ...]]] = []
         # Both server maps: VS Code keeps its servers under `servers` in
         # .vscode/mcp.json, and reading `mcpServers` alone never judged one.
         # Every other client's map comes in the same shape (`_mcp_dialects`).
@@ -322,20 +324,28 @@ def _scan_mcp_configs_for_supply_chain(
             if isinstance(args, list):
                 argv += [str(a) for a in args
                          if isinstance(a, (str, int, float)) and not isinstance(a, bool)]
+            first = len(unplaced)
             if argv[0] not in PACKAGE_FETCHERS:
                 image = _unpinned_image(rel_path, server_name, argv)
                 if image is not None:
                     unplaced.append((*image, server_name))
-                continue
-            for launched in invocation_packages(argv):
-                problem = pin_problem(launched)
-                if problem is not None:
-                    unplaced.append((_make_finding(
-                        "AAK-SUPPLY-001", rel_path,
-                        launch_evidence(server_name, launched.spec, problem),
-                    ), launched.spec, server_name))
-        # Every launch's line in one pass over the file, not one search of it per launch.
+            else:
+                for launched in invocation_packages(argv):
+                    problem = pin_problem(launched)
+                    if problem is not None:
+                        unplaced.append((_make_finding(
+                            "AAK-SUPPLY-001", rel_path,
+                            launch_evidence(server_name, launched.spec, problem),
+                        ), launched.spec, server_name))
+            for finding, spec, _name in unplaced[first:]:
+                spot = launch_spot(server_name, server_cfg, str(spec))
+                if spot is not None:
+                    own.append((finding, spot))
+        # Every launch's line in one pass over the file, not one search of it per launch;
+        # then each takes its own server's argument or command (`launch_spot`), as
+        # AAK-MCP-007 does, where the text holds it.
         findings.extend(config.place(unplaced))
+        config.place_own_fields(own)
     return findings
 
 

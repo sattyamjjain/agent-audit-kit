@@ -147,6 +147,19 @@ class ServerMap:
         return self.anchor or self.key
 
 
+def launch_spot(name: str, server: dict[str, Any], spec: str) -> tuple[str, ...] | None:
+    """The spot (`_helpers.server_field_offsets`) of a package or image `spec` that
+    server `name` launches: the argument holding it, or the server's command when the
+    command carries it inline (`npx -y pkg`). None when neither holds it as written,
+    so a finding keeps the line `McpFile.place` gave it."""
+    command = server.get("command")
+    command = command if isinstance(command, str) else ""
+    args = server.get("args")
+    if isinstance(args, list) and spec in args:
+        return ("arg", name, spec)
+    return ("command", name, command) if spec in command.split() else None
+
+
 @dataclass(frozen=True)
 class McpFile:
     """A parsed MCP config file and its server maps.

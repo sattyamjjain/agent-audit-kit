@@ -30,7 +30,14 @@ from agent_audit_kit.scanners._launchers import (
     pin_problem,
     py_spec,
 )
-from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, ServerMap, bare_reference, load
+from agent_audit_kit.scanners._mcp_dialects import (
+    CLIENT,
+    McpFile,
+    ServerMap,
+    bare_reference,
+    launch_spot,
+    load,
+)
 from agent_audit_kit.scanners.secret_exposure import fallback_evidence, key_fallback
 
 # Patterns for secret-like keys in MCP server env blocks. `AWS_` is not one: on the
@@ -775,10 +782,7 @@ def _own_spot(field: str, key: str, name: str, server: dict[str, Any], map_key: 
     if field == "program":
         return ("command", name, command) if command else None
     if field == "launch":
-        args = server.get("args")
-        if isinstance(args, list) and key in args:
-            return ("arg", name, key)
-        return ("command", name, command) if key in command.split() else None
+        return launch_spot(name, server, key)
     if field in ("key", "header"):
         return (field, name, key[1:-1] if key.startswith('"') else key)
     if field in ("value", "arg"):
