@@ -168,7 +168,7 @@ says it is partial), any pinned server launch that changed since `aak pin`, a st
 feed, and how the gate is set:
 
 ```text
-agent-audit-kit X.Y.Z: 2 CRITICAL in agent config (.mcp.json:1 AAK-MCP-001, .mcp.json:1 AAK-TRANSPORT-001); `aak scan .` lists them. 1 advisory finding hidden (posture checks that fire on nearly every config): --include-advisory shows them. Config gate on (fail-on high).
+agent-audit-kit X.Y.Z: 1 CRITICAL, 1 INFO in agent config (.mcp.json:1 AAK-TRANSPORT-001, .mcp.json:1 AAK-MCP-001); `aak scan .` lists them. 1 advisory finding hidden (posture checks that fire on nearly every config): --include-advisory shows them. Config gate on (fail-on high).
 ```
 
 Claude Code's `InstructionsLoaded` event is not used: Claude Code discards its

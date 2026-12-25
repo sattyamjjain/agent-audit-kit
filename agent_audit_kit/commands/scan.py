@@ -910,6 +910,7 @@ def _run_scan(
         nested_drop = _policy_scan.drop_filter(policy_run)
         if nested_drop is not None:
             live_found = [f for f in live_found if not nested_drop(f)]
+        _raise_anonymous_no_auth(result, live_report)
 
     # Diff-aware filtering
     if diff_base:
@@ -1442,6 +1443,28 @@ def _run_live(
         found.extend(compared.findings)
     return report, live_findings.filtered(
         found, rules=rules, exclude_rules=exclude_rules, ignore_paths=ignore_paths, keep=INCOMPLETE_RULE_IDS,
+    )
+
+
+def _raise_anonymous_no_auth(result: ScanResult, report: LiveReport) -> None:
+    """AAK-MCP-001 to CRITICAL for each server `--live` listed with no credential sent.
+
+    In place on the static findings, before `--diff`, the suppressions and the
+    severity overrides, which then treat it as any CRITICAL finding. The
+    composition stand-down runs again on the raised list: in `run_scan` an INFO
+    AAK-MCP-001 covered no chain through its server, and a CRITICAL one does,
+    as it did when the rule was CRITICAL from the config alone.
+    """
+    from agent_audit_kit.engine import _drop_covered_composition_findings
+    from agent_audit_kit.live import findings as live_findings
+
+    raised_list, raised = live_findings.raise_anonymous_no_auth(result.findings, report.outcomes)
+    if not raised:
+        return
+    result.findings = _drop_covered_composition_findings(raised_list)
+    click.echo(
+        f"Live: AAK-MCP-001 raised to CRITICAL for {raised} server declaration(s) listed with no credential sent.",
+        err=True,
     )
 
 

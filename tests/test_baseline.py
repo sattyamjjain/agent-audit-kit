@@ -238,6 +238,9 @@ def test_an_incomplete_run_still_exits_1_while_writing_a_baseline(
 # --- a reason on each entry (LFD126 brief, item 5) -------------------------------
 
 REASON = "reviewed 2026-12-20: the remote is on the internal network only"
+# The entry a reviewer gives a reason: a CRITICAL finding, so every report shows it
+# at the default floor (AAK-MCP-001 on the same file is INFO from the config alone).
+ACCEPTED = ("AAK-TRANSPORT-001", NO_AUTH)
 
 
 def _give_reasons(baseline: Path, reason_for: dict[tuple[str, str], str]) -> None:
@@ -258,18 +261,18 @@ def _suppressions(doc: dict) -> dict[tuple[str, str], set[str]]:
 
 def test_an_entry_reason_is_the_suppression_justification(project: Path, split_runner: CliRunner) -> None:
     baseline = _create(split_runner, project)
-    _give_reasons(baseline, {("AAK-MCP-001", NO_AUTH): REASON})
+    _give_reasons(baseline, {ACCEPTED: REASON})
     code, doc, err = _scan(split_runner, project, "--baseline", str(baseline), "--fail-on", "low")
     assert code == 0, err
     seen = _suppressions(doc)
-    assert seen[("AAK-MCP-001", NO_AUTH)] == {REASON}
-    others = set().union(*(v for k, v in seen.items() if k != ("AAK-MCP-001", NO_AUTH)))
+    assert seen[ACCEPTED] == {REASON}
+    others = set().union(*(v for k, v in seen.items() if k != ACCEPTED))
     assert others == {f"accepted in the baseline {baseline}"}, "an entry with no reason keeps the old text"
 
 
 def test_an_entry_reason_reaches_sarif(project: Path, split_runner: CliRunner) -> None:
     baseline = _create(split_runner, project)
-    _give_reasons(baseline, {("AAK-MCP-001", NO_AUTH): REASON})
+    _give_reasons(baseline, {ACCEPTED: REASON})
     out = project.parent / "r.sarif"
     invoked = split_runner.invoke(scan_cmd, [
         str(project), "--format", "sarif", "-o", str(out), "--baseline", str(baseline),
@@ -279,14 +282,14 @@ def test_an_entry_reason_reaches_sarif(project: Path, split_runner: CliRunner) -
     results = json.loads(out.read_text(encoding="utf-8"))["runs"][0]["results"]
     mine = [
         r["suppressions"][0]["justification"] for r in results
-        if r["ruleId"] == "AAK-MCP-001" and r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == NO_AUTH
+        if r["ruleId"] == ACCEPTED[0] and r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == NO_AUTH
     ]
     assert mine and set(mine) == {REASON}
 
 
 def test_findings_accepted_without_a_reason_draw_one_note(project: Path, split_runner: CliRunner) -> None:
     baseline = _create(split_runner, project)
-    _give_reasons(baseline, {("AAK-MCP-001", NO_AUTH): REASON})
+    _give_reasons(baseline, {ACCEPTED: REASON})
     code, doc, _ = _scan(split_runner, project, "--baseline", str(baseline), "--fail-on", "none")
     # The summary counts every finding the baseline accepted; `suppressedFindings`
     # leaves out the advisory-tier ones, as it does open ones.
@@ -320,13 +323,13 @@ def test_a_blank_reason_counts_as_none(project: Path, split_runner: CliRunner) -
 def test_recreating_keeps_the_reasons_of_entries_still_found(project: Path, split_runner: CliRunner) -> None:
     baseline = _create(split_runner, project)
     gone = next(e for e in json.loads(baseline.read_text(encoding="utf-8"))["findings"] if not e["path"].startswith("01-"))
-    _give_reasons(baseline, {("AAK-MCP-001", NO_AUTH): REASON, (gone["ruleId"], gone["path"]): "goes with its file"})
+    _give_reasons(baseline, {ACCEPTED: REASON, (gone["ruleId"], gone["path"]): "goes with its file"})
     shutil.rmtree(project / gone["path"].split("/")[0])
     code, _doc, err = _scan(split_runner, project, "--create-baseline", str(baseline), "--fail-on", "low")
     assert code == 0, err
     entries = json.loads(baseline.read_text(encoding="utf-8"))["findings"]
     reasons = {(e["ruleId"], e["path"]): e.get("reason") for e in entries}
-    assert reasons[("AAK-MCP-001", NO_AUTH)] == REASON
+    assert reasons[ACCEPTED] == REASON
     assert "goes with its file" not in baseline.read_text(encoding="utf-8")
     kept = sum(1 for e in entries if "reason" in e)
     assert f"{kept} reason{'s' if kept != 1 else ''} kept from the earlier file" in err
@@ -337,7 +340,7 @@ def test_recreating_keeps_the_reasons_of_entries_still_found(project: Path, spli
 def test_a_baseline_with_reasons_is_still_baseline_v1(project: Path, split_runner: CliRunner) -> None:
     jsonschema = pytest.importorskip("jsonschema")
     baseline = _create(split_runner, project)
-    _give_reasons(baseline, {("AAK-MCP-001", NO_AUTH): REASON})
+    _give_reasons(baseline, {ACCEPTED: REASON})
     _code, _doc, _ = _scan(split_runner, project, "--create-baseline", str(baseline), "--fail-on", "low")
     doc = json.loads(baseline.read_text(encoding="utf-8"))
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))

@@ -340,8 +340,8 @@ def _prevalence_figures(data: dict) -> dict[str, str]:
     out["grade-ab-n"] = f"{grades['A'] + grades['B']:,}"
     out["grade-df-n"] = f"{grades['D'] + grades['F']:,}"
     out["grade-df-pct"] = _share(grades["D"] + grades["F"], total)
-    for severity in ("critical", "high", "medium", "low"):
-        out[f"findings-{severity}"] = f"{data['severity_totals'][severity]:,}"
+    for severity in ("critical", "high", "medium", "low", "info"):
+        out[f"findings-{severity}"] = f"{data['severity_totals'].get(severity, 0):,}"
     out["high-pct"] = f"{data['configs_with_high_pct']:g}"
     return out
 

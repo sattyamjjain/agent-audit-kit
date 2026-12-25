@@ -37,7 +37,11 @@ FIXTURES = REPO / "tests" / "fixtures"
 WAIT = 90.0
 
 CLEAN_MCP = '{\n  "mcpServers": {}\n}\n'
-REMOTE_NOAUTH = '{\n  "mcpServers": {\n    "remote": {\n      "type": "http",\n      "url": "https://example.com/mcp"\n    }\n  }\n}\n'
+#: A remote server over cleartext http: AAK-TRANSPORT-001, CRITICAL from the buffer alone. (A bare
+#: https remote is AAK-MCP-001 at INFO, below the default floor, so it shows no diagnostic.)
+REMOTE_CLEARTEXT = json.dumps({"mcpServers": {"remote": {"type": "http", "url": "http://mcp.example.invalid/mcp"}}},
+                              indent=2) + "\n"
+CLEARTEXT_RULE = "AAK-TRANSPORT-001"
 NOAUTH_RULE = "AAK-MCP-001"
 
 
@@ -178,21 +182,21 @@ def test_a_buffer_is_checked_as_typed_and_cleared_when_fixed_or_closed(server: A
     }
     assert "diagnosticProvider" not in reply["result"]["capabilities"]
 
-    client.open(mcp, REMOTE_NOAUTH)  # the unsaved buffer adds a remote server with no auth
+    client.open(mcp, REMOTE_CLEARTEXT)  # the unsaved buffer adds a remote server over cleartext http
     published = client.diagnostics(mcp)
     assert published["uri"] == path_to_uri(mcp) and published["version"] == 1
-    (diag,) = [d for d in published["diagnostics"] if d["code"] == NOAUTH_RULE]
+    (diag,) = [d for d in published["diagnostics"] if d["code"] == CLEARTEXT_RULE]
     line = diag["range"]["start"]["line"]
-    assert diag["range"]["end"] == {"line": line, "character": len(REMOTE_NOAUTH.splitlines()[line])}
+    assert diag["range"]["end"] == {"line": line, "character": len(REMOTE_CLEARTEXT.splitlines()[line])}
     assert diag["range"]["start"]["character"] == 0
     assert diag["source"] == "AgentAuditKit" and diag["severity"] == 1
-    assert diag["codeDescription"] == {"href": help_uri(NOAUTH_RULE)}
-    assert diag["message"].startswith(f"[{NOAUTH_RULE}] CRITICAL: ") and diag["data"] == {"severity": "critical"}
+    assert diag["codeDescription"] == {"href": help_uri(CLEARTEXT_RULE)}
+    assert diag["message"].startswith(f"[{CLEARTEXT_RULE}] CRITICAL: ") and diag["data"] == {"severity": "critical"}
 
     client.change(mcp, CLEAN_MCP, 2)
     assert client.diagnostics(mcp) == {"uri": path_to_uri(mcp), "diagnostics": [], "version": 2}
 
-    client.change(mcp, REMOTE_NOAUTH, 3)
+    client.change(mcp, REMOTE_CLEARTEXT, 3)
     assert client.diagnostics(mcp)["diagnostics"]
     client.notify("textDocument/didClose", {"textDocument": {"uri": path_to_uri(mcp)}})
     assert client.diagnostics(mcp)["diagnostics"] == []
@@ -207,7 +211,7 @@ def test_edits_that_arrive_together_are_checked_once_at_the_newest_text(server: 
     client.open(mcp, CLEAN_MCP)
     assert client.diagnostics(mcp)["diagnostics"] == []
     for version in range(2, 7):
-        client.change(mcp, REMOTE_NOAUTH if version % 2 == 0 else CLEAN_MCP, version)
+        client.change(mcp, REMOTE_CLEARTEXT if version % 2 == 0 else CLEAN_MCP, version)
     published = client.diagnostics(mcp)
     assert published["version"] == 6 and published["diagnostics"]
     later = client.quiet(1.5)
@@ -265,7 +269,7 @@ def test_an_over_cap_message_is_skipped_and_the_server_goes_on(server: Any, tmp_
     reply = client.request("aak/unknown")
     assert reply["error"]["code"] == -32601
     mcp = root / ".mcp.json"
-    client.open(mcp, REMOTE_NOAUTH)
+    client.open(mcp, REMOTE_CLEARTEXT)
     assert client.diagnostics(mcp)["diagnostics"]
     assert _stop(client, proc) == 0
 
@@ -275,7 +279,7 @@ def test_a_buffer_over_the_check_cap_gets_one_warning_and_no_diagnostics(server:
     mcp = root / ".mcp.json"
     client, proc = server(root)
     client.initialize(root)
-    big = REMOTE_NOAUTH + " " * 2_000_000
+    big = REMOTE_CLEARTEXT + " " * 2_000_000
     client.open(mcp, big)
     shown = client.next(lambda m: m.get("method") == "window/showMessage")
     assert "larger than 2,000,000 bytes" in shown["params"]["message"]
@@ -291,9 +295,9 @@ def test_saving_rechecks_the_file_on_disk(server: Any, tmp_path: Path) -> None:
     client.initialize(root)
     client.open(mcp, CLEAN_MCP)
     assert client.diagnostics(mcp)["diagnostics"] == []
-    mcp.write_text(REMOTE_NOAUTH, encoding="utf-8")  # a formatter rewrote it on save
+    mcp.write_text(REMOTE_CLEARTEXT, encoding="utf-8")  # a formatter rewrote it on save
     client.notify("textDocument/didSave", {"textDocument": {"uri": path_to_uri(mcp)}})
-    assert NOAUTH_RULE in {d["code"] for d in client.diagnostics(mcp)["diagnostics"]}
+    assert CLEARTEXT_RULE in {d["code"] for d in client.diagnostics(mcp)["diagnostics"]}
     assert _stop(client, proc) == 0
 
 
@@ -349,12 +353,12 @@ def test_diagnostics_are_the_findings_check_file_reports(server: Any, tmp_path: 
 def test_inspect_ide_on_a_file_is_check_file(tmp_path: Path) -> None:
     root = _project(tmp_path)
     mcp = root / ".mcp.json"
-    mcp.write_text(REMOTE_NOAUTH, encoding="utf-8")
+    mcp.write_text(REMOTE_CLEARTEXT, encoding="utf-8")
     result = CliRunner().invoke(cli, ["inspect-ide", str(mcp), "--format", "lsp"])
     assert result.exit_code == 0, result.output
     diags = json.loads(result.output)
     findings = check_buffer(mcp)
-    assert [d["code"] for d in diags] == [f.rule_id for f in findings] and NOAUTH_RULE in {d["code"] for d in diags}
+    assert [d["code"] for d in diags] == [f.rule_id for f in findings] and CLEARTEXT_RULE in {d["code"] for d in diags}
     assert {d["uri"] for d in diags} == {path_to_uri(mcp)}
 
 

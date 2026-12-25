@@ -84,10 +84,10 @@ def test_ids_are_uuids_unique_and_stable_across_runs(examples_report: dict[str, 
     assert [v["id"] for v in again["vulnerabilities"]] == ids
 
 
-def _no_auth_project(root: Path, blank_lines: int) -> Path:
+def _cleartext_project(root: Path, blank_lines: int) -> Path:
     root.mkdir()
     body = "\n" * blank_lines + json.dumps(
-        {"mcpServers": {"remote": {"url": "https://mcp.example.com/sse"}}}, indent=2,
+        {"mcpServers": {"remote": {"url": "http://mcp.example.invalid/sse"}}}, indent=2,
     )
     (root / ".mcp.json").write_text(body, encoding="utf-8")
     return root
@@ -97,10 +97,10 @@ def test_an_id_follows_its_line_when_code_above_it_moves(tmp_path: Path) -> None
     def ids(root: Path) -> list[tuple[str, int]]:
         doc = gitlab_sast.sast_report(run_scan(root), project_root=root, start=START, end=END)
         return [(v["id"], v["location"]["start_line"])
-                for v in doc["vulnerabilities"] if v["identifiers"][0]["value"] == "AAK-MCP-001"]
+                for v in doc["vulnerabilities"] if v["identifiers"][0]["value"] == "AAK-TRANSPORT-001"]
 
-    before = ids(_no_auth_project(tmp_path / "a", 0))
-    after = ids(_no_auth_project(tmp_path / "b", 3))
+    before = ids(_cleartext_project(tmp_path / "a", 0))
+    after = ids(_cleartext_project(tmp_path / "b", 3))
     assert before
     assert [i for i, _ in after] == [i for i, _ in before]
     assert [line for _, line in after] == [line + 3 for _, line in before]
@@ -108,10 +108,10 @@ def test_an_id_follows_its_line_when_code_above_it_moves(tmp_path: Path) -> None
 
 def test_the_same_line_in_two_files_gets_two_ids(tmp_path: Path) -> None:
     line = "same line"
-    findings = [make_finding("AAK-MCP-001", "a/.mcp.json", line, 1), make_finding("AAK-MCP-001", "b/.mcp.json", line, 1)]
+    findings = [make_finding("AAK-TRANSPORT-001", "a/.mcp.json", line, 1), make_finding("AAK-TRANSPORT-001", "b/.mcp.json", line, 1)]
     doc = gitlab_sast.sast_report(ScanResult(findings=findings), project_root=tmp_path, start=START, end=END)
     assert len({v["id"] for v in doc["vulnerabilities"]}) == 2
-    twice = [make_finding("AAK-MCP-001", "a/.mcp.json", "x", 1)] * 2
+    twice = [make_finding("AAK-TRANSPORT-001", "a/.mcp.json", "x", 1)] * 2
     doc = gitlab_sast.sast_report(ScanResult(findings=twice), project_root=tmp_path, start=START, end=END)
     assert len({v["id"] for v in doc["vulnerabilities"]}) == 2
 
@@ -142,20 +142,20 @@ def test_the_rule_is_the_primary_identifier_and_cves_link_nvd(schema: dict[str, 
 
 def test_run_records_are_not_vulnerabilities_and_mark_the_scan_failed(schema: dict[str, Any]) -> None:
     findings = [
-        make_finding("AAK-MCP-001", ".mcp.json", "x", 2),
+        make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2),
         make_finding("AAK-INTERNAL-SCANNER-FAIL", "<scanner>", "scanner='mcp_config' error=RuntimeError: boom"),
         make_finding("AAK-INTERNAL-SCANNER-FAIL", "huge.json", "scanner='mcp_config' error=refused: too large"),
     ]
     doc = gitlab_sast.sast_report(ScanResult(findings=findings), start=START, end=END)
     assert _validate(doc, schema) == []
-    assert [v["identifiers"][0]["value"] for v in doc["vulnerabilities"]] == ["AAK-MCP-001"]
+    assert [v["identifiers"][0]["value"] for v in doc["vulnerabilities"]] == ["AAK-TRANSPORT-001"]
     assert doc["scan"]["status"] == "failure"
     warned = [m["value"] for m in doc["scan"]["messages"] if m["level"] == "warn"]
     assert any("boom" in m for m in warned) and any("huge.json" in m for m in warned)
 
 
 def test_suppressed_findings_are_left_out() -> None:
-    finding = make_finding("AAK-MCP-001", ".mcp.json", "x", 2)
+    finding = make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2)
     finding.suppression = Suppression("inline", "accepted", "lab server", ".mcp.json:1", path=".mcp.json", line=1)
     doc = gitlab_sast.sast_report(ScanResult(suppressed=[finding]), start=START, end=END)
     assert doc["vulnerabilities"] == []
@@ -164,7 +164,7 @@ def test_suppressed_findings_are_left_out() -> None:
 
 def test_a_finding_without_a_line_has_no_start_line(schema: dict[str, Any]) -> None:
     doc = gitlab_sast.sast_report(
-        ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", "x")]), start=START, end=END,
+        ScanResult(findings=[make_finding("AAK-TRANSPORT-001", ".mcp.json", "x")]), start=START, end=END,
     )
     assert doc["vulnerabilities"][0]["location"] == {"file": ".mcp.json"}
     assert _validate(doc, schema) == []
@@ -173,7 +173,7 @@ def test_a_finding_without_a_line_has_no_start_line(schema: dict[str, Any]) -> N
 def test_capped_strings_stay_within_the_schema(schema: dict[str, Any]) -> None:
     # An id no rule has, so the name is the finding's own long title, not a rule's.
     finding = dataclasses.replace(
-        make_finding("AAK-MCP-001", ".mcp.json", "x", 1), rule_id="AAK-NO-SUCH-RULE", title="t" * 400,
+        make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 1), rule_id="AAK-NO-SUCH-RULE", title="t" * 400,
     )
     finding.remediation = "r" * 9000
     doc = gitlab_sast.sast_report(ScanResult(findings=[finding]), start=START, end=END)
@@ -183,13 +183,13 @@ def test_capped_strings_stay_within_the_schema(schema: dict[str, Any]) -> None:
 
 
 def test_format_results_is_the_report_as_json() -> None:
-    result = ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", "x", 2)])
+    result = ScanResult(findings=[make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2)])
     text = gitlab_sast.format_results(result, start=START, end=END)
     assert json.loads(text) == gitlab_sast.sast_report(result, start=START, end=END)
 
 
 def test_hidden_advisory_findings_are_a_scan_message(schema: dict[str, Any]) -> None:
-    result = ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", "x", 2)])
+    result = ScanResult(findings=[make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2)])
     doc = gitlab_sast.sast_report(result, start=START, end=END)
     assert not any("advisory" in m["value"] for m in doc["scan"].get("messages", []))
     result.advisory_hidden = 2

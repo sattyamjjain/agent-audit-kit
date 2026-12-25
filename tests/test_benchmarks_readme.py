@@ -148,9 +148,9 @@ def test_every_headline_links_a_known_benchmark() -> None:
 @pytest.mark.parametrize(
     ("old", "new"),
     [
-        ("0 / 1", "2/4 = 50%"),  # the figure the page carried until December 2026
+        ("raises 0 HIGH/CRITICAL", "raises 2/4 = 50% HIGH/CRITICAL"),  # 2/4: the figure the page carried until December 2026
         ("535-config", "368-config"),
-        ("[0.0%, 79.3%]", "[15%, 85%]"),
+        ("run 2026-12-25", "run 2026-12-26"),
         ("926 / 1,348", "962 / 1,348"),
         ("20 of 20 runs", "20 of 21 runs"),
         ("29 HIGH/CRITICAL", "28 HIGH/CRITICAL"),

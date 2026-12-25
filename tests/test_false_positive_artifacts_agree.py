@@ -170,6 +170,33 @@ def test_readme_badge_names_the_surface_it_measured() -> None:
     assert "MCP configs scanned" in markup, "the alt text must name MCP configs"
 
 
+def test_a_run_with_nothing_to_judge_renders_a_badge_without_a_rate(monkeypatch, tmp_path) -> None:
+    """A slice that raises no HIGH/CRITICAL finding has no verdicts and no rate.
+
+    The badge states the counts and its alt text says there is nothing to judge, where
+    "0 of 0 ... (0.0%)" would state a rate. Missing verdicts for real findings still fail.
+    """
+    from scripts import sync_fp_badge  # noqa: PLC0415
+
+    readme = tmp_path / "README.md"
+    readme.write_text("x <!-- fp-badge -->old<!-- /fp-badge --> y\n", encoding="utf-8")
+    results = tmp_path / "results.json"
+    adjudication = tmp_path / "adjudication.json"
+    adjudication.write_text(json.dumps({"verdicts": []}), encoding="utf-8")
+    monkeypatch.setattr(sync_fp_badge, "README", readme)
+    monkeypatch.setattr(sync_fp_badge, "RESULTS", results)
+    monkeypatch.setattr(sync_fp_badge, "ADJUDICATION", adjudication)
+
+    results.write_text(json.dumps({"benign_slice_n": 535, "high_critical_findings": 0}), encoding="utf-8")
+    assert sync_fp_badge.render() == 0
+    text = readme.read_text(encoding="utf-8")
+    assert "0%20HIGH%2FCRIT%20findings%2C%200%20false" in text
+    assert "no HIGH/CRITICAL finding to judge" in text and "(0.0%)" not in text
+
+    results.write_text(json.dumps({"benign_slice_n": 535, "high_critical_findings": 1}), encoding="utf-8")
+    assert sync_fp_badge.render() == 1
+
+
 def test_results_md_headline_matches_the_run(results, adjudication) -> None:
     text = RESULTS_MD.read_text(encoding="utf-8")
     fps = sum(1 for v in adjudication["verdicts"] if v["verdict"] == "false_positive")

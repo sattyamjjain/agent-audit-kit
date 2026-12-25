@@ -56,14 +56,15 @@ def test_cleartext_websocket_evidence_names_the_scheme_and_the_fix() -> None:
 
 def test_cleartext_websocket_reaches_the_engine() -> None:
     """Registered path, not just the module under direct call."""
-    hc = {
-        f.rule_id
-        for f in run_scan(FIXTURES / "ws-cleartext").findings
-        if f.severity.value in _HIGH_CRIT
-    }
+    findings = run_scan(FIXTURES / "ws-cleartext").findings
+    hc = {f.rule_id for f in findings if f.severity.value in _HIGH_CRIT}
     assert RULE in hc
     # The unauthenticated half was already covered; assert it stays covered.
-    assert "AAK-MCP-001" in hc
+    # AAK-MCP-001 still reports the ws:// server as remote and unauthenticated,
+    # at INFO: `aak scan --live`, the one thing that raises it, contacts only
+    # http:// and https:// URLs.
+    no_auth = [f.severity.value for f in findings if f.rule_id == "AAK-MCP-001"]
+    assert no_auth and set(no_auth) == {"info"}
 
 
 # --- should not fire --------------------------------------------------------

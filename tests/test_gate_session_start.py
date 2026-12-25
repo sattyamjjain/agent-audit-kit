@@ -28,8 +28,11 @@ def test_the_summary_counts_and_names_the_findings(tmp_path: Path) -> None:
     root = _project(tmp_path)
     (root / ".mcp.json").write_text(EVIL, encoding="utf-8")
     text = session.summary(root, OPEN, version="9.9.9")
-    assert text.startswith("agent-audit-kit 9.9.9: 2 CRITICAL")
-    assert ".mcp.json:1 AAK-MCP-001" in text and "Config gate on (fail-on high)." in text
+    # Cleartext http is AAK-TRANSPORT-001 (CRITICAL); no credential in the config alone is
+    # AAK-MCP-001 at INFO, since a server that runs OAuth looks the same.
+    assert text.startswith("agent-audit-kit 9.9.9: 1 CRITICAL, 1 INFO in agent config")
+    assert ".mcp.json:1 AAK-TRANSPORT-001" in text and ".mcp.json:1 AAK-MCP-001" in text
+    assert "Config gate on (fail-on high)." in text
 
 
 def test_a_clean_project_says_so(tmp_path: Path) -> None:
@@ -80,7 +83,7 @@ def test_a_failing_step_is_named_and_the_rest_still_run(tmp_path: Path, monkeypa
 
     monkeypatch.setattr(pinning, "pin_changes", boom)
     text = session.summary(root, OPEN, version="1")
-    assert "2 CRITICAL" in text and "could not compare the pins (RuntimeError)" in text
+    assert "1 CRITICAL, 1 INFO" in text and "could not compare the pins (RuntimeError)" in text
 
 
 def test_the_gate_settings_are_stated(tmp_path: Path) -> None:

@@ -83,7 +83,7 @@ def test_show_prints_every_section_offline(offline: None) -> None:
     assert result.exit_code == 0, result.output
     lines = result.output.splitlines()
     rule = RULES[LIVE]
-    assert lines[0] == f"{LIVE}  CRITICAL  {rule.category.value}"
+    assert lines[0] == f"{LIVE}  INFO  {rule.category.value}"
     assert lines[1] == rule.title
     headings = [line for line in lines if line in SECTIONS]
     assert headings == list(SECTIONS)
@@ -291,16 +291,21 @@ def test_json_is_a_list_of_show_objects() -> None:
 
 
 def test_ids_feed_scan_rules(tmp_path: Path) -> None:
-    """`--format ids` joined with commas is a `--rules` value the scan runs."""
+    """`--format ids` joined with commas is a `--rules` value the scan runs.
+
+    The server is cleartext, so AAK-TRANSPORT-001 (CRITICAL, MCP07) fires; its
+    AAK-MCP-001 is INFO from the config alone and not in the CRITICAL list.
+    """
     (tmp_path / ".mcp.json").write_text(
-        json.dumps({"mcpServers": {"api": {"url": "https://mcp.example.com/api"}}}), encoding="utf-8",
+        json.dumps({"mcpServers": {"api": {"url": "http://mcp.example.com/api"}}}), encoding="utf-8",
     )
     rules = ",".join(_ids("--owasp", "MCP07", "--severity", "critical"))
     result = CliRunner().invoke(cli, ["scan", str(tmp_path), "--format", "json", "--rules", rules,
                                       "--fail-on", "none"])
     assert result.exit_code == 0, result.output
     found = {f["ruleId"] for f in json.loads(result.output)["findings"]}
-    assert LIVE in found and found <= set(rules.split(","))
+    assert "AAK-TRANSPORT-001" in found and found <= set(rules.split(","))
+    assert LIVE not in rules.split(",")
 
 
 def test_table_cuts_titles_to_the_terminal_width(monkeypatch: pytest.MonkeyPatch) -> None:

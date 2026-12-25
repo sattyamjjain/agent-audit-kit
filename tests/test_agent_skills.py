@@ -298,7 +298,8 @@ def test_the_reference_documents_every_compact_key() -> None:
     text = REFERENCE.read_text(encoding="utf-8")
     rows = set(re.findall(r"^\| `([A-Za-z]+)` \|", text, re.MULTILINE))
     finding = make_finding("AAK-MCP-001", ".mcp.json", "evidence", 1)
-    doc = compact_report(ScanResult(findings=[finding]), extra={"fileCheck": {}})
+    # AAK-MCP-001 is INFO, below the default floor, so the floor comes down to list it.
+    doc = compact_report(ScanResult(findings=[finding]), min_severity=Severity.INFO, extra={"fileCheck": {}})
     assert rows == set(doc) | set(doc["findings"][0])
 
 

@@ -1,11 +1,11 @@
 {
   "benign_slice_n": 535,
   "benign_slice_predicate": "official MCP Registry latest-version server AND status=active AND auth_mode in {static-credential, header-nonsecret, local-stdio} AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names)",
-  "configs_with_high_critical": 1,
-  "finding_set_digest": "c5500702bfde0f7c6e398dc4077c08d2e32a6f5f9bfa7b0270f24b68f9246cc0",
+  "configs_with_high_critical": 0,
+  "finding_set_digest": "eb9b1ff9b2969ab2d566d19144b7ec079c2d677660c0b3ff8e28ff144fff7fe7",
   "findings_per_config": 1.95,
-  "high_critical_config_rate": 0.0019,
-  "high_critical_findings": 1,
+  "high_critical_config_rate": 0.0,
+  "high_critical_findings": 0,
   "rule_family_buckets": {
     "AAK-AIACT50": 1,
     "AAK-MCP": 662,
@@ -14,29 +14,15 @@
     "AAK-TRANSPORT": 4
   },
   "severity_buckets": {
-    "critical": 1,
+    "critical": 0,
     "high": 0,
-    "info": 0,
+    "info": 1,
     "low": 369,
     "medium": 674
   },
   "tool": "agent-audit-kit",
-  "top30_high_critical": [
-    {
-      "config": "ai.spala/public-mcp",
-      "evidence": "Server 'public-mcp' URL: https://mcp.spala.ai/mcp \u2014 no authentication headers",
-      "rule_id": "AAK-MCP-001",
-      "severity": "critical"
-    }
-  ],
-  "top_noisy_high_critical_rules": [
-    {
-      "high_critical_findings": 1,
-      "rule_id": "AAK-MCP-001",
-      "severity": "critical",
-      "title": "Remote MCP server without authentication"
-    }
-  ],
+  "top30_high_critical": [],
+  "top_noisy_high_critical_rules": [],
   "top_rules_overall": [
     {
       "findings": 535,

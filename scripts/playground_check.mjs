@@ -16,7 +16,7 @@
 //      SCANNER_COUNT of them;
 //   5. each example in docs/playground/examples.json, scanned by run_snippet, reports at least one
 //      finding, from a complete scan that read only the bundled feeds; a planted .mcp.json naming
-//      a remote server with no credentials reports AAK-MCP-001, and parse_problem reports a
+//      a remote server on cleartext http reports AAK-TRANSPORT-001, and parse_problem reports a
 //      .mcp.json that stops mid-object.
 //
 // Usage: node scripts/playground_check.mjs WHEEL PYODIDE_PACKAGE_DIR
@@ -147,9 +147,9 @@ for name in PLAYGROUND_FILENAMES:
         problems.append(f"the scan of {name} was incomplete: {report.get('scannerFailures')}")
     if origins != ["bundled"]:
         problems.append(f"the scan of {name} read feeds from {origins}, not only the bundled copies")
-planted = run_snippet(".mcp.json", '{"mcpServers": {"remote": {"type": "http", "url": "https://mcp.example.com/mcp"}}}')
-if "AAK-MCP-001" not in {finding["ruleId"] for finding in planted["findings"]}:
-    problems.append("the planted .mcp.json did not report AAK-MCP-001")
+planted = run_snippet(".mcp.json", '{"mcpServers": {"remote": {"type": "http", "url": "http://mcp.example.invalid/mcp"}}}')
+if "AAK-TRANSPORT-001" not in {finding["ruleId"] for finding in planted["findings"]}:
+    problems.append("the planted .mcp.json did not report AAK-TRANSPORT-001")
 if parse_problem(".mcp.json", '{"mcpServers": {') is None:
     problems.append("parse_problem did not report a .mcp.json that stops mid-object")
 json.dumps({"version": __version__, "python": sys.version.split()[0], "scanners": loaded, "lines": lines, "problems": problems})
