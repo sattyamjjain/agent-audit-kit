@@ -79,7 +79,7 @@ one.
 
 | Rule | Sinks |
 |---|---|
-| AAK-TAINT-001 | `child_process` `exec` and `execSync` (the command); `spawn`, `spawnSync`, `execFile`, `execFileSync` (the command, or any argument when an option sets `shell`); execa and shelljs command calls; `Bun.spawn`'s first element |
+| AAK-TAINT-001 | `child_process` `exec` and `execSync` (the command); `spawn`, `spawnSync`, `execFile`, `execFileSync` (the command, or any argument when an option sets `shell`); execa and shelljs command calls; `Bun.spawn`'s first element; the script a shell named as the program is given in an array written in the call (`sh`, `bash`, `zsh`, `dash` or `ksh`: the first operand after `-c`; `cmd`: everything after `/c` or `/k`; PowerShell: everything after `-Command` or `-EncodedCommand`) |
 | AAK-TAINT-002 | `eval`, `Function` (called or constructed), `vm`'s run and compile calls, `new vm.Script`, a string passed to `setTimeout` or `setInterval` |
 | AAK-TAINT-003 | the path of an `fs`, `fs/promises` or `fs-extra` read, write, append, open, stream, unlink, remove, rename, mkdir, truncate, link or copy call, through `path.join` and `path.resolve` too |
 | AAK-TAINT-004 | the URL of `fetch`, axios, `http` and `https` `get` and `request`, got, ky and undici, or the `url`, `baseURL`, `host` or `hostname` of an options object |

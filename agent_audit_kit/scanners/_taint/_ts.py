@@ -196,6 +196,24 @@ _PASSES = frozenset({
 })
 # A containment check: `x.startsWith(root)`, or a call whose name says it checks one.
 _CONTAINMENT_NAME_RE = re.compile(r"(?i)within|inside|allowed|contain|subpath|issafe|safepath")
+# A shell a process call names as its program, by its file name (`/bin/bash` and
+# `bash.exe` too), and the options that hand it a command. A POSIX shell runs the
+# first operand after a `-c`, alone or in a cluster (`-lc`, `-euc`), and hands the
+# operands after that to it as `$0`, `$1` and on, which it does not parse;
+# cmd.exe after `/c` or `/k`, and PowerShell after `-Command` or
+# `-EncodedCommand`, run every argument that follows as the command.
+_POSIX_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
+_POSIX_SCRIPT_FLAG_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*\Z")
+# The POSIX shell options that take the next argument as their value.
+_POSIX_VALUE_OPTIONS = frozenset({"-o", "+o", "-O", "+O", "--rcfile", "--init-file"})
+_CMD_SHELLS = frozenset({"cmd"})
+_CMD_COMMAND_FLAGS = frozenset({"/c", "/k"})
+_POWERSHELLS = frozenset({"powershell", "pwsh"})
+_POWERSHELL_COMMAND_FLAGS = frozenset({"-command", "-c", "-encodedcommand", "-e", "-ec"})
+# PowerShell runs a script file after `-File`, and every argument after it is
+# that script's own.
+_POWERSHELL_FILE_FLAGS = frozenset({"-file", "-f"})
+_SHELL_FLAG_CAP = 64
 
 _FRAMEWORK_NAMES = {
     "mcp-sdk": "MCP TypeScript SDK",
@@ -1353,6 +1371,11 @@ class _Unit:
             if any(self._shell_option(arg) for arg in args[1:]):
                 for index, arg in enumerate(args[1:], 1):
                     add(arg, index)
+            elif len(args) > 1:
+                argv = _unwrap(args[1])
+                if argv is not None and argv.type == "array":
+                    for element in self._shell_command(args[0], _named(argv)):
+                        add(element, 1)
         elif rule == "bun":
             first = _unwrap(args[0])
             if first is not None and first.type == "object":
@@ -1361,6 +1384,8 @@ class _Unit:
                 elements = _named(first)
                 if elements:
                     add(elements[0])
+                    for element in self._shell_command(elements[0], elements[1:]):
+                        add(element)
             else:
                 add(first)
         elif rule == "url":
@@ -1377,3 +1402,52 @@ class _Unit:
     def _shell_option(self, arg: Any) -> bool:
         value = _unwrap(self.file._property(arg, "shell"))
         return value is not None and value.type in ("true", "string", "template_string")
+
+    def _shell_command(self, program: Any, argv: list[Any]) -> list[Any]:
+        """The arguments of an argument array a shell named as the program runs
+        as a command (`spawn("sh", ["-c", command])`); none for any other
+        program, or one named through a variable."""
+        name = self.file.string_value(program, 256)
+        if name is None:
+            return []
+        base = re.split(r"[\\/]", name.strip())[-1].lower()
+        if base.endswith(".exe"):
+            base = base[:-4]
+        if base in _POSIX_SHELLS:
+            script = self._posix_script(argv)
+            return [script] if script is not None else []
+        texts = [self.file.string_value(element, _SHELL_FLAG_CAP) for element in argv]
+        if base in _CMD_SHELLS:
+            for index, text in enumerate(texts):
+                if text is None or not text.startswith("/"):
+                    return []
+                if text.lower() in _CMD_COMMAND_FLAGS:
+                    return argv[index + 1:]
+        elif base in _POWERSHELLS:
+            for index, text in enumerate(texts):
+                lowered = text.lower() if text is not None else None
+                if lowered in _POWERSHELL_FILE_FLAGS:
+                    return []
+                if lowered in _POWERSHELL_COMMAND_FLAGS:
+                    return argv[index + 1:]
+        return []
+
+    def _posix_script(self, argv: list[Any]) -> Any | None:
+        """The argument a POSIX shell runs as its script: the first operand after
+        a `-c`, found only while every argument before it is an option written
+        as a string (or an option's value)."""
+        flagged = value_next = ended = False
+        for element in argv:
+            if value_next:
+                value_next = False
+                continue
+            text = self.file.string_value(element, _SHELL_FLAG_CAP)
+            if ended or text is None or not text.startswith(("-", "+")):
+                return element if flagged else None
+            if text in ("-", "--"):
+                ended = True
+            elif text in _POSIX_VALUE_OPTIONS:
+                value_next = True
+            elif _POSIX_SCRIPT_FLAG_RE.match(text):
+                flagged = True
+        return None
