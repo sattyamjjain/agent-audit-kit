@@ -968,6 +968,14 @@ def _ts_unclosed_patterns(k: int) -> dict[str, str]:
     return {"server.ts": _TS_HEAD + ("const { a" * 100 + "\nnew StdioClientTransport({ command: z });\n") * k}
 
 
+def _ts_literal_names(k: int) -> dict[str, str]:
+    """One transport whose command reads a value of `k` members mixing a property,
+    a string, a template with code in it, a regex and a comment: the names are
+    read from its code in one pass."""
+    return {"server.ts": _TS_HEAD + "const v = [" + "a.b, 'c', `d${e}f`, /g/, h /* i */, " * k
+            + "];\nnew StdioClientTransport({ command: v });\n"}
+
+
 _TS_TOOL_HEAD = (
     'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
     'import { exec } from "node:child_process";\nimport { z } from "zod";\n'
@@ -2065,7 +2073,7 @@ def _nested_long_lists(k: int) -> dict[str, str]:
 
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({
-    "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns",
+    "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns", "ts-stdio-literal-names",
     "ts-flow-chain", "ts-flow-fanout", "ts-flow-handlers", "ts-flow-helper-calls",
     "ts-flow-destructure", "ts-flow-imports", "ts-flow-nested-handlers", "ts-flow-same-name-helpers",
 })
@@ -3643,6 +3651,8 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "mcp-015-ts-args-and-locals": (mcp_auth_patterns.scan, lambda k: {"s.ts": _MCP015_SERVER + (
         "server.tool('t', {}, async ({" + ", ".join(f"a{i}" for i in range(k)) + "}) => {});\n"
         + 'const path = join(d, "x", b, c, e, g, h);\nopen(path);\n' * k)}, 500, False),
+    # The names a value's code writes, with its strings, templates, regexes and comments cut.
+    "ts-stdio-literal-names": (mcp_stdio_params.scan, _ts_literal_names, 1_200, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
     # was released, on [taint] installs. Each large file is 0.12 to 0.85 MB and took 0.17
     # to 0.71 s here (load 9 to 20). The rows hold the costs a version of it had or could

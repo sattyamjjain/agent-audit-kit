@@ -42,6 +42,12 @@ Scope is the slice #22 defines and nothing wider:
   flow     assignment, object destructuring, member access on a tainted base,
            template literals, and single-hop helper returns
 
+The names an expression reads are the ones its code writes (`_names`): a word
+in a string or a comment, or a property name after a dot, once read as a
+variable of that name, joined unrelated values. `'mcp-<name>-harness-'` reached
+whatever the file bound to `<name>`, and `import.meta.url` every `url` binding
+in the file.
+
 Everything else in the epic — other TS sinks, Rust, Go — stays out.
 
 How it decides, and what that costs. An expression's text is tainted when it
@@ -84,6 +90,15 @@ import re
 from collections import deque
 from typing import Any, Iterable, Iterator
 
+from ._helpers import (
+    _JS_CODE_SPECIAL_RE,
+    _JS_IDENT_CHARS,
+    _JS_OPERAND,
+    _JS_TEMPLATE_SPECIAL_RE,
+    _js_regex_allowed,
+    _js_skip_quoted,
+    _js_skip_regex,
+)
 from ._taint import _ts as _shared
 from ._taint._core import walk as _shared_walk
 
@@ -111,8 +126,10 @@ _SOURCE_RE = re.compile(
     r"|\bawait\s+fetch\s*\("
     r"|\bawait\s+axios\s*\."
 )
-_IDENT_RE = re.compile(r"[A-Za-z_$][\w$]*")
-_CALL_RE = re.compile(r"\b([A-Za-z_$][\w$]*)\s*\(")
+# A name in code: a spread (skipped), a property after a dot (group 2 set), a
+# name, each a call when `(` follows (group 4); or a number, skipped whole so
+# that `0x1f` is not read as `x1f`.
+_NAME_RE = re.compile(r"(\.\.\.)|(\.\s*)?([A-Za-z_$][\w$]*)(\s*\()?|\d[\w$]*")
 
 _FUNCTIONS = ("function_declaration", "method_definition", "function_expression")
 _BOUND_NAMES = ("shorthand_property_identifier_pattern", "identifier")
@@ -142,6 +159,128 @@ def _walk(node: Any) -> Iterator[Any]:
     `yield from` per level took a deeply nested file past the recursion limit
     (`[taint]` installs only), and the scanner down with it."""
     return _shared_walk(node)
+
+
+def _code(text: str) -> str:
+    """The code of an expression's text, with every comment, quoted string,
+    template literal's text and regex literal cut out and a space in its place.
+
+    The code in each `${...}` stays, nested templates included. A regex is told
+    from a division by the token before the `/`, as `_helpers.blank_js_comments`
+    tells them (its helpers are reused here), so a slash after any `}` divides:
+    a block's brace and an object's are the same token. A quoted string ends at
+    an unescaped newline. Linear: every search resumes where the last stopped.
+    """
+    n = len(text)
+    pieces: list[str] = []
+    depths: list[int] = []  # brace depth inside each open `${ ... }`
+    in_template = False
+    prev, word = "", ""
+    code_start = i = 0
+    while i < n:
+        if in_template:
+            m = _JS_TEMPLATE_SPECIAL_RE.search(text, i)
+            if m is None:
+                return " ".join(pieces)
+            at, c = m.start(), m.group()
+            if c == "\\":
+                i = at + 2
+            elif c == "`":
+                in_template, i = False, at + 1
+                code_start, prev, word = i, _JS_OPERAND, ""
+            elif text.startswith("${", at):
+                depths.append(0)
+                in_template, i = False, at + 2
+                code_start, prev, word = i, "{", ""
+            else:
+                i = at + 1
+            continue
+        m = _JS_CODE_SPECIAL_RE.search(text, i)
+        at = n if m is None else m.start()
+        k = at - 1
+        while k >= i and text[k].isspace():
+            k -= 1
+        if k >= i:
+            prev, word = text[k], ""
+            if prev in _JS_IDENT_CHARS:
+                start = k
+                while start > i and text[start - 1] in _JS_IDENT_CHARS:
+                    start -= 1
+                word = text[start:k + 1]
+            elif prev in "+-" and k > i and text[k - 1] == prev:
+                prev = _JS_OPERAND  # postfix `n++` / `n--`: a slash after it divides
+        if m is None:
+            break
+        c = m.group()
+        cut = -1
+        if c == "/":
+            nxt = text[at + 1] if at + 1 < n else ""
+            if nxt == "/":
+                cut = text.find("\n", at)
+                cut = n if cut == -1 else cut
+            elif nxt == "*":
+                cut = text.find("*/", at + 2)
+                cut = n if cut == -1 else cut + 2
+            elif _js_regex_allowed(prev, word):
+                end = _js_skip_regex(text, at)
+                # A newline before the closing `/`: a division after all.
+                if end < n and text[end] == "\n":
+                    i = end
+                else:
+                    cut = end
+                prev, word = _JS_OPERAND, ""
+            else:
+                i = at + 1
+                prev, word = "/", ""
+        elif c in "'\"":
+            cut = _js_skip_quoted(text, at)
+            prev, word = _JS_OPERAND, ""
+        elif c == "`":
+            pieces.append(text[code_start:at])
+            in_template, i = True, at + 1
+        elif c == "{":
+            if depths:
+                depths[-1] += 1
+            i = at + 1
+            prev, word = "{", ""
+        else:  # "}"
+            if depths and depths[-1] == 0:
+                depths.pop()
+                pieces.append(text[code_start:at])
+                in_template = True
+            elif depths:
+                depths[-1] -= 1
+            i = at + 1
+            prev, word = "}", ""
+        if cut >= 0:
+            pieces.append(text[code_start:at])
+            code_start = i = cut
+    if not in_template:
+        pieces.append(text[code_start:])
+    return " ".join(pieces)
+
+
+def _names(text: str) -> tuple[list[str], list[str]]:
+    """The calls and the variables an expression's text names, each once, in order.
+
+    Only code names one (`_code`): a word in a string, a template's text, a regex
+    or a comment does not, so `mkdtemp('mcp-server-')` names no variable
+    `server`. A property after a dot is not a variable either: `import.meta.url`
+    does not read a `url` the file binds, though `obj.build()` still calls
+    `build`, so a method a class defines is followed. A spread (`...args`)
+    names `args`.
+    """
+    calls: dict[str, None] = {}
+    variables: dict[str, None] = {}
+    for m in _NAME_RE.finditer(_code(text)):
+        name = m.group(3)
+        if name is None:
+            continue
+        if m.group(4) is not None:
+            calls[name] = None
+        if m.group(2) is None:
+            variables[name] = None
+    return list(calls), list(variables)
 
 
 def _is_taint_source(expr: str) -> bool:
@@ -300,9 +439,10 @@ class _Model:
         from a name or a function to an expression counts towards the six.
         """
         if isinstance(node, str):
-            for name in dict.fromkeys(m.group(1) for m in _CALL_RE.finditer(node)):
+            calls, variables = _names(node)
+            for name in calls:
                 yield ("c", name), 0
-            for name in dict.fromkeys(_IDENT_RE.findall(node)):
+            for name in variables:
                 yield ("i", name), 0
             return
         kind, ref = node
