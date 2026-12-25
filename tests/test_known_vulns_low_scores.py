@@ -1,11 +1,14 @@
-"""A LOW pin stands the feed's MEDIUM finding down when the record scores below 4.0.
+"""A feed finding on an advisory its source rates LOW is LOW, and a LOW pin stands it down.
 
-The advisory feed has no LOW level, so a record CVSS 3.x scores below 4.0 comes back
-MEDIUM. Until the 18 Dec 2026 ruling a LOW pin on its CVE could not stand that finding
-down, and one flaw was reported twice on one line: mcp-atlassian's CVE-2026-152950
-(3.1) and concord-mcp's CVE-2026-154435 (3.7) in 0.7.10. Now such a finding counts as
-LOW in the stand-down pass. A record with no score, one CISA lists as exploited, and
-one scoring 4.0 or more keep their finding.
+The advisory feed's file has no LOW level, so a record CVSS 3.x scores below 4.0 comes
+back MEDIUM. Until the 18 Dec 2026 ruling a LOW pin on its CVE could not stand that
+finding down, and one flaw was reported twice on one line: mcp-atlassian's
+CVE-2026-152950 (3.1) and concord-mcp's CVE-2026-154435 (3.7) in 0.7.10. That ruling
+counted such a MEDIUM as LOW in the stand-down pass (`evidence_scores_low`). Since the
+25 Dec 2026 ruling the finding itself is LOW (`Advisory.level`), and so is one GitHub or
+NVD rates LOW by label alone, which the 18 Dec ruling had kept at MEDIUM. A record with no score
+or rating, a label-scored entry from a feed that predates `rated`, one CISA lists as
+exploited, and one scoring 4.0 or more keep their finding beside a LOW pin.
 """
 from __future__ import annotations
 
@@ -24,12 +27,39 @@ CVE = "CVE-2026-154435"
 
 
 def _advisory(cve: str = CVE, score: float | None = 3.7, scored_by: str = "nvd-cvss3",
-              severity: str = "MEDIUM", kev: str | None = None) -> Advisory:
+              severity: str = "MEDIUM", kev: str | None = None, rated: str = "") -> Advisory:
     return Advisory(
         id=cve, aliases=(), ecosystem="npm", name="concord-mcp", ranges=(), versions=frozenset(),
         fixed=("0.7.1",), severity=severity, score=score, scored_by=scored_by, modified="2026-12-17",
         url="https://nvd.nist.gov/vuln/detail/" + cve, source="nvd", kev_added=kev,
-        kev_due="2026-12-20" if kev else None)
+        kev_due="2026-12-20" if kev else None, rated=rated)
+
+
+@pytest.mark.parametrize(("advisory", "level"), [
+    (_advisory(score=3.9), "LOW"),
+    (_advisory(score=0.0, scored_by="cvss3"), "LOW"),
+    (_advisory(score=4.0), "MEDIUM"),
+    (_advisory(score=None, scored_by="github", rated="LOW"), "LOW"),
+    (_advisory(score=None, scored_by="github", rated="MODERATE"), "MEDIUM"),
+    (_advisory(score=None, scored_by="github"), "MEDIUM"),
+    (_advisory(score=None, scored_by="nvd-label", rated="LOW"), "LOW"),
+    (_advisory(score=None, scored_by="nvd-label", rated="NONE"), "LOW"),
+    (_advisory(score=None, scored_by="nvd-label", rated="MEDIUM"), "MEDIUM"),
+    (_advisory(score=None, scored_by="nvd-label"), "MEDIUM"),
+    (_advisory(score=None, scored_by=""), "MEDIUM"),
+    (_advisory(score=None, scored_by="", rated="LOW"), "MEDIUM"),
+    (_advisory(score=3.1, kev="2026-12-17"), "CRITICAL"),
+    (_advisory(score=None, scored_by="github", rated="LOW", kev="2026-12-17"), "CRITICAL"),
+    (_advisory(score=7.5, severity="HIGH"), "HIGH"),
+    (_advisory(score=3.1, severity="HIGH"), "HIGH"),
+], ids=["3.9", "0.0", "4.0", "github-low", "github-moderate", "github-unrated", "nvd-low", "nvd-none",
+        "nvd-medium", "nvd-unrated", "unscored", "unscored-with-label", "kev-3.1", "kev-github-low", "high",
+        "high-bucket-wins"])
+def test_an_advisory_its_source_rates_low_reports_at_low(advisory: Advisory, level: str) -> None:
+    """A score below 4.0, or a LOW (NVD: also NONE) label kept as `rated`, is LOW;
+    a label-scored entry with no `rated` cannot tell LOW from MODERATE and stays
+    MEDIUM, and KEV still makes it CRITICAL. Only a MEDIUM `severity` is lowered."""
+    assert advisory.level == level
 
 
 def _evidence(*advisories: Advisory) -> str:
@@ -88,16 +118,26 @@ def test_a_low_pin_stands_down_a_feed_finding_scored_below_4() -> None:
     _advisory(score=None, scored_by="github"),
     _advisory(score=None, scored_by=""),
     _advisory(score=3.1, kev="2026-12-17"),
-], ids=["scored-4.0", "github-label", "unscored", "kev-listed"])
+], ids=["scored-4.0", "github-label-unrated", "unscored", "kev-listed"])
 def test_the_feed_finding_stays_where_its_medium_or_critical_is_not_a_low_score(advisory: Advisory) -> None:
     feed = _feed_finding(advisory)
     assert sorted(_kept(feed, _pin_finding())) == sorted([(KNOWN, feed.severity.name), (PIN, "LOW")])
 
 
+@pytest.mark.parametrize("advisory", [
+    _advisory(score=None, scored_by="github", rated="LOW"),
+    _advisory(score=None, scored_by="nvd-label", rated="LOW"),
+], ids=["github-low", "nvd-low"])
+def test_a_low_pin_stands_down_a_feed_finding_rated_low_by_label(advisory: Advisory) -> None:
+    feed = _feed_finding(advisory)
+    assert feed.severity is Severity.LOW
+    assert _kept(feed, _pin_finding()) == [(PIN, "LOW")]
+
+
 def test_a_low_pin_on_another_line_stands_nothing_down() -> None:
     feed = _feed_finding(_advisory(score=3.7), line=1)
-    assert _kept(feed, _pin_finding(line=2)) == [(KNOWN, "MEDIUM"), (PIN, "LOW")]
+    assert _kept(feed, _pin_finding(line=2)) == [(KNOWN, "LOW"), (PIN, "LOW")]
 
 
-def test_with_no_pin_the_feed_still_reports_a_low_score_at_medium() -> None:
-    assert _kept(_feed_finding(_advisory(score=3.7))) == [(KNOWN, "MEDIUM")]
+def test_with_no_pin_the_feed_reports_a_low_score_at_low() -> None:
+    assert _kept(_feed_finding(_advisory(score=3.7))) == [(KNOWN, "LOW")]

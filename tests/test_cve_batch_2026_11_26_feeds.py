@@ -534,7 +534,7 @@ _BA_STARTS: list[tuple[str, str, str, str | None]] = [
     (REVOKED, "@better-auth/passkey", "1.6.25", "1.6.24"),
     (PHONE_OTP, "better-auth", "0.4.12-beta.7", "0.4.12-beta.6"),
 ]
-_BA_SEVERITY = {PHONE_OTP: Severity.HIGH}
+_BA_SEVERITY = {PHONE_OTP: Severity.HIGH, PASSKEY: Severity.LOW}  # NVD scores the passkey record 3.1
 
 
 @pytest.mark.parametrize(("cve", "package", "first", "below"), _BA_STARTS)

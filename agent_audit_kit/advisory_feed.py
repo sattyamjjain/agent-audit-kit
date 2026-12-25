@@ -46,8 +46,10 @@ vulnerabilities. For each package a record names:
   record's vector, CRITICAL at 9.0 or more, HIGH from 7.0, else MEDIUM; without
   a 3.x vector, GitHub's label (`database_specific.severity`: CRITICAL and HIGH
   as they are, MODERATE and LOW as MEDIUM); without either, MEDIUM. A CVSS 4.0
-  vector is not scored. The score is the record's: vLLM's GHSA-h3rc-j82p-2c3h
-  carries GitHub's 8.1 (AC:H), while NVD scored the same CVE 9.8.
+  vector is not scored. The file has no LOW: a finding reads a score below 4.0,
+  or a LOW label kept as `rated`, as LOW (`Advisory.level`). The score is the
+  record's: vLLM's GHSA-h3rc-j82p-2c3h carries GitHub's 8.1 (AC:H), while NVD
+  scored the same CVE 9.8.
 * `rated`: only where GitHub's label decided `severity`, the label as GitHub gave
   it (LOW, MODERATE, HIGH or CRITICAL), so a finding names GitHub's word and not
   the bucket. A feed written before the field existed has none, and a finding on
@@ -196,6 +198,8 @@ RATED_LABELS = frozenset({"CRITICAL", "HIGH", "MODERATE", "MEDIUM", "LOW", "NONE
 #: labels the feed puts at MEDIUM, so a finding never says the source said MEDIUM.
 _UNRATED_GITHUB = {"MEDIUM": "MODERATE or LOW"}
 _UNRATED_NVD = {"MEDIUM": "MEDIUM or lower"}
+#: The `rated` labels a finding reports at LOW (`Advisory.rates_low`).
+LOW_LABELS = frozenset({"LOW", "NONE"})
 _RANGE_TYPES = ("ECOSYSTEM", "SEMVER")
 #: The `ecosystem` of a launch entry, and the order its versions are read in:
 #: semver 2.0 after a leading `v` is dropped, which `malicious_feed.version_order`
@@ -316,8 +320,9 @@ def record_severity(record: dict[str, Any]) -> tuple[str, float | None, str]:
 def github_label(record: dict[str, Any]) -> str:
     """GitHub's own label for one OSV record (`database_specific.severity`,
     upper-cased: LOW, MODERATE, MEDIUM, HIGH or CRITICAL), or "" for none we read.
-    The feed has no LOW level, so `record_severity` puts LOW and MODERATE at MEDIUM;
-    an entry keeps the label as `rated`, so a finding can say what GitHub said."""
+    The feed file has no LOW level, so `record_severity` puts LOW and MODERATE at
+    MEDIUM; an entry keeps the label as `rated`, so a finding can say what GitHub
+    said, and a LOW one reports at LOW (`Advisory.level`)."""
     specific = record.get("database_specific")
     label = specific.get("severity") if isinstance(specific, dict) else None
     return label.upper() if isinstance(label, str) and label.upper() in _GITHUB_LABELS else ""
@@ -469,8 +474,29 @@ class Advisory:
     @property
     def level(self) -> str:
         """The severity a finding on this advisory carries: CRITICAL when CISA's KEV
-        catalog lists the flaw as exploited, whatever its score, else `severity`."""
-        return "CRITICAL" if self.kev_added else self.severity
+        catalog lists the flaw as exploited, whatever its score; LOW when its source
+        rates it LOW (`rates_low`); else `severity`.
+
+        `severity` has no LOW (`SEVERITIES`): it is MEDIUM for a CVSS 3.x score
+        below 4.0 and for GitHub's LOW label, so a feed written by any release reads
+        the same. Through 0.7.16 a finding carried that MEDIUM, and an advisory
+        GitHub rates LOW, or one scored 3.1, was reported as MEDIUM."""
+        if self.kev_added:
+            return "CRITICAL"
+        return "LOW" if self.severity == "MEDIUM" and self.rates_low else self.severity
+
+    @property
+    def rates_low(self) -> bool:
+        """Does the source rate this advisory LOW? Its CVSS 3.x base score is below
+        4.0, or, where a label decided `severity`, the label it kept as `rated` is
+        LOW (GitHub's or NVD's) or NONE (NVD's CVSS 4.0 label for no impact).
+
+        An entry written before `rated` existed, with a label and no score, cannot
+        say whether GitHub said LOW or MODERATE (`_UNRATED_GITHUB`), so it stays
+        MEDIUM; and so does an unscored one."""
+        if self.scored_by in ("cvss3", "nvd-cvss3") and self.score is not None:
+            return self.score < 4.0
+        return self.scored_by in ("github", "nvd-label") and self.rated in LOW_LABELS
 
     @property
     def cves(self) -> tuple[str, ...]:

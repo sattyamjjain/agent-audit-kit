@@ -296,14 +296,14 @@ def test_harness_uvx_lockfile_and_npm_twin(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("version", "pinned", "held"), [
     ("0.23.0", False, False),
-    ("0.73.0", True, True),    # the feed's MEDIUM, its floor for a 3.7, stands down for the LOW pin
+    ("0.73.0", True, True),    # the feed reports the 3.7 at LOW and stands down for the LOW pin
     ("0.74.0", False, False),
 ])
 def test_harness_beside_the_advisory_feed(tmp_path: Path, version: str, pinned: bool, held: bool) -> None:
     _cache(HARNESS)
     root = _uv_lock(tmp_path, "pydantic-ai-harness", version)
     raw = [f for f in known_vulns.scan(root)[0] if HARNESS in evidence_cves(f.evidence)]
-    assert [f.severity for f in raw] == ([Severity.MEDIUM] if held else [])
+    assert [f.severity for f in raw] == ([Severity.LOW] if held else [])
     findings = run_scan(root).findings
     pins = [f for f in findings if f.rule_id == HARNESS_PIN]
     assert bool(pins) is pinned
@@ -410,12 +410,12 @@ def test_pdf_reader_npx_lockfile_and_pypi_twin(tmp_path: Path) -> None:
     ("3.2.0", False, False),
 ])
 def test_pdf_reader_beside_the_advisory_feed(tmp_path: Path, version: str, pinned: bool, fed: bool) -> None:
-    """The feed holds the record at MEDIUM, its floor for a score below 4.0, and stands down on
-    the LOW pin's line, so each release is reported once."""
+    """The feed reports the record, which scores below 4.0, at LOW and stands down on the LOW
+    pin's line, so each release is reported once."""
     _cache(PDF)
     root = _npm_lock(tmp_path, "@sylphx/pdf-reader-mcp", version)
     raw = [f for f in known_vulns.scan(root)[0] if PDF in evidence_cves(f.evidence)]
-    assert [f.severity for f in raw] == ([Severity.MEDIUM] if fed else [])
+    assert [f.severity for f in raw] == ([Severity.LOW] if fed else [])
     findings = run_scan(root).findings
     assert (PDF_PIN in {f.rule_id for f in findings}) is pinned
     assert PDF not in _feed(findings)
