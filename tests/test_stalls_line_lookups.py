@@ -89,6 +89,7 @@ from agent_audit_kit.scanners import (
     mcp_deprecated_features,
     mcp_extensions,
     mcp_header_class,
+    mcp_marketplace_fetch,
     mcp_hidden_loader,
     mcp_schema_ref_fetch,
     mcp_tool_schema,
@@ -938,6 +939,31 @@ def _ts_nested_patterns(k: int) -> dict[str, str]:
     """`k` destructuring declarations, each in a default of the one outside it."""
     return {"server.ts": _TS_HEAD + "".join(f"const {{ a{i} = (() => {{\n" for i in range(k)) + "return 1;\n"
             + "})() } = y;\n" * k + "new StdioClientTransport({ command: a0 });\n"}
+
+
+def _ts_stdio_fallback(root: Path) -> object:
+    """AAK-MCP-STDIO-CMD-INJ-002's reader without the grammar, on every file."""
+    return [mcp_stdio_params._walk_ts_proximity(p.read_text(encoding="utf-8"), p, root, set())
+            for p in sorted(root.glob("*.ts"))]
+
+
+def _ts_bound_names(k: int, source: str = "req.body.x") -> dict[str, str]:
+    """`k` transports, each reading a name, each 1,024-character look-back holding
+    sources and bindings, and no source reaching any transport: every one is read."""
+    return {"server.ts": _TS_HEAD + "".join(
+        f"const a{i} = {source}; const b{i} = '/bin/x'; new StdioClientTransport({{ command: b{i} }});\n"
+        for i in range(k))}
+
+
+def _ts_chained_assignments(k: int) -> dict[str, str]:
+    """`k` statements of a hundred chained assignments from a source, each before a
+    transport that reads another name."""
+    return {"server.ts": _TS_HEAD + ("x = " * 100 + "req.body.q;\nnew StdioClientTransport({ command: y });\n") * k}
+
+
+def _ts_unclosed_patterns(k: int) -> dict[str, str]:
+    """`k` statements of a hundred destructuring patterns that never close."""
+    return {"server.ts": _TS_HEAD + ("const { a" * 100 + "\nnew StdioClientTransport({ command: z });\n") * k}
 
 
 _TS_TOOL_HEAD = (
@@ -3529,6 +3555,15 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         + "app.listen(port, onReady);\n")}, 2_000, False),
     "session-unauth-unclosed-arrows": (mcp_transport_session_unauth.scan, lambda k: {"s.ts": (
         _SESSION_ROUTE + "a = (): b " * k + "\napp.listen(port, onReady);\n")}, 5_000, False),
+    # The same rule's fallback, and AAK-MCP-MARKETPLACE-CONFIG-FETCH-001's TypeScript arm,
+    # read the names bound in a bounded look-back before each transport. A transport that
+    # reads a name costs its look-back, so a file's cost is its size times that bound;
+    # these hold it there, against the file being lexed or cut again per transport.
+    "ts-stdio-fallback-bound-names": (_ts_stdio_fallback, _ts_bound_names, 300, False),
+    "ts-stdio-fallback-chained-assignments": (_ts_stdio_fallback, _ts_chained_assignments, 30, False),
+    "ts-stdio-fallback-unclosed-patterns": (_ts_stdio_fallback, _ts_unclosed_patterns, 30, False),
+    "marketplace-ts-bound-names": (mcp_marketplace_fetch.scan, lambda k: _ts_bound_names(k, "await fetch(u)"),
+                                   300, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
     # was released, on [taint] installs. Each large file is 0.12 to 0.85 MB and took 0.17
     # to 0.71 s here (load 9 to 20). The rows hold the costs a version of it had or could

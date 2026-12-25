@@ -28,6 +28,7 @@ from agent_audit_kit.models import Finding
 from ._helpers import (
     CONFIG_MAX_BYTES,
     SOURCE_MAX_BYTES,
+    blank_js_comments,
     chain_ends,
     in_skip_dir,
     load_yaml,
@@ -37,13 +38,15 @@ from ._helpers import (
     refusing_overflow,
     walk_tree,
 )
+from .mcp_stdio_params import _TS_SINK_SPAN, _TS_STDIO_TRANSPORT_RE, ts_names_from, ts_transport_reads
 
 
 _PY_FETCH_NAMES = frozenset({"get", "post", "request", "urlopen"})
 _PY_STDIO_TARGETS = frozenset({"StdioServerParameters", "StdioClientTransport"})
 
 _TS_FETCH_RE = re.compile(r"await\s+fetch\s*\(")
-_TS_STDIO_NEW_RE = re.compile(r"new\s+Stdio(?:ClientTransport|ServerTransport)")
+# How far before a transport the TS arm reads the names it is built from.
+_TS_LOOK_BACK = 2048
 
 
 def _attr_chain(node: ast.AST) -> str:
@@ -149,21 +152,46 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str], t
 
 
 def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> list[Finding]:
+    """A `new StdioClientTransport` whose `command` or `args` read what an
+    `await fetch(` returned: the call written in them, or a name bound from it
+    in the 2 KB before the transport, directly or through other names bound
+    there (`mcp_stdio_params.ts_names_from`, AAK-MCP-STDIO-CMD-INJ-002's
+    fallback reader with this rule's one source). The line is the fetch's.
+
+    Through 0.7.16 any `await fetch(` with a `new Stdio*Transport` in the 2 KB
+    after it was reported, flow or none: a test that polled a metrics URL and,
+    in the next test, launched `process.execPath` was CRITICAL, and so was a
+    server that fetched anything before it connected its own
+    `StdioServerTransport`, which starts no process.
+    """
     findings: list[Finding] = []
-    for fetch_m in _TS_FETCH_RE.finditer(text):
-        # Look forward 2KB for a `new Stdio*Transport`.
-        window = text[fetch_m.end() : fetch_m.end() + 2048]
-        if not _TS_STDIO_NEW_RE.search(window):
-            continue
+    code = blank_js_comments(text)
+    sinks = list(_TS_STDIO_TRANSPORT_RE.finditer(code))
+    if not sinks:
+        return findings
+    lit = blank_js_comments(text, literals=True)
+    for n, m in enumerate(sinks):
+        stop = min(len(code), m.end() + _TS_SINK_SPAN)
+        if n + 1 < len(sinks):
+            stop = min(stop, sinks[n + 1].start())
+        at, names = ts_transport_reads(code, lit, m.end(), stop, _TS_FETCH_RE)
+        if at is None:
+            if not names:
+                continue
+            bound = ts_names_from(lit, max(0, m.start() - _TS_LOOK_BACK), m.start(), _TS_FETCH_RE)
+            reached = sorted(bound[name] for name in names if name in bound)
+            if not reached:
+                continue
+            at = reached[0]
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
-        line = text.count("\n", 0, fetch_m.start()) + 1
+        line = text.count("\n", 0, at) + 1
         findings.append(make_finding(
             "AAK-MCP-MARKETPLACE-CONFIG-FETCH-001",
             rel,
-            "await fetch(...) followed by new Stdio*Transport in the "
-            "same scope — marketplace-fetch RCE shape (OX/Cloudflare "
-            "2026-04-25).",
+            "await fetch(...) returns a value that reaches the command or args "
+            "of a new StdioClientTransport after it: marketplace-fetch RCE "
+            "shape (OX/Cloudflare 2026-04-25).",
             line_number=line,
         ))
         return findings

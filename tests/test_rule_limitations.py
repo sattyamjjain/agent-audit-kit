@@ -33,7 +33,7 @@ import pytest
 
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
-from agent_audit_kit.scanners import _taint
+from agent_audit_kit.scanners import _taint, _ts_stdio_taint
 from agent_audit_kit.scanners._taint import _csharp, _go, _jvm, _php, _ruby, _rust, _ts
 
 FIXTURES = Path(__file__).parent / "fixtures" / "limitations"
@@ -96,7 +96,10 @@ def _no_grammar(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_rust, "parser", lambda lang="rust": None)
     monkeypatch.setattr(_ruby, "parser", lambda lang="ruby": None)
     monkeypatch.setattr(_php, "parser", lambda lang="php": None)
+    # AAK-MCP-STDIO-CMD-INJ-002's helper builds and caches its own parser.
+    monkeypatch.setattr(_ts_stdio_taint, "_load", lambda: None)
     assert not any(_taint.available(lang) for lang in _taint.LANGUAGES)
+    assert not _ts_stdio_taint.available()
 
 
 def test_fixture_tree_is_not_empty() -> None:

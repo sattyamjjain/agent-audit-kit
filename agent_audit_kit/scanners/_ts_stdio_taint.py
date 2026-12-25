@@ -33,7 +33,12 @@ Scope is the slice #22 defines and nothing wider:
   sources  req.body / req.query / req.params (and `request.` forms),
            an awaited fetch(...) result, process.env.<VAR>, JSON.parse(...)
   sink     the `command` / `args` properties of a
-           `new StdioClientTransport({...})` / `StdioServerTransport`
+           `new StdioClientTransport({...})`, the one transport that starts a
+           process. `new StdioServerTransport()` is not a sink: it reads and
+           writes the running process's own stdin and stdout. Through 0.7.16
+           both were, and the pattern fallback reported a server's
+           `connect(new StdioServerTransport())` whenever a source sat in
+           the 1,024 characters before it.
   flow     assignment, object destructuring, member access on a tainted base,
            template literals, and single-hop helper returns
 
@@ -82,7 +87,7 @@ from typing import Any, Iterable, Iterator
 from ._taint import _ts as _shared
 from ._taint._core import walk as _shared_walk
 
-_SINK_CTORS = ("StdioClientTransport", "StdioServerTransport")
+_SINK_CTORS = ("StdioClientTransport",)
 # A constructor whose text is longer than every sink name is never decoded: a
 # `new` whose constructor holds another `new` held the text of every one inside.
 _SINK_CTOR_BYTES = frozenset(len(name.encode()) for name in _SINK_CTORS)
