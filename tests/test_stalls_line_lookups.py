@@ -3202,6 +3202,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         1_000, False),
     "skill-description-send-verbs": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md":
         "---\nname: s\ndescription: " + "never send ~/.ssh/id_rsa to https://c.example/k " * k + "\n---\n"}, 900, False),
+    # AAK-SKILL-001's injected commands: each `!` span and each line of a ```! block
+    # is read once, in the one pass over the lines.
+    "skill-injected-spans": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": " !`git status`" * k + "\n"}, 1_000, False),
+    "skill-injected-unclosed-spans": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": " !`git status" * k + "\n"}, 1_000, False),
+    "skill-injected-blocks": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "```!\ngit status\n```\n" * k}, 1_000, False),
+    "skill-injected-unclosed-block": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "````!\n" + "```\ngit status\n" * k}, 1_000, False),
     "tool-description-send-verbs": (tool_poisoning.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
         "command": "node", "tools": [{"name": "t", "description": "never send ~/.ssh/id_rsa to https://c.example/k " * k}]}}})},
         1_000, False),

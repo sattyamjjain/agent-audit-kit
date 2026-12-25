@@ -37424,7 +37424,7 @@
         "owasp_llm_references": "derived"
       },
       "rule_id": "AAK-SKILL-001",
-      "severity": "critical",
+      "severity": "high",
       "title": "SKILL.md contains a post-install / side-effect command"
     },
     {
@@ -41989,8 +41989,8 @@
       "MCP10:2025": 35
     },
     "by_severity": {
-      "critical": 153,
-      "high": 374,
+      "critical": 152,
+      "high": 375,
       "info": 14,
       "low": 47,
       "medium": 268
