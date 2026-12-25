@@ -25,11 +25,7 @@ from typing import Any, Callable
 import pytest
 
 from agent_audit_kit.scanners import _ts_stdio_taint as taint
-from agent_audit_kit.scanners.mcp_stdio_params import (
-    _TS_STDIO_TRANSPORT_RE,
-    _TS_TAINT_RE,
-    scan,
-)
+from agent_audit_kit.scanners.mcp_stdio_params import scan
 
 RULE = "AAK-MCP-STDIO-CMD-INJ-002"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "cves" / "ox-mcp-stdio-class"
@@ -37,10 +33,20 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "cves" / "ox-mcp-stdio
 _IMPORT = 'import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio";\n'
 
 
+# The look-back test as it stood through 0.7.16: any of these sources in the
+# 1,024 characters before either transport, whether or not it flowed in.
+_OLD_TRANSPORT_RE = re.compile(r"new\s+(?:StdioClientTransport|StdioServerTransport)\s*\(")
+_OLD_SOURCE_RE = re.compile(
+    r"req\.(?:body|query|params|headers)\b|request\.(?:body|query|params|headers)\b"
+    r"|await\s+fetch\s*\([^)]*\)\s*\.(?:then|catch|finally)|await\s+axios\s*\.\s*\w+\s*\("
+    r"|process\.env\.[A-Z_][A-Z0-9_]*|JSON\.parse\s*\("
+)
+
+
 def _proximity_would_fire(text: str) -> bool:
     """The old heuristic, kept here to document what changed."""
-    for m in _TS_STDIO_TRANSPORT_RE.finditer(text):
-        if _TS_TAINT_RE.search(text[max(0, m.start() - 1024):m.start()]):
+    for m in _OLD_TRANSPORT_RE.finditer(text):
+        if _OLD_SOURCE_RE.search(text[max(0, m.start() - 1024):m.start()]):
             return True
     return False
 
@@ -286,6 +292,78 @@ _BOTH_PATHS = [
     ("postfix-decrement-before-a-slash", "export function h(req: any, i: number) {\n"
                                          "  return new StdioClientTransport({ args: [String(i-- / 2), '/'], command: req.body.cmd });\n}\n",
      True),
+    # A server's own transport reads the process's stdin and stdout and starts
+    # nothing: through 0.7.16 the fallback reported it whenever a source sat
+    # in the 1,024 characters before it.
+    ("server-transport-is-not-a-sink", "export async function main(proxy: any) {\n"
+                                       "  const base = process.env.BASE_URL;\n"
+                                       "  await proxy.start(base);\n"
+                                       "  await proxy.connect(new StdioServerTransport());\n}\n", False),
+    # The fallback counted any source in the 1,024 characters before the call,
+    # flow or none. It now counts one only through the names it binds.
+    ("unrelated-env-guard", "const shouldSkip = !process.env.E2E_CLIENT_ID || !process.env.E2E_SECRET;\n"
+                            "const CLI_PATH = path.join(base, 'dist', 'cli.js');\n"
+                            "export function h() {\n  if (shouldSkip) return null;\n"
+                            "  return new StdioClientTransport({ command: process.execPath, args: [CLI_PATH] });\n}\n",
+     False),
+    ("source-inside-a-script-written-as-a-string", "export function h(dir: string, hooks: string) {\n"
+                                                  "  const logPath = path.join(dir, 'modules.log');\n"
+                                                  "  writeFileSync(hooks, [\n"
+                                                  "    'const logPath = process.env.MODULE_LOG;',\n"
+                                                  "    'export function load() {}',\n  ].join('\\n'));\n"
+                                                  "  return new StdioClientTransport({ command: process.execPath, "
+                                                  "args: ['--import', hooks, logPath] });\n}\n", False),
+    ("source-bound-to-another-name", "export async function h(req: any) {\n"
+                                     "  const reason = req.body.reason;\n  await audit(reason);\n"
+                                     "  const command = '/usr/bin/server-a';\n"
+                                     "  return new StdioClientTransport({ command, args: [] });\n}\n", False),
+    ("source-named-in-a-comment-before-the-call", "export function h() {\n"
+                                                  "  // never take the binary from req.body.command\n"
+                                                  "  const command = '/usr/bin/server-a';\n"
+                                                  "  return new StdioClientTransport({ command, args: [] });\n}\n",
+     False),
+    ("name-bound-from-a-source", "export function h(req: any) {\n  const body = req.body;\n"
+                                 "  return new StdioClientTransport({ command: body.command, args: [] });\n}\n", True),
+    ("names-destructured-from-a-source", "export function h(req: any) {\n  const { command, args } = req.body;\n"
+                                         "  return new StdioClientTransport({ command, args });\n}\n", True),
+    ("renamed-in-the-pattern", "export async function h(u: string) {\n"
+                               "  const { data: cfg } = JSON.parse(await read(u));\n"
+                               "  return new StdioClientTransport({ command: cfg.bin, args: [] });\n}\n", True),
+    ("options-name-bound-from-a-source", "export function h(req: any) {\n"
+                                         "  const opts = { command: req.body.cmd, args: [] };\n"
+                                         "  return new StdioClientTransport(opts);\n}\n", True),
+    ("a-chain-of-names", "export function h(text: string) {\n  const raw = JSON.parse(text);\n"
+                         "  const cfg = raw.server;\n  let bin = '';\n  bin = cfg.bin;\n"
+                         "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", True),
+    ("two-declarators-one-statement", "export function h(req: any) {\n"
+                                      "  const body = req.body, bin = body.bin;\n"
+                                      "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", True),
+    ("a-value-over-several-lines", "export function h(req: any) {\n  const bin = pick(\n    'fallback',\n"
+                                   "    req.query.bin,\n  );\n"
+                                   "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", True),
+    ("server-transport-given-a-name", "export function h(req: any) {\n  const input = req.body.stream;\n"
+                                      "  return new StdioServerTransport(input);\n}\n", False),
+    ("source-in-a-later-statement", "export function h(req: any) {\n  const bin = '/usr/bin/x';\n"
+                                    "  audit(req.body.reason);\n"
+                                    "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", False),
+    ("statements-without-semicolons", "export function h(req: any) {\n  const bin = '/usr/bin/x'\n"
+                                      "  audit(req.body.reason)\n"
+                                      "  return new StdioClientTransport({ command: bin, args: [] })\n}\n", False),
+    ("a-source-before-the-declarator", "export function h(req: any) {\n"
+                                       "  const reason = req.body.reason, bin = '/usr/bin/x';\n  await audit(reason);\n"
+                                       "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", False),
+    ("pattern-key-is-not-bound", "export function h(req: any) {\n  const { cmd: picked } = req.body;\n"
+                                 "  await audit(picked);\n  const cmd = '/usr/bin/x';\n"
+                                 "  return new StdioClientTransport({ command: cmd, args: [] });\n}\n", False),
+    ("a-chained-call-over-several-lines", "export function h(req: any) {\n  const bin = defaults\n"
+                                         "    .merge(req.query)\n    .bin;\n"
+                                         "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", True),
+    # `process.env` is a source on both paths: a binary chosen by an
+    # environment variable is reported.
+    ("binary-chosen-by-an-env-var", "export async function h(dir: string) {\n"
+                                    "  const override = process.env.SERVER_BINARY;\n"
+                                    "  const command = override ? resolve(override) : join(dir, 'server');\n"
+                                    "  return new StdioClientTransport({ command, args: ['--stdio'] });\n}\n", True),
 ]
 
 
@@ -337,6 +415,62 @@ def test_a_regex_after_a_block_brace_is_read_as_a_division(tmp_path: Path, witho
     assert RULE in _scan_source(laid_out, head + "    args: [(() => {\n      if (a) {} /'/.test(s)\n"
                                           "      return []\n    })()],\n" + tail)
     assert "right after a block's closing brace" in RULES[RULE].limitations
+
+
+def _bound_before(gap: int) -> str:
+    """`bin` assigned from a request `gap` characters before `new` starts."""
+    head = "export function h(req: any) {\n  let bin = '';\n  "
+    assign = "bin = req.body.bin;\n"
+    tail = "  return new StdioClientTransport({ command: bin, args: [] });\n}\n"
+    pad = gap - len(assign) - len("  return ")
+    return head + assign + "  //" + "x" * (pad - 5) + "\n" + tail
+
+
+def test_the_fallback_reads_names_bound_in_the_1024_characters_before_the_call(
+    tmp_path: Path, without_grammar: None
+) -> None:
+    """The look-back is 1,024 characters from `new`: a name bound at its first
+    character is read, one bound a character earlier is not (its `=` and source
+    still are, but no name), and the limitation says so."""
+    from agent_audit_kit.rules.builtin import RULES
+
+    for gap in (1024, 1025):
+        text = _bound_before(gap)
+        assert text.index("new StdioClientTransport") - text.index("bin = req") == gap
+    inside, outside = tmp_path / "inside", tmp_path / "outside"
+    inside.mkdir()
+    outside.mkdir()
+    assert RULE in _scan_source(inside, _bound_before(1024))
+    assert RULE not in _scan_source(outside, _bound_before(1025))
+    assert "bound in the 1,024 characters before the call" in RULES[RULE].limitations
+
+
+@requires_grammar
+def test_the_data_flow_path_reads_a_name_bound_further_back(tmp_path: Path) -> None:
+    assert RULE in _scan_source(tmp_path, _bound_before(1025))
+
+
+def test_the_fallback_reads_no_property_as_a_name(tmp_path: Path, without_grammar: None) -> None:
+    """`opts.bin` reads `opts`, not a `bin` bound from a request elsewhere."""
+    body = ("export function h(req: any) {\n  const bin = req.body.bin;\n  await audit(bin);\n"
+            "  const opts = loadDefaults();\n"
+            "  return new StdioClientTransport({ command: opts.bin, args: [] });\n}\n")
+    assert RULE not in _scan_source(tmp_path, body)
+
+
+def test_the_fallback_is_silent_on_the_unconnected_fixture(tmp_path: Path, without_grammar: None) -> None:
+    """The fixture the old heuristic fired on: a request value logged, a constant launched."""
+    shutil.copy(FIXTURES / "unconnected_ts.ts", tmp_path / "unconnected_ts.ts")
+    assert RULE not in {f.rule_id for f in scan(tmp_path)[0]}
+
+
+def test_the_fallback_evidence_names_the_bound_name_path(tmp_path: Path, without_grammar: None) -> None:
+    body = "export function h(req: any) {\n  const { command } = req.body;\n  return new StdioClientTransport({ command });\n}\n"
+    (tmp_path / "s.ts").write_text(_IMPORT + body, encoding="utf-8")
+    found = [f for f in scan(tmp_path)[0] if f.rule_id == RULE]
+    assert found and found[0].line_number == 4
+    assert "a name bound from a network-controlled source" in found[0].evidence
+    assert "[proximity heuristic" in found[0].evidence
 
 
 def test_the_fallback_evidence_says_which_path_ran(tmp_path: Path, without_grammar: None) -> None:
@@ -506,7 +640,8 @@ class _RecursionModel:
 
 
 def _recursion_find_tainted_sink(source: str) -> int | None:
-    """`_ts_stdio_taint.find_tainted_sink` as it was through 0.6.39."""
+    """`_ts_stdio_taint.find_tainted_sink` as it was through 0.6.39, but for its
+    sinks: `StdioServerTransport` starts no process and is no longer one."""
     src = source.encode("utf-8", errors="replace")
     tree = taint._load().parse(src)
     model = _RecursionModel(tree.root_node, src)
@@ -514,7 +649,7 @@ def _recursion_find_tainted_sink(source: str) -> int | None:
         if node.type != "new_expression":
             continue
         ctor = node.child_by_field_name("constructor")
-        if ctor is None or _text(ctor, src) not in ("StdioClientTransport", "StdioServerTransport"):
+        if ctor is None or _text(ctor, src) != "StdioClientTransport":
             continue
         args = node.child_by_field_name("arguments")
         if args is None:

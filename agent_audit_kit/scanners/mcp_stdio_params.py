@@ -656,25 +656,36 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
 # ---------------------------------------------------------------------------
 
 
-_TS_STDIO_TRANSPORT_RE = re.compile(
-    r"""
-    new\s+(?:StdioClientTransport|StdioServerTransport)\s*\(
-    """,
-    re.VERBOSE,
+# The one transport that starts a process. `new StdioServerTransport()` reads
+# and writes the running process's own stdin and stdout: through 0.7.16 it was
+# a sink too, and a server's `connect(new StdioServerTransport())` was reported
+# whenever a source sat in the 1,024 characters before it.
+_TS_STDIO_TRANSPORT_RE = re.compile(r"new\s+StdioClientTransport\s*\(")
+# How far before a transport the fallback reads the names it is built from.
+_TS_LOOK_BACK = 1024
+
+# A name a statement binds: a declaration's name, the bracket that opens a
+# declaration's destructuring pattern, or the bare name a plain `=` assigns
+# (not `==`, `=>`, a property or a compound assignment).
+_TS_BIND_RE = re.compile(
+    r"\b(?:const|let|var)\s+(?:([A-Za-z_$][\w$]*)|([{\[]))"
+    r"|(?<![\w$.])([A-Za-z_$][\w$]*)[ \t]*=(?![=>])"
 )
-_TS_TAINT_RE = re.compile(
-    r"""
-    (?:
-        req\.(?:body|query|params|headers)\b
-      | request\.(?:body|query|params|headers)\b
-      | await\s+fetch\s*\([^)]*\)\s*\.(?:then|catch|finally)
-      | await\s+axios\s*\.\s*\w+\s*\(
-      | process\.env\.[A-Z_][A-Z0-9_]*
-      | JSON\.parse\s*\(
-    )
-    """,
-    re.VERBOSE,
+# The bracket that closes a destructuring pattern, and the `=` after it.
+_TS_PATTERN_END_RE = re.compile(r"[}\]][ \t\n]*=(?![=>])")
+# A name as code reads it: never a property (`x.name`), though a spread
+# (`...name`) is one.
+_TS_NAME = r"(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))[A-Za-z_$][\w$]*"
+_TS_REF_RE = re.compile(_TS_NAME)
+# A name a pattern binds: never a key (`{ key: name }` binds `name`).
+_TS_PATTERN_NAME_RE = re.compile(_TS_NAME + r"(?![\w$])(?![ \t\n]*:)")
+# Where a statement ends: a `;`, or a line end after a value when the next line
+# opens no continuation (`.then(`, `? a : b`, `+ x`, a closing bracket).
+_TS_STATEMENT_END_RE = re.compile(
+    r";|(?<=[\w$)\]}'\"`])[ \t]*\n(?![ \t]*[.?:+\-*/%&|,=<>)\]}])"
 )
+# `new StdioClientTransport(opts)`: one name passed as the options.
+_TS_OPTIONS_NAME_RE = re.compile(r"\s*([A-Za-z_$][\w$]*)\s*\)")
 
 
 # A `command:` or `args:` member of a transport's options object, quoted or not.
@@ -682,8 +693,9 @@ _TS_SINK_KEY_RE = re.compile(r"""\s*["']?(?:command|args)["']?\s*:""")
 _TS_SINK_SPAN = 1024
 
 
-def _ts_sink_members(text: str, start: int, stop: int) -> list[str]:
-    """The top-level members of the options object a transport call opens.
+def _ts_sink_members(text: str, start: int, stop: int) -> list[tuple[int, int]]:
+    """Where each top-level member of the options object a transport call opens
+    starts and ends.
 
     Reads from `start`, just after `new StdioClientTransport(`, to the `)` that
     closes the call, and never past `stop`. Strings, template literals and regex
@@ -697,7 +709,7 @@ def _ts_sink_members(text: str, start: int, stop: int) -> list[str]:
     ends at an unescaped newline, as `_helpers._js_skip_quoted` ends it, so a
     quote opened by such a misread hides only the rest of its line.
     """
-    members: list[str] = []
+    members: list[tuple[int, int]] = []
     depth = 0
     member_start = -1
     quote = ""
@@ -735,26 +747,132 @@ def _ts_sink_members(text: str, start: int, stop: int) -> list[str]:
                 member_start = i + 1
         elif ch in ")]}":
             if depth == 1 and member_start >= 0:
-                members.append(text[member_start:i])
+                members.append((member_start, i))
                 member_start = -1
             depth -= 1
             if depth < 0:
                 break
         elif ch == "," and depth == 1 and member_start >= 0:
-            members.append(text[member_start:i])
+            members.append((member_start, i))
             member_start = i + 1
         i += 1
     return members
 
 
-def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[str]) -> list[Finding]:
-    """Original heuristic: a taint marker within 1024 chars before the sink,
-    or in the sink's own `command` / `args`.
+def _ts_bindings(lit: str, start: int, stop: int) -> list[tuple[int, list[str]]]:
+    """Each binding in the statement `lit[start:stop]`: where its value starts,
+    and the names it binds. A pattern's default values are not read for
+    bindings of their own. An unclosed pattern is searched to the statement's
+    end once per `const {`, which the look-back bounds."""
+    sites: list[tuple[int, list[str]]] = []
+    at = start
+    while True:
+        bind = _TS_BIND_RE.search(lit, at, stop)
+        if bind is None:
+            return sites
+        if bind.group(2) is None:
+            sites.append((bind.end(), [bind.group(1) or bind.group(3)]))
+            at = bind.end()
+            continue
+        close = _TS_PATTERN_END_RE.search(lit, bind.end(), stop)
+        if close is None:
+            at = bind.end()
+            continue
+        names = [n.group() for n in _TS_PATTERN_NAME_RE.finditer(lit, bind.end(), close.start())]
+        sites.append((close.end(), names))
+        at = close.end()
 
-    Retained as the fallback for when the tree-sitter grammar is unavailable, so
-    the package keeps working with no new hard dependency. It both over-fires
-    (an unrelated source that happens to sit nearby) and under-fires (a real
-    source that reaches the sink from beyond the window).
+
+def ts_names_from(lit: str, start: int, stop: int, source: re.Pattern[str]) -> dict[str, int]:
+    """The names `lit[start:stop]` binds from `source`, each with the offset of
+    the source it traces to.
+
+    `lit` is the file with its comments and literal text blanked
+    (`blank_js_comments(text, literals=True)`), so a name or source written in a
+    comment or a string is not read. The text is cut into statements at each `;`
+    and at each line end that plainly ends one, and the statements are read in
+    order. A binding's value runs from its `=` (or, for a declaration, its name)
+    to the end of its statement, so `const a = 1, b = req.body.x` taints both
+    names and `const b = req.body.x, a = 1` only `b`. A value that holds a
+    source, or a name already bound from one, binds its names from that source;
+    a statement is read twice, so `const a = req.body, b = a` binds both. No
+    binding is undone: a name stays bound from a source once it is. Linear in
+    the span: each statement is cut once and read at most twice.
+    """
+    bound: dict[str, int] = {}
+    begin = start
+    ends = [m.end() for m in _TS_STATEMENT_END_RE.finditer(lit, start, stop)]
+    ends.append(stop)
+    for finish in ends:
+        if finish <= begin:
+            continue
+        sites = _ts_bindings(lit, begin, finish)
+        if sites:
+            _ts_bind_statement(lit, begin, finish, sites, source, bound)
+        begin = finish
+    return bound
+
+
+def _ts_bind_statement(lit: str, start: int, stop: int, sites: list[tuple[int, list[str]]],
+                       source: re.Pattern[str], bound: dict[str, int]) -> None:
+    """Bind the names of `sites` whose values read a source or a bound name."""
+    sources = [(m.start(), m.start()) for m in source.finditer(lit, start, stop)]
+    for _round in range(2):
+        refs = [(r.start(), bound[r.group()]) for r in _TS_REF_RE.finditer(lit, start, stop)
+                if r.group() in bound] if bound else []
+        evidence = sorted(sources + refs)
+        if not evidence:
+            return
+        added = False
+        for value_start, names in sites:
+            k = bisect_left(evidence, (value_start, -1))
+            if k == len(evidence):
+                continue
+            for name in names:
+                if name not in bound:
+                    bound[name] = evidence[k][1]
+                    added = True
+        if not added:
+            return
+
+
+def ts_transport_reads(code: str, lit: str, call_end: int, stop: int,
+                       source: re.Pattern[str]) -> tuple[int | None, set[str]]:
+    """What the transport whose call opens at `call_end` reads: the offset of a
+    `source` written in its own `command` or `args` (None if there is none), and
+    the names its `command` and `args` values, its shorthand `command` and
+    `args`, or the one name passed as its options, read.
+
+    `code` is the file with its comments blanked, `lit` with its literal text
+    blanked too; both keep every offset. A source is looked for in the value as
+    written, strings included, as the data-flow path reads it; names only in
+    code.
+    """
+    spans = _ts_sink_members(code, call_end, stop)
+    names: set[str] = set()
+    for start, end in spans:
+        key = _TS_SINK_KEY_RE.match(code, start, end)
+        if key is None:
+            member = code[start:end].strip()
+            if member in ("command", "args"):
+                names.add(member)
+            continue
+        own = source.search(code, key.end(), end)
+        if own is not None:
+            return own.start(), names
+        names.update(r.group() for r in _TS_REF_RE.finditer(lit, key.end(), end))
+    if not spans:
+        whole = _TS_OPTIONS_NAME_RE.match(code, call_end, stop)
+        if whole is not None:
+            names.add(whole.group(1))
+    return None, names
+
+
+def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[str]) -> list[Finding]:
+    """The fallback for when the tree-sitter grammar is unavailable, so the
+    package keeps working with no new hard dependency: a transport is tainted
+    when a source is written in its own `command` or `args`, or when they read
+    a name bound from a source in the 1,024 characters before it.
 
     It used to read only the 1024 characters before `new
     StdioClientTransport(`, so the most direct shape, `{ command:
@@ -769,24 +887,34 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
     counted as a value, and a commented-out transport took the next line's
     code as its options. A member's value is judged by the data-flow path's
     own source test, so Koa's `ctx.query` and a lower-case `process.env` name
-    count on both paths. The look-back window still reads the source as
-    written.
+    count on both paths.
+
+    Through 0.7.16 any source anywhere in the look-back window counted,
+    whether or not it reached the transport: an end-to-end test that skipped
+    itself unless `process.env.X` was set, or a script written out as a
+    string with `process.env` in it, made a transport launching
+    `process.execPath` CRITICAL. The window now counts only through names:
+    `ts_names_from` reads the statements in it in order and binds the names
+    whose values hold a source or a name already bound from one, and the
+    transport is tainted when its `command` or `args` read one of them. A
+    transport that reads no name costs no window at all.
     """
     findings: list[Finding] = []
     code = blank_js_comments(text)
     sinks = list(_TS_STDIO_TRANSPORT_RE.finditer(code))
+    if not sinks:
+        return findings
+    lit = blank_js_comments(text, literals=True)
     for n, m in enumerate(sinks):
         stop = min(len(code), m.end() + _TS_SINK_SPAN)
         if n + 1 < len(sinks):
             stop = min(stop, sinks[n + 1].start())
-        own = any(
-            _TS_SINK_KEY_RE.match(member) and _ts_stdio_taint._is_taint_source(member)
-            for member in _ts_sink_members(code, m.end(), stop)
-        )
-        if not own:
-            window_start = max(0, m.start() - 1024)
-            window = text[window_start : m.start()]
-            if not _TS_TAINT_RE.search(window):
+        own, names = ts_transport_reads(code, lit, m.end(), stop, _ts_stdio_taint._SOURCE_RE)
+        if own is None:
+            if not names:
+                continue
+            bound = ts_names_from(lit, max(0, m.start() - _TS_LOOK_BACK), m.start(), _ts_stdio_taint._SOURCE_RE)
+            if not names & bound.keys():
                 continue
         rel = path.relative_to(project_root).as_posix()
         scanned.add(rel)
@@ -794,9 +922,10 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
         where = (
             "has a network-controlled source (req.body / fetch / axios / "
             "process.env / JSON.parse) written in its own command or args."
-            if own else
-            "is built shortly after a network-controlled source (req.body / "
-            "fetch / axios / process.env / JSON.parse)."
+            if own is not None else
+            "reads, in its command or args, a name bound from a network-controlled "
+            "source (req.body / fetch / axios / process.env / JSON.parse) in the "
+            "1,024 characters before it."
         )
         findings.append(make_finding(
             "AAK-MCP-STDIO-CMD-INJ-002",
