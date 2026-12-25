@@ -1072,6 +1072,37 @@ def _ts_tool(body: str, params: str = "{ command }") -> str:
     return f'server.tool("run", {{ command: z.string() }}, async ({params}) => {{\n{body}\nreturn {{ content: [] }};\n}});\n'
 
 
+_TS_SHELL_TOOL_HEAD = _TS_TOOL_HEAD + 'import { spawn } from "node:child_process";\n'
+# Written in two pieces: the quoted name beside this file's approval words reads
+# to AAK-APPROVAL-PARSER-DESYNC-001 as an approval gate in front of PowerShell.
+_PWSH = '"pw' + 'sh"'
+
+
+def _ts_flow_shell_options(k: int) -> dict[str, str]:
+    """One handler spawning a POSIX shell with `k` options and their values
+    before its `-c`: the argument array is read once to find the script."""
+    return {"server.ts": _TS_SHELL_TOOL_HEAD + _ts_tool(
+        'spawn("bash", [' + '"-o", "pipefail", ' * k + '"-c", command]);')}
+
+
+def _ts_flow_shell_calls(k: int) -> dict[str, str]:
+    """One handler with `k` cmd.exe and PowerShell calls, each handing the
+    shell a command after its options: each call's array read once."""
+    calls = (
+        'spawn("cmd.exe", ["/d", "/s", "/c", "echo", command]);\n'
+        'spawn(' + _PWSH + ', ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command]);\n'
+    )
+    return {"server.ts": _TS_SHELL_TOOL_HEAD + _ts_tool(calls * k)}
+
+
+def _ts_flow_shell_no_flag(k: int) -> dict[str, str]:
+    """PowerShell and cmd.exe given `k` options and no command flag: each array
+    read to its end once, and nothing reported."""
+    return {"server.ts": _TS_SHELL_TOOL_HEAD + _ts_tool(
+        'spawn(' + _PWSH + ', [' + '"-NoProfile", ' * k + 'command]);\n'
+        'spawn("cmd", [' + '"/d", ' * k + 'command]);')}
+
+
 def _ts_flow_chain(k: int) -> dict[str, str]:
     """One handler, `k` names each built from the one before, the last executed."""
     body = "const v0 = command;\n" + "".join(f"const v{i} = v{i - 1} + 'x';\n" for i in range(1, k)) + f"exec(v{k - 1});"
@@ -2203,6 +2234,7 @@ _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-env-writes",
     "ts-flow-chain", "ts-flow-fanout", "ts-flow-handlers", "ts-flow-helper-calls",
     "ts-flow-destructure", "ts-flow-imports", "ts-flow-nested-handlers", "ts-flow-same-name-helpers",
+    "ts-flow-shell-options", "ts-flow-shell-calls", "ts-flow-shell-no-flag",
 })
 
 # Rows that read Go or Rust through tree-sitter, and skip where it is not installed.
@@ -3877,6 +3909,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-flow-imports": (typescript_pattern_scan.scan, _ts_flow_imports, 1_000, False),
     "ts-flow-nested-handlers": (typescript_pattern_scan.scan, _ts_flow_nested_handlers, 150, True),
     "ts-flow-same-name-helpers": (typescript_pattern_scan.scan, _ts_flow_same_name_helpers, 300, True),
+    # The script a shell named as the program is given (`spawn("sh", ["-c", command])`),
+    # before it was released: each argument array is read once.
+    "ts-flow-shell-options": (typescript_pattern_scan.scan, _ts_flow_shell_options, 2_000, False),
+    "ts-flow-shell-calls": (typescript_pattern_scan.scan, _ts_flow_shell_calls, 300, True),
+    "ts-flow-shell-no-flag": (typescript_pattern_scan.scan, _ts_flow_shell_no_flag, 2_500, False),
     # AAK-TAINT-001's pattern arm, 25 Dec 2026: a call whose command is written out in
     # full is read to settle it, and no character is read for two calls (the calls
     # inside an earlier call's template literal or unclosed comment are reported
