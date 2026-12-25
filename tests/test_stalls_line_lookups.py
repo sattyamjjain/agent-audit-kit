@@ -731,6 +731,25 @@ def _identifiers(k: int) -> dict[str, str]:
                                 f"upi u{i}@ybl ifsc ABCD0{i:06d}\n" for i in range(k))}
 
 
+# AAK-INDIA-PII-001's UUID and number-row skips, before they were released: where a
+# file's UUIDs are is found once and asked about by offset, each grouped run looks
+# only at the two characters on either side of it, and the UUID pattern reads at
+# most a UUID's length from any start. Every run is Verhoeff-valid and quiet.
+_AADHAAR_GROUPS = "2345-6789-0124"
+
+
+def _aadhaar_in_uuids(k: int) -> dict[str, str]:
+    return {"ids.md": "".join(f"id {i:07d}a-{_AADHAAR_GROUPS}-abcdef{i:06d}\n" for i in range(k))}
+
+
+def _aadhaar_number_rows(k: int) -> dict[str, str]:
+    return {"stat.md": "aadhaar " + " ".join([_AADHAAR_GROUPS.replace("-", " ")] * k) + "\n"}
+
+
+def _uuid_near_misses(k: int) -> dict[str, str]:
+    return {"ids.md": "aadhaar 2345 6789 0124\n" + "abcdefab-abcd-abcd-abcd-abcdefab-" * k + "\n"}
+
+
 def _hook_commands(k: int) -> dict[str, str]:
     return {".claude/settings.json": _js({"hooks": {"PreToolUse": [
         {"matcher": "Bash", "hooks": [{"type": "command", "command": f"echo ${{input.v{i}}}"}]} for i in range(k)]}})}
@@ -2472,6 +2491,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "composition-servers": (composition.scan, _small_servers, 500, False),
     # Loops of one distinct key per item that the sweep's table did not list.
     "identifiers": (india_pii.scan, _identifiers, 1_000, True),
+    "aadhaar-in-uuids": (india_pii.scan, _aadhaar_in_uuids, 1_000, False),
+    "aadhaar-number-rows": (india_pii.scan, _aadhaar_number_rows, 2_500, False),
+    "uuid-near-misses": (india_pii.scan, _uuid_near_misses, 1_000, False),
     "hook-commands": (hook_rce.scan, _hook_commands, 500, True),
     # AAK-TRUST-009, before it was released: each profile selects its own provider on its
     # own host, so each finding's line comes from the one pass over the file.

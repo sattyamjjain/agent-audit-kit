@@ -208,6 +208,10 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   loader ([why](../decisions/2026-12-19-placeholder-key-reads-fallbacks-and-loaded-env-files.md)).
   AAK-MCP-NOAUTH-DEFAULT reads `.env` and `.env.*` through `_helpers.is_env_file_name` and skips the same
   templates (`_helpers.ENV_TEMPLATE_SUFFIXES`): a file kept by `path.suffix` alone never sees `.env`.
+- AAK-INDIA-PII-001 reads no 12-digit run inside a UUID, and no grouped run that another number joins
+  by a space or a hyphen (a `/proc/<pid>/stat` line), as an Aadhaar number; an Aadhaar number written
+  there is missed, and the limitation says so
+  ([why](../decisions/2026-12-25-aadhaar-not-read-inside-a-uuid-or-a-number-row.md)).
 
 ## Reading client files the same way everywhere
 

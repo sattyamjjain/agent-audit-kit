@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.
 - The install page marked every package manager pending and said none was live. It now says what each serves: the Homebrew tap and the Scoop bucket carry each release a maintainer approves, aqua's standard registry lists AgentAuditKit from v4.601.0 on, and winget's first version is in Microsoft's review. None is marked available until an install through it has run `aak --version`. The roadmap and the editors page still waited on the VS Code Marketplace and Open VSX listings, and the roadmap on the plugin mirror and the MCP Registry; all four serve 0.7.16 (#1618).
+- AAK-INDIA-PII-001 no longer reads a 12-digit run inside a UUID, or three numbers out of a longer row of numbers such as a `/proc/<pid>/stat` line, as an Aadhaar number. On 16 official vendor MCP server repos, 0.7.16 reported 26 CRITICAL findings under this rule, 25 in UUIDs and one in a `/proc` stat line, and none of them is reported now. A grouped Aadhaar number, and a bare one beside an Aadhaar or UID cue, still fire.
 
 ### Security
 
