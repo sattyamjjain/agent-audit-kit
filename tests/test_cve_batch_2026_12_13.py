@@ -323,13 +323,13 @@ def test_the_rule_fires_through_run_scan() -> None:
     (lambda r: _package_json(r, "better-auth", "1.3.34"), {EMAIL_RESET: Severity.HIGH, PASSKEY: Severity.MEDIUM}),
     (lambda r: _package_json(r, "better-auth", "1.4.0"), {EMAIL_RESET: Severity.HIGH}),
     (lambda r: _package_json(r, "better-auth", "1.4.99"), {EMAIL_RESET: Severity.HIGH}),
-    (lambda r: _package_json(r, "better-auth", "1.5.0"), {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.MEDIUM}),
-    (lambda r: _package_json(r, "better-auth", "1.7.15"), {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.MEDIUM}),
+    (lambda r: _package_json(r, "better-auth", "1.5.0"), {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.LOW}),
+    (lambda r: _package_json(r, "better-auth", "1.7.15"), {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.LOW}),
     (lambda r: _package_json(r, "better-auth", "1.7.16"), {}),
     (lambda r: _package_json(r, "better-auth", "1.8.0-beta.0"),
-     {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.MEDIUM}),
+     {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.LOW}),
     (lambda r: _package_json(r, "better-auth", "1.8.0-beta.4"),
-     {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.MEDIUM}),
+     {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.LOW}),
     (lambda r: _package_json(r, "better-auth", "1.8.0-beta.5"), {}),
     (lambda r: _package_json(r, "@better-auth/passkey", "1.4.0-beta.15"), {}),
     (lambda r: _package_json(r, "@better-auth/passkey", "1.4.0-beta.16"), {PASSKEY: Severity.MEDIUM}),
@@ -339,6 +339,7 @@ def test_the_rule_fires_through_run_scan() -> None:
     (lambda r: _package_json(r, "@better-auth/passkey", "1.8.0-beta.5"), {}),
 ])
 def test_after_aak_update(tmp_path: Path, make: Any, named: dict[str, Severity]) -> None:
+    """The email-change record scores 3.1, so it reports at LOW."""
     _update()
     findings = run_scan(make(tmp_path)).findings
     assert _feed(findings) == named == _feed(run_scan(tmp_path, rules=[KNOWN]).findings)
@@ -347,7 +348,7 @@ def test_after_aak_update(tmp_path: Path, make: Any, named: dict[str, Severity])
 @pytest.mark.parametrize(("make", "rule_id", "named"), [
     (lambda r: _requirements(r, "letta==0.16.4"), LETTA_RULE, {LETTA: Severity.CRITICAL}),
     (lambda r: _package_json(r, "better-auth", "1.6.12"), BETTERAUTH_RULE,
-     {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.MEDIUM}),
+     {EMAIL_RESET: Severity.HIGH, EMAIL_CHANGE: Severity.LOW}),
 ])
 def test_below_the_floors_the_pin_reports_beside_the_feed(tmp_path: Path, make: Any, rule_id: str,
                                                           named: dict[str, Severity]) -> None:

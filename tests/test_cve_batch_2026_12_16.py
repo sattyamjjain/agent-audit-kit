@@ -222,12 +222,12 @@ def test_after_aak_update_the_three_off_path_records_are_reported(tmp_path: Path
 
 
 def test_after_aak_update_the_low_record_reports_once_at_its_rule_s_low(tmp_path: Path) -> None:
-    """The feed holds the 3.1 record at MEDIUM, its floor, and stands down on the LOW rule's line."""
+    """The feed reports the 3.1 record at LOW and stands down on the LOW rule's line."""
     _update()
     root = _requirements(tmp_path, "mcp-atlassian==0.24.1")
     held = [(f, level) for f in known_vulns.scan(root)[0] for text, level in advisories(f)
             if "CVE-2026-152950" in evidence_cves(text)]
-    assert [level.name for _f, level in held] == ["MEDIUM"]
+    assert [level.name for _f, level in held] == ["LOW"]
     assert "CVE-2026-152950" not in _feed(root)
     pins = [f for f in run_scan(project_root=root).findings if f.rule_id == _r("152950")]
     assert [(f.severity, f.line_number) for f in pins] == [(Severity.LOW, held[0][0].line_number)]

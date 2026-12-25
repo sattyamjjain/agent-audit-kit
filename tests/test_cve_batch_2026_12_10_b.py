@@ -629,13 +629,14 @@ _LITE_EDGES: list[tuple[str, set[str]]] = [
 
 @pytest.mark.parametrize(("version", "named"), _LITE_EDGES)
 def test_the_litellm_records_after_aak_update(tmp_path: Path, version: str, named: set[str]) -> None:
-    """Each record at MEDIUM within its own range, and no LiteLLM pin stands any of them down:
-    the pins' evidence names other records, so the full scan and the feed alone agree."""
+    """Each record at its own level within its own range (MEDIUM, LOW for the bearer-key record,
+    which NVD scores 3.8), and no LiteLLM pin stands any of them down: the pins' evidence names
+    other records, so the full scan and the feed alone agree."""
     _update()
     root = _write(tmp_path, "requirements.txt", f"litellm=={version}\n")
     full = {cve: level for cve, level in _feed(run_scan(root).findings).items() if cve in LITELLM}
     alone = {cve: level for cve, level in _feed(run_scan(root, rules=[KNOWN]).findings).items() if cve in LITELLM}
-    assert full == alone == {cve: Severity.MEDIUM for cve in named}
+    assert full == alone == {cve: Severity.LOW if cve == BEARER_KEYS else Severity.MEDIUM for cve in named}
 
 
 @pytest.mark.parametrize(("files", "pin", "cve"), [

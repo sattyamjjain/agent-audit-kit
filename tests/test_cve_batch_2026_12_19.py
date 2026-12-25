@@ -241,7 +241,7 @@ def _known(root: Path) -> dict[str, set[str]]:
 
 
 @pytest.mark.parametrize(("name", "text", "cves"), [
-    ("package.json", _package_json("@ai-hero/sandcastle", "0.6.0"), {SANDCASTLE: {"medium"}}),
+    ("package.json", _package_json("@ai-hero/sandcastle", "0.6.0"), {SANDCASTLE: {"low"}}),  # NVD: 3.8
     ("package.json", _package_json("@ai-hero/sandcastle", "0.19.0"), {}),
     ("package.json", _package_json("@ai-hero/sandcastle", "0.20.0"), {}),
     ("requirements.txt", "mempalace==3.4.1\n", {}),

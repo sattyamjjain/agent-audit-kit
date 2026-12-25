@@ -196,14 +196,20 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   file and advisory.
 - Where a pin rule reports the same CVE on the same line at or above the level the feed finding carries
   for that advisory, the pin's finding stands and the advisory leaves the feed's, which is dropped once it
-  names none ([why](../decisions/2026-12-18-low-pin-stands-down-floored-feed-finding.md)).
-- The feed has no LOW level, so a record CVSS 3.x scores below 4.0 comes back MEDIUM. Such a finding,
-  when every advisory it names scores below 4.0 and none is KEV-listed, counts as LOW in that comparison,
-  so a LOW pin stands it down (mcp-atlassian's 3.1, concord-mcp's 3.7). A record with no CVSS 3.x score
-  (NocoDB's, which GitHub labels LOW) or one scoring 4.0 or more keeps its MEDIUM beside a LOW pin.
+  names none ([why](../decisions/2026-12-25-feed-advisory-rated-low-reports-low.md)).
+- The feed file has no LOW level, so a record CVSS 3.x scores below 4.0, or one GitHub or NVD labels
+  LOW, is held at MEDIUM. A finding reads the score, or the label kept as `rated`, and reports such an
+  advisory at LOW (`Advisory.level`; NVD's CVSS 4.0 NONE too, not INFO), so a LOW pin stands it down by
+  severity alone: mcp-atlassian's 3.1, concord-mcp's 3.7, and NocoDB's CVE-2026-47388, which GitHub labels
+  LOW ([why](../decisions/2026-12-25-feed-advisory-rated-low-reports-low.md)). A KEV-listed advisory is
+  CRITICAL. An unscored record, a label-scored entry with no `rated`, or one scoring 4.0 or more keeps its
+  MEDIUM beside a LOW pin. A MEDIUM feed finding whose advisories all score below 4.0 still counts as LOW
+  in the stand-down.
+- -003's launch that may fetch a fixed release, and -002's launch whose version could not be read, are
+  MEDIUM, or LOW for a LOW advisory: never above the advisory's own level.
 - A finding on a record scored only by a label names the label the source gave (`rated` in the feed
   entry): "GitHub rates it LOW", not the bucket. An entry written before the field says "MODERATE or LOW"
-  or "MEDIUM or lower". A label still counts as no score in the stand-down.
+  or "MEDIUM or lower".
 - A manifest range is reported at full severity only when every release it admits is affected; otherwise
   one INFO finding ([why](../decisions/2026-10-29-ranges-report-info.md)).
 - The advisory feed exists so a release need not wait for a hand-written pin

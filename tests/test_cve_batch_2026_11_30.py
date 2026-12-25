@@ -352,23 +352,24 @@ def test_a_cached_feed_holding_each_record_alone(tmp_path: Path, cve: str, affec
     assert _launch(tmp_path / "b", "compose.yaml", _compose_text(outside)) == {}
 
 
-M, H = Severity.MEDIUM, Severity.HIGH
+# NVD scores the context record 3.1, so it reports at LOW, a launch AAK cannot read included.
+L, M, H = Severity.LOW, Severity.MEDIUM, Severity.HIGH
 
 
 @pytest.mark.parametrize(("name", "body", "expected"), [
-    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.2.0"), {AGENTDOCK_CONTEXT: M}),   # "through 1.2.0"
-    ("compose.yaml", _compose_text("agentdockio/agentdock:v1.2.0"), {AGENTDOCK_CONTEXT: M}),
-    ("compose.yaml", _compose_text("docker.io/agentdockio/agentdock:v1.2.0"), {AGENTDOCK_CONTEXT: M}),
-    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.1.1"), {AGENTDOCK_CONTEXT: M, AGENTDOCK_RUNTIME: H}),
-    ("compose.yaml", _compose_text("agentdockio/agentdock:v1.1.0"), {AGENTDOCK_CONTEXT: M, AGENTDOCK_RUNTIME: H}),
-    ("compose.yaml", _compose_text("agentdockio/agentdock:v1.0.1"), {AGENTDOCK_CONTEXT: M}),
-    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.1.0-rc.2"), {AGENTDOCK_CONTEXT: M}),
-    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v0.4.0"), {AGENTDOCK_CONTEXT: M}),  # GHCR's first image
+    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.2.0"), {AGENTDOCK_CONTEXT: L}),   # "through 1.2.0"
+    ("compose.yaml", _compose_text("agentdockio/agentdock:v1.2.0"), {AGENTDOCK_CONTEXT: L}),
+    ("compose.yaml", _compose_text("docker.io/agentdockio/agentdock:v1.2.0"), {AGENTDOCK_CONTEXT: L}),
+    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.1.1"), {AGENTDOCK_CONTEXT: L, AGENTDOCK_RUNTIME: H}),
+    ("compose.yaml", _compose_text("agentdockio/agentdock:v1.1.0"), {AGENTDOCK_CONTEXT: L, AGENTDOCK_RUNTIME: H}),
+    ("compose.yaml", _compose_text("agentdockio/agentdock:v1.0.1"), {AGENTDOCK_CONTEXT: L}),
+    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.1.0-rc.2"), {AGENTDOCK_CONTEXT: L}),
+    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v0.4.0"), {AGENTDOCK_CONTEXT: L}),  # GHCR's first image
     ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:v1.2.1"), {}),   # no such release on 2026-11-30
-    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:latest"), {AGENTDOCK_CONTEXT: M, AGENTDOCK_RUNTIME: M}),
-    ("compose.yaml", _compose_text("agentdockio/agentdock:dev-v1.2.0"), {AGENTDOCK_CONTEXT: M, AGENTDOCK_RUNTIME: M}),
+    ("compose.yaml", _compose_text("ghcr.io/uvwt/agentdock:latest"), {AGENTDOCK_CONTEXT: L, AGENTDOCK_RUNTIME: M}),
+    ("compose.yaml", _compose_text("agentdockio/agentdock:dev-v1.2.0"), {AGENTDOCK_CONTEXT: L, AGENTDOCK_RUNTIME: M}),
     (".mcp.json", {"command": "docker", "args": ["run", "-d", "-p", "8765:8765", "ghcr.io/uvwt/agentdock:v1.2.0"]},
-     {AGENTDOCK_CONTEXT: M}),
+     {AGENTDOCK_CONTEXT: L}),
     (".mcp.json", {"url": "http://127.0.0.1:8765/mcp"}, {}),               # the README's form starts nothing
 ])
 def test_both_agentdock_records_on_the_launch_row(tmp_path: Path, name: str, body: Any,

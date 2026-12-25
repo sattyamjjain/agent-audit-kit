@@ -3,7 +3,7 @@ date: 2026-12-18
 decided_by: Sattyam Jain (owner); the evidence-reading design by Claude, reported to him
 recorded_by: sattyamjjain
 area: cve-dispositions
-status: accepted
+status: superseded-by 2026-12-25-feed-advisory-rated-low-reports-low.md
 source: his yes in session on 18 Dec 2026, to "should a LOW pin replace the feed's MEDIUM finding when the record scores under 4.0, so each such flaw reports once?"; follow-up from PR #1471
 ---
 When a pin rule and AAK-KNOWN-VULN-001, -002 or -003 report the same CVE on the same line of the same

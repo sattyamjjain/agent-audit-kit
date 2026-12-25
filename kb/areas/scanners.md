@@ -129,9 +129,9 @@ The passes and their mechanics are in `agent_audit_kit/scanners/CLAUDE.md`. The 
   AAK-MALICIOUS-RELEASE-002 and AAK-KNOWN-VULN-003 on the same launch: one launch, one finding.
 - A feed finding stands down only where another rule's finding names the same CVE on the same line of the
   same file, at or above its severity. The engine compares findings; it does not use a list of pinned CVEs
-  ([why](../decisions/2026-12-18-low-pin-stands-down-floored-feed-finding.md)). A feed finding that names
+  ([why](../decisions/2026-12-25-feed-advisory-rated-low-reports-low.md)). A feed finding that names
   several advisories of one release loses each on those terms and is written again from the rest, read off
-  its `known_vulns.feed_group`, not its text ([why](../decisions/2026-12-25-one-feed-finding-per-release.md)). A MEDIUM feed finding whose advisories all score below 4.0 counts as LOW there. So a
+  its `known_vulns.feed_group`, not its text ([why](../decisions/2026-12-25-one-feed-finding-per-release.md)). A MEDIUM feed finding whose advisories all score below 4.0 counts as LOW there, and a feed finding on an advisory its source rates LOW is LOW. So a
   KEV-listed CRITICAL stands beside a HIGH pin on the same line; see [advisory-feeds](advisory-feeds.md).
 - AAK-SECRET-007 stands down for AAK-MCP-003 on the same server env literal
   ([why](../decisions/2026-12-09-secret-007-stands-down-for-mcp-003.md)).

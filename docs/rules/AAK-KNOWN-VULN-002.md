@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Severity | The advisory's for a launch whose release is in its range: CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM below that, CRITICAL whatever its score when CISA's KEV catalog lists it; MEDIUM for a launch whose release could not be read |
+| Severity | The advisory's for a launch whose release is in its range: CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM from 4.0, LOW below that or when NVD rates it LOW, CRITICAL whatever its score when CISA's KEV catalog lists it; MEDIUM (LOW for a LOW record) for a launch whose release could not be read |
 | Category | `SUPPLY_CHAIN` |
 | Shipped | v0.6.30 |
 | Scanner | `agent_audit_kit/scanners/known_vulns_launch.py` |
@@ -59,7 +59,8 @@ Vulnerabilities catalog lists the record, naming the day CISA added it and the d
 date. The catalog is read as [AAK-KNOWN-VULN-001](AAK-KNOWN-VULN-001.md) reads it
 (its "Known exploited" section): the copy `aak update` keeps in `AAK_HOME`, else the
 bundled one, and NVD's own `cisaExploitAdd` on the record. A launch that names no
-release AAK can read is MEDIUM, a listed record's included, and the finding says
+release AAK can read is MEDIUM, a listed record's included, or LOW for a record
+rated LOW, and the finding says
 why: a bare command, `latest`, an untagged or digest-only image, a branch or a
 commit. A launch whose release is outside the range is quiet. One
 finding per file and advisory, at the first launch in its range (counting the

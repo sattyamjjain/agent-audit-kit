@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Severity | The highest of the advisories it names, each CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM below that, and CRITICAL whatever its score when CISA's KEV catalog lists it; INFO for a range |
+| Severity | The highest of the advisories it names, each CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM from 4.0, LOW below that or when GitHub or NVD rates it LOW, and CRITICAL whatever its score when CISA's KEV catalog lists it; INFO for a range |
 | Category | `SUPPLY_CHAIN` |
 | Shipped | v0.6.29 |
 | Scanner | `agent_audit_kit/scanners/known_vulns.py` |
@@ -257,11 +257,19 @@ a vendor and product, not a package.
 
 The severity is the advisories', not the rule's: the highest among those the
 finding names, each CRITICAL from a CVSS 3.x base score of 9.0, HIGH from 7.0,
-MEDIUM below that. The score is computed from the
-record's CVSS 3.x vector. Without one, GitHub's label decides (CRITICAL and HIGH
-as they are, MODERATE and LOW as MEDIUM), and a record with neither is MEDIUM.
-A CVSS 4.0 vector is not scored. An NVD entry is scored as [Sources](#sources)
-says: its CVSS 3.x vector, else its CVSS 4.0 label, else MEDIUM.
+MEDIUM from 4.0, LOW below that. The score is computed from the record's CVSS
+3.x vector. Without one, GitHub's label decides (CRITICAL, HIGH and LOW as they
+are, MODERATE as MEDIUM), and a record with neither is MEDIUM. A CVSS 4.0 vector
+is not scored. An NVD entry is scored as [Sources](#sources) says: its CVSS 3.x
+vector, else its CVSS 4.0 label (LOW for LOW or NONE), else MEDIUM. NONE reports
+at LOW, not INFO, which the default `--severity low` floor would hide.
+
+Through 0.7.16 an advisory rated LOW, by a score below 4.0 or by GitHub's or
+NVD's label, was reported at MEDIUM: the feed's file has no LOW level and the
+finding took the file's MEDIUM. The file still holds MEDIUM, and the finding
+reads the score or label it keeps beside it. A cached feed written before 0.7.11
+kept no label, so a label-scored entry in it cannot tell LOW from MODERATE and
+stays MEDIUM until `aak update` rewrites it.
 
 The score is the record's own. vLLM's record carries GitHub's vector
 (`AV:N/AC:H/...`, 8.1), so vLLM 0.31.1 is HIGH, although NVD scored the same flaw
