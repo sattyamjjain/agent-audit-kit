@@ -1,6 +1,6 @@
 ---
 date: 2026-12-25
-decided_by: Claude (fix-prose agent), subject to Sattyam's yes, which a published rule's severity change needs
+decided_by: Claude (fix-prose agent); approved by Sattyam Jain (owner), in session on 25 Dec 2026: asked "Merge the 15 green PRs? The four severity changes?", he answered "do all, keep doing things, dont wait for my approval"
 recorded_by: sattyamjjain
 area: rule-registry
 status: accepted

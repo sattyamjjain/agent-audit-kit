@@ -84,8 +84,10 @@ answered, record the answer as a decision and delete the question here.
 - **Should the context-mode pin split into MEDIUM below 1.0.0 and HIGH from 1.0.0?** It reports
   HIGH from 0.9.18 today. Ask: Sattyam. Raised 2026-12-10 by sattyamjjain.
 - **Should scanners skip test and fixture paths?** Measured misses keep coming from test inputs,
-  and no policy has been set either way. Secret and personal-data findings there now report one
-  level lower instead; whether that should hold, and spread to other families, is his call too.
+  and no policy has been set either way. Secret and personal-data findings there report one level
+  lower instead, which he approved on 25 Dec
+  ([decision](decisions/2026-12-25-secrets-in-test-files-one-level-lower.md)); whether to skip, or
+  to spread the lower level to other families, is still his call.
   Ask: Sattyam. Raised 2026-10-17 by sattyamjjain.
 - **Which framework-specific rule families from the 7 Nov 2026 work list (item P2.4) are still
   wanted?** LiteLLM, Google ADK, LangChain, LangGraph, the OpenAI Agents SDK and others. The
