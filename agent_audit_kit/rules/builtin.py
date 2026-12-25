@@ -20286,7 +20286,18 @@ _r(
         "Reads one file at a time, so an inbound check applied from a separate "
         "middleware module is not seen. The implicit all-interfaces bind is "
         "inferred for JS/TS only, where Node's listen() defaults to every "
-        "interface; Python servers default to loopback and are never inferred."
+        "interface; Python servers default to loopback and are never inferred. "
+        "It is inferred from a `.listen(` call that shows no host on the call's own line: "
+        "no quoted host, no `host` key, and no second argument other than a callback "
+        "(an arrow, a `function`, or a name the file declares as one), `undefined` or "
+        "`null`. Any other second argument, such as `options.host`, is read as a host "
+        "whatever its value, and so is a name the file does not declare as a function, "
+        "such as a callback imported from another module. A host written on a later "
+        "line than the `.listen(`, or starting past the first 200 characters after it, "
+        "is not seen, so the call reads as having none. Inbound checks are known by name "
+        "(`requireAuth(`, `passport.authenticate(`, `authMiddleware` and the like): a "
+        "bearer check the file writes itself under another name, such as an "
+        "`authenticateToken` middleware, does not clear the finding."
     ),
 )
 
