@@ -102,7 +102,8 @@ def test_a_remote_template_is_judged_as_written(tmp_path: Path) -> None:
     remotes = [{"type": "streamable-http", "url": "http://{host}/mcp",
                 "variables": {"host": {"default": "127.0.0.1"}}}]
     assert _evidence(tmp_path, _server(remotes=remotes))
-    assert "A remote's url `variables` are not read" in RULES[CLEARTEXT_RULE].limitations
+    assert "a remote's url `variables` are not read" in RULES[CLEARTEXT_RULE].limitations
+    assert "so is a remote's template, judged as written" in RULES[CLEARTEXT_RULE].limitations
 
 
 def test_a_client_config_url_is_judged_as_written(tmp_path: Path) -> None:
@@ -125,6 +126,9 @@ def test_only_a_registry_file_is_filled(tmp_path: Path) -> None:
     """A client config whose server key happens to end in `#pkg0`, beside a
     top-level `packages` list, is not a Registry file and is judged as written."""
     doc = {"mcpServers": {"s#pkg0": {"url": "http://${host}:8080/mcp"}},
-           "packages": [{"runtimeArguments": [{"type": "named", "name": "--host", "default": "127.0.0.1"}]}]}
+           "packages": [{"runtimeArguments": [{"type": "named", "name": "--host", "default": "127.0.0.1"}],
+                         "transport": {"type": "streamable-http", "url": "http://{host}:9090/mcp"}}]}
     (tmp_path / ".mcp.json").write_text(json.dumps(doc), encoding="utf-8")
-    assert [f.rule_id for f in scan(tmp_path)[0]] == [CLEARTEXT_RULE]
+    findings = scan(tmp_path)[0]
+    assert [f.rule_id for f in findings] == [CLEARTEXT_RULE]
+    assert "built from" not in findings[0].evidence

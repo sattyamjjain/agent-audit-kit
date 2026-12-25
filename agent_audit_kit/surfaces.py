@@ -1218,6 +1218,11 @@ ROOT_MCP_FILES_SENTENCE = (
 
 #: What the dialect reader leaves out, for the same limitations.
 MCP_DIALECT_GAPS_SENTENCE = (
+    "A Registry package's `transport.url` is read as a client builds it for a user who changes nothing: "
+    "each `{name}` in it takes the value of the package's argument (by valueHint or name) or environment "
+    "variable of that name, which is the input's `value` with its own `{variables}` filled from their "
+    "values or defaults, else its `default`, and stays a reference where none gives one, so a host the "
+    "user sets at install is not seen; a remote's url `variables` are not read. "
     "Not read: a Zed server an extension provides (it names neither `command` nor `url`), OpenCode's "
     "`{file:...}` substitution (its `{env:NAME}` counts as a reference), Continue's `requestOptions`, a client's "
     "config in a subdirectory (a nested `.zed/settings.json`), and a `.mcpb` bundle over 256 MiB, with more than "
