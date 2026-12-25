@@ -84,6 +84,24 @@ def test_python_is_read_as_before(tmp_path: Path) -> None:
     assert _lines(tmp_path, "server.py", body) == [9]
 
 
+_PY_SERVER = ("from mcp.server.fastmcp import " + "Fast" + "MCP\nfrom pathlib import Path\n\n"
+              "mcp = " + "Fast" + "MCP('files')\n\n\n")
+
+
+@pytest.mark.parametrize(("label", "body", "lines"), [
+    # Through 0.7.16 the `Path(` arm wanted `Path((`, so none of these was read.
+    ("a-tool-argument", "@mcp.tool()\ndef read(path: str) -> str:\n    return Path(path).read_text()\n", [9]),
+    ("a-request-value", "def read(request):\n    return pathlib.Path(request.args['p']).read_text()\n", [8]),
+    ("a-space-before-the-parenthesis", "def read(user_file):\n    return Path (user_file).read_bytes()\n", [8]),
+    # The class is matched by its case: a lower-case `path(` is some other function.
+    ("a-function-named-path", "def path(request):\n    return request.url\n", []),
+    ("the-script-s-own-folder", "ROOT = Path(__file__).parent\n", []),
+])
+def test_python_pathlib_path_is_a_file_open(tmp_path: Path, label: str, body: str, lines: list[int]) -> None:
+    assert _lines(tmp_path, "server.py", _PY_SERVER + body) == lines, label
+    assert "`Path(`" in RULES[TRAVERSAL_RULE].limitations
+
+
 def test_one_declaration_from_a_request_counts_for_every_use(tmp_path: Path) -> None:
     """The limitation: a name declared once from a constant and once from a
     request is a request's path at every use, the first one included."""

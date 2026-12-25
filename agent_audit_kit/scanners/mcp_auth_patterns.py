@@ -47,9 +47,11 @@ _AUTH_IN_QUERY_RE = re.compile(
     re.IGNORECASE,
 )
 
-# AAK-MCP-015: user-controlled path to file open
+# AAK-MCP-015: user-controlled path to file open. Python's `Path` is matched by
+# its case. Through 0.7.16 the arm read `Path\s*\(` before the shared `\s*\(`,
+# so it needed two opening parentheses and matched no `Path` call.
 _RESOURCE_OPEN_RE = re.compile(
-    r"""\b(?:open|fs\.(?:readFile|readFileSync)|Path\s*\()\s*\(\s*(req|request|params|input|args|tool_input|path|file|user_\w+)\b""",
+    r"""\b(?:open|fs\.(?:readFile|readFileSync)|(?-i:Path))\s*\(\s*(req|request|params|input|args|tool_input|path|file|user_\w+)\b""",
     re.IGNORECASE,
 )
 # In JavaScript and TypeScript `path` and `file` are names, not inputs. Through
