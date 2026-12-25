@@ -1,0 +1,6 @@
+{
+  "name": "example/app",
+  "require": {
+    "php": "8.4.26"
+  }
+}

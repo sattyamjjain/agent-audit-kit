@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
+- AAK-RUNTIME-ADV-001 reports an `engines.node` range at LOW when it also admits a release that carries the fix (`>=20`, `^20.19.0 || >=22.12.0`, `24.x`), and names the fixed releases it admits. `engines` says which Node.js releases a package accepts, not which one runs, and 0.7.16 judged each such range at its lowest release and failed the build at CRITICAL. A range every release of which is affected (an exact version, `^20.19.0`, `<22.15`) keeps the advisory's severity, as does a runtime the project pins in a Dockerfile, a version file or an MCP launcher path.
 
 ### Fixed
 
