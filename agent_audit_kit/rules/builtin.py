@@ -12046,7 +12046,10 @@ _r(
         "untrusted or user_input, or from a local assigned from such an expression. "
         "A value that arrives through any other parameter name (`def build(spec)` "
         "called with `request.json()`), through a helper's return value or through "
-        "an attribute stored on `self` is not followed."
+        "an attribute stored on `self` is not followed. Each function reports one "
+        "call, its first tainted one in line order, counting the calls in the "
+        "functions nested in it, so a second tainted call in the same function is not "
+        "reported; a call is reported once, though every function around it reads it."
         " A source file over 512 KB is not read."
     ),
 )
