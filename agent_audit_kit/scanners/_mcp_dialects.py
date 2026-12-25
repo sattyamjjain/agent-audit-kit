@@ -759,11 +759,73 @@ def _registry_inputs(items: object, *value_keys: str) -> dict[str, str]:
     return out
 
 
+def _input_default(item: dict[str, Any]) -> str | None:
+    """The value a Registry input takes when the user changes nothing: its
+    `value`, each `{name}` in it filled from its own `variables` (their `value`,
+    else `default`), else its `default`; None when it has neither, or a `{name}`
+    in it is left unfilled."""
+    raw = item.get("value")
+    if not (isinstance(raw, str) and raw):
+        raw = item.get("default")
+    if not (isinstance(raw, str) and raw):
+        return None
+    variables = item.get("variables")
+    variables = variables if isinstance(variables, dict) else {}
+
+    def fill(match: re.Match[str]) -> str:
+        variable = variables.get(match.group(1))
+        if isinstance(variable, dict):
+            for key in ("value", "default"):
+                if isinstance(variable.get(key), str) and variable[key]:
+                    return str(variable[key])
+        return match.group(0)
+
+    value = _REGISTRY_VAR_RE.sub(fill, raw)
+    return None if _REGISTRY_VAR_RE.search(value) else value
+
+
+def _package_defaults(package: dict[str, Any]) -> dict[str, str]:
+    """The names a package's `transport.url` may use, each with the value its input
+    takes by default: every argument's valueHint and name (and the name less its
+    dashes), every environment variable's name. The first input to give a name
+    keeps it, runtime arguments before package arguments before the environment."""
+    defaults: dict[str, str] = {}
+    for spellings in (("runtimeArguments", "runtime_arguments"), ("packageArguments", "package_arguments"),
+                      ("environmentVariables", "environment_variables")):
+        items = _field(package, *spellings)
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            value = _input_default(item)
+            if value is None:
+                continue
+            for key in ("valueHint", "value_hint", "name"):
+                name = item.get(key)
+                if isinstance(name, str) and name:
+                    defaults.setdefault(name, value)
+                    defaults.setdefault(name.lstrip("-"), value)
+    return defaults
+
+
+def _package_url(url: str, package: dict[str, Any]) -> str:
+    """A package's `transport.url` as a client builds it for a user who changes
+    nothing. The schema's `{name}` in a package's url refers to one of its
+    argument valueHints, argument names or environment variable names, and the
+    client fills it from that input. Each is filled with the input's default; a
+    name no input gives a default stays the reference `${name}`, the user's to
+    supply. Read as written, `http://{host}:{port}/mcp`, with `{host}` an
+    `--address` argument whose value defaults to 127.0.0.1, was a remote host."""
+    if not _REGISTRY_VAR_RE.search(url):
+        return url
+    defaults = _package_defaults(package)
+    return _REGISTRY_VAR_RE.sub(lambda m: defaults.get(m.group(1), "${" + m.group(1) + "}"), url)
+
+
 def _registry_package(package: dict[str, Any]) -> dict[str, Any] | None:
     """The server a client starts from one Registry package: npm through
     `runtimeHint` or `npx`, PyPI through `uvx`, NuGet through `dnx`, an OCI image
     through `docker run`, each at the package's version; its `transport.url`, when
-    it serves HTTP.
+    it serves HTTP, with each `{name}` its inputs' default (`_package_url`).
 
     A NuGet package (`registryType` "nuget", what the .NET project template for
     a server writes to `.mcp/server.json`; the field names are the Registry
@@ -805,7 +867,7 @@ def _registry_package(package: dict[str, Any]) -> dict[str, Any] | None:
     transport = package.get("transport")
     if isinstance(transport, dict):
         if isinstance(transport.get("url"), str) and transport["url"]:
-            server["url"] = _registry_value(transport["url"])
+            server["url"] = _package_url(transport["url"], package)
         if isinstance(transport.get("type"), str):
             server["type"] = transport["type"]
         headers = _registry_inputs(transport.get("headers"), "value", "default")

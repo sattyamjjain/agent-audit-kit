@@ -307,6 +307,26 @@ def _serverjson_packages(k: int) -> dict[str, str]:
         "environmentVariables": [{"name": "API_KEY"}]} for i in range(k)]})}
 
 
+def _serverjson_url_names(k: int) -> dict[str, str]:
+    """One Registry package whose `transport.url` names each of its `k` arguments:
+    the arguments' defaults are read once for the url, not once per name."""
+    return {"server.json": json.dumps({"name": "io.github.probe/one", "packages": [{
+        "registryType": "oci", "identifier": "ghcr.io/probe/one:1",
+        "transport": {"type": "streamable-http", "url": "http://h/" + "".join(f"{{a{i}}}" for i in range(k))},
+        "runtimeArguments": [{"type": "named", "name": f"--a{i}", "default": "x"} for i in range(k)]}]})}
+
+
+def _serverjson_served_packages(k: int) -> dict[str, str]:
+    """`k` Registry packages, each serving HTTP at a url built from its own two arguments."""
+    return {"server.json": json.dumps({"name": "io.github.probe/many", "packages": [{
+        "registryType": "oci", "identifier": f"ghcr.io/probe/p{i}:1",
+        "transport": {"type": "streamable-http", "url": "http://{host}:{port}/mcp"},
+        "runtimeArguments": [
+            {"type": "named", "name": "--address", "valueHint": "host", "value": "{host}",
+             "variables": {"host": {"default": "198.51.100.7"}}},
+            {"type": "named", "name": "--port", "default": "8080"}]} for i in range(k)]})}
+
+
 def _codex_tables(k: int) -> dict[str, str]:
     """`k` `[mcp_servers.sN]` tables in a Codex `config.toml`."""
     return {".codex/config.toml": "".join(
@@ -2480,6 +2500,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "dialect-opencode-servers": (mcp_config.scan, _opencode_servers, 200, True),
     "dialect-zed-objects": (mcp_config.scan, _zed_objects, 200, True),
     "dialect-serverjson-packages": (mcp_config.scan, _serverjson_packages, 100, True),
+    # A package's url is built from its inputs' defaults, read once per package.
+    "dialect-serverjson-url-names": (mcp_config.scan, _serverjson_url_names, 1_000, False),
+    "dialect-serverjson-served-packages": (mcp_config.scan, _serverjson_served_packages, 200, True),
     "dialect-codex-tables": (mcp_config.scan, _codex_tables, 200, True),
     # AAK-MCP-002, -003 and -005 moved to their own server's field from one pass over the
     # file: one command and one variable every server shares, a command two rules report,

@@ -319,6 +319,93 @@ def test_the_registry_packages_launch_as_a_client_installs_them(tmp_path: Path) 
     assert servers["io.github.probe/weather#remote1"]["headers"] == {"X-Weather-Key": "${X-Weather-Key}"}
 
 
+def _served_package(url: str, *, host: str | None = "127.0.0.1", **inputs: Any) -> dict[str, Any]:
+    """A Registry entry whose one OCI package serves streamable HTTP at `url`, with an
+    `--address` argument whose value is its `{host}` variable (default `host`) and a
+    `--port` argument defaulting to 5000; `inputs` adds package arguments or
+    environment variables."""
+    host_var: dict[str, Any] = {"isRequired": True}
+    if host is not None:
+        host_var["default"] = host
+    return {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.example/probe", "version": "1.0.0",
+        "packages": [{
+            "registryType": "oci", "identifier": "ghcr.io/example/probe:1.0.0",
+            "transport": {"type": "streamable-http", "url": url},
+            "runtimeArguments": [
+                {"type": "named", "name": "--address", "valueHint": "host", "value": "{host}",
+                 "variables": {"host": host_var}},
+                {"type": "named", "name": "--port", "default": "5000"},
+            ],
+            **inputs,
+        }],
+    }
+
+
+def _package_url(entry: dict[str, Any], tmp_path: Path) -> str:
+    maps = _mcp_dialects.read_server_maps(json.dumps(entry), tmp_path / "server.json", "registry-server-json")
+    return str(maps[0].servers["io.example/probe#pkg0"]["url"])
+
+
+@pytest.mark.parametrize(
+    ("label", "entry", "url"),
+    [
+        ("a-variable-of-an-argument-by-its-value-hint", _served_package("http://{host}:{port}/mcp"),
+         "http://127.0.0.1:5000/mcp"),
+        # `--address` and `--port` by their names less the dashes.
+        ("an-argument-by-its-name", _served_package("http://{address}:{port}/mcp"), "http://127.0.0.1:5000/mcp"),
+        ("a-package-argument", _served_package(
+            "http://{bind}/mcp", packageArguments=[{"type": "named", "name": "--bind", "value": "localhost"}]),
+         "http://localhost/mcp"),
+        ("an-environment-variable", _served_package(
+            "http://{MCP_HOST}:{port}/mcp", environmentVariables=[{"name": "MCP_HOST", "default": "::1"}]),
+         "http://::1:5000/mcp"),
+        ("a-runtime-argument-before-a-package-argument", _served_package(
+            "http://{host}/mcp", packageArguments=[{"type": "named", "name": "--h", "valueHint": "host",
+                                                     "default": "198.51.100.7"}]),
+         "http://127.0.0.1/mcp"),
+        ("a-variable-with-a-value", _served_package(
+            "http://{bind}/mcp", packageArguments=[{"type": "named", "name": "--bind", "value": "{ip}",
+                                                     "variables": {"ip": {"value": "localhost", "default": "x"}}}]),
+         "http://localhost/mcp"),
+        ("a-name-no-input-gives", _served_package("http://{gateway}:{port}/mcp"), "http://${gateway}:5000/mcp"),
+        ("a-variable-with-no-default", _served_package("http://{host}:{port}/mcp", host=None),
+         "http://${host}:5000/mcp"),
+        ("an-input-with-no-value-or-default", _served_package(
+            "http://{MCP_HOST}/mcp", environmentVariables=[{"name": "MCP_HOST", "isRequired": True}]),
+         "http://${MCP_HOST}/mcp"),
+        ("a-reference-written-with-a-dollar", _served_package("http://${host}:{port}/mcp"),
+         "http://${host}:5000/mcp"),
+    ],
+)
+def test_a_package_url_is_built_from_its_inputs_defaults(label: str, entry: dict[str, Any], url: str,
+                                                           tmp_path: Path) -> None:
+    assert _package_url(entry, tmp_path) == url, label
+
+
+@pytest.mark.parametrize(("host", "reported"), [("127.0.0.1", False), ("198.51.100.7", True)])
+def test_a_package_url_is_judged_at_its_default_host(host: str, reported: bool, tmp_path: Path) -> None:
+    """A package served over HTTP on its default address: loopback by default is
+    not reported, as a `.mcp.json` server on loopback is not; a host the user sets
+    at install is not seen, which the limitations say."""
+    project = _project(tmp_path, "server.json", json.dumps(_served_package("http://{host}:{port}/mcp", host=host)))
+    found = {f.rule_id for f in _on(project, "server.json")}
+    assert ({"AAK-MCP-001", "AAK-TRANSPORT-001"} <= found) is reported, found
+    assert reported or not found & {"AAK-MCP-001", "AAK-TRANSPORT-001"}, found
+    assert "a host the user sets at install is not seen" in get_rule("AAK-MCP-001").limitations
+
+
+def test_a_remote_url_is_read_as_written(tmp_path: Path) -> None:
+    """A remote's url `variables` are not read: its `{name}` stays a reference."""
+    entry = {"name": "io.example/remote", "remotes": [{
+        "type": "streamable-http", "url": "http://{host}/mcp",
+        "variables": {"host": {"default": "127.0.0.1"}}}]}
+    maps = _mcp_dialects.read_server_maps(json.dumps(entry), tmp_path / "server.json", "registry-server-json")
+    assert maps[0].servers["io.example/remote#remote0"]["url"] == "http://${host}/mcp"
+    assert "a remote's url `variables` are not read" in get_rule("AAK-MCP-001").limitations
+
+
 def _oci_entry(identifier: str, version: str | None = None) -> dict[str, Any]:
     """A Registry entry whose OCI package mounts a directory the user names: `-v` is a
     named runtime argument with no `value`, as AAK's own entry writes it."""
