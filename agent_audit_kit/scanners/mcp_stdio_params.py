@@ -6,7 +6,9 @@ architectural class: the upstream MCP SDK exposes a
 `StdioServerParameters(command=, args=)` API that *executes whatever
 you pass*. Downstream agents that build the params from
 network-controlled input (a request body, a fetched marketplace
-manifest, an env var fed by an HTTP webhook) inherit the bug.
+manifest) inherit the bug. An environment variable counts only where the
+same file writes it from such a source: what a deployment puts in the
+environment is outside what a scan of the code can see.
 
 This scanner is the SDK-named-API counterpart to the broader
 AAK-STDIO-001 sink-pattern detector. Where AAK-STDIO-001 fires on any
@@ -64,9 +66,7 @@ from ._helpers import (
 # ---------------------------------------------------------------------------
 
 
-_PY_TAINT_MODULES_RE = re.compile(
-    r"""
-    (?:
+_PY_NETWORK_SOURCES = r"""
         \brequest\.(?:json|form|args|data|values|headers|files)\b
       | \bflask\.request\.\w+\b
       | \bfastapi\.Request\.\w+
@@ -74,14 +74,17 @@ _PY_TAINT_MODULES_RE = re.compile(
       | \brequests\.(?:get|post|put|delete)\([^)]*\)\s*\.(?:json|text)\(\)
       | \bhttpx\.(?:get|post|put|delete)\([^)]*\)\s*\.(?:json|text)\(\)
       | \burllib\.request\.urlopen\(
-      | \bos\.environ\b
       | \bjson\.loads\b
       | \byaml\.safe_load\b
       | \byaml\.load\b
-    )
-    """,
-    re.VERBOSE,
-)
+"""
+_PY_TAINT_MODULES_RE = re.compile(rf"(?:{_PY_NETWORK_SOURCES})", re.VERBOSE)
+# An `os.environ` read is not network input: whoever deploys or runs the program
+# sets the environment, not a request, and a command read from it is most often
+# the path to a binary built or installed beside it. It counts only in a file
+# that writes `os.environ` from a network source itself
+# (`_env_written_from_network`).
+_PY_TAINT_OR_ENV_RE = re.compile(rf"(?:{_PY_NETWORK_SOURCES}| \bos\.environ\b)", re.VERBOSE)
 
 
 def _attr_chain(node: ast.AST) -> str:
@@ -176,6 +179,10 @@ class _FileMemo:
         self.below: dict[int, ast.AST] = {}
         self.static: dict[int, bool] = {}
         self.stored: dict[int, bool] = {}
+        # What counts as a source in this file: `_PY_TAINT_OR_ENV_RE` once
+        # `_env_written_from_network` finds the file writing the environment
+        # from one, set before any function is judged.
+        self.sources: re.Pattern[str] = _PY_TAINT_MODULES_RE
 
 
 def _is_static(node: ast.AST, memo: dict[int, bool] | None = None) -> bool:
@@ -197,6 +204,14 @@ def _is_static(node: ast.AST, memo: dict[int, bool] | None = None) -> bool:
     if memo is not None:
         memo[id(node)] = static
     return static
+
+
+def _suspicious_params(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """The parameters of `func` whose names say they hold network input."""
+    params = {a.arg for a in func.args.args}
+    params |= {a.arg for a in func.args.posonlyargs}
+    params |= {a.arg for a in func.args.kwonlyargs}
+    return params & _SUSPICIOUS_PARAMS
 
 
 def _names_in(node: ast.AST) -> set[str]:
@@ -264,8 +279,8 @@ def _taint_flows_to_command(call: ast.Call, facts: _FunctionFacts) -> bool:
     if not exprs or all(_is_static(e, facts.memo.static) for e in exprs):
         return False
     texts = [_unparse(expr) for expr in exprs]
-    if any(_PY_TAINT_MODULES_RE.search(text) for text in texts):
-        return True  # e.g. command=request.json()["cmd"] / os.environ[...]
+    if any(facts.memo.sources.search(text) for text in texts):
+        return True  # e.g. command=request.json()["cmd"]
     names_clean = id(call) in facts.names_clean
     written = all(texts)
     if names_clean and not written:
@@ -287,14 +302,10 @@ def _taint_flows_to_command(call: ast.Call, facts: _FunctionFacts) -> bool:
             stack.extend((child, in_fstring) for child in ast.iter_child_nodes(sub))
     if not names_clean:
         # A referenced name that is a suspicious *parameter* of this function.
-        func = facts.func
-        params = {a.arg for a in func.args.args}
-        params |= {a.arg for a in func.args.posonlyargs}
-        params |= {a.arg for a in func.args.kwonlyargs}
-        if referenced & (params & _SUSPICIOUS_PARAMS):
+        if referenced & _suspicious_params(facts.func):
             return True
         # A referenced name that is locally assigned from a taint expression
-        # (`cmd = os.environ[...]` / `body = await request.json()`).
+        # (`body = await request.json()`).
         if referenced & facts.tainted_targets():
             return True
         facts.names_clean.update(read)
@@ -541,7 +552,7 @@ class _FunctionFacts:
         if self._tainted is None:
             tainted: set[str] = set()
             for stmt in ast.walk(self.func):
-                if isinstance(stmt, ast.Assign) and _PY_TAINT_MODULES_RE.search(_unparse(stmt.value)):
+                if isinstance(stmt, ast.Assign) and self.memo.sources.search(_unparse(stmt.value)):
                     for target in stmt.targets:
                         tainted |= _names_in(target)
             self._tainted = tainted
@@ -580,6 +591,76 @@ def _functions_in(tree: ast.AST) -> Iterator[tuple[ast.FunctionDef | ast.AsyncFu
         stack.extend((child, class_name) for child in reversed(list(ast.iter_child_nodes(node))))
 
 
+def _is_os_environ(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Attribute) and node.attr == "environ"
+        and isinstance(node.value, ast.Name) and node.value.id == "os"
+    )
+
+
+def _env_writes(node: ast.AST) -> list[ast.expr]:
+    """The values `node` writes into `os.environ`: `os.environ[k] = v` (or `+=`),
+    `os.environ.update(...)` and `os.environ.setdefault(k, v)`. `os.putenv` is
+    left out: it changes the child processes' environment, not `os.environ`."""
+    if isinstance(node, ast.Assign):
+        if any(isinstance(t, ast.Subscript) and _is_os_environ(t.value) for t in node.targets):
+            return [node.value]
+    elif isinstance(node, ast.AugAssign):
+        if isinstance(node.target, ast.Subscript) and _is_os_environ(node.target.value):
+            return [node.value]
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and _is_os_environ(node.func.value):
+        if node.func.attr == "update":
+            return [*node.args, *(k.value for k in node.keywords)]
+        if node.func.attr == "setdefault":
+            return list(node.args[1:2])
+    return []
+
+
+def _env_written_from_network(tree: ast.AST) -> bool:
+    """Does the file write `os.environ` from a network-controlled value?
+
+    An `os.environ` read is a source only then, so the rule still reports a
+    handler that stores a request value in the environment and a launcher in
+    the same file that reads it back. A written value counts when it names a
+    request, HTTP-client, `json.loads` or `yaml.load` expression, a parameter
+    of its function named as network input, or a name its function (not one
+    nested in it) assigns from such an expression. One walk of the tree; a
+    function's assignments are read only when it writes the environment from
+    a name, and then once.
+    """
+    writes: list[tuple[ast.expr, ast.FunctionDef | ast.AsyncFunctionDef | None]] = []
+    assigns: dict[int, list[ast.Assign]] = {}
+    stack: list[tuple[ast.AST, ast.FunctionDef | ast.AsyncFunctionDef | None]] = [(tree, None)]
+    while stack:
+        node, func = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            func = node
+        elif isinstance(node, ast.Assign) and func is not None:
+            assigns.setdefault(id(func), []).append(node)
+        writes.extend((value, func) for value in _env_writes(node))
+        stack.extend((child, func) for child in ast.iter_child_nodes(node))
+    tainted: dict[int, set[str]] = {}
+    for value, func in writes:
+        if _PY_TAINT_MODULES_RE.search(_unparse(value)):
+            return True
+        names = _names_in(value)
+        if func is None or not names:
+            continue
+        if names & _suspicious_params(func):
+            return True
+        if id(func) not in tainted:
+            tainted[id(func)] = {
+                name
+                for assign in assigns.get(id(func), ())
+                if _PY_TAINT_MODULES_RE.search(_unparse(assign.value))
+                for target in assign.targets
+                for name in _names_in(target)
+            }
+        if names & tainted[id(func)]:
+            return True
+    return False
+
+
 def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -> list[Finding]:
     try:
         tree = parse_python(text, path)
@@ -587,6 +668,8 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
         return []
     findings: list[Finding] = []
     memo = _FileMemo()
+    if "os.environ" in text and _env_written_from_network(tree):
+        memo.sources = _PY_TAINT_OR_ENV_RE
     # A function's walk takes in the functions nested in it, so a call in a
     # nested function is judged once for each function around it. Through
     # 0.7.16 each of those judgements could report it: one call, two findings.
@@ -646,7 +729,8 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
                 f"StdioServerParameters(...) at line {call.lineno} "
                 "is built inside a function that reads from a "
                 "network-controlled source (request body, fetched "
-                "JSON, env var, or untrusted YAML). The OX MCP "
+                "JSON, untrusted YAML, or an environment variable this "
+                "file sets from one). The OX MCP "
                 "Apr-2026 class lets the resulting `command`/`args` "
                 "be executed verbatim by the SDK.",
                 line_number=call.lineno,
@@ -694,6 +778,42 @@ _TS_STATEMENT_END_RE = re.compile(
 )
 # `new StdioClientTransport(opts)`: one name passed as the options.
 _TS_OPTIONS_NAME_RE = re.compile(r"\s*([A-Za-z_$][\w$]*)\s*\)")
+# A `process.env` read counts, as in the data-flow path, only in a file that
+# writes `process.env` from a network source (`_ts_env_written_from_network`);
+# there the window and the transport's own values read it as one more source.
+_TS_SOURCE_OR_ENV_RE = re.compile(rf"(?:{_ts_stdio_taint._SOURCE_RE.pattern})|\bprocess\.env\b")
+# A write into the environment: `process.env.X =`, `process.env["X"] ??=` and
+# the other assignment operators, or `Object.assign(process.env,`.
+_TS_ENV_WRITE_RE = re.compile(
+    r"""
+    \bprocess\.env\s*(?:\.\s*[A-Za-z_$][\w$]*|\[[^\]\n]{0,256}\])
+        \s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])?=(?![=>])
+  | \bObject\s*\.\s*assign\s*\(\s*process\.env\s*,
+    """,
+    re.VERBOSE,
+)
+_TS_ENV_VALUE_SPAN = 1024
+_TS_ENV_VALUE_END_RE = re.compile(r"[;\n]")
+
+
+def _ts_env_written_from_network(code: str) -> bool:
+    """Does the file, comments blanked, write `process.env` from a network
+    source written in the value itself? A value is read from after the `=`
+    (or the comma of `Object.assign`), past any white space, to the end of its
+    statement or line, at most `_TS_ENV_VALUE_SPAN` characters and never past
+    the next write, so each character is read once or twice."""
+    writes = list(_TS_ENV_WRITE_RE.finditer(code))
+    for n, m in enumerate(writes):
+        stop = min(len(code), m.end() + _TS_ENV_VALUE_SPAN)
+        if n + 1 < len(writes):
+            stop = min(stop, writes[n + 1].start())
+        start = m.end()
+        while start < stop and code[start].isspace():
+            start += 1
+        end = _TS_ENV_VALUE_END_RE.search(code, start, stop)
+        if _ts_stdio_taint._is_taint_source(code[start:end.start() if end else stop]):
+            return True
+    return False
 
 
 # A `command:` or `args:` member of a transport's options object, quoted or not.
@@ -894,8 +1014,10 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
     apostrophe in one opened a string that ran on, a source named in one
     counted as a value, and a commented-out transport took the next line's
     code as its options. A member's value is judged by the data-flow path's
-    own source test, so Koa's `ctx.query` and a lower-case `process.env` name
-    count on both paths.
+    own source test, so Koa's `ctx.query` counts on both paths. A
+    `process.env` read counts on both only in a file that writes `process.env`
+    from a network source, and without the grammar only when that source is
+    written in the value the file stores.
 
     Through 0.7.16 any source anywhere in the look-back window counted,
     whether or not it reached the transport: an end-to-end test that skipped
@@ -913,15 +1035,16 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
     if not sinks:
         return findings
     lit = blank_js_comments(text, literals=True)
+    source = _TS_SOURCE_OR_ENV_RE if _ts_env_written_from_network(code) else _ts_stdio_taint._SOURCE_RE
     for n, m in enumerate(sinks):
         stop = min(len(code), m.end() + _TS_SINK_SPAN)
         if n + 1 < len(sinks):
             stop = min(stop, sinks[n + 1].start())
-        own, names = ts_transport_reads(code, lit, m.end(), stop, _ts_stdio_taint._SOURCE_RE)
+        own, names = ts_transport_reads(code, lit, m.end(), stop, source)
         if own is None:
             if not names:
                 continue
-            bound = ts_names_from(lit, max(0, m.start() - _TS_LOOK_BACK), m.start(), _ts_stdio_taint._SOURCE_RE)
+            bound = ts_names_from(lit, max(0, m.start() - _TS_LOOK_BACK), m.start(), source)
             if not names & bound.keys():
                 continue
         rel = path.relative_to(project_root).as_posix()
@@ -929,11 +1052,12 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
         line = text.count("\n", 0, m.start()) + 1
         where = (
             "has a network-controlled source (req.body / fetch / axios / "
-            "process.env / JSON.parse) written in its own command or args."
+            "JSON.parse, or process.env where this file sets it from one) "
+            "written in its own command or args."
             if own is not None else
             "reads, in its command or args, a name bound from a network-controlled "
-            "source (req.body / fetch / axios / process.env / JSON.parse) in the "
-            "1,024 characters before it."
+            "source (req.body / fetch / axios / JSON.parse, or process.env where this "
+            "file sets it from one) in the 1,024 characters before it."
         )
         findings.append(make_finding(
             "AAK-MCP-STDIO-CMD-INJ-002",
@@ -974,8 +1098,8 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
         rel,
         "new StdioClientTransport({...}) receives a command/args value that "
         "data-flow analysis traces back to a network-controlled source "
-        "(req.body / fetch / axios / process.env / JSON.parse). OX MCP "
-        "Apr-2026 class.",
+        "(req.body / fetch / axios / JSON.parse, or process.env where this "
+        "file sets it from one). OX MCP Apr-2026 class.",
         line_number=line,
     )]
 

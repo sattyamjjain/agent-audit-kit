@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from agent_audit_kit.scanners.mcp_stdio_params import scan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "cves" / "ox-mcp-stdio-class"
@@ -27,17 +29,66 @@ def test_patched_python_passes(tmp_path: Path) -> None:
     assert not any(f.rule_id == "AAK-MCP-STDIO-CMD-INJ-001" for f in findings)
 
 
-def test_env_var_taint_fires(tmp_path: Path) -> None:
-    (tmp_path / "env.py").write_text(
-        "import os\n"
-        "from mcp.client.stdio import StdioServerParameters\n"
-        "def f():\n"
-        "    cmd = os.environ['MCP_CMD']\n"
-        "    return StdioServerParameters(command=cmd, args=[])\n",
-        encoding="utf-8",
-    )
+RULE = "AAK-MCP-STDIO-CMD-INJ-001"
+_HEAD = "import json, os\nfrom flask import request\nfrom mcp.client.stdio import StdioServerParameters\n"
+_LAUNCH = "def launch():\n    return StdioServerParameters(command=os.environ['MCP_CMD'], args=[])\n"
+
+
+def _fires(tmp_path: Path, text: str) -> bool:
+    (tmp_path / "env.py").write_text(_HEAD + text, encoding="utf-8")
     findings, _ = scan(tmp_path)
-    assert any(f.rule_id == "AAK-MCP-STDIO-CMD-INJ-001" for f in findings)
+    return any(f.rule_id == RULE for f in findings)
+
+
+def test_an_env_var_alone_is_not_network_input(tmp_path: Path) -> None:
+    """Whoever deploys or runs the program sets the environment, not a request: a
+    test fixture's `os.environ.get("BINARY_PATH", "../dist/server")` is the path to
+    a binary built beside it. The rule read every env var as network input until
+    the read below was ruled not to be one (the pinned test this replaces)."""
+    assert not _fires(tmp_path, "def f():\n    cmd = os.environ['MCP_CMD']\n"
+                                "    return StdioServerParameters(command=cmd, args=[])\n")
+    assert not _fires(tmp_path, "def f():\n    return StdioServerParameters(\n"
+                                "        command=os.environ.get('MCP_PATH', '../dist/server'), args=['-t', 'stdio'])\n")
+
+
+@pytest.mark.parametrize(
+    ("label", "writer"),
+    [
+        ("a-request-expression", "def store():\n    os.environ['MCP_CMD'] = request.json['cmd']\n"),
+        ("a-network-named-parameter", "def store(body):\n    os.environ['MCP_CMD'] = body['cmd']\n"),
+        ("a-local-from-a-source", "def store():\n    cfg = json.loads(request.data)\n"
+                                  "    os.environ['MCP_CMD'] = cfg['cmd']\n"),
+        ("update", "def store(payload):\n    os.environ.update({'MCP_CMD': payload['cmd']})\n"),
+        ("update-keywords", "def store(payload):\n    os.environ.update(MCP_CMD=payload['cmd'])\n"),
+        ("setdefault", "def store(req):\n    os.environ.setdefault('MCP_CMD', req['cmd'])\n"),
+        ("augmented", "def store(event):\n    os.environ['MCP_ARGS'] += event['flag']\n"),
+        ("at-module-level", "os.environ['MCP_CMD'] = json.loads(open('x').read())['cmd']\n"),
+    ],
+)
+def test_an_env_var_this_file_sets_from_a_request_is_still_network_input(
+    tmp_path: Path, label: str, writer: str
+) -> None:
+    assert _fires(tmp_path, writer + _LAUNCH), label
+
+
+@pytest.mark.parametrize(
+    ("label", "writer"),
+    [
+        ("a-constant", "def store():\n    os.environ['MCP_CMD'] = '/usr/bin/server'\n"),
+        ("a-plain-parameter", "def store(spec):\n    os.environ['MCP_CMD'] = spec['cmd']\n"),
+        ("setdefault-key-only", "def store(body):\n    os.environ.setdefault(body['k'], '/usr/bin/server')\n"),
+        ("putenv", "def store(body):\n    os.putenv('MCP_CMD', body['cmd'])\n"),
+        ("another-dict", "def store(body):\n    env = {}\n    env['MCP_CMD'] = body['cmd']\n"),
+        ("a-source-read-not-written", "def store():\n    if os.environ.get('X') == request.json['x']:\n"
+                                      "        pass\n"),
+        ("a-nested-function-local", "def store():\n    def inner():\n        cfg = request.json\n"
+                                    "    os.environ['MCP_CMD'] = cfg\n"),
+        ("another-environ", "def store(body):\n    cfg.environ['MCP_CMD'] = body['cmd']\n"),
+        ("a-module-level-name", "os.environ['MCP_CMD'] = DEFAULT_CMD\n"),
+    ],
+)
+def test_an_env_var_this_file_sets_from_anything_else_is_not(tmp_path: Path, label: str, writer: str) -> None:
+    assert not _fires(tmp_path, writer + _LAUNCH), label
 
 
 def test_constant_command_passes(tmp_path: Path) -> None:
@@ -86,7 +137,7 @@ _NESTED = (
     "from mcp.client.stdio import StdioServerParameters\n"
     "def outer():\n"
     "    def inner(extra):\n"
-    "        return StdioServerParameters(command=os.environ['MCP_CMD'], args=extra)\n"
+    "        return StdioServerParameters(command=request.json['cmd'], args=extra)\n"
     "    return inner\n"
 )
 
@@ -107,9 +158,9 @@ def test_a_nested_function_still_reports_its_own_other_call(tmp_path: Path) -> N
         "    return inner\n",
         "    return inner\n",
     ).replace(
-        "        return StdioServerParameters(command=os.environ['MCP_CMD'], args=extra)\n",
-        "        a = StdioServerParameters(command=os.environ['MCP_CMD'], args=extra)\n"
-        "        b = StdioServerParameters(command=os.environ['MCP_OTHER'], args=extra)\n"
+        "        return StdioServerParameters(command=request.json['cmd'], args=extra)\n",
+        "        a = StdioServerParameters(command=request.json['cmd'], args=extra)\n"
+        "        b = StdioServerParameters(command=request.json['other'], args=extra)\n"
         "        return a, b\n",
     )
     assert _cmd_inj_lines(tmp_path, text) == [5, 6]
@@ -134,8 +185,8 @@ def test_a_function_reports_its_first_tainted_call_only(tmp_path: Path) -> None:
         "import os\n"
         "from mcp.client.stdio import StdioServerParameters\n"
         "def f():\n"
-        "    a = StdioServerParameters(command=os.environ['MCP_CMD'], args=[])\n"
-        "    b = StdioServerParameters(command=os.environ['MCP_OTHER'], args=[])\n"
+        "    a = StdioServerParameters(command=request.json['cmd'], args=[])\n"
+        "    b = StdioServerParameters(command=request.json['other'], args=[])\n"
         "    return a, b\n"
     )
     assert _cmd_inj_lines(tmp_path, text) == [4]

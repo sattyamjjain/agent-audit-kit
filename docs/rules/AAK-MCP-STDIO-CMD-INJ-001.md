@@ -20,8 +20,10 @@
 A Python function calls `StdioServerParameters(command=..., args=...)`
 from `mcp.client.stdio` / `modelcontextprotocol.client` while also
 reading from a network-controlled source (`request.json()`,
-`flask.request.*`, `fastapi.Request.*`, `os.environ[<var>]`,
-`json.loads(<network>)`, `yaml.safe_load(<network>)`). The OX MCP
+`flask.request.*`, `fastapi.Request.*`, `json.loads(<network>)`,
+`yaml.safe_load(<network>)`, or an `os.environ[<var>]` the same file sets
+from one of those). An environment variable read alone is not one: whoever
+deploys or runs the program sets it, not a request. The OX MCP
 April-2026 disclosure aggregated 8 CVEs to this exact shape: the SDK
 executes whatever ends up in `command`/`args` verbatim.
 
@@ -44,8 +46,9 @@ function:
    `request.(json|form|args|data|values|headers|files)`,
    `flask.request.*`, `fastapi.Request.*`,
    `requests.<verb>(...).json()`, `httpx.<verb>(...).json()`,
-   `urllib.request.urlopen(`, `os.environ`, `json.loads`,
-   `yaml.safe_load`, `yaml.load`.
+   `urllib.request.urlopen(`, `json.loads`, `yaml.safe_load`,
+   `yaml.load`; `os.environ` too in a file that writes `os.environ` from
+   one of those.
 4. If no marker fires, accept the cross-frame hint: function arg named
    `body` / `payload` / `req` / `request` / `event` / `data` / `config`.
 

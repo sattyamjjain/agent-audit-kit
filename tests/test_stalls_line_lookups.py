@@ -31,6 +31,7 @@ from typing import Callable
 
 import pytest
 
+from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners import (
     mcp_toolbox_authreq,
     git_config,
@@ -700,6 +701,15 @@ def _many_assigned_calls(k: int) -> dict[str, str]:
     return {"server.py": _PY_HEAD + body}
 
 
+def _env_writes_from_locals(k: int) -> dict[str, str]:
+    """One function storing `k` locals in `os.environ`, none from a source, and a
+    launcher reading the environment: the function's assignments are read once
+    for all its writes, not once per write."""
+    body = "def store():\n" + "".join(f"    x{i} = y\n    os.environ['K'] = x{i}\n" for i in range(k))
+    launch = "def launch():\n    return StdioServerParameters(command=os.environ['K'], args=[])\n"
+    return {"server.py": "import os\nfrom mcp import StdioServerParameters\n" + body + launch}
+
+
 def _elif_dispatch(k: int) -> dict[str, str]:
     """One function dispatching on `k` branches, each `elif` a level below the one
     before it, and a function in the last branch that AAK-MCP-STDIO-CMD-INJ-001 reports."""
@@ -935,6 +945,30 @@ def _ts_nested_functions(k: int) -> dict[str, str]:
     """`k` named functions, each written inside the one before it, each returning."""
     return {"server.ts": _TS_HEAD + "".join(f"function f{i}() {{ return {i};\n" for i in range(k))
             + "}\n" * k + "new StdioClientTransport({ command: f0() });\n"}
+
+
+def _ts_env_writes(k: int) -> dict[str, str]:
+    """`k` values stored in `process.env`, none from a source, and `k` transports
+    each reading one back: the environment is one binding, expanded once."""
+    return {"server.ts": _TS_HEAD + "".join(f"const v{i} = w;\nprocess.env.V{i} = v{i};\n" for i in range(k))
+            + "".join(f"new StdioClientTransport({{ command: process.env.V{i} }});\n" for i in range(k))}
+
+
+def _ts_env_writes_one_line(k: int) -> dict[str, str]:
+    """`k` writes into `process.env` on one line with no `;`, and a transport that
+    reads the environment: each stored value is read up to the next write."""
+    return {"server.ts": _TS_HEAD + "process.env.a = b " * k + "\n"
+            + "new StdioClientTransport({ command: process.env.a });\n"}
+
+
+def _ts_fallback_scan(root: Path) -> tuple[list[Finding], set[str]]:
+    """`mcp_stdio_params.scan`'s TypeScript arm as it runs without the grammar."""
+    findings: list[Finding] = []
+    scanned: set[str] = set()
+    for path in sorted(root.rglob("*.ts")):
+        text = path.read_text(encoding="utf-8")
+        findings.extend(mcp_stdio_params._walk_ts_proximity(text, path, root, scanned))
+    return findings, scanned
 
 
 def _ts_nested_patterns(k: int) -> dict[str, str]:
@@ -2086,6 +2120,7 @@ def _nested_long_lists(k: int) -> dict[str, str]:
 # Rows that read TypeScript through tree-sitter, and skip where it is not installed.
 _TS_GRAMMAR_SHAPES = frozenset({
     "ts-stdio-fanout", "ts-stdio-nested-functions", "ts-stdio-nested-patterns", "ts-stdio-literal-names",
+    "ts-stdio-env-writes",
     "ts-flow-chain", "ts-flow-fanout", "ts-flow-handlers", "ts-flow-helper-calls",
     "ts-flow-destructure", "ts-flow-imports", "ts-flow-nested-handlers", "ts-flow-same-name-helpers",
 })
@@ -2453,6 +2488,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # Row 6's relative: every call walked its whole function: 1,000 calls took 14 s.
     "calls-in-one-function": (mcp_stdio_params.scan, _many_calls, 300, False),
     "assigned-calls-in-one-function": (mcp_stdio_params.scan, _many_assigned_calls, 300, False),
+    # AAK-MCP-STDIO-CMD-INJ-001 counts an `os.environ` read only where the file stores a
+    # network value there; each function's assignments are read once for all its writes.
+    "env-writes-from-locals": (mcp_stdio_params.scan, _env_writes_from_locals, 1_000, False),
     # The walk over a file's functions took two frames per level of nesting: 2,000
     # branches raised RecursionError, on main after 19 to 30 s of per-call work.
     "elif-dispatch": (mcp_stdio_params.scan, _elif_dispatch, 200, False),
@@ -3674,6 +3712,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-stdio-fanout": (mcp_stdio_params.scan, _ts_fanout, 1, False),
     "ts-stdio-nested-functions": (mcp_stdio_params.scan, _ts_nested_functions, 400, False),
     "ts-stdio-nested-patterns": (mcp_stdio_params.scan, _ts_nested_patterns, 200, False),
+    # A `process.env` read steps to every value the file stores there, through one node
+    # the search expands once; and without the grammar each stored value is read up to
+    # the next write, so writes on one line with no `;` are read once.
+    "ts-stdio-env-writes": (mcp_stdio_params.scan, _ts_env_writes, 500, False),
+    "ts-stdio-env-writes-fallback": (_ts_fallback_scan, _ts_env_writes_one_line, 2_500, False),
     # AAK-MCP-TRANSPORT-SESSION-UNAUTH-001 reads each `.listen(` line's second argument, and
     # the names the file declares as functions once: read again per call, `k` calls would
     # each read the whole file. The arrow heads that never reach `=>` are each read to the
@@ -4933,14 +4976,15 @@ def test_the_launcher_memo_answers_as_each_read_did() -> None:
 
 
 def _old_taint_flows(call: ast.Call, facts: mcp_stdio_params._FunctionFacts) -> bool:
-    """`mcp_stdio_params._taint_flows_to_command` as it was through 0.6.22."""
+    """`mcp_stdio_params._taint_flows_to_command` as it was through 0.6.22, with the
+    file's sources (`_FileMemo.sources`) where it read `_PY_TAINT_MODULES_RE`."""
     sp = mcp_stdio_params
     exprs = sp._command_arg_exprs(call)
     if not exprs or all(_old_is_static(e) for e in exprs):
         return False
     referenced: set[str] = set()
     for expr in exprs:
-        if sp._PY_TAINT_MODULES_RE.search(sp._unparse(expr)):
+        if facts.memo.sources.search(sp._unparse(expr)):
             return True
         referenced |= sp._names_in(expr)
     func = facts.func
@@ -4957,9 +5001,12 @@ def _old_stdio_lines(text: str) -> list[int]:
     function already reported is passed over: a function's walk takes in the
     functions nested in it, and a call is reported once."""
     lines = []
+    memo = mcp_stdio_params._FileMemo()
+    if _ENV_FROM_A_REQUEST in text:
+        memo.sources = mcp_stdio_params._PY_TAINT_OR_ENV_RE
     reported: set[tuple[int, int]] = set()
     for func, class_name in mcp_stdio_params._functions_in(ast.parse(text)):
-        facts = mcp_stdio_params._FunctionFacts(func, class_name)
+        facts = mcp_stdio_params._FunctionFacts(func, class_name, memo)
         calls = sorted((n for n in ast.walk(func) if isinstance(n, ast.Call)), key=lambda c: (c.lineno, c.col_offset))
         for call in calls:
             if (call.lineno, call.col_offset) in reported:
@@ -4971,6 +5018,8 @@ def _old_stdio_lines(text: str) -> list[int]:
     return lines
 
 
+# A file that stores a request value in the environment, where an `os.environ` read counts.
+_ENV_FROM_A_REQUEST = "os.environ['X'] = request.json\n"
 _TAINT_TEXTS = ["request.json", "request.form['c']", "flask.request.args", "fastapi.Request.body",
                 "starlette.requests.Request.query", "requests.get(u).json()", "httpx.post(u, data=')').text()",
                 "urllib.request.urlopen(u)", "os.environ['X']", "json.loads(s)", "yaml.safe_load(s)", "yaml.load(s)",
@@ -5012,7 +5061,8 @@ def test_a_stdio_call_inside_one_judged_clean_reports_what_the_old_judgement_did
             # function's scan judged clean is not clean for its own.
             inner = "".join(f"        w{i} = {_stdio_expr(rng)}\n" for i in range(rng.randint(1, 3)))
             body += f"    async def g({rng.choice(['body', 'x', 'payload'])}):\n" + inner
-        texts.append(f"async def f({params}):\n" + head + body)
+        stored = _ENV_FROM_A_REQUEST if rng.random() < 0.2 else ""
+        texts.append(stored + f"async def f({params}):\n" + head + body)
     reported = nested = 0
     for text in texts:
         new = [f.line_number for f in mcp_stdio_params._walk_python(text, Path("/x/m.py"), Path("/x"), set())]
@@ -5026,7 +5076,7 @@ def test_a_nest_too_deep_to_unparse_is_judged_where_it_can_be_written() -> None:
     """190 nested calls, one a line, around a taint source: `ast.unparse` cannot write
     the outer ones within its recursion limit, so those are not judged clean, and
     the first one it can write reports the source."""
-    nest = "StdioServerParameters(command=\n" * 190 + "os.environ['X']" + ")" * 190
+    nest = "StdioServerParameters(command=\n" * 190 + "request.json['X']" + ")" * 190
     findings = mcp_stdio_params._walk_python("def f(x):\n    return " + nest + "\n", Path("/x/m.py"), Path("/x"), set())
     assert len(findings) == 1 and 2 <= (findings[0].line_number or 0) <= 191, findings
 
@@ -5092,12 +5142,15 @@ def test_a_taint_source_found_in_a_subexpression_is_found_in_its_parent() -> Non
             if mcp_stdio_params._FSTRING_REWRITTEN and isinstance(up, (ast.JoinedStr, ast.FormattedValue)):
                 continue
             text = mcp_stdio_params._unparse(node)
-            if not mcp_stdio_params._PY_TAINT_MODULES_RE.search(text):
-                continue
-            outer = mcp_stdio_params._unparse(up)
-            if outer:
-                assert mcp_stdio_params._PY_TAINT_MODULES_RE.search(outer), (text, outer)
-                checked += 1
+            # A file's sources are one of two sets: `os.environ` counts only in a file
+            # that writes it from a request (`_FileMemo.sources`).
+            for sources in (mcp_stdio_params._PY_TAINT_MODULES_RE, mcp_stdio_params._PY_TAINT_OR_ENV_RE):
+                if not sources.search(text):
+                    continue
+                outer = mcp_stdio_params._unparse(up)
+                if outer:
+                    assert sources.search(outer), (text, outer)
+                    checked += 1
     assert checked > 1000, checked
 
 

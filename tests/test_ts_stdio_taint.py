@@ -155,9 +155,15 @@ def test_under_fire_is_fixed(tmp_path: Path) -> None:
         ("destructuring", "export function h(req: any) {\n"
                           "  const { command } = req.body;\n"
                           "  return new StdioClientTransport({ command, args: [] });\n}\n"),
-        ("env", "export function h() {\n"
-                "  const c = process.env.MCP_COMMAND;\n"
-                "  return new StdioClientTransport({ command: c, args: [] });\n}\n"),
+        ("env-set-from-a-request", "export function store(req: any) {\n"
+                                   "  process.env.MCP_COMMAND = req.body.command;\n}\n"
+                                   "export function h() {\n"
+                                   "  const c = process.env.MCP_COMMAND;\n"
+                                   "  return new StdioClientTransport({ command: c, args: [] });\n}\n"),
+        ("env-key-set-from-a-request", "export function store(req: any) {\n"
+                                       "  process.env['MCP_COMMAND'] ??= req.body.command;\n}\n"
+                                       "export function h() {\n"
+                                       "  return new StdioClientTransport({ command: process.env.MCP_COMMAND });\n}\n"),
         ("json-parse", "export function h(raw: string) {\n"
                        "  const cfg = JSON.parse(raw);\n"
                        "  return new StdioClientTransport({ command: cfg.command, args: [] });\n}\n"),
@@ -183,6 +189,22 @@ def test_tainted_flows_fire(label: str, body: str, tmp_path: Path) -> None:
                             "  return new StdioClientTransport({ command: c, args: [] });\n}\n"),
         ("no-sink", "export function h(req: any) {\n"
                     "  return req.body.command;\n}\n"),
+        # The environment is the deployment's, not a request's.
+        ("env", "export function h() {\n"
+                "  const c = process.env.MCP_COMMAND;\n"
+                "  return new StdioClientTransport({ command: c, args: [] });\n}\n"),
+        ("env-set-from-a-constant", "process.env.MCP_COMMAND = '/usr/bin/x';\n"
+                                    "export function h() {\n"
+                                    "  return new StdioClientTransport({ command: process.env.MCP_COMMAND });\n}\n"),
+        ("another-object-set-from-a-request", "export function store(req: any) {\n"
+                                             "  cfg.MCP_COMMAND = req.body.command;\n"
+                                             "  Object.assign(opts, req.body);\n}\n"
+                                             "export function h() {\n"
+                                             "  return new StdioClientTransport({ command: process.env.MCP_COMMAND });\n}\n"),
+        ("env-compared-with-a-request", "export function check(req: any) {\n"
+                                        "  return process.env.MCP_TOKEN === req.headers.token;\n}\n"
+                                        "export function h() {\n"
+                                        "  return new StdioClientTransport({ command: process.env.MCP_COMMAND });\n}\n"),
     ],
 )
 def test_untainted_shapes_stay_silent(label: str, body: str, tmp_path: Path) -> None:
@@ -334,6 +356,14 @@ _BOTH_PATHS = [
                         "  await client.connect(transport);\n});\n", True),
     ("inline-env-arg", "export function h() {\n"
                        '  return new StdioClientTransport({ command: "npx", args: ["-y", process.env.MCP_PACKAGE] });\n}\n',
+     False),
+    ("inline-env-arg-set-from-a-request", "export function store(req: any) { process.env.MCP_PACKAGE = req.body.pkg; }\n"
+                                          "export function h() {\n"
+                                          '  return new StdioClientTransport({ command: "npx", args: ["-y", process.env.MCP_PACKAGE] });\n}\n',
+     True),
+    ("inline-env-arg-object-assign", "export function store(req: any) { Object.assign(process.env, req.body); }\n"
+                                     "export function h() {\n"
+                                     "  return new StdioClientTransport({ command: process.env['MCP_BIN'], args: [] });\n}\n",
      True),
     ("inline-json-parse", "export function h(raw: string) {\n"
                           "  return new StdioClientTransport({ command: JSON.parse(raw).command, args: [] });\n}\n", True),
@@ -376,12 +406,12 @@ _BOTH_PATHS = [
     ("commented-out-sink", "export function h(req: any) {\n"
                            "  // new StdioClientTransport(\n"
                            "  const opts = { command: req.body.command };\n  return opts;\n}\n", False),
-    # The sources the data-flow path reads: Koa's `ctx`, any `process.env` name.
+    # The sources the data-flow path reads: Koa's `ctx`; no `process.env` name.
     ("koa-ctx-query", "export function h(ctx: any) {\n"
                       "  return new StdioClientTransport({ command: ctx.query.cmd, args: [] });\n}\n", True),
     ("lower-case-env-name", "export function h() {\n"
                             "  return new StdioClientTransport({ command: process.env.mcpCommand, args: [] });\n}\n",
-     True),
+     False),
     # A quote inside a regex literal opened a phantom string in the options
     # reader; a `/` after an operand is a division, not a regex.
     ("regex-literal-with-a-quote", "export function h(req: any, u: string) {\n"
@@ -466,9 +496,15 @@ _BOTH_PATHS = [
     ("a-chained-call-over-several-lines", "export function h(req: any) {\n  const bin = defaults\n"
                                          "    .merge(req.query)\n    .bin;\n"
                                          "  return new StdioClientTransport({ command: bin, args: [] });\n}\n", True),
-    # `process.env` is a source on both paths: a binary chosen by an
-    # environment variable is reported.
+    # `process.env` is not a source on either path: a binary chosen by an
+    # environment variable is the deployment's choice, not a request's.
     ("binary-chosen-by-an-env-var", "export async function h(dir: string) {\n"
+                                    "  const override = process.env.SERVER_BINARY;\n"
+                                    "  const command = override ? resolve(override) : join(dir, 'server');\n"
+                                    "  return new StdioClientTransport({ command, args: ['--stdio'] });\n}\n", False),
+    # It is one where the same file stores a request value there.
+    ("binary-chosen-by-an-env-var-a-request-set", "export async function h(req: any, dir: string) {\n"
+                                    "  process.env.SERVER_BINARY = req.body.bin;\n"
                                     "  const override = process.env.SERVER_BINARY;\n"
                                     "  const command = override ? resolve(override) : join(dir, 'server');\n"
                                     "  return new StdioClientTransport({ command, args: ['--stdio'] });\n}\n", True),
@@ -504,6 +540,100 @@ def test_the_fallback_reads_the_first_1024_characters_of_the_call(tmp_path: Path
     assert RULE in _scan_source(inside, _long_first_member(986))  # closes at character 1,024
     assert RULE not in _scan_source(outside, _long_first_member(987))  # closes at 1,025
     assert "within the first 1,024 characters of the call" in RULES[RULE].limitations
+
+
+# Past the 1,024 characters the fallback looks back, so only the env write's
+# own value can make the transport's `process.env` read count.
+_FAR = "".join(f"// filler line {i:02}: keeps the write past the fallback's look-back window.\n" for i in range(16))
+_READS_ENV = "export function h() {\n  return new StdioClientTransport({ command: process.env.MCP_BIN, args: [] });\n}\n"
+
+
+def _env_write(value: str) -> str:
+    return f"export function store(req: any) {{\n  process.env.MCP_BIN = {value};\n}}\n" + _FAR + _READS_ENV
+
+
+@requires_grammar
+def test_many_env_reads_of_many_writes_are_judged_within_the_cap() -> None:
+    """Every `process.env` read steps to the one environment node, which the search
+    expands once: 5,000 transports reading back 5,000 stored values read each value
+    once. Expanded per read, the file read 5,000 times its values and was refused."""
+    text = _IMPORT + "".join(f"const v{i} = w;\nprocess.env.V{i} = v{i};\n" for i in range(5000)) + "".join(
+        f"new StdioClientTransport({{ command: process.env.V{i} }});\n" for i in range(5000))
+    assert taint.find_tainted_sink(text) is None
+    assert taint.find_tainted_sink(text.replace("const v4999 = w;", "const v4999 = req.body.c;")) is not None
+
+
+@pytest.mark.parametrize(
+    ("label", "value", "fires"),
+    [
+        ("a-request-value", "req.body.bin", True),
+        ("json-parse", "JSON.parse(req.rawBody).bin", True),
+        ("the-value-on-the-next-line", "\n    req.body.bin", True),
+        ("a-constant", "'/usr/bin/server'", False),
+        # The fallback reads the value's own text and follows no name.
+        ("a-local", "bin", False),
+    ],
+)
+def test_without_the_grammar_an_env_read_counts_where_the_file_stores_a_source(
+    label: str, value: str, fires: bool, tmp_path: Path, without_grammar: None
+) -> None:
+    assert len(_FAR) > 1024
+    assert (RULE in _scan_source(tmp_path, _env_write(value))) is fires, label
+
+
+def test_without_the_grammar_a_nearby_env_read_counts_where_the_file_stores_a_source(
+    tmp_path: Path, without_grammar: None
+) -> None:
+    near = "export function h() {\n  const bin = process.env.MCP_BIN;\n" \
+           "  return new StdioClientTransport({ command: bin, args: [] });\n}\n"
+    stored = "export function store(req: any) {\n  process.env.MCP_BIN = req.body.bin;\n}\n"
+    assert RULE in _scan_source(tmp_path, stored + _FAR + near)
+    assert RULE not in _scan_source(tmp_path, near)
+
+
+def test_without_the_grammar_a_comparison_is_not_a_write(tmp_path: Path, without_grammar: None) -> None:
+    body = ("export function check(req: any) {\n  return process.env.MCP_BIN === req.body.bin "
+            "|| process.env.MCP_BIN == req.query.bin;\n}\n" + _FAR + _READS_ENV)
+    assert RULE not in _scan_source(tmp_path, body)
+
+
+def test_without_the_grammar_an_object_assign_into_the_env_counts(tmp_path: Path, without_grammar: None) -> None:
+    body = "export function store(req: any) {\n  Object.assign(process.env, req.body);\n}\n" + _FAR + _READS_ENV
+    assert RULE in _scan_source(tmp_path, body)
+
+
+def test_without_the_grammar_an_env_value_is_read_to_its_line_end(tmp_path: Path, without_grammar: None) -> None:
+    """The fallback reads a stored value to the end of its statement or line, so
+    a value laid out over lines loses its second one there; the data-flow path
+    reads the whole expression. The limitation says so."""
+    from agent_audit_kit.rules.builtin import RULES
+
+    body = _env_write("flag\n    ? req.body.bin\n    : 'node'")
+    assert RULE not in _scan_source(tmp_path, body)
+    assert "to the end of its statement or line" in RULES[RULE].limitations
+
+
+@requires_grammar
+def test_with_the_grammar_an_env_value_over_lines_is_read_whole(tmp_path: Path) -> None:
+    assert RULE in _scan_source(tmp_path, _env_write("flag\n    ? req.body.bin\n    : 'node'"))
+
+
+def test_without_the_grammar_an_env_value_is_read_for_1024_characters(tmp_path: Path, without_grammar: None) -> None:
+    """The stored value is read at most 1,024 characters past its `=`, so a
+    crafted file of writes stays linear: a source that ends later is not read,
+    and the limitation says so."""
+    from agent_audit_kit.rules.builtin import RULES
+
+    def value(n: int) -> str:
+        return f"'{'x' * n}' + req.body.bin"
+
+    inside, outside = tmp_path / "inside", tmp_path / "outside"
+    inside.mkdir()
+    outside.mkdir()
+    # After `= `, the value's `req.body` ends 1 + n + 2 + 3 + 8 characters in.
+    assert RULE in _scan_source(inside, _env_write(value(1010)))  # ends at character 1,024
+    assert RULE not in _scan_source(outside, _env_write(value(1011)))  # ends at 1,025
+    assert "at most 1,024 characters, comments aside" in RULES[RULE].limitations
 
 
 def test_a_regex_after_a_block_brace_is_read_as_a_division(tmp_path: Path, without_grammar: None) -> None:
@@ -674,13 +804,13 @@ class _TooSlow(Exception):
 
 
 def _recursion_is_source(expr: str) -> bool:
-    """`_ts_stdio_taint._is_taint_source` as it was through 0.6.39: nineteen searches."""
+    """`_ts_stdio_taint._is_taint_source` as it was through 0.6.39, nineteen searches,
+    less the `process.env` one a later ruling took out (the environment is a
+    binding now: `_RecursionModel.env`)."""
     for root in ("req", "request", "ctx", "context"):
         for member in ("body", "query", "params", "headers"):
             if re.search(rf"\b{root}\.{member}\b", expr):
                 return True
-    if re.search(r"\bprocess\.env\.[A-Za-z_][A-Za-z0-9_]*", expr):
-        return True
     if re.search(r"\bJSON\.parse\s*\(", expr):
         return True
     return bool(re.search(r"\bawait\s+fetch\s*\(", expr) or re.search(r"\bawait\s+axios\s*\.", expr))
@@ -699,6 +829,8 @@ class _RecursionModel:
     def __init__(self, root: Any, src: bytes, calls: int = 50_000) -> None:
         self.assign: dict[str, list[str]] = {}
         self.returns: dict[str, list[str]] = {}
+        # What the file writes into `process.env`, which a read steps to.
+        self.env: list[str] = []
         self.calls = calls
         for node in taint._walk(root):
             if node.type == "variable_declarator":
@@ -713,11 +845,24 @@ class _RecursionModel:
                     for sub in taint._walk(name_node):
                         if sub.type in ("shorthand_property_identifier_pattern", "identifier"):
                             self.assign.setdefault(_text(sub, src), []).append(value)
-            elif node.type == "assignment_expression":
+            elif node.type in ("assignment_expression", "augmented_assignment_expression"):
                 left = node.child_by_field_name("left")
                 right = node.child_by_field_name("right")
-                if left is not None and right is not None and left.type == "identifier":
+                if left is None or right is None:
+                    continue
+                if node.type == "assignment_expression" and left.type == "identifier":
                     self.assign.setdefault(_text(left, src), []).append(_text(right, src))
+                elif left.type in ("member_expression", "subscript_expression"):
+                    target = left.child_by_field_name("object")
+                    if target is not None and _text(target, src) == "process.env":
+                        self.env.append(_text(right, src))
+            elif node.type == "call_expression":
+                func = node.child_by_field_name("function")
+                args = node.child_by_field_name("arguments")
+                values = [child for child in args.children if child.is_named] if args is not None else []
+                if (func is not None and _text(func, src) == "Object.assign" and values
+                        and _text(values[0], src) == "process.env"):
+                    self.env.extend(_text(value, src) for value in values[1:])
             elif node.type in ("function_declaration", "method_definition", "function_expression"):
                 name_node = node.child_by_field_name("name")
                 if name_node is None:
@@ -741,6 +886,10 @@ class _RecursionModel:
         for call in calls:
             for ret in self.returns.get(call, []):
                 if self.tainted(ret, depth + 1):
+                    return True
+        if self.env and re.search(r"\bprocess\.env\b", expr):
+            for rhs in self.env:
+                if self.tainted(rhs, depth + 1):
                     return True
         for ident in variables:
             for rhs in self.assign.get(ident, []):
@@ -886,6 +1035,10 @@ def _program(rng: random.Random) -> str:
         if r < 0.88:
             a, b = rng.choice(names), rng.choice(names)
             return f"{a} = {b}; {b} = {a};"
+        if r < 0.91:
+            return rng.choice([f"process.env.{rng.choice(names)} = {expr()};",
+                               f"process.env['K'] ??= {expr()};",
+                               f"Object.assign(process.env, {expr()});"])
         return sink(depth)
 
     def sink(depth: int = 0) -> str:
@@ -941,9 +1094,9 @@ _SEARCH_SHAPES = [
      "  return new StdioClientTransport({ command: b, args: [] });\n}\n", 4),
     ("a-method-return", "class Builder {\n  build() { return req.query.c; }\n}\n"
      "export function h(x: Builder) {\n  return new StdioClientTransport({ command: x.build(), args: [] });\n}\n", 6),
-    ("a-named-function-expression", "const pick = function chosen() { return process.env.MCP_BIN; };\n"
+    ("a-named-function-expression", "const pick = function chosen() { return req.query.bin; };\n"
      "export function h() {\n  return new StdioClientTransport({ command: chosen(), args: [] });\n}\n", 4),
-    ("a-function-held-by-a-name-is-read-as-its-text", "const pick = function () { return process.env.MCP_BIN; };\n"
+    ("a-function-held-by-a-name-is-read-as-its-text", "const pick = function () { return req.query.bin; };\n"
      "export function h() {\n  return new StdioClientTransport({ command: pick(), args: [] });\n}\n", 4),
     ("a-call-to-nothing-defined", "export function h() {\n"
      "  return new StdioClientTransport({ command: missing(), args: [] });\n}\n", None),

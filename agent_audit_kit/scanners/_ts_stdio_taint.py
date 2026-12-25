@@ -12,8 +12,8 @@ framework mappings. Only how it decides moved.
 
 The grammar and the tree walk come from the shared engine in `_taint/`, which
 decides AAK-TAINT-001 to -005 for TypeScript and JavaScript tool handlers. This
-rule keeps its own model below: its sources are a web request, a fetch result,
-the environment and parsed JSON rather than tool parameters, and #2's
+rule keeps its own model below: its sources are a web request, a fetch result
+and parsed JSON rather than tool parameters, and #2's
 differential test holds its findings to the ones the 0.6.39 recursion gave.
 
 Deliberately optional. `tree_sitter` and `tree_sitter_typescript` are lazy
@@ -31,7 +31,8 @@ ABI 15 grammars for the other languages need.
 Scope is the slice #22 defines and nothing wider:
 
   sources  req.body / req.query / req.params (and `request.` forms),
-           an awaited fetch(...) result, process.env.<VAR>, JSON.parse(...)
+           an awaited fetch(...) result, JSON.parse(...); a process.env
+           read only in a file that writes process.env (see `_ENV_READ_RE`)
   sink     the `command` / `args` properties of a
            `new StdioClientTransport({...})`, the one transport that starts a
            process. `new StdioServerTransport()` is not a sink: it reads and
@@ -116,16 +117,25 @@ _MAX_DEPTH = 6
 _FAR = _MAX_DEPTH + 1
 
 # One search for every source form. It matches wherever any one of the separate
-# searches it replaced matched (`\broot\.member\b` for each pair, then the env,
+# searches it replaced matched (`\broot\.member\b` for each pair, then the
 # JSON.parse, fetch and axios forms), and reads the text once instead of
 # nineteen times.
 _SOURCE_RE = re.compile(
     rf"\b(?:{'|'.join(_TAINT_ROOTS)})\.(?:{'|'.join(_TAINT_MEMBERS)})\b"
-    r"|\bprocess\.env\.[A-Za-z_]"
     r"|\bJSON\.parse\s*\("
     r"|\bawait\s+fetch\s*\("
     r"|\bawait\s+axios\s*\."
 )
+# A `process.env` read is not a source: whoever deploys or runs the program
+# sets the environment, not a request, and a command read from it is most
+# often the path to a binary built or installed beside it. The environment is
+# one more binding instead: a read steps to every value the file writes into
+# it (`process.env.X = v`, `process.env["X"] ??= v`, `Object.assign(process.env,
+# v)`), so a handler that stores a request value there and a transport that
+# reads it back are still one flow, one step long.
+_ENV_READ_RE = re.compile(r"\bprocess\.env\b")
+_ENV = b"process.env"
+_ASSIGNMENTS = ("assignment_expression", "augmented_assignment_expression")
 # A name in code: a spread (skipped), a property after a dot (group 2 set), a
 # name, each a call when `(` follows (group 4); or a number, skipped whole so
 # that `0x1f` is not read as `x1f`.
@@ -329,6 +339,8 @@ class _Model:
         self.fn_returns: list[list[tuple[int, int]]] = []
         self.fn_inner: list[list[int]] = []
         self.transports: list[_Transport] = []
+        # values the file writes into `process.env`
+        self.env_writes: list[tuple[int, int]] = []
         self._collect(root)
 
     def _text(self, start: int, end: int) -> str:
@@ -342,6 +354,15 @@ class _Model:
 
     def _read(self, node: Any) -> str:
         return self._text(node.start_byte, node.end_byte)
+
+    def _is_env(self, node: Any | None) -> bool:
+        """Is `node` the expression `process.env`? Its length is checked before
+        its text is read, so a long object costs nothing."""
+        return (
+            node is not None
+            and node.end_byte - node.start_byte == len(_ENV)
+            and self.src[node.start_byte:node.end_byte] == _ENV
+        )
 
     def _collect(self, root: Any) -> None:
         # (node, enclosing named function, innermost pattern whose names it is
@@ -370,11 +391,19 @@ class _Model:
                         opened_pattern = len(self.pattern_value)
                         self.pattern_value.append(value)
                         self.pattern_outer.append(pattern)
-            elif kind == "assignment_expression":
+            elif kind in _ASSIGNMENTS:
                 left = node.child_by_field_name("left")
                 right = node.child_by_field_name("right")
-                if left is not None and right is not None and left.type == "identifier":
+                if left is None or right is None:
+                    pass
+                elif kind == "assignment_expression" and left.type == "identifier":
                     self.assign.setdefault(self._read(left), []).append((right.start_byte, right.end_byte))
+                elif left.type in ("member_expression", "subscript_expression") and self._is_env(
+                    left.child_by_field_name("object")
+                ):
+                    self.env_writes.append((right.start_byte, right.end_byte))
+            elif kind == "call_expression":
+                self._env_assign_call(node)
             elif kind in _FUNCTIONS:
                 name_node = node.child_by_field_name("name")
                 if name_node is not None:
@@ -415,6 +444,21 @@ class _Model:
                 else:
                     stack.append((child, inner_fn, pattern, transport))
 
+    def _env_assign_call(self, node: Any) -> None:
+        """Record what `Object.assign(process.env, ...)` writes into the environment."""
+        func = node.child_by_field_name("function")
+        if func is None or func.type != "member_expression" or not self._is_object_assign(func):
+            return
+        args = node.child_by_field_name("arguments")
+        values = [child for child in args.children if child.is_named] if args is not None else []
+        if values and self._is_env(values[0]):
+            self.env_writes.extend((value.start_byte, value.end_byte) for value in values[1:])
+
+    def _is_object_assign(self, func: Any) -> bool:
+        return func.end_byte - func.start_byte == len(b"Object.assign") and (
+            self.src[func.start_byte:func.end_byte] == b"Object.assign"
+        )
+
     def _transport_arguments(self, node: Any, outer: int) -> Any | None:
         """Record `node` when it builds a transport, and return its arguments."""
         ctor = node.child_by_field_name("constructor")
@@ -435,8 +479,9 @@ class _Model:
         """The steps out of `node`: (next node, 1 for a step, 0 for a link).
 
         An expression is its text; ("i", name) an identifier, ("c", name) a
-        call, ("p", n) a pattern and ("f", n) a named function. Only a step
-        from a name or a function to an expression counts towards the six.
+        call, ("p", n) a pattern, ("f", n) a named function and ("e", 0) the
+        environment. Only a step from a name, a function or the environment to
+        an expression counts towards the six.
         """
         if isinstance(node, str):
             calls, variables = _names(node)
@@ -444,9 +489,14 @@ class _Model:
                 yield ("c", name), 0
             for name in variables:
                 yield ("i", name), 0
+            if self.env_writes and _ENV_READ_RE.search(node):
+                yield ("e", 0), 0
             return
         kind, ref = node
-        if kind == "i":
+        if kind == "e":
+            for start, end in self.env_writes:
+                yield self._text(start, end), 1
+        elif kind == "i":
             for start, end in self.assign.get(ref, ()):
                 yield self._text(start, end), 1
             for pattern in self.bound_in.get(ref, ()):
