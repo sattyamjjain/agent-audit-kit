@@ -2778,6 +2778,20 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "secret-variables": (secret_exposure.scan, lambda k: {"mcp.json": _js({"mcpServers": {
         f"s{i}": {"command": "node", "env": {f"API_KEY_{i}": f"live{i}value-abcdefghijk"}} for i in range(k)}})},
                          800, True),
+    # A key written as a `${NAME:-default}` fallback, which AAK-SECRET-007 and AAK-MCP-003
+    # judge with `key_fallback`: a fallback per server, and one default of k*50 characters.
+    "secret-fallback-keys": (secret_exposure.scan, lambda k: {"mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "node", "env": {f"API_KEY_{i}": "${K:-Zq7Wm2Rt5Yp8" + f"{i:08d}" + "}"}}
+        for i in range(k)}})}, 800, True),
+    "mcp-003-fallback-keys": (mcp_config.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "node", "env": {f"API_KEY_{i}": "${K:-Zq7Wm2Rt5Yp8" + f"{i:08d}" + "}"}}
+        for i in range(k)}})}, 800, True),
+    "fallback-long-default": (secret_exposure.scan, lambda k: {"mcp.json": _js({"mcpServers": {"s": {
+        "command": "node", "env": {"API_KEY": "${K:-" + ("Zq7Wm2Rt5Yp8Kd3N" * k * 4)[:k * 50] + "}"}}}})},
+                              1_500, False),
+    "mcp-003-fallback-long-default": (mcp_config.scan, lambda k: {".mcp.json": _js({"mcpServers": {"s": {
+        "command": "node", "env": {"API_KEY": "${K:-" + ("Zq7Wm2Rt5Yp8Kd3N" * k * 4)[:k * 50] + "}"}}}})},
+                                      1_500, False),
     "stdio-launchers": (mcp_stdio_launcher.scan, lambda k: {".mcp.json": _js({"mcpServers": {
         f"srv{i}": {"command": "bash", "args": ["-c", f"echo {i}"]} for i in range(k)}})}, 900, True),
     "shared-tools": (shared_resource_authz.scan, _shared_tools, 350, True),

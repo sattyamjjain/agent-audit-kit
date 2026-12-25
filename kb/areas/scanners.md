@@ -238,6 +238,12 @@ AAK-MCP-003 read a value that is wholly one `$NAME` as a reference there (`_mcp_
 In other clients' files they do not, until that client's source shows it resolves one
 ([why](../decisions/2026-12-25-gemini-bare-env-name-is-a-reference.md)).
 
+A key written as the fallback of a `${NAME:-default}` is a literal: Claude Code and Gemini CLI use it
+whenever `NAME` is unset, and it is in the file whichever client reads it. Both rules report such a
+default only when it reads as a key (`secret_exposure.key_fallback`: 16 characters or more of key
+characters, a letter and a digit, neither filler nor a placeholder), a higher bar than a literal's, so
+`${KEY:-changeme}` stays quiet ([why](../decisions/2026-12-25-a-key-in-an-env-fallback-is-a-literal.md)).
+
 ## The self-scan
 
 The rule: AAK's scan of its own head must match main's, up to line shifts. Noise findings land in the

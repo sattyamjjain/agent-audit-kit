@@ -121,6 +121,8 @@ CASES: list[Case] = [
     Case("mcp-003 literal secret", "AAK-MCP-003", mcp_config, _mcp({"s": {"command": "node", "env": {"API_KEY": "abc123"}}}), True),
     Case("mcp-003 bare $NAME is not accepted", "AAK-MCP-003", mcp_config, _mcp({"s": {"command": "node", "env": {"API_KEY": "$API_KEY"}}}), True),
     Case("mcp-003 ${NAME}", "AAK-MCP-003", mcp_config, _mcp({"s": {"command": "node", "env": {"API_KEY": "${API_KEY}"}}}), False),
+    Case("mcp-003 a key in a fallback", "AAK-MCP-003", mcp_config, _mcp({"s": {"command": "node", "env": {
+        "API_KEY": "${API_KEY:-" + ("Zq7Wm2Rt5Yp8Kd3N" * 2)[:24] + "}"}}}), True),
     # ---- AAK-MCP-004: fires above 10 servers per server map ---------------
     Case("mcp-004 eleven servers", "AAK-MCP-004", mcp_config, _mcp({f"s{i}": {"command": "node"} for i in range(11)}), True),
     Case("mcp-004 ten servers", "AAK-MCP-004", mcp_config, _mcp({f"s{i}": {"command": "node"} for i in range(10)}), False),

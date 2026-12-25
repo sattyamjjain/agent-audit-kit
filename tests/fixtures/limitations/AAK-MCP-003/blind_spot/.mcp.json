@@ -24,6 +24,16 @@
         "DB_PASSWORD": "Kq7#v",
         "API_KEY": "9f2e7c1abcd84b60e3a5d2c8f17b904e"
       }
+    },
+    "svc": {
+      "command": "node",
+      "args": [
+        "svc-server.js"
+      ],
+      "env": {
+        "SVC_TOKEN": "${SVC_TOKEN:-Kq7v9mP2xL4nRwT}",
+        "SVC_SECRET": "${SVC_SECRET:-kQvmPxLnRwZbTdYhJsWc}"
+      }
     }
   }
 }

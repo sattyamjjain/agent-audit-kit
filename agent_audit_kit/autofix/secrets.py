@@ -63,6 +63,7 @@ def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool,
     `_write_refusal` refuses is reported before it is read, matched or not.
     """
     rewrites = _rewrites(rule_id)
+    fallback_name = _fallback_rewrites(rule_id)
     refused = _write_refusal(path, project_root)
     if refused is not None:
         return FixAction(rule_id, str(path), f"Failed to fix: {refused}", False)
@@ -94,6 +95,13 @@ def _fix_secret_env_ref(path: Path, project_root: Path, dry_run: bool,
                 continue
             for key, value in list(env.items()):
                 if not isinstance(value, str) or not value:
+                    continue
+                # A key written as a `${NAME:-default}` fallback keeps the reference
+                # and loses the fallback: NAME is the variable the config already reads.
+                name = fallback_name(str(key), value)
+                if name is not None:
+                    env[key] = form % name
+                    rewritten.append(key)
                     continue
                 if not rewrites(str(key), value):
                     continue
@@ -132,6 +140,28 @@ def _rewrites(rule_id: str) -> Callable[[str, str], bool]:
     from agent_audit_kit.scanners.secret_exposure import MCP_ENV_SECRET_KEYS
 
     return lambda key, value: bool(MCP_ENV_SECRET_KEYS.search(key))
+
+
+def _fallback_rewrites(rule_id: str) -> Callable[[str, str], str | None]:
+    """The variable a `${NAME:-default}` value reads when `rule_id` reports its default
+    as a key, else None: the inverse of that rule's fallback arm, imported from its
+    scanners as `_rewrites` imports the literal one."""
+    from agent_audit_kit.scanners.secret_exposure import MCP_ENV_SECRET_KEYS, key_fallback
+
+    if rule_id == "AAK-MCP-003":
+        from agent_audit_kit.scanners.mcp_config import SECRET_KEY_PATTERNS, _could_be_credential
+
+        def mcp_003(key: str, value: str) -> str | None:
+            found = key_fallback(value) if SECRET_KEY_PATTERNS.search(key) else None
+            return found[0] if found is not None and _could_be_credential(key, found[1]) else None
+
+        return mcp_003
+
+    def secret_007(key: str, value: str) -> str | None:
+        found = key_fallback(value) if MCP_ENV_SECRET_KEYS.search(key) else None
+        return found[0] if found is not None else None
+
+    return secret_007
 
 
 def _fix_env_gitignore(project_root: Path, dry_run: bool) -> FixAction:

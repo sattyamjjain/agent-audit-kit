@@ -351,6 +351,24 @@ def bare_reference(value: str, dialect: str | None) -> bool:
     return dialect in BARE_REFERENCE_DIALECTS and _BARE_REFERENCE_RE.fullmatch(value) is not None
 
 
+# A value that is wholly one `${NAME:-default}`. Claude Code expands it to `default` when
+# NAME is unset (https://code.claude.com/docs/en/mcp, "Environment variable expansion in
+# .mcp.json"), and so does Gemini CLI (envVarResolver.ts, above); any other client passes
+# the text on as written. Either way `default` is written in the file. The default stops
+# at the first `}`, as Gemini CLI's pattern stops it.
+_FALLBACK_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*):-([^}]*)\}")
+
+
+def reference_fallback(value: str) -> tuple[str, str] | None:
+    """`(NAME, default)` when `value` is wholly one `${NAME:-default}`, else None.
+
+    Only the whole value: a fallback with text beside it (`Bearer ${T:-x}`), two
+    references, `${NAME-default}` and the other shell modifiers are not read.
+    """
+    match = _FALLBACK_RE.fullmatch(value)
+    return (match.group(1), match.group(2)) if match else None
+
+
 def _gemini(data: object, path: Path, text: str) -> list[ServerMap]:
     return [
         ServerMap(smap.key, {name: gemini_server(s) if isinstance(s, dict) else s for name, s in smap.servers.items()})
