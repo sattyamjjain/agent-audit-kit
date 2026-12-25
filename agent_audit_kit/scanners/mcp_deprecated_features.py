@@ -44,6 +44,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_jsonc,
     make_finding,
     read_text_refusing,
+    relative_posix,
 )
 
 _CAP_TO_RULE = {
@@ -283,7 +284,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         has_hint = bool(_MCP_HINT.search(text))
         jsonc = path.suffix == ".json" and path.name != "package.json"

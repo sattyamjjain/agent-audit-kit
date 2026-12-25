@@ -64,7 +64,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, relative_posix, walk_nodes, walk_tree
 from ._http_routes import TEST_FILE_RE, CodeIndex
 from .websocket_server import _imported
 
@@ -165,7 +165,7 @@ class _Module:
         self.aliases: dict[str, str] = {}
         self.sends_tools_list = False
         lists_tools = False
-        for node in ast.walk(tree):
+        for node in walk_nodes(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 self.functions.setdefault(node.name, node)
                 self.every_function.append(node)
@@ -224,7 +224,7 @@ class _Module:
         if annotation is None:
             return ""
         inner: set[int] = set()
-        for node in ast.walk(annotation):
+        for node in walk_nodes(annotation):
             if isinstance(node, ast.Attribute):
                 inner.add(id(node.value))
             if id(node) in inner:
@@ -277,7 +277,7 @@ class _Module:
         return verdict
 
     def _body_fetches(self, body: ast.AST, own: str) -> bool:
-        for node in ast.walk(body):
+        for node in walk_nodes(body):
             if not isinstance(node, ast.Call):
                 continue
             q = _qualify(node.func, self.aliases)
@@ -847,7 +847,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             if not js and not filename.endswith(".py"):
                 continue
             path = Path(dirpath) / filename
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if TEST_FILE_RE.search(rel) or (js and _JS_TEST_NAME_RE.search(filename)):
                 continue
             try:

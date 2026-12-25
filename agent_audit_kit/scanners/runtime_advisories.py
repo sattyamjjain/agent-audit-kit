@@ -87,6 +87,7 @@ from ._helpers import (
     loads_toml,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 from ._manifest_deps import MAX_LOCKFILE_BYTES
 from ._versions import parse_range
@@ -1043,7 +1044,7 @@ class _Settings:
         except OSError:
             return None
         try:
-            self.read.add(path.relative_to(self.root).as_posix())
+            self.read.add(relative_posix(path, self.root))
         except ValueError:
             pass
         return text
@@ -1119,7 +1120,7 @@ class _Settings:
 
     def _shown(self, path: Path) -> str:
         try:
-            return path.relative_to(self.root).as_posix()
+            return relative_posix(path, self.root)
         except ValueError:
             return path.name
 
@@ -1501,7 +1502,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         low = path.name.lower()
         declared: list[Declared] = []
         if low in _LOCKFILES or _is_pin_manifest(path.name):

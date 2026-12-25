@@ -39,6 +39,8 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 
@@ -115,7 +117,7 @@ def _skill_functions(tree: ast.Module, path: Path) -> list[ast.FunctionDef | ast
     """The functions in `tree` that qualify as a skill's execute, in walk order.
     Run through `walk_tree`: the decorator check follows a call chain down."""
     return [
-        node for node in ast.walk(tree)
+        node for node in walk_nodes(tree)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and _function_qualifies_as_skill(node, path)
     ]
 
@@ -127,7 +129,7 @@ def _scan_function(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[int, str
     mutates_evidence = ""
     has_attribution = False
 
-    for node in ast.walk(fn):
+    for node in walk_nodes(fn):
         if isinstance(node, ast.Call):
             name = _call_name(node.func)
             if name is None:
@@ -166,7 +168,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             tree = parse_python(src, path)
         except SyntaxError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         qualifies: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
         with refusing_overflow(path):
             qualifies = walk_tree(_skill_functions, tree, path)

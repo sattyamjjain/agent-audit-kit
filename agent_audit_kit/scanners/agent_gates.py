@@ -60,6 +60,8 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 from .hook_injection import (
@@ -293,7 +295,7 @@ def _trust_message(
 
 def _trust_findings(tree: ast.Module, rel: str) -> list[Finding]:
     out: list[Finding] = []
-    for func in ast.walk(tree):
+    for func in walk_nodes(tree):
         if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         params = [(a, d, p) for a, d in _params(func) if (p := _passing_value(a.arg)) is not None]
@@ -324,7 +326,7 @@ def _python_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
             if not name.endswith(".py"):
                 continue
             path = Path(dirpath) / name
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if _is_test_path(rel):
                 continue
             try:
@@ -379,7 +381,7 @@ def _usage_path(lines: list[str], number: int) -> bool:
 def _harmless(value: ast.expr | None) -> bool:
     if value is None:
         return True
-    for node in ast.walk(value):
+    for node in walk_nodes(value):
         if isinstance(node, ast.Subscript):
             return False
         if isinstance(node, ast.Call) and _tail(node.func) not in _HARMLESS_CALLS and _exit_code(node) is None:
@@ -456,7 +458,7 @@ def _first_open(
 
 
 def _python_open(tree: ast.Module, lines: list[str]) -> tuple[str, int] | None:
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, (ast.Call, ast.Raise)):
             continue
         code = _exit_code(node)
@@ -709,7 +711,7 @@ def _absent_script(project_root: Path, rel_source: str, var: str, tail: str) -> 
             return None
     except (OSError, ValueError):
         return None
-    return candidate.relative_to(project_root).as_posix(), tail
+    return relative_posix(candidate, project_root), tail
 
 
 def _inside_project(project_root: Path, rel_source: str, var: str, tail: str) -> Path | None:
@@ -780,7 +782,7 @@ def _hook_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
                     _note_missing(absent, _Missing(root, rel_source, *missing, resolved), handler, command,
                                   matchers.get(id(handler), ""))
                 continue
-            rel = script.relative_to(root).as_posix()
+            rel = relative_posix(script, root)
             if script not in verdicts:
                 verdicts[script] = _read_script(script, scanned, rel)
             is_gate, verdict = verdicts[script]
@@ -899,7 +901,7 @@ class _Missing:
         if not word.lower().endswith(Path(self.word).suffix.lower()):
             return False  # no path to the script ends any other way, and most words are no path
         place = self.place(word)
-        return place is not None and place.relative_to(self.root).as_posix() == self.rel
+        return place is not None and relative_posix(place, self.root) == self.rel
 
 
 def _tokens(words: list[str]) -> list[tuple[str, str]]:
@@ -1431,7 +1433,7 @@ def _instruction_paths(project_root: Path) -> list[tuple[Path, str]]:
         for name in sorted(filenames):
             path = Path(dirpath) / name
             if name.endswith(".md") and path.is_file():
-                found.append((path, path.relative_to(project_root).as_posix()))
+                found.append((path, relative_posix(path, project_root)))
     return found
 
 
@@ -1613,7 +1615,7 @@ def _subagent_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
             if not name.endswith(".md"):
                 continue
             path = Path(dirpath) / name
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             try:
                 finding = _agent_finding(path, rel, servers, order)
             except OSError:

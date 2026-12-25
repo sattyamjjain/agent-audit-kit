@@ -45,7 +45,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import in_skip_dir, make_finding, parse_python, read_text_capped
+from ._helpers import in_skip_dir, make_finding, parse_python, read_text_capped, relative_posix, walk_nodes
 from .ssrf_toctou import _guard_functions, _is_validator_name
 
 RULE_ID = "AAK-MCP-DEST-UNVALIDATED-001"
@@ -144,7 +144,7 @@ def _dest_names_in(node: ast.AST, read: set[int] | None = None) -> set[str]:
     `read`, when given.
     """
     out: set[str] = set()
-    for sub in ast.walk(node):
+    for sub in walk_nodes(node):
         if read is not None:
             read.add(id(sub))
         if isinstance(sub, ast.Name) and _is_dest_name(sub.id):
@@ -167,7 +167,7 @@ def _guarded_names(tree: ast.AST, guards: set[str], roots: dict[int, ast.AST]) -
     """
     out: set[str] = set()
     read: set[int] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call):
             continue
         attr, _ = _callee(node, roots)
@@ -176,7 +176,7 @@ def _guarded_names(tree: ast.AST, guards: set[str], roots: dict[int, ast.AST]) -
         for arg in list(node.args) + [kw.value for kw in node.keywords]:
             if id(arg) in read:
                 continue
-            for sub in ast.walk(arg):
+            for sub in walk_nodes(arg):
                 read.add(id(sub))
                 if isinstance(sub, ast.Name):
                     out.add(sub.id)
@@ -211,7 +211,7 @@ def _analyze(text: str, rel: str) -> list[Finding]:
     # times the argument: 190 nested `requests.get(` around a tuple of names took
     # 55 s at 400 KB.
     read: set[int] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call) or not _is_fetch(node, roots):
             continue
         args = list(node.args) + [kw.value for kw in node.keywords]
@@ -252,7 +252,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, 1_000_000, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         hits = _analyze(text, rel)
         if hits:
             findings.extend(hits)

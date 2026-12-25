@@ -57,8 +57,10 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_refusing,
     refusing_overflow,
+    relative_posix,
     sub_up_to_last,
     unparse,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-MCP-SSRF-001"
@@ -127,13 +129,13 @@ def _attr_chain(node: ast.AST) -> str:
 
 
 def _expr_uses(node: ast.AST, names: set[str]) -> bool:
-    return any(isinstance(x, ast.Name) and x.id in names for x in ast.walk(node))
+    return any(isinstance(x, ast.Name) and x.id in names for x in walk_nodes(node))
 
 
 def _collect_tainted(fn: ast.AST, seed: set[str]) -> set[str]:
     """Names bound (directly or transitively) to a URL-argument source."""
     tainted = set(seed)
-    assigns = [n for n in ast.walk(fn) if isinstance(n, (ast.Assign, ast.AnnAssign))]
+    assigns = [n for n in walk_nodes(fn) if isinstance(n, (ast.Assign, ast.AnnAssign))]
     for _ in range(6):
         changed = False
         for node in assigns:
@@ -185,7 +187,7 @@ def _scan_python(text: str, path: Path) -> int | None:
     except SyntaxError:
         return None
 
-    for fn in ast.walk(tree):
+    for fn in walk_nodes(tree):
         if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         seed = {
@@ -201,7 +203,7 @@ def _scan_python(text: str, path: Path) -> int | None:
         if _GUARD_RE.search(fn_src):
             continue
 
-        for node in ast.walk(fn):
+        for node in walk_nodes(fn):
             if isinstance(node, ast.Call) and _is_fetch_sink(node, tainted):
                 return node.lineno
     return None
@@ -284,7 +286,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if line is None:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

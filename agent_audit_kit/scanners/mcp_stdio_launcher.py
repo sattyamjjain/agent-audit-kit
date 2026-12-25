@@ -33,6 +33,7 @@ from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     make_finding,
+    relative_posix,
     strip_vscode_variables,
 )
 from agent_audit_kit.scanners._mcp_dialects import load
@@ -154,7 +155,7 @@ def scan(
             continue
 
         rel_path = (
-            config_path.relative_to(project_root).as_posix()
+            relative_posix(config_path, project_root)
             if config_path.is_relative_to(project_root)
             else str(config_path)
         )

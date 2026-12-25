@@ -36,6 +36,7 @@ from ._helpers import (
     load_yaml,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 
 _STDIO_MARKERS = (
@@ -175,7 +176,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for path in stdio_files:
         if _has_sanitizer_or_optout(path):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-ANTHROPIC-SDK-001",

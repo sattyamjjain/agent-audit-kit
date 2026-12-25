@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import Context, ContextVar, copy_context
 from itertools import accumulate, chain
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath
 from typing import AbstractSet, Any, Callable, Iterable, Iterator, NamedTuple, Sequence, TypeVar
 from urllib.parse import unquote
 
@@ -331,8 +331,44 @@ def shown_path(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()
 
 
+def _posix_below(path: PurePath, root: PurePath) -> str | None:
+    """`path.relative_to(root).as_posix()` worked out from the two paths' text, for
+    two POSIX paths of one class; None when the text cannot tell (another class,
+    a Windows path, a root of `/` or `//`, or `path` not spelled as `root` and
+    more), and the caller asks pathlib.
+
+    pathlib's `relative_to` builds a path object for each of the root's parents and
+    tests `path`'s parents one at a time, about 100 microseconds a call on 3.12
+    with a root ten levels deep; every scanner asks it for every file it reads, so
+    a scan of 2,655 Python files spent 21.8 seconds of a profiled run on it in
+    `in_skip_dir` alone. A POSIX path's text is normalised (single `/` between
+    parts, no `.` part, no trailing `/`), and it is compared case for case, so a
+    path is below the root exactly when its text starts with the root's and a `/`,
+    and the rest of the text is the relative path's (`tests/test_skip_dirs.py`
+    holds the two to the same answers).
+    """
+    if type(path) is not type(root) or not isinstance(path, PurePosixPath):
+        return None
+    whole, top = str(path), str(root)
+    if whole == top:
+        return "."
+    if top.endswith("/") or not whole.startswith(top) or whole[len(top) : len(top) + 1] != "/":
+        return None
+    return whole[len(top) + 1 :]
+
+
+def relative_posix(path: PurePath, root: PurePath) -> str:
+    """`path.relative_to(root).as_posix()`, raising the same ValueError for a path
+    not under `root`, without pathlib's cost where the text decides (`_posix_below`)."""
+    below = _posix_below(path, root)
+    return below if below is not None else path.relative_to(root).as_posix()
+
+
 def _parts_below(path: Path, root: Path) -> tuple[str, ...]:
     """The components of `path` below `root`; `()` when it is not under it."""
+    below = _posix_below(path, root)
+    if below is not None:
+        return () if below == "." else tuple(below.split("/"))
     try:
         return path.relative_to(root).parts
     except ValueError:
@@ -3006,7 +3042,17 @@ def parse_python(source: str | bytes, path: Path | str | None) -> ast.Module:
     every other file (found by the `parse_python` fuzz target,
     `fuzz/targets.py`). Such a source is no Python, so it is not refused, as a
     source with a syntax error is not.
+
+    Inside `sharing_parses` (every `run_scan`), a source parsed before in the
+    block returns the tree built then, the same object: see `sharing_parses`.
+    Only a tree is kept, never a refusal or an error, so a source that was
+    refused or did not parse goes through all of this again, as it did.
     """
+    share = _PARSE_SHARE.get()
+    if share is not None:
+        kept = share.tree(source)
+        if kept is not None:
+            return kept
     if _SCREEN_SOURCES:
         text = source if isinstance(source, str) else source.decode("utf-8", errors="replace")
         bound = python_nesting_bound(text)
@@ -3021,7 +3067,7 @@ def parse_python(source: str | bytes, path: Path | str | None) -> ast.Module:
             refuse(path, reason)
             raise RefusedSource(reason)
     try:
-        return _ast_parse(source, _PARSE_FILENAME)
+        tree = _ast_parse(source, _PARSE_FILENAME)
     except _OVERFLOW as exc:
         if path is None:
             raise
@@ -3030,6 +3076,120 @@ def parse_python(source: str | bytes, path: Path | str | None) -> ast.Module:
         raise RefusedSource(reason) from None
     except ValueError as exc:
         raise SyntaxError(str(exc)) from None
+    if share is not None:
+        share.keep(source, tree)
+    return tree
+
+
+# ---- One parse of a source per scan --------------------------------------------
+#
+# Every scanner that reads Python reads and parses the files itself, and they run
+# one after another, so a scan parsed each file once for every scanner that read
+# it, and walked each tree as often: 26,097 parses of a project's 1,264 Python
+# files and 44,663 of another's 2,655 in 0.7.16, about 20 a file. While
+# `sharing_parses` is active, `parse_python` keeps the tree it builds for a
+# source, and `walk_nodes` the order `ast.walk` meets its nodes in, so the next
+# scanner to parse the same text gets the same tree, and its walk is a pass over
+# a list.
+#
+# The trees are kept by the text itself, not by its path: a scanner that reads a
+# file under another cap, or as bytes, parses its own text, and gets a tree of
+# what it read. A shared tree is read by every later scanner, so none may change
+# it; `tests/test_shared_parses.py` runs every scanner with sharing on and fails
+# on a tree that differs afterwards from a fresh parse of its text, or a node
+# that gained an attribute other than `chain_ends`' memo, which depends only on
+# the subtree it sits on.
+#
+# Kept until the block ends, up to `SHARED_TREE_MAX_NODES` nodes in all. Not a
+# least-recently-used cache: each scanner reads every file in turn, so a cache
+# smaller than the project evicts each tree just before the next scanner asks
+# for it, and never hits. The first trees are kept until the budget is spent
+# and the rest are parsed as they were; on a project whose trees all fit, each
+# file is parsed once.
+
+#: The most syntax-tree nodes one `sharing_parses` block keeps, about 255 MiB of
+#: trees at the 266 bytes a node measured on CPython 3.12 (an `ast` node keeps
+#: its fields in a dict of its own). Each node also costs 8 bytes in its tree's
+#: `walk_nodes` list.
+SHARED_TREE_MAX_NODES = 1_000_000
+
+
+class _ParseShare:
+    """The trees `parse_python` keeps in one `sharing_parses` block.
+
+    `texts` and `raw` map a source (a str, or bytes) to its tree, and `walks`
+    maps a kept tree's id to the tree and its nodes in `ast.walk` order; the
+    tree is held, so its id cannot be reused while it is listed. `room` is the
+    node budget left. A source whose tree did not fit is listed in `declined` by
+    its hash, so later parses of it do not count its nodes again; a hash shared
+    with another source only makes that one parse as it would without sharing.
+    """
+
+    __slots__ = ("texts", "raw", "walks", "room", "declined")
+
+    def __init__(self, max_nodes: int) -> None:
+        self.texts: dict[str, ast.Module] = {}
+        self.raw: dict[bytes, ast.Module] = {}
+        self.walks: dict[int, tuple[ast.Module, list[ast.AST]]] = {}
+        self.room = max_nodes
+        self.declined: set[tuple[bool, int]] = set()
+
+    def tree(self, source: str | bytes) -> ast.Module | None:
+        if isinstance(source, str):
+            return self.texts.get(source)
+        return self.raw.get(source)
+
+    def keep(self, source: str | bytes, tree: ast.Module) -> None:
+        if self.room <= 0:
+            return
+        key = (isinstance(source, str), hash(source))
+        if key in self.declined:
+            return
+        nodes = list(ast.walk(tree))
+        if len(nodes) > self.room:
+            self.declined.add(key)
+            return
+        self.room -= len(nodes)
+        if isinstance(source, str):
+            self.texts[source] = tree
+        else:
+            self.raw[source] = tree
+        self.walks[id(tree)] = (tree, nodes)
+
+
+_PARSE_SHARE: ContextVar[_ParseShare | None] = ContextVar("aak_parse_share", default=None)
+
+
+@contextmanager
+def sharing_parses(max_nodes: int | None = None) -> Iterator[None]:
+    """Share each tree `parse_python` builds with every later parse of the same
+    source in the block, and its walk with `walk_nodes`, up to `max_nodes`
+    nodes in all (`SHARED_TREE_MAX_NODES` as it stands when the block opens);
+    everything kept is dropped when the block ends.
+
+    `engine.run_scan` holds it around the scanners, so one scan parses a file
+    once for each text its scanners read it as. A scanner's own `scan()`
+    called outside it parses every time, as before. Blocks nest: an inner one
+    keeps its own trees, and the outer's come back when it ends.
+    """
+    token = _PARSE_SHARE.set(_ParseShare(SHARED_TREE_MAX_NODES if max_nodes is None else max_nodes))
+    try:
+        yield
+    finally:
+        _PARSE_SHARE.reset(token)
+
+
+def walk_nodes(node: ast.AST) -> Iterator[ast.AST]:
+    """`ast.walk(node)`: `node` and every node below it, in the order `ast.walk`
+    yields them. For a tree `parse_python` shares (see `sharing_parses`), the
+    nodes listed when it was kept, without walking it again; scanners walk with
+    this, never `ast.walk` (`tests/test_shared_parses.py`)."""
+    share = _PARSE_SHARE.get()
+    if share is not None:
+        kept = share.walks.get(id(node))
+        if kept is not None and kept[0] is node:
+            return iter(kept[1])
+    return ast.walk(node)
 
 
 # ---- Walking a parsed tree ----------------------------------------------------

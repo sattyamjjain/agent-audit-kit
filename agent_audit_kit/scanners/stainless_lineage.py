@@ -43,7 +43,7 @@ import re
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir
+from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, relative_posix
 
 
 # Verified verbatim against anthropic-sdk-python `__init__.py`:
@@ -140,7 +140,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         has_banner, line_no, matched = _file_has_banner(path)
         if not has_banner:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         banner_fires += 1
         findings.append(make_finding(

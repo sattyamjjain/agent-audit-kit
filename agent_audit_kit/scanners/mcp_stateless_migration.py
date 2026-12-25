@@ -60,6 +60,7 @@ from ._helpers import (
     load_yaml,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 
 _LANG_EXTS = (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".java", ".kt", ".rs")
@@ -323,7 +324,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     # 003 fires on infra files regardless of SDK (with content gate) and
     # on code files only when the SDK is declared.
     for path, label, line in _scan_003_sticky(project_root, sdk_declared):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-STATELESS-003",
@@ -340,7 +341,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     source_files = _collect_source_files(project_root)
 
     for path, line in _scan_001_session_id(source_files):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-STATELESS-001",
@@ -351,7 +352,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         ))
 
     for path, line in _scan_002_tasks_list(source_files):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-STATELESS-002",
@@ -362,7 +363,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         ))
 
     for path, line in _scan_004_no_cache(source_files):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-STATELESS-004",

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Iterator
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, line_at, read_text_refusing
+from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, line_at, read_text_refusing, relative_posix
 
 
 _SCAN_EXTS = {
@@ -233,7 +233,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:
         return []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
 
     for m, digits_only in _aadhaar_matches(text):
         masked = f"{digits_only[:4]}****{digits_only[-4:]}"
@@ -309,7 +309,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_source(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

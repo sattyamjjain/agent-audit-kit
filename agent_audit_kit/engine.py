@@ -550,7 +550,7 @@ def _scan(
     # large) costs that file alone: the scanner goes on, and each refusal is
     # reported against its file (see `scanners._helpers.refuse`).
     from agent_audit_kit.scanners import _taint
-    from agent_audit_kit.scanners._helpers import collecting_refusals
+    from agent_audit_kit.scanners._helpers import collecting_refusals, sharing_parses
 
     # `_taint.recording` counts the files that register tools, per language, and
     # how many the data-flow engine decided, for `result.analysis` below.
@@ -564,7 +564,9 @@ def _scan(
         # A new list over the cached one: the mode-keyed and selection caches keep
         # every registration, whichever scope asked first.
         registry = [reg for reg in registry if "surface_scope" in reg.kwargs_keys]
-    with _taint.recording() as candidates:
+    # Each Python file is parsed once for the whole run, and its tree shared with
+    # every scanner that parses the same text (`_helpers.sharing_parses`).
+    with _taint.recording() as candidates, sharing_parses():
         for reg in registry:
             _log(f"Scanning {reg.name}...")
             scanner_kwargs: dict[str, Any] = {"project_root": project_root}

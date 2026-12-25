@@ -46,6 +46,8 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 
@@ -526,7 +528,7 @@ def _later_tests(statements: list[tuple[list[ast.stmt], int, ast.stmt, bool]], n
     for block, index, stmt, in_function in statements:
         if not isinstance(stmt, ast.If):
             continue
-        mentioned = {n.id for n in ast.walk(stmt.test) if isinstance(n, ast.Name)} & names
+        mentioned = {n.id for n in walk_nodes(stmt.test) if isinstance(n, ast.Name)} & names
         for name in sorted(mentioned - set(opened)):
             branch = _missing_branch(stmt.test, name)
             if branch is not None and _test_opens(stmt, branch, block[index + 1:], in_function):
@@ -608,7 +610,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 tree = parse_python(text, path)
             except (SyntaxError, ValueError):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             with refusing_overflow(path):
                 found = walk_tree(_analyse, tree, rel, path.stem)
                 scanned.add(rel)

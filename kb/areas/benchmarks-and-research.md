@@ -26,7 +26,7 @@ honestly, and the traps. Related pages: [rule-registry](rule-registry.md) (held 
 | AAK-MCP-001 wire probe | `benchmarks/aak_mcp_001/` | Run 2026-10-11 over report v1.0's 1,311 hits. No true-positive rate yet. |
 | PQC precision | `benchmarks/pq_readiness/` | 888 files from 184 repos, 149 findings, every one read. |
 | Determinism | `benchmarks/determinism/` | 20 of 20 runs give one finding-set digest, on a 7-file corpus. |
-| Large-repo timing | `benchmarks/large_repo/` | Synthetic 14,804-file monorepo, median 82 s on an Apple M4. |
+| Large-repo timing | `benchmarks/large_repo/` | Synthetic 14,804-file monorepo, median 56 s on an Apple M4 at load 2 to 3, with or without the taint grammars; peak traced memory 110.6 MiB. |
 | MCP Security Index | `benchmarks/index_builder.py`, `scripts/index_cadence.py` | Weekly snapshots; the README states the last snapshot's date. |
 
 Held-rule samples wait in `benchmarks/hook_files/` and `benchmarks/taint_polyglot/`, each with a

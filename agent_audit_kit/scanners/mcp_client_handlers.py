@@ -41,7 +41,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, make_finding, newline_line, parse_python, read_text_capped, refusing_overflow
+from ._helpers import SOURCE_MAX_BYTES, make_finding, newline_line, parse_python, read_text_capped, refusing_overflow, walk_nodes
 from ._http_routes import find_calls
 from .mcp_server_results import JsFile, Positions, _callee, _keyword, _string, _template_end, source_files
 
@@ -356,7 +356,7 @@ def _py_sink(call: ast.Call) -> tuple[str, str] | None:
     if receiver == "webbrowser" or name in _PY_OPEN_CALLS:
         return "opens", f"{receiver + '.' if receiver else ''}{name}"
     if name in _PY_SUBPROCESS_CALLS and any(
-        _string(n) in _PY_OPENER_COMMANDS for n in ast.walk(call) if isinstance(n, ast.Constant)
+        _string(n) in _PY_OPENER_COMMANDS for n in walk_nodes(call) if isinstance(n, ast.Constant)
     ):
         return "opens", f"{receiver + '.' if receiver else ''}{name}"
     if name in ("urlopen", "urlretrieve") or (
@@ -371,7 +371,7 @@ def _py_sink(call: ast.Call) -> tuple[str, str] | None:
 def _reads_field(call: ast.Call, field: str, names: set[str]) -> bool:
     """Whether a call's arguments read `x.<field>`, `x["<field>"]` or a name bound to one."""
     for arg in [*call.args, *(kw.value for kw in call.keywords)]:
-        for n in ast.walk(arg):
+        for n in walk_nodes(arg):
             if isinstance(n, ast.Attribute) and n.attr == field:
                 return True
             if isinstance(n, ast.Subscript) and _string(n.slice) == field:
@@ -379,7 +379,7 @@ def _reads_field(call: ast.Call, field: str, names: set[str]) -> bool:
             if isinstance(n, ast.Name) and n.id in names:
                 return True
     if isinstance(call.func, ast.Attribute) and call.func.attr in ("read_text", "read_bytes"):
-        return any(isinstance(v, ast.Call) and _reads_field(v, field, names) for v in ast.walk(call.func.value))
+        return any(isinstance(v, ast.Call) and _reads_field(v, field, names) for v in walk_nodes(call.func.value))
     return False
 
 
@@ -399,7 +399,7 @@ def _position(node: ast.AST) -> tuple[int, int]:
 
 
 def _py_callback_finding(fn: ast.AST, rel: str) -> Finding | None:
-    nodes = list(ast.walk(fn))
+    nodes = list(walk_nodes(fn))
     names = _bound_names(nodes, "url")
     calls = sorted((n for n in nodes if isinstance(n, ast.Call)), key=_position)
     for i, call in enumerate(calls):
@@ -413,7 +413,7 @@ def _py_callback_finding(fn: ast.AST, rel: str) -> Finding | None:
 
 
 def _py_resource_link_test(test: ast.expr) -> bool:
-    for n in ast.walk(test):
+    for n in walk_nodes(test):
         if isinstance(n, ast.Compare):
             operands = [n.left, *n.comparators]
             if any(_string(o) == "resource_link" for o in operands) and any(
@@ -422,7 +422,7 @@ def _py_resource_link_test(test: ast.expr) -> bool:
             ):
                 return True
         if isinstance(n, ast.Call) and _callee(n.func) == "isinstance" and len(n.args) == 2:
-            if any(_callee(t) == "ResourceLink" for t in ast.walk(n.args[1]) if isinstance(t, (ast.Name, ast.Attribute))):
+            if any(_callee(t) == "ResourceLink" for t in walk_nodes(n.args[1]) if isinstance(t, (ast.Name, ast.Attribute))):
                 return True
     return False
 
@@ -439,7 +439,7 @@ def _checked(nodes: list[ast.AST]) -> bool:
 
 
 def _py_link_finding(guard: ast.expr, body: list[ast.AST], rel: str) -> Finding | None:
-    nodes = [n for b in body for n in ast.walk(b)]
+    nodes = [n for b in body for n in walk_nodes(b)]
     names = _bound_names(nodes, "uri")
     calls = sorted((n for n in nodes if isinstance(n, ast.Call)), key=_position)
     for call in calls:
@@ -447,7 +447,7 @@ def _py_link_finding(guard: ast.expr, body: list[ast.AST], rel: str) -> Finding 
         if sink is None or sink[0] == "opens" or not _reads_field(call, "uri", names):
             continue
         before = [n for n in nodes if _position(n) < _position(call)]
-        if _checked([*ast.walk(guard), *before]):
+        if _checked([*walk_nodes(guard), *before]):
             return None
         return _link_finding(rel, sink[1], call.lineno)
     return None
@@ -483,7 +483,7 @@ def _guarded(node: ast.AST, covered: set[int]) -> list[tuple[ast.expr, list[ast.
                 out.append((stmt.test, list(stmts[i + 1:])))
                 break
     for _guard, body in out:
-        covered.update(id(n) for b in body for n in ast.walk(b))
+        covered.update(id(n) for b in body for n in walk_nodes(b))
     return out
 
 
@@ -497,7 +497,7 @@ def _python_findings(text: str, path: Path, rel: str) -> list[Finding] | None:
     callbacks: list[ast.expr] = []
     guarded: list[tuple[ast.expr, list[ast.AST]]] = []
     covered: set[int] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             functions[node.name] = node
         elif isinstance(node, ast.Call):

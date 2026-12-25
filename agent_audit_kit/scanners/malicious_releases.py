@@ -80,6 +80,7 @@ from ._dependency_pins import read_manifest, read_text
 from ._ecosystem_deps import dependency_file, entries, read_limit, verb
 from ._helpers import (
     MCP_SERVER_KEYS, find_line_numbers, kept_dirs, make_finding, read_text_capped, shown_path, strip_jsonc,
+    relative_posix,
 )
 from ._launcher_caches import metadata_version_line, npm_cache_dir, npx_cached, resolved, uv_cache_dir, uv_cached
 from ._launchers import is_registry_spec, launch_head, nuget_exact
@@ -696,13 +697,13 @@ def _installed_findings(project_root: Path, feed: Feed, scanned: set[str], repor
             reported.add(resolved(directory))
             metadata = directory / "METADATA"
             where = metadata if metadata.is_file() else directory
-            rel = where.relative_to(project_root).as_posix()
+            rel = relative_posix(where, project_root)
             scanned.add(rel)
             line = _version_line(metadata) if where is metadata else None
             for release in releases:
                 findings.append(make_finding(
                     _RULE, rel,
-                    f"`{directory.relative_to(project_root).as_posix()}` is an installed "
+                    f"`{relative_posix(directory, project_root)}` is an installed "
                     f"{name} {version}, a malicious release: {release.describe(version)}"
                     f"{_feed_note(feed, release.url)}",
                     line,
@@ -929,7 +930,7 @@ def scan(
     scanned: set[str] = set()
     project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
     for path, kind in _files(project_root) if project else ():
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         if kind == "mcp-dialect":
             dialect_found = _dialect_findings(path, rel, feed)
             if dialect_found is None:

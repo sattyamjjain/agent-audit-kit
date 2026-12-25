@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import find_line_number, make_finding, in_skip_dir, read_text_refusing
+from agent_audit_kit.scanners._helpers import find_line_number, make_finding, in_skip_dir, read_text_refusing, relative_posix
 
 
 _SCAN_EXTS = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", ".yaml", ".yml", ".toml"}
@@ -293,7 +293,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:
         return []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     findings, missing_iss = _check_text(text, rel, path.suffix.lower())
     return findings + missing_iss
 
@@ -441,7 +441,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     flag_read = False
     scanned: set[str] = set()
     for path in _iter_source(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         try:
             text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")

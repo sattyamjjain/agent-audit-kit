@@ -99,6 +99,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners._skill_commands import manifest_commands, markdown_commands
 from agent_audit_kit.scanners.agent_config import (
@@ -313,7 +314,7 @@ def _bundles(project_root: Path) -> list[_Bundle]:
             continue
         directory = skill_md.parent
         try:
-            rel = directory.relative_to(project_root).as_posix() or "."
+            rel = relative_posix(directory, project_root) or "."
         except ValueError:
             continue
         raw = _read(skill_md)
@@ -941,7 +942,7 @@ def _grant_findings(
         return []
     uses, read = _bundle_uses(bundle, frontmatter, wanted, memo) if wanted else (wanted, 0)
     unused = sorted(wanted - uses) if uses is not None else []
-    rel = bundle.skill_md.relative_to(project_root).as_posix()
+    rel = relative_posix(bundle.skill_md, project_root)
     line = _grant_key_line(bundle.body, grants.key)
     name = str(frontmatter.get("name") or bundle.root.name)[:80]
     findings: list[Finding] = []

@@ -28,6 +28,7 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
 )
 
 
@@ -524,7 +525,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
         # literal with `description` key in the function body.
         if not tools.within(start, end) or not described.within(start, end):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-DEEPSEEK-V4-MOE-TOOL-INJ-001",

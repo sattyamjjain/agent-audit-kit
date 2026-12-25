@@ -206,7 +206,7 @@ import yaml
 from agent_audit_kit.discovery import is_mcp_server_config
 from agent_audit_kit.models import Finding
 
-from ._helpers import compose_yaml_all, kept_dirs, make_finding, read_text_capped, strip_jsonc
+from ._helpers import compose_yaml_all, kept_dirs, make_finding, read_text_capped, relative_posix, strip_jsonc
 
 _Ver = tuple[int, int, int]
 
@@ -2185,7 +2185,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, _MAX_FILE_BYTES, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         if kind == "json":
             # MCP clients read these as JSONC, so a reference inside a `//` or

@@ -49,6 +49,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     placed,
     read_text_capped,
+    relative_posix,
     url_readings,
 )
 
@@ -274,7 +275,7 @@ def committed_cards(project_root: Path) -> Iterator[tuple[str, str, Any]]:
             continue
         if not path.is_file():
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         try:
             if path.stat().st_size > 1_000_000:
                 continue

@@ -40,8 +40,10 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
     sub_up_to_last,
     unparse,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-MCP-ARGV-TOCTOU-001"
@@ -90,11 +92,11 @@ def _callee_name(node: ast.Call) -> str:
 
 
 def _names_in(node: ast.AST) -> set[str]:
-    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+    return {n.id for n in walk_nodes(node) if isinstance(n, ast.Name)}
 
 
 def _has_allow_token(node: ast.AST) -> bool:
-    for sub in ast.walk(node):
+    for sub in walk_nodes(node):
         if isinstance(sub, ast.Name) and _ALLOW_RE.search(sub.id):
             return True
         if isinstance(sub, ast.Attribute) and _ALLOW_RE.search(sub.attr):
@@ -107,7 +109,7 @@ def _has_allow_token(node: ast.AST) -> bool:
 
 def _is_rebuild(value: ast.AST, var: str) -> bool:
     """True if the RHS rebuilds/transforms the approved buffer."""
-    if any(isinstance(s, ast.Name) and s.id == var for s in ast.walk(value)):
+    if any(isinstance(s, ast.Name) and s.id == var for s in walk_nodes(value)):
         return True  # derived from the approved var
     src = unparse(value)
     if _REBUILD_CALL_RE.search(src):
@@ -135,7 +137,7 @@ def _scan_python(text: str, path: Path) -> int | None:
     mutations: dict[str, set[int]] = defaultdict(set)
     execs: dict[str, set[int]] = defaultdict(set)
 
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         # approvals
         if isinstance(node, (ast.If, ast.Assert)) and _has_allow_token(node.test):
             for name in _names_in(node.test):
@@ -294,7 +296,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if line is None:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

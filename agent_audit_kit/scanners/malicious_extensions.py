@@ -50,7 +50,7 @@ from agent_audit_kit.malicious_feed import ExtensionRelease, Feed, load_feed
 from agent_audit_kit.models import Finding
 
 from ._dependency_pins import read_text
-from ._helpers import in_skip_dir, kept_dirs, loads_json, loads_jsonc, make_finding, refuse
+from ._helpers import in_skip_dir, kept_dirs, loads_json, loads_jsonc, make_finding, refuse, relative_posix
 
 RULE = "AAK-MALICIOUS-EXTENSION-001"
 
@@ -173,7 +173,7 @@ def _package_json_line(path: Path) -> int | None:
 
 
 def _shown(path: Path, root: Path) -> str:
-    return path.relative_to(root).as_posix() if path.is_relative_to(root) else path.as_posix()
+    return relative_posix(path, root) if path.is_relative_to(root) else path.as_posix()
 
 
 def _line_of(lowered: str, needle: str) -> int | None:
@@ -290,7 +290,7 @@ def _recommendation_findings(root: Path, feed: Feed, scanned: set[str]) -> list[
             data = loads_jsonc(text, path)
         except ValueError:
             continue
-        rel = path.relative_to(root).as_posix()
+        rel = relative_posix(path, root)
         scanned.add(rel)
         recommended = data.get("recommendations") if isinstance(data, dict) else None
         lowered = text.lower()

@@ -36,6 +36,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     placed,
     read_text_refusing,
+    relative_posix,
 )
 
 _RULE_ID = "AAK-AGENT-SHARED-RES-AUTHZ-001"
@@ -243,7 +244,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except json.JSONDecodeError:
             continue
 
-        rel_path = json_path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(json_path, project_root)
         scanned_files.add(rel_path)
 
         doc_shared = _doc_shared_signal(data, 0)

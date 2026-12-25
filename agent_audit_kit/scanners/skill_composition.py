@@ -49,6 +49,7 @@ from agent_audit_kit.scanners._helpers import (
     load_yaml,
     make_finding,
     read_text_capped,
+    relative_posix,
     url_hosts,
 )
 
@@ -175,7 +176,7 @@ def _extract_skill(path: Path, project_root: Path) -> _Skill | None:
     except OSError:
         return None
     fm = _parse_frontmatter(raw, path)
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     skill = _Skill(path, rel, 1)
 
     tools = _as_list(fm.get("allowed-tools") or fm.get("allowed_tools") or fm.get("tools"))
@@ -319,7 +320,7 @@ def _compose_finding(
             deduped.append(r)
     related = deduped
 
-    container_rel = container.relative_to(project_root).as_posix() if container != project_root else "."
+    container_rel = relative_posix(container, project_root) if container != project_root else "."
     all_dests = sorted({d for s in right_skills for d in (s.egress or {"unspecified"})})
     evidence = (
         f"Skill set under `{container_rel}` ({len(skills)} skills): the union of "

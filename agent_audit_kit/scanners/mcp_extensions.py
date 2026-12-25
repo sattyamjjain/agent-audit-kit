@@ -42,7 +42,7 @@ from typing import Any
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import MANIFEST_MAX_BYTES, find_line_number, kept_dirs, loads_json, loads_toml, make_finding, read_text_capped
+from ._helpers import MANIFEST_MAX_BYTES, find_line_number, kept_dirs, loads_json, loads_toml, make_finding, read_text_capped, relative_posix
 from ._manifest_deps import _json_positions, _logical_lines, _toml_positions
 
 RULE_ID = "AAK-MCP-EXT-001"
@@ -365,7 +365,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
             if not _MARK_RE.search(text):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             if kind == "npm":
                 findings.extend(_package_json(rel, text, path))

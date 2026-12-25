@@ -39,7 +39,7 @@ from typing import Callable, Iterator
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import in_skip_dir, find_line_number, make_finding, sub_up_to_last, read_text_refusing
+from ._helpers import in_skip_dir, find_line_number, make_finding, sub_up_to_last, read_text_refusing, relative_posix
 
 _RULE_ID = "AAK-POLICY-TRUNCATION-001"
 _MAX_FILE_BYTES = 1_000_000
@@ -403,14 +403,14 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             raw = read_text_refusing(path, _MAX_FILE_BYTES, errors="ignore")
         except OSError:
             continue
-        scanned.add(path.relative_to(project_root).as_posix())
+        scanned.add(relative_posix(path, project_root))
 
         hit = _scan_text(_strip_prose(raw, is_python), is_python)
         if hit is None:
             continue
         var, src, bound = hit
 
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         findings.append(make_finding(
             _RULE_ID,
             rel,

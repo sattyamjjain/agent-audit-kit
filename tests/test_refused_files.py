@@ -519,9 +519,14 @@ def test_a_line_that_does_not_parse_is_never_read_back_from_its_file(tmp_path: P
     assert _child(_LONG_LINE_PARSE, str(tmp_path)) == "survived"
 
 
-def test_the_parser_is_never_given_a_name_a_file_could_have(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("shared", [False, True])
+def test_the_parser_is_never_given_a_name_a_file_could_have(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, shared: bool
+) -> None:
     """A relative name such as "<unknown>" is not enough either: a scan runs
-    inside the repository, which can commit a file of that name."""
+    inside the repository, which can commit a file of that name. With the
+    scan's shared trees off, every scanner that reads the file parses it; with
+    them on, the first does and the rest take its tree."""
     names: list[str] = []
     real = _helpers._ast_parse
 
@@ -530,9 +535,12 @@ def test_the_parser_is_never_given_a_name_a_file_could_have(tmp_path: Path, monk
         return real(source, filename)
 
     monkeypatch.setattr(_helpers, "_ast_parse", recording)
+    if not shared:
+        monkeypatch.setattr(_helpers, "SHARED_TREE_MAX_NODES", 0)
     _write(tmp_path, {"server.py": _PY_HINTS + "@mcp.tool()\ndef f(url):\n    return requests.get(url)\n"})
     run_scan(tmp_path, strict_loading=True)
-    assert len(names) > 10 and set(names) == {_helpers._PARSE_FILENAME}
+    assert len(names) > 10 if not shared else len(names) == 1
+    assert set(names) == {_helpers._PARSE_FILENAME}
     with pytest.raises(OSError):
         open(_helpers._PARSE_FILENAME)
 

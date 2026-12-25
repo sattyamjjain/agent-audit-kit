@@ -40,7 +40,7 @@ import ast
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, parse_python, read_text_capped
+from agent_audit_kit.scanners._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, parse_python, read_text_capped, relative_posix, walk_nodes
 
 
 # Heuristic name patterns — function name, parameter name, or string
@@ -122,7 +122,7 @@ def _collect_tainted_vars(fn: ast.FunctionDef | ast.AsyncFunctionDef, hints: fro
     # chained assignments (`critique = score; bad = critique`).
     for _ in range(3):  # fixed-point iteration capped at 3 passes
         before = len(tainted)
-        for node in ast.walk(fn):
+        for node in walk_nodes(fn):
             if not isinstance(node, ast.Assign):
                 continue
             # Any assignment target whose own name matches a hint is tainted.
@@ -156,7 +156,7 @@ def _scan_python_file(path: Path, rel: str) -> list[Finding]:
     except SyntaxError:
         return findings
 
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         fn_name = node.name
@@ -167,7 +167,7 @@ def _scan_python_file(path: Path, rel: str) -> list[Finding]:
         ):
             tainted = _collect_tainted_vars(node, _REFUSAL_HINTS)
             if tainted:
-                for sub in ast.walk(node):
+                for sub in walk_nodes(node):
                     # Pattern A: function returns a refusal-tainted value
                     if isinstance(sub, ast.Return) and isinstance(sub.value, ast.Name) \
                             and sub.value.id in tainted:
@@ -192,7 +192,7 @@ def _scan_python_file(path: Path, rel: str) -> list[Finding]:
         ):
             tainted = _collect_tainted_vars(node, _SCORE_HINTS)
             if tainted:
-                for sub in ast.walk(node):
+                for sub in walk_nodes(node):
                     if isinstance(sub, ast.Call) and _is_prompt_sink_call(sub):
                         for a in sub.args:
                             if isinstance(a, ast.Name) and a.id in tainted:
@@ -225,7 +225,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if in_skip_dir(path, project_root, skip_dirs):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         fires = _scan_python_file(path, rel)
         if fires:
             scanned.add(rel)

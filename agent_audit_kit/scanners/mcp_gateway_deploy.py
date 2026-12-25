@@ -138,6 +138,7 @@ from ._helpers import (
     make_finding,
     published_host as _short_port,
     read_text_refusing,
+    relative_posix,
     yaml_fields as _fields,
 )
 from .container_image_pins import _kind
@@ -1253,7 +1254,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             names_mcp = "mcp" in text.lower()
             if not names_mcp and not (kind == "yaml" and "build" in text):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if kind == "yaml":
                 if "services" not in text:
                     continue

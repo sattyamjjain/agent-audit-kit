@@ -12,6 +12,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 
 # ---- AAK-LEGAL-001: Copyleft / restrictive license patterns ----
@@ -157,7 +158,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
 
         rel_path = (
-            pkg_path.relative_to(project_root).as_posix()
+            relative_posix(pkg_path, project_root)
             if pkg_path.is_relative_to(project_root)
             else str(pkg_path)
         )

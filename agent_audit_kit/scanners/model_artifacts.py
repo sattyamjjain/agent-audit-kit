@@ -74,6 +74,8 @@ from agent_audit_kit.scanners._helpers import (
     read_text_capped,
     refuse,
     refusing_overflow,
+    walk_nodes,
+    relative_posix,
 )
 from agent_audit_kit.scanners._versions import Ver
 
@@ -521,7 +523,7 @@ def _walk_python(tree: ast.Module) -> _PyFile:
     aliases: dict[str, str] = {}
     calls: list[ast.Call] = []
     dicts: list[ast.Dict] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call):
             calls.append(node)
         elif isinstance(node, ast.Dict):
@@ -630,7 +632,7 @@ class _TorchVersions:
             versions = lockfile.index.get("torch") if lockfile is not None else None
             if versions:
                 low = min(versions)
-                where = (directory / name).relative_to(self.root).as_posix()
+                where = relative_posix(directory / name, self.root)
                 return low >= _TORCH_FIXED, f"{where} resolves torch {'.'.join(map(str, low))}"
         for path in [*sorted(directory.glob("requirements*.txt")), directory / "pyproject.toml"]:
             manifest = read_manifest(path) if path.is_file() else None
@@ -639,7 +641,7 @@ class _TorchVersions:
             names = (re.sub(r"[-_.]+", "-", d.name).lower() for d in manifest.naming(_TORCH_PIN.as_table_pin()))
             if "torch" not in names:
                 continue
-            where = path.relative_to(self.root).as_posix()
+            where = relative_posix(path, self.root)
             hit = pinned_dependency(manifest, _TORCH_PIN)
             if hit is None:
                 return True, f"{where} requires torch 2.6 or later"
@@ -805,7 +807,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
     python, models = _files(project_root)
     for path in models:
-        found = _scan_model_file(path, path.relative_to(project_root).as_posix(), scanned)
+        found = _scan_model_file(path, relative_posix(path, project_root), scanned)
         if found is not None:
             findings.append(found)
     torch = _TorchVersions(project_root)
@@ -816,7 +818,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not any(marker in text for marker in _PY_MARKERS):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         with refusing_overflow(path):
             file_findings = _scan_python(text, path, rel, torch)
             if file_findings is not None:

@@ -75,6 +75,7 @@ from agent_audit_kit.scanners._helpers import (
     newline_line,
     read_text_capped,
     read_text_refusing,
+    relative_posix,
     strip_jsonc,
 )
 from agent_audit_kit.scanners.mcp_config import _find_mcp_configs
@@ -243,7 +244,7 @@ def _container_of(path: Path, project_root: Path) -> str:
     at the root is its own container.
     """
     try:
-        return path.parent.parent.relative_to(project_root).as_posix() or "."
+        return relative_posix(path.parent.parent, project_root) or "."
     except ValueError:
         return "."
 
@@ -289,7 +290,7 @@ def _skill_nodes(project_root: Path) -> list[_Node]:
         nodes.append(_Node(
             kind="skill",
             name=str(fm.get("name") or path.parent.name),
-            rel=path.relative_to(project_root).as_posix(),
+            rel=relative_posix(path, project_root),
             line=1,
             caps=caps,
             container=_container_of(path, project_root),
@@ -385,7 +386,7 @@ def _mcp_nodes(project_root: Path) -> list[_Node]:
         if not maps:
             continue
         try:
-            rel = config_path.relative_to(project_root).as_posix()
+            rel = relative_posix(config_path, project_root)
         except ValueError:
             continue
 

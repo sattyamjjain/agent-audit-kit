@@ -66,6 +66,7 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    walk_nodes,
     walk_tree,
 )
 from ._http_routes import TEST_FILE_RE
@@ -141,7 +142,7 @@ class _Module:
         self.methods: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
         for node in tree.body:
             self._top(node)
-        for sub in ast.walk(tree):
+        for sub in walk_nodes(tree):
             if isinstance(sub, (ast.Import, ast.ImportFrom)):
                 self._import(sub)
             elif isinstance(sub, ast.ClassDef):
@@ -470,7 +471,7 @@ class _Function:
 
 def _analyse(tree: ast.Module) -> list[_Hit]:
     module = _Module(tree)
-    functions = [fn for fn in ast.walk(tree) if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    functions = [fn for fn in walk_nodes(tree) if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))]
     hits: list[_Hit] = []
     for round_ in range(_ROUNDS):
         changed = False

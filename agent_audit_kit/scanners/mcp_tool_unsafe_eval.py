@@ -33,6 +33,8 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 
@@ -143,7 +145,7 @@ def _tool_findings(tree: ast.Module, rel: str) -> list[Finding]:
     """The findings in each MCP tool of a parsed file. Run through `walk_tree`:
     the decorator check follows a call chain down, and the visitor recurses."""
     findings: list[Finding] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         if not any(_is_mcp_tool_decorator(d) for d in node.decorator_list):
@@ -173,7 +175,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if in_skip_dir(path, project_root, skip_dirs):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         fires: list[Finding] = []
         with refusing_overflow(path):
             fires = _scan_python_file(path, rel)

@@ -47,6 +47,7 @@ from ._helpers import (
     loads_json,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 
 
@@ -122,7 +123,7 @@ def _copy_findings(
     findings: list[Finding] = []
     for root, files in sorted(copies.items()):
         stated = _stated_version(root)
-        root_rel = root.relative_to(project_root).as_posix()
+        root_rel = relative_posix(root, project_root)
         if stated is None:
             # Nothing dates the copy, so it is reported, on the call it makes if
             # it makes one: only an unversioned copy has its code read.

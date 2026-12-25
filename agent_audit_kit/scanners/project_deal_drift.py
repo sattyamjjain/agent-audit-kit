@@ -34,7 +34,9 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
     unparse,
+    walk_nodes,
     walk_tree,
 )
 
@@ -104,13 +106,13 @@ def _llm_sink_call(func: ast.FunctionDef | ast.AsyncFunctionDef) -> ast.Call | N
     read once.
     """
     no_sink: set[int] = set()
-    for child in ast.walk(func):
+    for child in walk_nodes(func):
         if not isinstance(child, ast.Call) or id(child.func) in no_sink:
             continue
         callee_src = unparse(child.func)
         if not _LLM_SINK_RE.search(callee_src):
             if callee_src:
-                no_sink.update(id(node) for node in ast.walk(child.func))
+                no_sink.update(id(node) for node in walk_nodes(child.func))
             continue
         if _has_templated_model_kwarg(child):
             return child
@@ -120,7 +122,7 @@ def _llm_sink_call(func: ast.FunctionDef | ast.AsyncFunctionDef) -> ast.Call | N
 def _is_in_commerce_context(text: str, project_root: Path, path: Path) -> bool:
     if _COMMERCE_HINT_RE.search(text):
         return True
-    rel = path.relative_to(project_root).as_posix().lower()
+    rel = relative_posix(path, project_root).lower()
     return any(part in rel for part in ("/pricing/", "/commerce/", "pricing/", "commerce/"))
 
 
@@ -153,7 +155,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             child = _llm_sink_call(func)
             if child is None:
                 return
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-PROJECT-DEAL-DRIFT-001",

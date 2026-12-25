@@ -34,6 +34,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_text_refusing,
+    relative_posix,
 )
 
 _RULE_ID = "AAK-MCP-SANDBOX-SELFDISABLE-001"
@@ -203,7 +204,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except json.JSONDecodeError:
             continue
 
-        rel_path = json_path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(json_path, project_root)
         scanned_files.add(rel_path)
 
         for param_path, name, ops_only in _scan_document(data):

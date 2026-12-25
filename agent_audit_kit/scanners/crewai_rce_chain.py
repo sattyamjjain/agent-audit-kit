@@ -26,7 +26,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, parse_python, read_text_capped, refusing_overflow, relative_posix, walk_nodes, walk_tree
 
 
 _CREWAI_IMPORT_RE = re.compile(
@@ -57,7 +57,7 @@ def _build_alias_map(tree: ast.AST) -> dict[str, str]:
     `as` imports are ignored.
     """
     alias_map: dict[str, str] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.ImportFrom):
             mod = node.module or ""
             if not (mod == "crewai" or mod.startswith("crewai")):
@@ -160,7 +160,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
     except SyntaxError:
         return []
 
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     alias_map = _build_alias_map(tree)
     outermost = _outermost_functions(tree)
     lines = text.splitlines()

@@ -35,7 +35,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import in_skip_dir, find_line_number, make_finding, read_text_refusing
+from ._helpers import in_skip_dir, find_line_number, make_finding, read_text_refusing, relative_posix
 
 _RULE_ID = "AAK-MCP-UFO-CVE-2026-73296-001"
 _FIX = (3, 0, 8)
@@ -200,7 +200,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             raw = read_text_refusing(path, _MAX_FILE_BYTES, errors="ignore")
         except OSError:
             continue
-        scanned.add(path.relative_to(project_root).as_posix())
+        scanned.add(relative_posix(path, project_root))
 
         why = None
         if is_dep:
@@ -212,7 +212,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if why is None:
             continue
 
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         if rel in seen:
             continue
         seen.add(rel)

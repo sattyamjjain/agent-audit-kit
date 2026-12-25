@@ -27,6 +27,7 @@ from agent_audit_kit.scanners._helpers import (
     placed_at,
     read_bytes_capped,
     read_text_capped,
+    relative_posix,
     server_field_offsets,
     strip_jsonc,
 )
@@ -457,7 +458,7 @@ def _should_scan_file(path: Path) -> bool:
 
 def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    rel_path = file_path.relative_to(project_root).as_posix()
+    rel_path = relative_posix(file_path, project_root)
 
     # The cap is enforced by the read itself, not by a stat before it: a file whose
     # reported size is under the cap but whose bytes are not is refused, where a
@@ -817,7 +818,7 @@ def _check_private_key_files(project_root: Path) -> list[Finding]:
             continue
         name = path.name
         suffix = path.suffix.lower()
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         by_name = f"Private key file: {name}"
 
         if name in PRIVATE_KEY_FILENAMES:
@@ -1135,7 +1136,7 @@ def _check_env_gitignore(project_root: Path) -> list[Finding]:
 
     if not (project_root / ".gitignore").is_file():
         for env_file in env_files:
-            rel_path = env_file.relative_to(project_root).as_posix()
+            rel_path = relative_posix(env_file, project_root)
             findings.append(_make_finding(
                 "AAK-SECRET-006", rel_path,
                 f"{env_file.name} exists but no .gitignore found",
@@ -1150,7 +1151,7 @@ def _check_env_gitignore(project_root: Path) -> list[Finding]:
     for env_file in env_files:
         if _gitignore_ignores(rules, env_file.name):
             continue
-        rel_path = env_file.relative_to(project_root).as_posix()
+        rel_path = relative_posix(env_file, project_root)
         findings.append(_make_finding(
             "AAK-SECRET-006", rel_path,
             f"{env_file.name} exists but .gitignore does not ignore it",
@@ -1270,7 +1271,7 @@ def _check_settings_local_gitignore(project_root: Path) -> list[Finding]:
     settings = project_root.joinpath(*_SETTINGS_LOCAL)
     if not settings.is_file():
         return []
-    rel_path = settings.relative_to(project_root).as_posix()
+    rel_path = relative_posix(settings, project_root)
     root_has, folder_has = (project_root / ".gitignore").is_file(), (project_root / ".claude" / ".gitignore").is_file()
     if not root_has and not folder_has:
         return [_make_finding("AAK-SECRET-011", rel_path, f"{rel_path} exists but no .gitignore found")]
@@ -1290,7 +1291,7 @@ def scan(project_root: Path, ignore_paths: list[str] | None = None) -> tuple[lis
             continue
         if not path.is_file():
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         if any(rel.startswith(ip) for ip in ignore_set):
             continue
         if _should_scan_file(path):

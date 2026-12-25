@@ -44,6 +44,8 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 from ._launchers import invocation_packages, npm_spec
@@ -104,7 +106,7 @@ def _own_nodes(nodes: list[ast.stmt]) -> Iterator[ast.AST]:
 
 
 def _functions(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
-    found = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    found = [n for n in walk_nodes(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
     return sorted(found, key=lambda f: f.lineno)
 
 
@@ -291,7 +293,7 @@ def _error_findings(tree: ast.Module, rel: str, text: str) -> list[Finding]:
     if not mcp and not a2a:
         return findings
     tool_handlers = {id(n) for f in _functions(tree) if _tool_decorator(f) for n in _own_nodes(f.body)}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.ExceptHandler):
             continue
         leak = _handler_leak(node, id(node) in tool_handlers, mcp, a2a)
@@ -556,7 +558,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         for name in sorted(filenames):
             path = Path(dirpath) / name
             lowered = name.lower()
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if lowered in _CONFIG_NAMES or lowered.endswith(".mcp.json") or is_mcp_server_config(path, project_root):
                 found = _config_env_findings(path, rel)
             elif name.endswith(".py") or name.endswith(_JS_EXTS):

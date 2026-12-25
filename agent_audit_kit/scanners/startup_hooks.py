@@ -93,6 +93,8 @@ from ._helpers import (
     read_text_capped,
     refuse,
     refusing_overflow,
+    walk_nodes,
+    relative_posix,
 )
 from ._launchers import shell_words
 from ._manifest_deps import MAX_LOCKFILE_BYTES, _json_positions
@@ -192,7 +194,7 @@ def _snippet(text: str) -> str:
 
 
 def _rel(path: Path, project_root: Path) -> str:
-    return path.relative_to(project_root).as_posix()
+    return relative_posix(path, project_root)
 
 
 def startup_lines(raw: bytes, suffix: str) -> list[tuple[int, str]]:
@@ -883,7 +885,7 @@ def _first_lines(nodes: list[ast.AST], seeds: dict[ast.AST, int]) -> dict[ast.AS
 
 
 def _bound_names(target: ast.AST) -> list[str]:
-    return [n.id for n in ast.walk(target) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
+    return [n.id for n in walk_nodes(target) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
 
 
 def _env_bindings(
@@ -1109,7 +1111,7 @@ def _what_flows(
     through: tuple[int, str] | None = None
     values: dict[int, ast.AST] = {}  # each binding's expression once, however often its name is read
     for part in sink.reads:
-        for node in ast.walk(part):
+        for node in walk_nodes(part):
             if node in sources:
                 read.append(sources[node])
             elif isinstance(node, ast.Name) and node in via:
@@ -1118,7 +1120,7 @@ def _what_flows(
                 if through is None or (line, node.id) < through:
                     through = (line, node.id)
     for value in values.values():
-        read.extend(sources[node] for node in ast.walk(value) if node in sources)
+        read.extend(sources[node] for node in walk_nodes(value) if node in sources)
     names = sorted({name for name in read if name is not None})
     return names, None in read, through[1] if through else None
 
@@ -1146,7 +1148,7 @@ def _conftest_evidence(text: str, sink: _Sink, source_line: int, flows: tuple[li
 
 
 def _conftest_flow(tree: ast.AST, text: str, rel: str) -> Finding | None:
-    nodes = list(ast.walk(tree))
+    nodes = list(walk_nodes(tree))
     aliases = _import_aliases(nodes)
     sources = _env_sources(nodes, aliases)
     if not sources:

@@ -67,6 +67,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     read_text_capped,
     read_text_refusing,
+    relative_posix,
 )
 
 _WORKFLOWS_DIR = ".github/workflows"
@@ -631,8 +632,8 @@ def scan(
         text = _read(wf)
         if not text:
             continue
-        scanned.add(wf.relative_to(project_root).as_posix())
-        rel = wf.relative_to(project_root).as_posix()
+        scanned.add(relative_posix(wf, project_root))
+        rel = relative_posix(wf, project_root)
         hit = _headless_hit(text)
         untrusted = _untrusted_trigger(text, wf) if hit else None
         third_party = None if untrusted else _third_party_agent(text, wf)
@@ -710,13 +711,13 @@ def scan(
         text = _read(p)
         if not text:
             continue
-        scanned.add(p.relative_to(project_root).as_posix())
+        scanned.add(relative_posix(p, project_root))
         m = _SHELL_PAYLOAD_RE.search(text)
         if m:
             findings.append(
                 make_finding(
                     "AAK-AGENT-TRUST-004",
-                    p.relative_to(project_root).as_posix(),
+                    relative_posix(p, project_root),
                     f"Gemini context/instruction file carries an embedded shell "
                     f"payload ({m.group(0).strip()[:40]!r}); Gemini auto-loads it as "
                     f"context and the study measured this surface exploited in "

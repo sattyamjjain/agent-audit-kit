@@ -24,7 +24,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, read_text_capped
+from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, read_text_capped, relative_posix
 
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -145,7 +145,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         matches: list[tuple[int, str]] = []  # (line, snippet)
 
         if suffix == ".py":

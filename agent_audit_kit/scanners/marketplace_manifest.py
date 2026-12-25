@@ -28,6 +28,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     placed,
     read_text_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners.tool_poisoning import exfil_instruction_finding
 
@@ -350,7 +351,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for manifest_path in _iter_manifests(project_root):
-        rel = manifest_path.relative_to(project_root).as_posix()
+        rel = relative_posix(manifest_path, project_root)
         scanned.add(rel)
         data, raw, failure = _load_manifest(manifest_path, rel)
         if failure is not None:

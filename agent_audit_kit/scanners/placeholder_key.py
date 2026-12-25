@@ -55,6 +55,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     parse_python,
     read_text_capped,
+    relative_posix,
     yaml_fields,
 )
 from agent_audit_kit.scanners.database_default_creds import Var, _exposure, _shown, resolve
@@ -344,7 +345,7 @@ class _Reader:
         try:
             real = path.resolve()
             real.relative_to(self.real_root)
-            rel = path.relative_to(self.root).as_posix()
+            rel = relative_posix(path, self.root)
             if path.is_file():
                 result = rel, _env_file_entries(read_text_capped(path, CONFIG_MAX_BYTES, errors="replace"))
                 self.read.add(rel)
@@ -424,7 +425,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                                         errors="replace")
             except OSError:
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if is_python:
                 if _WORD_RE.search(text) is None:
                     continue

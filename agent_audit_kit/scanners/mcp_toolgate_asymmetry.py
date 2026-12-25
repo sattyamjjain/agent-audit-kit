@@ -29,7 +29,9 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     parse_python,
     read_text_refusing,
+    relative_posix,
     sub_up_to_last,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-MCP-TOOLGATE-ASYMMETRY-001"
@@ -88,7 +90,7 @@ def _classify(fn: ast.AST) -> str | None:
 def _gate_in_body(fn: ast.AST) -> bool:
     """True if a gate control is referenced anywhere in the function body —
     as an identifier (Name/Attribute) or a string literal (env key)."""
-    for node in ast.walk(fn):
+    for node in walk_nodes(fn):
         if isinstance(node, ast.Name) and _GATE_RE.search(node.id):
             return True
         if isinstance(node, ast.Attribute) and _GATE_RE.search(node.attr):
@@ -111,7 +113,7 @@ def _scan_python(text: str, path: Path) -> bool:
     discovery_gated = False
     exec_funcs = 0
     exec_gated = False
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         kind = _classify(node)
@@ -230,7 +232,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if not asymmetric:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,
