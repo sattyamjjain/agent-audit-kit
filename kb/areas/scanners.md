@@ -226,6 +226,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   by a space or a hyphen (a `/proc/<pid>/stat` line), as an Aadhaar number; an Aadhaar number written
   there is missed, and the limitation says so
   ([why](../decisions/2026-12-25-aadhaar-not-read-inside-a-uuid-or-a-number-row.md)).
+- AAK-MCP-STDIO-CMD-INJ-001 and -002 read an environment variable as network input only in a file that
+  writes the environment from one of the rules' sources; a variable a deployment or CI job sets from a
+  request is missed, and both limitations say so ([why](../decisions/2026-12-25-an-env-var-is-not-network-input.md)).
 
 ## Reading client files the same way everywhere
 
