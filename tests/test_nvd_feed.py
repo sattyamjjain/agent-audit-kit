@@ -36,6 +36,7 @@ from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.output.console import format_results as console_results
+from agent_audit_kit.scanners import known_vulns
 from agent_audit_kit.scanners.known_vulns import RULE, scan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nvd_cna"
@@ -202,9 +203,10 @@ def test_the_langflow_finding_names_the_nvd_record_and_its_last_affected_release
     (finding,) = [f for f in findings if "CVE-2026-110186" in f.evidence]
     assert finding.severity is Severity.CRITICAL
     assert finding.evidence.startswith(
-        "uv.lock resolves langflow 1.12.8, which CVE-2026-110186 (NVD CNA record, CVSS 3.x 9.8) lists as "
-        "affected; the advisory lists no fixed release, and 1.12.8 as the last affected one "
-        "(https://nvd.nist.gov/vuln/detail/CVE-2026-110186). Feed: the bundled copy generated ")
+        "uv.lock resolves langflow 1.12.8, which 2 advisories list as affected: CVE-2026-110186 (NVD CNA "
+        "record, CVSS 3.x 9.8), no fixed release listed, last affected 1.12.8; CVE-2026-93680 (")
+    assert ("No single release fixes all 2: CVE-2026-110186 and CVE-2026-93680 list no fixed release. "
+            "Feed: the bundled copy generated ") in finding.evidence
 
 
 @pytest.mark.parametrize("version, fires", [("10.1.0", True), ("11.0.0", False), ("7.1.0", False), ("7.2.0", True)])
@@ -611,11 +613,12 @@ def test_an_nvd_entry_osv_already_lists_is_reported_once_as_osv_s(tmp_path: Path
                                 "entries": advisory_feed.advisory_entries(_OSV_LANGFLOW, "PyPI"),
                                 "nvd": bundled["nvd"]}))
     _uv_lock(tmp_path, "1.12.8")
-    findings, _ = scan(tmp_path)
-    assert sorted(f.evidence.split(" (")[0].rsplit(" ", 1)[-1] for f in findings) == [
-        "CVE-2026-93680", "GHSA-aaaa-lang-flow"]
-    (osv,) = [f for f in findings if "CVE-2026-110186" in f.evidence]
-    assert "GHSA-aaaa-lang-flow (CVE-2026-110186" in osv.evidence and "fixed in 1.13.0" in osv.evidence
+    (finding,) = scan(tmp_path)[0]
+    group = known_vulns.feed_group(finding)
+    assert group is not None
+    assert sorted(part.advisory.id for part in group.parts) == ["CVE-2026-93680", "GHSA-aaaa-lang-flow"]
+    (osv,) = [part for part in group.parts if "CVE-2026-110186" in part.text]
+    assert "GHSA-aaaa-lang-flow (CVE-2026-110186" in osv.text and "fixed in 1.13.0" in osv.text
 
 
 def test_the_rebuild_drops_an_nvd_entry_osv_already_lists() -> None:

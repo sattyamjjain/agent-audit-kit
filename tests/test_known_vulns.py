@@ -193,15 +193,20 @@ def test_npm_lockfiles_and_last_affected(feed: Path, tmp_path: Path) -> None:
     assert "the advisory lists no fixed release" in finding.evidence
 
 
-def test_one_finding_per_package_and_advisory_naming_every_affected_release(feed: Path, tmp_path: Path) -> None:
+def test_one_finding_per_affected_release_a_lockfile_resolves(feed: Path, tmp_path: Path) -> None:
+    """Each affected release is a finding at its own first entry. Through 0.7.16 the
+    second was a note on the first's finding, "(and 1 more affected release: 4.17.19)",
+    and the line that resolves it had no finding of its own."""
     (tmp_path / "package-lock.json").write_text(json.dumps({"lockfileVersion": 3, "packages": {
         "": {"name": "x"},
         "node_modules/lodash": {"version": "4.17.20"},
         "node_modules/a/node_modules/lodash": {"version": "4.17.19"},
         "node_modules/b/node_modules/lodash": {"version": "4.17.21"},
     }}, indent=2))
-    (finding,) = scan(tmp_path)[0]
-    assert "resolves lodash 4.17.20 (and 1 more affected release: 4.17.19)" in finding.evidence
+    findings = scan(tmp_path)[0]
+    assert [(f.line_number, f.evidence.split(", which ")[0]) for f in findings] == [
+        (7, "package-lock.json resolves lodash 4.17.20"), (10, "package-lock.json resolves lodash 4.17.19")]
+    assert not any("more affected release" in f.evidence for f in findings)
 
 
 def test_a_lockfile_is_read_for_at_most_64_releases_of_a_package(feed: Path, tmp_path: Path) -> None:

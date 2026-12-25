@@ -41,6 +41,7 @@ from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -181,8 +182,8 @@ def _update() -> None:
 
 def _feed(findings: list[Finding], rule_id: str = KNOWN) -> dict[str, Severity]:
     """The batch's records the feed rules name, at the severity they report them."""
-    return {cve: f.severity for f in findings if f.rule_id == rule_id
-            for cve in evidence_cves(f.evidence) if cve in ISSUES}
+    return {cve: level for f in findings if f.rule_id == rule_id
+            for text, level in advisories(f) for cve in evidence_cves(text) if cve in ISSUES}
 
 
 def _ids(findings: list[Finding]) -> set[str]:

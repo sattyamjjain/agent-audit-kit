@@ -136,7 +136,7 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   fastmcp-slim, eve and n8n. A repository's advisories for packages no row names are not read (FastMCP's
   for npm `@prefecthq/fastmcp-ts`, gitlab-mcp's and n8n's for their Docker images).
 - `fastmcp` requires `fastmcp-slim` at its own version, and FastMCP's advisories name both, so a file
-  that declares both reports each advisory once per package. The @zereight/mcp-gitlab row is there for
+  that declares both gets one finding per package, each naming every advisory. The @zereight/mcp-gitlab row is there for
   GHSA-7c3w-fxgh-frc7, below 2.1.32: NVD's CVE-2026-61462 for the same flaw ends at 2.1.18, and no other
   source covers 2.1.18 to 2.1.30
   ([why](../decisions/2026-12-23-cna-closed-range-under-default-affected.md)).
@@ -189,8 +189,14 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
 
 ## Feed findings beside pin rules
 
-- Where a pin rule reports the same CVE on the same line at or above the feed finding's severity, the
-  pin's finding stands and the feed's is dropped ([why](../decisions/2026-12-18-low-pin-stands-down-floored-feed-finding.md)).
+- One AAK-KNOWN-VULN-001 or -003 finding stands for one release in one place (each affected release a
+  lockfile resolves, a declaration, an installed or cached copy, a launch) and names every advisory that
+  lists it, at the highest level among them, ending with the lowest release that fixes them all
+  ([why](../decisions/2026-12-25-one-feed-finding-per-release.md)). AAK-KNOWN-VULN-002 is still one per
+  file and advisory.
+- Where a pin rule reports the same CVE on the same line at or above the level the feed finding carries
+  for that advisory, the pin's finding stands and the advisory leaves the feed's, which is dropped once it
+  names none ([why](../decisions/2026-12-18-low-pin-stands-down-floored-feed-finding.md)).
 - The feed has no LOW level, so a record CVSS 3.x scores below 4.0 comes back MEDIUM. Such a finding,
   when every advisory it names scores below 4.0 and none is KEV-listed, counts as LOW in that comparison,
   so a LOW pin stands it down (mcp-atlassian's 3.1, concord-mcp's 3.7). A record with no CVSS 3.x score

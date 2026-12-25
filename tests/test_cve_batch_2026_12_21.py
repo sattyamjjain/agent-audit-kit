@@ -35,6 +35,7 @@ from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_ids
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -151,8 +152,9 @@ def _known(root: Path) -> dict[str, str]:
     """Each advisory AAK-KNOWN-VULN-001 names in a scan of `root`, with its level."""
     named: dict[str, str] = {}
     for f in run_scan(project_root=root, rules=[KNOWN]).findings:
-        for ident in evidence_ids(f.evidence):
-            named[ident] = f.severity.value
+        for text, level in advisories(f):
+            for ident in evidence_ids(text):
+                named[ident] = level.value
     return named
 
 
@@ -242,8 +244,8 @@ def test_without_the_pin_the_feed_reports_litellm_by_ghsa_id(tmp_path: Path, bun
     findings = run_scan(project_root=root, rules=[KNOWN]).findings
     assert _known(root) == {"GHSA-6g5v-v6mm-qqfv": "critical", "GHSA-w3rf-r5cc-8jcg": "high",
                             "GHSA-9wxp-g93x-vmcv": "high", "GHSA-p8hg-wgxh-3m7x": "high"}
-    (critical,) = [f for f in findings if f.severity is Severity.CRITICAL]
-    assert "GHSA-6g5v-v6mm-qqfv (advisory on github.com/BerriAI/litellm, CVSS 3.x 9.9)" in critical.evidence
+    (critical,) = [text for f in findings for text, level in advisories(f) if level is Severity.CRITICAL]
+    assert "GHSA-6g5v-v6mm-qqfv (advisory on github.com/BerriAI/litellm, CVSS 3.x 9.9)" in critical
     named = _known(_project(tmp_path, "requirements.txt", "litellm==1.108.20\n"))
     assert set(named) == set(LITELLM_ADVISORIES)
 

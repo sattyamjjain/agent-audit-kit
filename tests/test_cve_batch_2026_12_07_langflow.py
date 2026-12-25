@@ -34,6 +34,7 @@ from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -144,7 +145,8 @@ def _cache(*cves: str) -> None:
 
 
 def _fed(findings: list[Finding]) -> dict[str, Severity]:
-    return {cve: f.severity for f in findings if f.rule_id == KNOWN for cve in evidence_cves(f.evidence)}
+    return {cve: level for f in findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for cve in evidence_cves(text)}
 
 
 def _rule_ids(root: Path) -> set[str]:

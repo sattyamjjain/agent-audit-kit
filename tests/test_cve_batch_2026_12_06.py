@@ -35,6 +35,7 @@ from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -126,7 +127,8 @@ def _cache_nvd(*cves: str) -> None:
 
 
 def _feed(findings: list[Finding]) -> dict[str, Severity]:
-    return {cve: f.severity for f in findings if f.rule_id == KNOWN for cve in evidence_cves(f.evidence)}
+    return {cve: level for f in findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for cve in evidence_cves(text)}
 
 
 def _rule_ids(root: Path) -> set[str]:
@@ -384,12 +386,12 @@ def test_past_the_stdio_floor_the_feed_reports_it_alone(tmp_path: Path, version:
 ])
 def test_the_transform_record_is_reported_as_its_ghsa(tmp_path: Path, version: str, fires: bool) -> None:
     _update()
-    hits = [f for f in run_scan(_uv_lock(tmp_path, "litellm", version)).findings
-            if f.rule_id == KNOWN and G5FF in f.evidence]
+    hits = [(text, level) for f in run_scan(_uv_lock(tmp_path, "litellm", version)).findings
+            if f.rule_id == KNOWN for text, level in advisories(f) if G5FF in text]
     assert bool(hits) is fires
     if fires:
-        (hit,) = hits
-        assert hit.severity is Severity.HIGH and TRANSFORM_READ in evidence_cves(hit.evidence)
+        ((text, level),) = hits
+        assert level is Severity.HIGH and TRANSFORM_READ in evidence_cves(text)
 
 
 def test_without_aak_update_neither_litellm_record_is_reported(tmp_path: Path) -> None:

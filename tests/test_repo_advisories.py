@@ -30,7 +30,7 @@ from agent_audit_kit.engine import _drop_known_vulns_a_rule_reports
 from agent_audit_kit.malicious_feed import Range
 from agent_audit_kit.models import Severity
 from agent_audit_kit.scanners._helpers import make_finding
-from agent_audit_kit.scanners.known_vulns import RULE, evidence_cves, evidence_ids, scan
+from agent_audit_kit.scanners.known_vulns import RULE, evidence_cves, evidence_ids, feed_group, scan
 
 REPO = Path(__file__).resolve().parents[1]
 CANNED = REPO / "tests" / "fixtures" / "repo_advisories"
@@ -431,7 +431,11 @@ def test_mcp_gitlab_is_reported_below_2_1_32_by_its_repository_advisory(
     findings = scan(_package_json(tmp_path, "@zereight/mcp-gitlab", version))[0]
     hits = [f for f in findings if GITLAB_JOB_ID in evidence_ids(f.evidence)]
     assert bool(hits) is reported
-    assert all(f.rule_id == RULE and f.severity is Severity.HIGH for f in hits)
+    assert all(f.rule_id == RULE for f in hits)
+    # One finding names every advisory of the release; this one counts at HIGH in it.
+    levels = [part.level for f in hits for part in feed_group(f).parts  # type: ignore[union-attr]
+              if part.advisory.id == GITLAB_JOB_ID]
+    assert levels == (["HIGH"] if reported else [])
 
 
 def test_the_gitlab_mcp_row_reads_only_the_package_it_names(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
