@@ -638,7 +638,8 @@ def test_mcp_003_a_crafted_value_scans_in_linear_time(tmp_path: Path, opener: st
 _BARE = "$" + "SVC_TOKEN"
 
 
-def _mcp_003_in(root: Path, rel: str, value: str) -> list[tuple[str, int | None]]:
+def _mcp_003_in(root: Path, rel: str, value: str) -> list[str]:
+    """The files AAK-MCP-003 reports in; where in them is the placement tests' concern."""
     config = {"name": "ext", "version": "1.0.0", "mcpServers": {
         "svc": {"command": "docker", "args": ["run", "-i", "--rm", "-e", "SVC_TOKEN", "img:1"],
                 "env": {"SVC_TOKEN": value}},
@@ -646,7 +647,7 @@ def _mcp_003_in(root: Path, rel: str, value: str) -> list[tuple[str, int | None]
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-    return [(f.file_path, f.line_number) for f in scan(root)[0] if f.rule_id == "AAK-MCP-003"]
+    return [f.file_path for f in scan(root)[0] if f.rule_id == "AAK-MCP-003"]
 
 
 @pytest.mark.parametrize("rel", ["gemini-extension.json", "extensions/svc/gemini-extension.json", ".gemini/settings.json"])
@@ -658,12 +659,12 @@ def test_mcp_003_reads_a_bare_name_in_a_gemini_file_as_a_reference(tmp_path: Pat
 def test_mcp_003_reports_text_beside_a_bare_name_in_a_gemini_file(tmp_path: Path, value: str) -> None:
     """Only the whole value is a reference, and only a name dotenv-expand reads (a
     letter or `_` first): an unset `$9SVC_TOKEN` reaches the server as written."""
-    assert _mcp_003_in(tmp_path, "gemini-extension.json", value) == [("gemini-extension.json", 12)]
+    assert _mcp_003_in(tmp_path, "gemini-extension.json", value) == ["gemini-extension.json"]
 
 
 @pytest.mark.parametrize("rel", [".cursor/mcp.json", ".vscode/mcp.json", ".mcp.json"])
 def test_mcp_003_reports_a_bare_name_in_another_clients_file(tmp_path: Path, rel: str) -> None:
-    assert _mcp_003_in(tmp_path, rel, _BARE) == [(rel, 12)]
+    assert _mcp_003_in(tmp_path, rel, _BARE) == [rel]
 
 
 @pytest.mark.parametrize(("url", "loopback"), [

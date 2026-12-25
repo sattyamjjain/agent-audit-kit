@@ -951,6 +951,11 @@ def test_secret_007_reads_a_config_whose_suffix_is_upper_case(tmp_path: Path) ->
 _BARE = "$" + "SVC_TOKEN"
 
 
+def _secret_007_files(root: Path) -> list[str]:
+    """The files AAK-SECRET-007 reports in; where in them is the placement tests' concern."""
+    return [path for path, _line in _secret_007(root)]
+
+
 def _env_literal_config(root: Path, rel: str, value: str) -> None:
     config = {"name": "ext", "version": "1.0.0", "mcpServers": {
         "svc": {"command": "docker", "args": ["run", "-i", "--rm", "-e", "SVC_TOKEN", "img:1"],
@@ -965,7 +970,7 @@ def _env_literal_config(root: Path, rel: str, value: str) -> None:
 def test_secret_007_reads_a_bare_name_in_a_gemini_file_as_a_reference(tmp_path: Path, rel: str) -> None:
     _env_literal_config(tmp_path, rel, _BARE)
 
-    assert _secret_007(tmp_path) == []
+    assert _secret_007_files(tmp_path) == []
 
 
 @pytest.mark.parametrize("value", ["pa" + _BARE, _BARE + "-live", "$" + "9SVC_TOKEN", _varied(32)])
@@ -974,14 +979,14 @@ def test_secret_007_reports_text_beside_a_bare_name_in_a_gemini_file(tmp_path: P
     letter or `_` first): an unset `$9SVC_TOKEN` reaches the server as written."""
     _env_literal_config(tmp_path, "gemini-extension.json", value)
 
-    assert _secret_007(tmp_path) == [("gemini-extension.json", 12)]
+    assert _secret_007_files(tmp_path) == ["gemini-extension.json"]
 
 
 @pytest.mark.parametrize("rel", ["claude_desktop_config.json", ".cursor/mcp.json", ".vscode/mcp.json", "mcp.json"])
 def test_secret_007_reports_a_bare_name_in_another_clients_file(tmp_path: Path, rel: str) -> None:
     _env_literal_config(tmp_path, rel, _BARE)
 
-    assert _secret_007(tmp_path) == [(rel, 12)]
+    assert _secret_007_files(tmp_path) == [rel]
 
 
 # ---------------------------------------------------------------------------
