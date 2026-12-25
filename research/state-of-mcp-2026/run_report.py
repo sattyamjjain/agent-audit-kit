@@ -18,7 +18,8 @@ This harness does NOT contain a scanner. It REUSES:
 Corpus = two provenance-tracked sources, deduped by config content:
   1. ``benchmarks/data`` — GitHub-crawled ``.mcp.json`` files (existing).
   2. ``research/state-of-mcp-2026/corpus/registry-manifest.json`` — official MCP
-     Registry latest-version servers (see ``fetch_registry.py``).
+     Registry servers: since report v2.0 the registry as it stood at the manifest's
+     ``as_of`` time, rebuilt from a complete walk (see ``fetch_registry.py``).
 
 Reproduce (offline, deterministic — no network, no LLM):
     python research/state-of-mcp-2026/run_report.py \

@@ -83,8 +83,11 @@ own. It reuses:
 - `agent_audit_kit.engine.run_scan` — the scan entrypoint the `scan` CLI drives.
 - `agent_audit_kit.rules.builtin.RULES` — rule titles, severities, families.
 - the committed corpus manifest
-  `research/state-of-mcp-2026/corpus/registry-manifest.json` (1,641 servers,
-  fetched 2026-07-26 from `https://registry.modelcontextprotocol.io/v0/servers`).
+  `research/state-of-mcp-2026/corpus/registry-slice-2026-07-26.json` (1,641 servers,
+  fetched 2026-07-26 from `https://registry.modelcontextprotocol.io/v0/servers`). That
+  walk stopped at its 40-page cap, so the 1,641 are the registry's first 40 pages in
+  name order (`ac.` to `com.clauxel.`), not the whole registry; the slice below is
+  drawn from them.
 
 ### Pre-registered benign predicate
 

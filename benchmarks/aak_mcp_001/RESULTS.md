@@ -9,6 +9,13 @@
 > `-Subscription-Key` headers; report v1.10 counts an entry's own `oauth` setup as a
 > declared scheme. Steps 0 and 1 are re-derived on the v1.10 rule and scan
 > (2026-12-20); the probe, the sample and their tables are kept as recorded.
+>
+> **Corpus.** Every step reads the corpus of report v1.0 to v1.10, whose registry
+> half was the registry's first 40 pages in name order
+> (`corpus/registry-slice-2026-07-26.json`), and Step 0 checks itself against report
+> v1.10's figures. Report v2.0 replaced that half with the whole registry of
+> 2026-07-26, where the headline is lower, so these figures describe the old corpus
+> and are not the report's current ones.
 
 ## Status: Steps 2 and 3 pending
 

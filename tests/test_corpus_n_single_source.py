@@ -40,14 +40,14 @@ _SURFACES = (
     "docs/DISTRIBUTION-CHECKLIST.md",
 )
 
-# A comma-formatted four-digit number immediately preceding "(MCP|Model Context
+# A comma-formatted number of four or more digits immediately preceding "(MCP|Model Context
 # Protocol) server" — i.e. the corpus-size claim ("2,303 distinct public MCP server
 # configs"). Deliberately narrow so per-metric numbers ("1,205 ... remote server",
 # "1,641 ... registry servers") are not swept in.
 _MARKER_RE = re.compile(r"<!--\s*report:[a-z0-9-]+\s*-->(.*?)<!--\s*/report\s*-->", re.DOTALL)
 
 _CORPUS_CLAIM_RE = re.compile(
-    r"(\d,\d{3})\s+(?:distinct\s+)?(?:public\s+)?(?:MCP|Model Context Protocol)\s+server"
+    r"(?<![\d,])(\d{1,3}(?:,\d{3})+)\s+(?:distinct\s+)?(?:public\s+)?(?:MCP|Model Context Protocol)\s+server"
 )
 
 

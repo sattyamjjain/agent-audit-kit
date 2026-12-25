@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-25
 ---
 # Benchmarks and research
 
@@ -19,7 +19,7 @@ honestly, and the traps. Related pages: [rule-registry](rule-registry.md) (held 
 
 | Measurement | Receipt | Headline |
 |---|---|---|
-| State of MCP Security 2026 | `research/state-of-mcp-2026/` (REPORT.md, PREVALENCE.md, `results.json`, the PDF and its stamp) | Report v1.10. Of 2,303 public MCP server configs, 1,166 (50.6%) declare no credential or recognised auth header for a remote server. Corpus collected 2026-07-26. |
+| State of MCP Security 2026 | `research/state-of-mcp-2026/` (REPORT.md, PREVALENCE.md, `results.json`, the PDF and its stamp) | Report v2.0. Of 18,146 public MCP server configs, 7,426 (40.9%) declare no credential or recognised auth header for a remote server. Corpus at 2026-07-26: the GitHub crawl of that day, and the registry as it stood then, rebuilt from a complete walk on 2026-12-25. v1.0 to v1.10 read only the registry's first 40 pages and said 50.6%. |
 | Benign-slice false positives | `benchmarks/false_positive/` | 535 configs, 1 HIGH/CRITICAL finding, hand-judged a true positive: 0 of 1, Wilson 95% [0.0%, 79.3%]. |
 | Instruction-file slice | `benchmarks/false_positive/instruction_files/` | 888 repos, 1,417 files, 29 HIGH/CRITICAL findings on 15 repos, awaiting Sattyam's blind verdicts. No rate yet. |
 | MCPTox recall | `benchmarks/mcptox/` | Post-tuning: 926 of 1,348 poisoned tools (68.7%) get a finding; 63 of 353 clean tools (17.8%) do too. |
@@ -47,8 +47,9 @@ each weekly snapshot until someone re-renders it.
   own OAuth setup counts as a declared scheme too; the wording stays, because each counted config
   still has a remote server with no credential, recognised header or OAuth setup
   ([why](../decisions/2026-12-20-mcp-001-counts-an-entrys-own-oauth-setup.md)).
-- Name the unit. 1,166 counts configs (v1.1 on); 1,311 counts hits, where a hit is one config and server
-  pair (v1.0). Give the dates with the numbers: corpus 2026-07-26, probe 2026-10-11, 77 days apart.
+- Name the unit. 7,426 counts configs (v2.0), as 1,166 did (v1.1 to v1.10); 1,311 counts hits, where a hit
+  is one config and server pair (v1.0). Give the dates with the numbers: corpus 2026-07-26, probe
+  2026-10-11, 77 days apart. The probe read v1.0's hits, from a corpus whose registry half was the 40-page slice.
 - The probe is Sattyam's own, run with AAK's probe script. Outside studies are named (Knostic, Censys,
   Astrix), and any reading of Censys as "about 100% open" is his inference
   ([why](../decisions/2026-11-14-probe-is-sattyams-own.md)).
@@ -92,8 +93,20 @@ each weekly snapshot until someone re-renders it.
   changed" text. A first draft once blamed one config for two configs' changes.
 - Dated records stay as they were: launch files, the submitted Black Hat abstracts, released CHANGELOG
   lines, earlier "What changed" sections, a dated adjudication. Unposted drafts are reworded.
-- Versions so far: v1.0 on 2026-08-17, v1.10 on 2026-12-21. Most bumps came from new rules or pins firing
-  on the corpus (v1.2 one config, v1.6 seven configs).
+- Versions so far: v1.0 on 2026-08-17, v1.10 on 2026-12-21, v2.0 on 2026-12-25. Most bumps came from new
+  rules or pins firing on the corpus (v1.2 one config, v1.6 seven configs). v2.0 replaced the registry
+  half, so its figures are not comparable with v1.x's.
+- A registry manifest comes from a complete walk: the fetcher reads until the registry returns no
+  `nextCursor`, has no page cap or target, refuses a cached walk that stopped early unless asked
+  (`--allow-slice`), and records `complete_walk` in the manifest. The registry lists servers in name
+  order, so a capped walk is not a sample: v1.0 to v1.10's 40 pages (`ac.` to `com.clauxel.`) ran 64.1%
+  on the headline rule, against 39.5% for the rest of the 2026-07-26 registry.
+- A past date's registry is rebuilt from a later complete walk with `--as-of`: each server's newest
+  version published by then, if it was active then. The registry keeps no record of a deleted server, so
+  the rebuild misses those; say so wherever the figure is quoted.
+- The FP benign slice (`benchmarks/false_positive/`) and the AAK-MCP-001 probe still read the 40-page
+  slice, kept as `corpus/registry-slice-2026-07-26.json`: their adjudications and probe rows are keyed on
+  it. Re-basing either on the full registry is a new measurement, not a regeneration.
 
 ## What can move which benchmark
 

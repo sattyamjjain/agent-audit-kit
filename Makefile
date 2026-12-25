@@ -46,9 +46,10 @@ report-pdf:
 report-pdf-check:
 	@python scripts/render_report_pdf.py --check
 
-## corpus: refresh the MCP Registry corpus manifest (the one network step)
+## corpus: refresh the MCP Registry corpus manifest (the one network step). The walk
+## runs until the registry returns no cursor: every page, no cap.
 corpus:
-	python $(RESEARCH)/fetch_registry.py --target 5000
+	python $(RESEARCH)/fetch_registry.py
 
 ## report-figures-check: fail if a governed report figure is stated outside a
 ## `report:` marker. report-check guards results.json against the corpus; this

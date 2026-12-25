@@ -424,9 +424,12 @@ def test_prose_surface_states_the_current_headline(rel: str) -> None:
     text = (REPO_ROOT / rel).read_text(encoding="utf-8")
     exp = _expected()
     # 52.3% / 1,205 / 1,217 sat in the Show HN title for a week in 2026-08; the
-    # rest are report v1.0's headline, MCP07 and unpinned-launch figures.
+    # rest are report v1.0's headline, MCP07 and unpinned-launch figures, and
+    # v1.1 to v1.10's headline and critical figures from the 40-page slice. 50.6%
+    # itself may appear: the drafts quote it as the figure v2.0 corrected.
     stale = re.findall(
-        r"\b52\.3%|\b1,205\b|\b1,217\b|\b52\.1%|\b1,201\b|\b52\.7%|\b1,213\b|\b99\.8%",
+        r"\b52\.3%|\b1,205\b|\b1,217\b|\b52\.1%|\b1,201\b|\b52\.7%|\b1,213\b|\b99\.8%"
+        r"|\b1,166\b|\b51\.5%|\b1,186\b",
         text,
     )
     assert not stale, (
@@ -643,28 +646,50 @@ def test_whats_changed_table_adds_up() -> None:
     )
 
 
-# Sentences whose truth rests on a figure crossing 50% rather than on its value.
-# v1.1's 50.6% no-auth and 51.4% critical still support them, narrowly. Since
-# v1.9 the no-auth claims say what AAK-MCP-001 reads (no credential or
-# recognised auth header in the config), not that the server has no auth.
-_HALF_CLAIMS = (
+# Sentences whose truth rests on a figure crossing a threshold rather than on its
+# value. Up to v1.10 they said "more than half", on a corpus whose registry half
+# was the registry's first 40 pages in name order (50.6% no-auth, 51.5% critical).
+# v2.0 scans the whole 2026-07-26 registry, both figures fall below half, and the
+# claims say "more than 2 in 5". Since v1.9 the no-auth claims say what
+# AAK-MCP-001 reads (no credential or recognised auth header in the config), not
+# that the server has no auth.
+_SHARE_CLAIMS = (
     ("research/state-of-mcp-2026/REPORT.md",
-     "more than half of public MCP configs declare no credential or recognised auth "
+     "more than 2 in 5 public MCP configs declare no credential or recognised auth "
      "header for a remote server",
-     "noauth-pct"),
+     "noauth-pct", 40),
     ("research/state-of-mcp-2026/PREVALENCE.md",
-     "More than 1 in 2 declare no credential or recognised auth header for a remote server",
-     "noauth-pct"),
+     "More than 2 in 5 declare no credential or recognised auth header for a remote server",
+     "noauth-pct", 40),
     ("research/state-of-mcp-2026/PREVALENCE.md",
-     "more than half ship a critical-severity flaw", "critical-pct"),
+     "more than 2 in 5 ship a critical-severity flaw", "critical-pct", 40),
+)
+
+# Claims the corpus no longer supports. A surface that still makes one quotes the
+# 40-page slice, not the registry.
+_RETIRED_CLAIMS = (
+    "more than half of public MCP configs",
+    "More than 1 in 2",
+    "more than half ship a critical",
+    "the largest snapshot we know of",
+    "up from 710 on 2026-07-19",
 )
 
 
-@pytest.mark.parametrize(("rel", "claim", "key"), _HALF_CLAIMS)
-def test_more_than_half_claims_hold(rel: str, claim: str, key: str) -> None:
+@pytest.mark.parametrize(("rel", "claim", "key", "floor"), _SHARE_CLAIMS)
+def test_share_claims_hold(rel: str, claim: str, key: str, floor: float) -> None:
     text = " ".join(_rendered((REPO_ROOT / rel).read_text(encoding="utf-8")).split())
-    assert claim in text, f"{rel} no longer says {claim!r}; update _HALF_CLAIMS"
-    assert _expected()[key] > 50, f"{rel} says {claim!r}, but {key} is {_expected()[key]}%"
+    assert claim in text, f"{rel} no longer says {claim!r}; update _SHARE_CLAIMS"
+    assert _expected()[key] > floor, f"{rel} says {claim!r}, but {key} is {_expected()[key]}%"
+
+
+@pytest.mark.parametrize("rel", MARKER_FILES + PROSE_SURFACES)
+def test_retired_claims_stay_retired(rel: str) -> None:
+    text = " ".join((REPO_ROOT / rel).read_text(encoding="utf-8").split())
+    # Earlier What-changed sections are dated records and may quote them.
+    text = text.split("## What changed in v", 1)[0]
+    found = [c for c in _RETIRED_CLAIMS if c in text]
+    assert not found, f"{rel} still makes {found}, which only the 40-page slice supported"
 
 
 def test_headline_table_severities_match_the_registry() -> None:

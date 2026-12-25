@@ -9,10 +9,10 @@ no credential in the config at all, because the client runs OAuth at connect
 time, so its correct config fires too. This module measures how much of the
 headline rests on that. It does not change the rule.
 
-Step 0 re-derives the published numbers from a fresh scan of the same corpus
-the report used, iterated exactly as ``run_report.aggregate`` iterates it (its
+Step 0 re-derives the published numbers from a fresh scan of the corpus report
+v1.0 to v1.10 used, iterated exactly as ``run_report.aggregate`` iterates it (its
 own ``_config_sources``, ``_content_key`` and ``_scan_text`` are imported, not
-copied), checks them against the committed ``results.json``, and recomputes the
+copied), checks them against report v1.10's figures (``REPORT_V1_10``), and recomputes the
 critical headline under five counterfactuals: every hit wrong, loopback hosts
 exempt, private hosts exempt as well, an https URL without a header downgraded
 below critical, and loopback exempt with https downgraded.
@@ -77,9 +77,18 @@ from agent_audit_kit.scanners import mcp_config  # noqa: E402
 from agent_audit_kit.scanners._helpers import is_loopback_url, iter_mcp_servers  # noqa: E402
 
 RESEARCH = REPO / "research" / "state-of-mcp-2026"
-DEFAULT_MANIFEST = RESEARCH / "corpus" / "registry-manifest.json"
+DEFAULT_MANIFEST = RESEARCH / "corpus" / "registry-slice-2026-07-26.json"
 DEFAULT_CACHE = RESEARCH / "cache"
-REPORT_RESULTS = RESEARCH / "results.json"
+# The report's figures for the corpus this probe reads. Report v2.0 replaced the
+# 40-page registry slice with the whole registry of 2026-07-26, so the committed
+# research/state-of-mcp-2026/results.json no longer describes this corpus; the
+# check compares against the last report version that did.
+REPORT_V1_10 = {
+    "distinct_configs_scanned": 2303,
+    "auth_profile_2026_07_28": {"no_authentication": {"n": 1166}},
+    "configs_with_critical": 1186,
+    "configs_with_critical_pct": 51.5,
+}
 RESULTS_JSON = HERE / "results.json"
 
 RULE = "AAK-MCP-001"
@@ -485,15 +494,14 @@ def build_results(corpus: Path, manifest: Path | None,
                   configs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """The committed aggregate. Deterministic: no clock, no paths, sorted keys."""
     configs = scan_corpus(corpus, manifest) if configs is None else configs
-    published = (
-        json.loads(REPORT_RESULTS.read_text(encoding="utf-8")) if REPORT_RESULTS.is_file() else None
-    )
+    published = REPORT_V1_10
     src = Counter(c["source"] for c in configs)
     return {
         "tool": "agent-audit-kit",
         "rule": RULE,
         "corpus": {
-            "same_as": "research/state-of-mcp-2026/results.json (run_report.py iteration order)",
+            "same_as": "State of MCP report v1.0 to v1.10's corpus, the registry's first 40 pages "
+                       "(run_report.py iteration order)",
             "distinct_configs": len(configs),
             "by_source": dict(sorted(src.items())),
         },
@@ -872,7 +880,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {n} redacted records to {args.population_out} (0 secret-pattern matches)")
     print(_summary(data))
     if mismatches:
-        print(f"MISMATCH vs research/state-of-mcp-2026/results.json: {mismatches}", file=sys.stderr)
+        print(f"MISMATCH vs report v1.10 (REPORT_V1_10): {mismatches}", file=sys.stderr)
         return 1
     return 0
 

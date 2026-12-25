@@ -3,59 +3,63 @@
   "corpus": "benchmarks/data",
   "corpus_sources": {
     "crawl": 664,
-    "registry": 1639
+    "registry": 17482
   },
-  "corpus_total_candidates": 2389,
-  "distinct_configs_scanned": 2303,
-  "duplicates_removed": 85,
+  "corpus_total_candidates": 18233,
+  "distinct_configs_scanned": 18146,
+  "duplicates_removed": 86,
   "unparseable_removed": 1,
   "grade_distribution": {
-    "A": 790,
-    "B": 1283,
-    "C": 101,
-    "D": 46,
+    "A": 10278,
+    "B": 7233,
+    "C": 503,
+    "D": 49,
     "F": 83
   },
-  "configs_with_critical": 1186,
-  "configs_with_critical_pct": 51.5,
-  "configs_with_high": 112,
-  "configs_with_high_pct": 4.9,
+  "configs_with_critical": 7449,
+  "configs_with_critical_pct": 41.1,
+  "configs_with_high": 175,
+  "configs_with_high_pct": 1.0,
   "severity_totals": {
-    "critical": 1293,
-    "high": 205,
-    "medium": 4941,
-    "low": 424
+    "critical": 7556,
+    "high": 276,
+    "medium": 29746,
+    "low": 1222
   },
   "transport_distribution": {
-    "streamable-http": 1726,
-    "stdio": 1347,
-    "sse": 62,
+    "stdio": 9836,
+    "streamable-http": 8660,
+    "sse": 482,
     "unknown": 7
   },
   "rule_family_distribution": {
     "AAK-MCP": {
-      "configs": 2300,
-      "pct": 99.9
+      "configs": 18143,
+      "pct": 100.0
     },
     "AAK-OAUTH": {
-      "configs": 424,
-      "pct": 18.4
+      "configs": 1221,
+      "pct": 6.7
     },
     "AAK-SUPPLY": {
-      "configs": 296,
-      "pct": 12.9
+      "configs": 652,
+      "pct": 3.6
     },
     "AAK-TRANSPORT": {
-      "configs": 53,
-      "pct": 2.3
+      "configs": 504,
+      "pct": 2.8
     },
     "AAK-AIACT50": {
-      "configs": 8,
-      "pct": 0.3
+      "configs": 36,
+      "pct": 0.2
+    },
+    "AAK-AZURE": {
+      "configs": 10,
+      "pct": 0.1
     },
     "AAK-SECRET": {
       "configs": 4,
-      "pct": 0.2
+      "pct": 0.0
     },
     "AAK-COMPOSE": {
       "configs": 1,
@@ -72,24 +76,24 @@
   },
   "category_hit_rate": {
     "mcp-config": {
-      "configs": 2300,
-      "pct": 99.9
+      "configs": 18143,
+      "pct": 100.0
     },
     "supply-chain": {
-      "configs": 300,
-      "pct": 13.0
+      "configs": 691,
+      "pct": 3.8
     },
     "transport-security": {
-      "configs": 53,
-      "pct": 2.3
+      "configs": 504,
+      "pct": 2.8
     },
     "legal-compliance": {
-      "configs": 8,
-      "pct": 0.3
+      "configs": 36,
+      "pct": 0.2
     },
     "secret-exposure": {
       "configs": 4,
-      "pct": 0.2
+      "pct": 0.0
     },
     "composition": {
       "configs": 1,
@@ -102,242 +106,274 @@
   },
   "owasp_mcp_hit_rate": {
     "MCP07:2025": {
-      "configs": 1598,
-      "pct": 69.4
+      "configs": 8679,
+      "pct": 47.8
     },
     "MCP04:2025": {
-      "configs": 467,
-      "pct": 20.3
+      "configs": 8561,
+      "pct": 47.2
     },
     "MCP01:2025": {
-      "configs": 453,
-      "pct": 19.7
+      "configs": 1280,
+      "pct": 7.1
     },
     "MCP05:2025": {
-      "configs": 205,
-      "pct": 8.9
+      "configs": 612,
+      "pct": 3.4
     },
     "MCP02:2025": {
-      "configs": 20,
-      "pct": 0.9
+      "configs": 23,
+      "pct": 0.1
     },
     "MCP09:2025": {
       "configs": 3,
-      "pct": 0.1
+      "pct": 0.0
     },
     "MCP10:2025": {
       "configs": 2,
-      "pct": 0.1
+      "pct": 0.0
     },
     "MCP03:2025": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "MCP06:2025": {
       "configs": 1,
       "pct": 0.0
     }
   },
   "auth_profile_2026_07_28": {
     "no_authentication": {
-      "n": 1166,
-      "denominator": 2303,
-      "pct": 50.6
+      "n": 7426,
+      "denominator": 18146,
+      "pct": 40.9
     },
     "rfc9728_prm_discovery": {
       "n": 0,
-      "denominator": 2303,
+      "denominator": 18146,
       "pct": 0.0
     },
     "remote_configs": {
-      "n": 1648,
-      "denominator": 2303,
-      "pct": 71.6
+      "n": 9002,
+      "denominator": 18146,
+      "pct": 49.6
     },
     "remote_inline_credential": {
-      "n": 424,
-      "denominator": 1648,
-      "pct": 25.7
+      "n": 1221,
+      "denominator": 9002,
+      "pct": 13.6
     },
     "sse_transport_stateless_break_proxy": {
-      "n": 47,
-      "denominator": 2303,
-      "pct": 2.0
+      "n": 477,
+      "denominator": 18146,
+      "pct": 2.6
     },
     "removal_clock_features_measured_from_config": {
       "n": 0,
-      "denominator": 2303,
+      "denominator": 18146,
       "pct": 0.0
     }
   },
   "top_misconfigurations": [
     {
-      "rule_id": "AAK-MCP-001",
-      "title": "Remote MCP server without authentication",
-      "severity": "critical",
-      "configs": 1166,
-      "config_pct": 50.6
-    },
-    {
       "rule_id": "AAK-MCP-005",
       "title": "MCP server uses npx/uvx to fetch and execute remote packages",
       "severity": "medium",
-      "configs": 450,
-      "config_pct": 19.5
+      "configs": 8190,
+      "config_pct": 45.1
+    },
+    {
+      "rule_id": "AAK-MCP-001",
+      "title": "Remote MCP server without authentication",
+      "severity": "critical",
+      "configs": 7426,
+      "config_pct": 40.9
     },
     {
       "rule_id": "AAK-OAUTH-008",
       "title": "MCP OAuth surface with no RFC 9728 Protected Resource Metadata discovery",
       "severity": "low",
-      "configs": 424,
-      "config_pct": 18.4
+      "configs": 1221,
+      "config_pct": 6.7
     },
     {
       "rule_id": "AAK-SUPPLY-001",
       "title": "MCP server package not pinned to exact version",
       "severity": "medium",
-      "configs": 296,
-      "config_pct": 12.9
+      "configs": 652,
+      "config_pct": 3.6
     },
     {
       "rule_id": "AAK-MCP-006",
       "title": "MCP server command uses relative path",
       "severity": "medium",
-      "configs": 167,
-      "config_pct": 7.3
+      "configs": 560,
+      "config_pct": 3.1
+    },
+    {
+      "rule_id": "AAK-TRANSPORT-003",
+      "title": "Deprecated SSE transport in use",
+      "severity": "medium",
+      "configs": 477,
+      "config_pct": 2.6
     },
     {
       "rule_id": "AAK-MCP-STDIO-LAUNCHER-INJECT-001",
       "title": "MCP stdio server launches a shell-style interpreter with an exec flag or interpolated args",
       "severity": "high",
       "configs": 49,
-      "config_pct": 2.1
-    },
-    {
-      "rule_id": "AAK-TRANSPORT-003",
-      "title": "Deprecated SSE transport in use",
-      "severity": "medium",
-      "configs": 47,
-      "config_pct": 2.0
+      "config_pct": 0.3
     },
     {
       "rule_id": "AAK-MCP-003",
       "title": "MCP server environment exposes secrets",
       "severity": "high",
+      "configs": 31,
+      "config_pct": 0.2
+    },
+    {
+      "rule_id": "AAK-TRANSPORT-004",
+      "title": "Session token in URL query parameter",
+      "severity": "high",
       "configs": 27,
-      "config_pct": 1.2
+      "config_pct": 0.1
     },
     {
-      "rule_id": "AAK-MCP-SERENA-CVE-2026-49471-001",
-      "title": "Serena MCP toolkit below 1.5.2 (unauthenticated dashboard \u2192 DNS-rebinding RCE)",
-      "severity": "high",
-      "configs": 19,
-      "config_pct": 0.8
-    },
-    {
-      "rule_id": "AAK-MCP-004",
-      "title": "Excessive number of MCP servers declared",
-      "severity": "high",
-      "configs": 12,
-      "config_pct": 0.5
+      "rule_id": "AAK-AIACT50-001",
+      "title": "Conversational agent surface with no AI-disclosure to the user",
+      "severity": "medium",
+      "configs": 22,
+      "config_pct": 0.1
     }
   ],
   "rule_hit_rate": {
     "AAK-MCP-ATTEST-001": {
-      "configs": 2300,
-      "pct": 99.9
-    },
-    "AAK-MCP-001": {
-      "configs": 1166,
-      "pct": 50.6
+      "configs": 18143,
+      "pct": 100.0
     },
     "AAK-MCP-005": {
-      "configs": 450,
-      "pct": 19.5
+      "configs": 8190,
+      "pct": 45.1
+    },
+    "AAK-MCP-001": {
+      "configs": 7426,
+      "pct": 40.9
     },
     "AAK-OAUTH-008": {
-      "configs": 424,
-      "pct": 18.4
+      "configs": 1221,
+      "pct": 6.7
     },
     "AAK-SUPPLY-001": {
-      "configs": 296,
-      "pct": 12.9
+      "configs": 652,
+      "pct": 3.6
     },
     "AAK-MCP-006": {
-      "configs": 167,
-      "pct": 7.3
+      "configs": 560,
+      "pct": 3.1
+    },
+    "AAK-TRANSPORT-003": {
+      "configs": 477,
+      "pct": 2.6
     },
     "AAK-MCP-STDIO-LAUNCHER-INJECT-001": {
       "configs": 49,
-      "pct": 2.1
-    },
-    "AAK-TRANSPORT-003": {
-      "configs": 47,
-      "pct": 2.0
-    },
-    "AAK-MCP-003": {
-      "configs": 27,
-      "pct": 1.2
-    },
-    "AAK-MCP-SERENA-CVE-2026-49471-001": {
-      "configs": 19,
-      "pct": 0.8
-    },
-    "AAK-MCP-004": {
-      "configs": 12,
-      "pct": 0.5
-    },
-    "AAK-MCP-002": {
-      "configs": 9,
-      "pct": 0.4
-    },
-    "AAK-MCP-BROWSER-ATTACH-001": {
-      "configs": 6,
       "pct": 0.3
     },
-    "AAK-AIACT50-001": {
-      "configs": 5,
-      "pct": 0.2
-    },
-    "AAK-SECRET-004": {
-      "configs": 4,
+    "AAK-MCP-003": {
+      "configs": 31,
       "pct": 0.2
     },
     "AAK-TRANSPORT-004": {
-      "configs": 4,
-      "pct": 0.2
+      "configs": 27,
+      "pct": 0.1
+    },
+    "AAK-AIACT50-001": {
+      "configs": 22,
+      "pct": 0.1
+    },
+    "AAK-MCP-SERENA-CVE-2026-49471-001": {
+      "configs": 19,
+      "pct": 0.1
+    },
+    "AAK-MCP-CRYPTOAPIS-CVE-2026-138026-001": {
+      "configs": 13,
+      "pct": 0.1
+    },
+    "AAK-MCP-004": {
+      "configs": 12,
+      "pct": 0.1
     },
     "AAK-AIACT50-002": {
-      "configs": 3,
+      "configs": 10,
       "pct": 0.1
+    },
+    "AAK-AZURE-MCP-001": {
+      "configs": 10,
+      "pct": 0.1
+    },
+    "AAK-MCP-002": {
+      "configs": 9,
+      "pct": 0.0
+    },
+    "AAK-MCP-BROWSER-ATTACH-001": {
+      "configs": 6,
+      "pct": 0.0
+    },
+    "AAK-AIACT50-003": {
+      "configs": 4,
+      "pct": 0.0
+    },
+    "AAK-SECRET-004": {
+      "configs": 4,
+      "pct": 0.0
     },
     "AAK-MCP-009": {
       "configs": 3,
-      "pct": 0.1
+      "pct": 0.0
     },
     "AAK-MCP-APIFY-CVE-2026-46341-001": {
       "configs": 3,
-      "pct": 0.1
+      "pct": 0.0
     },
     "AAK-MCP-GATEWAY-DEPLOY-001": {
       "configs": 3,
-      "pct": 0.1
+      "pct": 0.0
     },
     "AAK-MCP-GEMINIMCPTOOL-CVE-2026-142216-001": {
       "configs": 3,
-      "pct": 0.1
+      "pct": 0.0
+    },
+    "AAK-MCP-MSSQL-CVE-2026-63129-001": {
+      "configs": 3,
+      "pct": 0.0
+    },
+    "AAK-MCP-DBHUB-CVE-2026-142225-001": {
+      "configs": 2,
+      "pct": 0.0
     },
     "AAK-MCP-K8S-CVE-2026-61459-001": {
       "configs": 2,
-      "pct": 0.1
+      "pct": 0.0
     },
     "AAK-MCP-N8NMCP-CVE-2026-54052-001": {
       "configs": 2,
-      "pct": 0.1
+      "pct": 0.0
+    },
+    "AAK-MCP-ODOOMCP-CVE-2026-108861-001": {
+      "configs": 2,
+      "pct": 0.0
     },
     "AAK-MCP-REPOMIX-CVE-2026-49988-001": {
       "configs": 2,
-      "pct": 0.1
+      "pct": 0.0
     },
     "AAK-SECRET-008": {
       "configs": 2,
-      "pct": 0.1
+      "pct": 0.0
+    },
+    "AAK-TRANSPORT-002": {
+      "configs": 2,
+      "pct": 0.0
     },
     "AAK-COMPOSE-001": {
       "configs": 1,
@@ -347,7 +383,39 @@
       "configs": 1,
       "pct": 0.0
     },
+    "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
     "AAK-MCP-AWSAPIMCP-CVE-2026-16584-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-BRILLIANTDIRECTORIES-CVE-2026-148510-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-CKAN-CVE-2026-73846-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-CKAN-CVE-2026-76812-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-CKAN-CVE-2026-76813-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-CKAN-CVE-2026-92146-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-CODEBASEMEMORY-CVE-2026-114499-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-CONCORD-CVE-2026-154435-001": {
       "configs": 1,
       "pct": 0.0
     },
@@ -355,7 +423,35 @@
       "configs": 1,
       "pct": 0.0
     },
-    "AAK-MCP-DBHUB-CVE-2026-142225-001": {
+    "AAK-MCP-DBHUB-CVE-2026-134803-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-DBHUB-CVE-2026-147691-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-DOCSERVER-CVE-2026-142221-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-DOCSERVER-CVE-2026-142222-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-FLYTO-CVE-2026-67425-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-FLYTO-CVE-2026-77312-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-GENIEACS-CVE-2026-55637-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-140426-001": {
       "configs": 1,
       "pct": 0.0
     },
@@ -363,11 +459,47 @@
       "configs": 1,
       "pct": 0.0
     },
+    "AAK-MCP-JSHOOK-CVE-2026-49856-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-KICAD-CVE-2026-141546-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
     "AAK-MCP-N8NMCP-CVE-2026-144960-001": {
       "configs": 1,
       "pct": 0.0
     },
+    "AAK-MCP-OBSIDIANSYNC-CVE-2026-77283-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-PGEDGE-PLPERL-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-POWERSHELL-CVE-2026-137184-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-PRAISONAI-CVE-2026-145055-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-PRAISONAI-CVE-2026-61427-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
     "AAK-MCP-RUFLO-CVE-2026-59726-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-STATA-CVE-2026-47708-001": {
+      "configs": 1,
+      "pct": 0.0
+    },
+    "AAK-MCP-WINDOWSMCP-CVE-2026-154174-001": {
       "configs": 1,
       "pct": 0.0
     },
@@ -400,10 +532,6 @@
       "pct": 0.0
     },
     "AAK-TRANSPORT-001": {
-      "configs": 1,
-      "pct": 0.0
-    },
-    "AAK-TRANSPORT-002": {
       "configs": 1,
       "pct": 0.0
     }

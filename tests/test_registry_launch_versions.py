@@ -129,7 +129,9 @@ def _write_cache(cache: Path) -> None:
 def test_from_cache_rebuilds_the_records_offline(tmp_path: Path) -> None:
     fr = _fetch_registry()
     _write_cache(tmp_path / "cache")
-    records = {r["name"]: r for r in fr.from_cache(tmp_path / "cache")}
+    rebuilt, complete = fr.from_cache(tmp_path / "cache")
+    assert complete
+    records = {r["name"]: r for r in rebuilt}
     assert set(records) == {"io.example/server", "io.example/tool"}
     assert _entry(records["io.example/server"]["config"])["args"] == ["-y", "pkg@1.1.0"]
     assert _entry(records["io.example/tool"]["config"])["args"] == ["tool@0.3.0"]
