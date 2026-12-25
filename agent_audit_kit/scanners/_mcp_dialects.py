@@ -62,9 +62,12 @@ from ._helpers import (
     loads_jsonc,
     loads_toml,
     mcp_server_maps,
+    placed_at,
     read_text_capped,
     refuse,
     refuse_unread,
+    server_field_offsets,
+    strip_jsonc,
 )
 
 # `zipfile` decompresses an LZMA member (method 14) with the `lzma` module, whose
@@ -226,6 +229,21 @@ class McpFile:
                 line = lines[anchors[name]]
             finding.line_number = line
         return [finding for finding, _key, _name in pending]
+
+    def place_own_fields(self, items: list[tuple[Finding, tuple[str, ...]]]) -> None:
+        """Move each finding to the line of its own server's field in a JSON file.
+
+        Each item is `(finding, spot)`, the spot as `_helpers.server_field_offsets`
+        keys it: `("command", server, command)` or `("env", server, variable, value)`.
+        `place` gave each the first line naming its key, so two servers launched with
+        `npx`, or with an `API_KEY` each, were both reported at the first one's line. A
+        finding whose spot the text does not hold (`placed_at`) keeps that line, and a
+        YAML or TOML file or a bundle keeps every line `place` gave.
+        """
+        if not items or not self.text or self.dialect in _YAML or self.dialect == "codex-toml":
+            return
+        # The file parsed as JSON, so its strings close and `strip_jsonc` cannot raise here.
+        placed_at(self.text, server_field_offsets(strip_jsonc(self.text)), items)
 
 
 def _yaml_key(key: str) -> str:
