@@ -119,8 +119,14 @@ as one CRITICAL.
 
 ## What is public, and when
 
-- The server's name and a link to its repository, the grade, the score, and
-  the Critical, High, Medium and Low totals: from the file's first snapshot.
+- The grade, the score, and the Critical, High, Medium and Low totals: from
+  the file's first snapshot.
+- The server's name and a link to its repository: from the first snapshot for
+  a grade of A, B or C. A server graded D or F is shown as "Server #n (unnamed
+  until notified)", with no repository link and no name in its page's URL,
+  until `benchmarks/disclosure_ledger.json` records a private notice to its
+  maintainer. Its name and link appear at the first weekly snapshot after
+  that. n counts the unnamed rows in table order, from 1, at every snapshot.
 - Rule IDs and per-rule counts: 90 days after the maintainer was privately
   notified, as recorded in `benchmarks/disclosure_ledger.json`, or sooner if the
   ledger records a fix. A server with no recorded notice stays withheld however
