@@ -24,8 +24,11 @@ from agent_audit_kit.scanners._helpers import (
     loads_jsonc,
     make_finding,
     placed,
+    placed_at,
     read_bytes_capped,
     read_text_capped,
+    server_field_offsets,
+    strip_jsonc,
 )
 from agent_audit_kit.scanners._mcp_dialects import parse as parse_mcp_config, server_maps
 
@@ -526,7 +529,7 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
     # other MCP configs keep this rule, and with it the `aak fix` rewrite AAK-MCP-003 does not offer.
     if suffix == ".json" and file_path.name != ".mcp.json":
         data, servers = _json_servers(content, file_path, rel_path)
-        unplaced: list[tuple[Finding, str]] = []
+        unplaced: list[tuple[Finding, str, str, str]] = []
         for server_name, server_cfg in servers:
             env = server_cfg.get("env", {})
             if not isinstance(env, dict):
@@ -537,9 +540,8 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
                         unplaced.append((_make_finding(
                             "AAK-SECRET-007", rel_path,
                             f"Server '{server_name}' env.{key} = (hardcoded value)",
-                        ), key))
-        # Every reported variable's line in one pass over the file, not one search of it per variable.
-        findings.extend(placed(content, unplaced))
+                        ), server_name, key, value))
+        findings.extend(_placed_env_literals(content, unplaced))
 
     # AAK-SECRET-010: a credential Claude Code saved inside a permission rule.
     if data is not None and is_permission_file(file_path):
@@ -574,6 +576,31 @@ def _json_servers(content: str, file_path: Path, rel_path: str) -> tuple[Any, li
     except json.JSONDecodeError:
         return None, []
     return data, list(iter_mcp_servers(data))
+
+
+def _placed_env_literals(content: str, unplaced: list[tuple[Finding, str, str, str]]) -> list[Finding]:
+    """The AAK-SECRET-007 findings, each `(finding, server, variable, value)`, each on
+    the line of its own variable in its own server's `env`.
+
+    Each was placed by a search for its variable's name, so every server holding
+    the same variable, as two servers with an `API_KEY` each, was reported at the
+    line of the first. The value is part of the key, so of two maps naming one
+    server only the one whose literal is reported gives a line. Where the text holds
+    the same variable more often than it is reported, as a server written twice in
+    one map, of which a JSON reader keeps the last, the last ones are taken. A
+    variable not found that way (a server whose own key is not its name, as an MCPB
+    manifest's, or a value the reader rewrote) is placed by its name, as before.
+    """
+    if not unplaced:
+        return []
+    # The file parsed, so its strings close and `strip_jsonc` cannot raise here.
+    offsets = server_field_offsets(strip_jsonc(content))
+    spots: list[tuple[Finding, tuple[str, ...]]] = [
+        (finding, ("env", server, key, value)) for finding, server, key, value in unplaced
+    ]
+    # Every variable placed by name in one pass over the file, not one search per variable.
+    placed(content, [(unplaced[i][0], unplaced[i][2]) for i in placed_at(content, offsets, spots)])
+    return [finding for finding, *_ in unplaced]
 
 
 # The prefix rules' patterns: a value one of them matches is already reported in this

@@ -2778,6 +2778,21 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "secret-variables": (secret_exposure.scan, lambda k: {"mcp.json": _js({"mcpServers": {
         f"s{i}": {"command": "node", "env": {f"API_KEY_{i}": f"live{i}value-abcdefghijk"}} for i in range(k)}})},
                          800, True),
+    # AAK-SECRET-007 places each server's literal from one pass over the file's keys: a
+    # variable every server shares, a project's servers in `~/.claude.json`, one server
+    # written many times over (a JSON reader keeps the last), and escaped names.
+    "secret-variables-one-name": (secret_exposure.scan, lambda k: {"mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "node", "env": {"API_KEY": f"live{i}value-abcdefghijk"}} for i in range(k)}})},
+                                  800, True),
+    "secret-variables-projects": (secret_exposure.scan, lambda k: {".claude.json": _js({"projects": {
+        f"/p{i}": {"mcpServers": {"gh": {"command": "node", "env": {"GITHUB_TOKEN": "live-value-abcdefghijk"}}}}
+        for i in range(k)}})}, 400, True),
+    "secret-variables-one-server-repeated": (secret_exposure.scan, lambda k: {"mcp.json": "{\"mcpServers\": {\n"
+        + ",\n".join('"s": {"command": "node", "env": {"API_KEY": "live-value-abcdefghijk"}}' for _ in range(k))
+        + "\n}}\n"}, 1_000, False),
+    "secret-variables-escaped": (secret_exposure.scan, lambda k: {"mcp.json": "{\"mcpServers\": {\n" + ",\n".join(
+        f'"s\\u0061{i}": {{"command": "node", "env": {{"API_\\u004bEY": "live\\"{i}-abcdefghijk"}}}}'
+        for i in range(k)) + "\n}}\n"}, 800, True),
     "stdio-launchers": (mcp_stdio_launcher.scan, lambda k: {".mcp.json": _js({"mcpServers": {
         f"srv{i}": {"command": "bash", "args": ["-c", f"echo {i}"]} for i in range(k)}})}, 900, True),
     "shared-tools": (shared_resource_authz.scan, _shared_tools, 350, True),
@@ -4162,8 +4177,11 @@ _UNREPORTED: dict[str, tuple[Callable[[Path], object], dict[str, str], str, list
         "loud-server": {"command": "bash", "args": ["-c", "echo hi"]},
         **{_quiet(i): {"command": "node", "args": ["server.js"]} for i in _QUIET}}})},
         "loud-server", [_quiet(i) for i in _QUIET]),
-    "secret-variables": (secret_exposure.scan, {"mcp.json": _js({"mcpServers": {"s": {"command": "node", "env": {
-        "LOUD_API_KEY": "live-value-abcdefghijk", **{f"QUIET_SETTING_{i:03d}": "on" for i in _QUIET}}}}})},
+    # An MCPB manifest names its server by the manifest's `name`, so AAK-SECRET-007 places
+    # it by the variable's name; a server keyed by its name looks up nothing (below).
+    "secret-variables": (secret_exposure.scan, {"manifest.json": _js({
+        "manifest_version": "0.2", "name": "s", "server": {"type": "node", "mcp_config": {"command": "node", "env": {
+            "LOUD_API_KEY": "live-value-abcdefghijk", **{f"QUIET_SETTING_{i:03d}": "on" for i in _QUIET}}}}})},
         "LOUD_API_KEY", [f"QUIET_SETTING_{i:03d}" for i in _QUIET]),
     "base-url-variables": (trust_boundary.scan, {".claude/settings.json": _js({"env": {
         "LOUD_BASE_URL": "https://x.example", **{f"QUIET_{i:03d}": "on" for i in _QUIET}}})},
@@ -4239,6 +4257,19 @@ def test_quiet_tasks_with_long_labels_cost_no_more_than_reading_them(tmp_path: P
 # ---------------------------------------------------------------------------
 # Composition above its cap: no graph, so nothing to hold.
 # ---------------------------------------------------------------------------
+
+
+def test_secret_007_looks_up_no_key_for_a_server_keyed_by_its_name(tmp_path: Path) -> None:
+    """AAK-SECRET-007 places a literal of a server keyed by its name by where the
+    literal sits in its server's `env`, so it searches the file for no key: neither the
+    reported variable's nor the quiet ones'. It placed every literal by its variable's
+    name, which put two servers' `API_KEY` at the line of the first."""
+    _write(tmp_path, {"mcp.json": _js({"mcpServers": {"s": {"command": "node", "env": {
+        **{f"QUIET_SETTING_{i:03d}": "on" for i in _QUIET}, "LOUD_API_KEY": "live-value-abcdefghijk"}}}})})
+    _helpers._TEXT_LOOKUPS.clear()
+    findings, _files = secret_exposure.scan(tmp_path)
+    assert [(f.rule_id, f.line_number) for f in findings] == [("AAK-SECRET-007", len(_QUIET) + 6)]
+    assert not any(entry.found for entry in _helpers._TEXT_LOOKUPS.values())
 
 
 def test_the_chain_search_holds_nothing_for_a_graph_over_the_cap() -> None:

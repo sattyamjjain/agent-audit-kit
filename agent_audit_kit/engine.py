@@ -926,8 +926,9 @@ def _drop_env_literals_mcp_003_reports(findings: list[Finding]) -> list[Finding]
     setting or a dummy (under six characters, a placeholder word, a `_TOKENS` name),
     and the JSON files AAK-MCP-003 does not read (a `servers.json` holding an
     `mcpServers` map). A literal is the same when the file and the whole evidence
-    match; the line is not part of the key, though both rules place the variable's
-    first line. As in the passes above, it runs after the `--rules`,
+    match; the line is not part of the key: AAK-SECRET-007 places each literal on
+    its own server's line, AAK-MCP-003 on the first line naming the variable. As in
+    the passes above, it runs after the `--rules`,
     `--exclude-rules` and `ignore_paths` filter and stands down only for a finding at
     or above its own severity, so `--rules AAK-SECRET-007` still reports every
     literal. AAK-MCP-003 carries the same `aak fix` recipe, so the rewrite stays on
