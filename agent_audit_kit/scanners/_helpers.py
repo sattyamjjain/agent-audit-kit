@@ -16,13 +16,13 @@ import unicodedata
 import warnings
 from array import array
 from bisect import bisect_right
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import Context, ContextVar, copy_context
 from itertools import accumulate, chain
 from pathlib import Path
-from typing import AbstractSet, Any, Callable, Iterable, Iterator, NamedTuple, TypeVar
+from typing import AbstractSet, Any, Callable, Iterable, Iterator, NamedTuple, Sequence, TypeVar
 from urllib.parse import unquote
 
 try:
@@ -798,6 +798,104 @@ def newline_line(text: str, offset: int) -> int:
     if entry.past_newlines is None:
         entry.past_newlines = array("q", accumulate(len(part) + 1 for part in text.split("\n")[:-1]))
     return bisect_right(entry.past_newlines, offset) + 1
+
+
+# --- Where each server's own fields sit in a JSON MCP config -------------------------
+#
+# A finding placed by a search for its key (`placed`) takes the first line naming the
+# key, so two servers with an `API_KEY` each were both reported at the first one's
+# line, which GitHub code scanning folds into one alert (#792). One pass over the
+# text finds each server's own `env` entries.
+
+# A JSON string, read whole (a backslash takes the character after it, so no quote or
+# bracket inside one is a token), then, when it is an object's key, the colon after
+# it and its value if that is a string; or a bracket.
+_JSON_STRING = r'"[^"\\]*(?:\\.[^"\\]*)*"'
+_JSON_PIECE_RE = re.compile(rf"({_JSON_STRING})(\s*:\s*({_JSON_STRING})?)?|[\[\]{{}}]")
+
+#: The keys a server keeps its variables under: `env`, and OpenCode's `environment`.
+_SERVER_ENV_KEYS = frozenset({"env", "environment"})
+
+
+def _json_text(token: str) -> str:
+    """The string a JSON string token of a parsed file spells."""
+    return str(json.loads(token, strict=False)) if "\\" in token else token[1:-1]
+
+
+def _server_named(keys: list[str | None]) -> str | None:
+    """The name a reader gives the server whose object is the innermost of `keys`, the
+    keys of the open objects and arrays: that object's own key, or, for a server of a
+    project in Claude Code's `~/.claude.json`, `<name> (project <path>)`, as
+    `_mcp_dialects._claude_user` names it."""
+    if len(keys) == 5 and keys[1] == "projects" and keys[3] == "mcpServers":
+        return f"{keys[4]} (project {keys[2]})"
+    return keys[-1]
+
+
+def server_field_offsets(text: str) -> dict[tuple[str, ...], list[int]]:
+    """Where each server's own `env` entries start in `text`, in file order.
+
+    The keys are `("env", server, variable, value)` for each string variable of a
+    server's `env` (or OpenCode's `environment`, or the `env` inside Zed's older
+    `{"command": {"path", "env"}}`), at the variable's name: the line a search of
+    the text for the name gave a lone server. A server is any object, named as
+    `_server_named` names it, so an object elsewhere in the file under a server's
+    name, holding the same variable and value in an `env`, is counted too.
+
+    One pass over `text`, which is JSON with its comments blanked (`strip_jsonc`):
+    a stack holds, per open object or array, the key it is the value of.
+    """
+    found: dict[tuple[str, ...], list[int]] = {}
+    owners: list[str | None] = []
+    key: str | None = None  # the key whose value is read next
+    for m in _JSON_PIECE_RE.finditer(text):
+        if m.group(1) is None:  # a bracket, which also ends a key whose value was a number
+            if m.group() in "[{":
+                owners.append(key)
+            else:
+                owners.pop()
+            key = None
+            continue
+        if m.group(2) is None:  # a string in an array, which no key comes before
+            continue
+        name, value = _json_text(m.group(1)), m.group(3)
+        if value is None:  # an object, an array, a number or a literal follows
+            key = name
+            continue
+        key = None
+        if owners[-1] in _SERVER_ENV_KEYS:  # never the outermost, whose key is None
+            server = _server_named(owners[:-2] if owners[-2] == "command" else owners[:-1])
+            if server is not None:
+                found.setdefault(("env", server, name, _json_text(value)), []).append(m.start(1))
+    return found
+
+
+def placed_at(
+    text: str, offsets: dict[tuple[str, ...], list[int]], items: Sequence[tuple[Finding, tuple[str, ...]]]
+) -> list[int]:
+    """Give each finding the line of its own spot in `text`; return the indexes of the
+    items left as they were.
+
+    Each item is `(finding, spot)`, the spot a key of `offsets`
+    (`server_field_offsets`). Where the text holds a spot more often than one rule
+    reports it, as a server written twice in one map, of which a JSON reader keeps
+    the last, the last ones are taken, in order. Where it holds a spot less often
+    (a server whose own key is not its name, as an MCPB manifest's, or a value its
+    reader rewrote), the first findings get no line here, for the caller to place.
+    """
+    reported = Counter((finding.rule_id, spot) for finding, spot in items)
+    used: dict[tuple[str, tuple[str, ...]], int] = {}
+    left: list[int] = []
+    for i, (finding, spot) in enumerate(items):
+        tag = (finding.rule_id, spot)
+        at, taken = offsets.get(spot, ()), used.get(tag, 0)
+        used[tag] = taken + 1
+        index = len(at) - reported[tag] + taken
+        if index >= 0:
+            finding.line_number = line_at(text, at[index])
+        else:
+            left.append(i)
+    return left
 
 
 def source_lines(text: str) -> tuple[str, ...]:
