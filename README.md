@@ -14,7 +14,7 @@
   <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-856%20(427%20detection%2C%20429%20version%20pins)-blue.svg" alt="Rules: 856 (427 detection rules, 429 per-CVE version pins)"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sattyamjjain/agent-audit-kit"><img src="https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/17948"><img src="https://www.bestpractices.dev/projects/17948/badge" alt="OpenSSF Best Practices"></a>
-  <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v1.10-informational.svg" alt="Cite the State of MCP Security 2026 report, version 1.10"></a>
+  <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v2.0-informational.svg" alt="Cite the State of MCP Security 2026 report, version 2.0"></a>
   <!-- fp-badge --><a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md"><img src="https://img.shields.io/badge/benign--slice%20535%20MCP%20configs-1%20HIGH%2FCRIT%20finding%2C%200%20false-brightgreen.svg" alt="Benign-slice false-positive measurement: 535 MCP configs scanned, 0 of 1 HIGH/CRITICAL findings were false positives (0.0%)"></a><!-- /fp-badge -->
 </p>
 
@@ -181,10 +181,10 @@ From the [State of MCP Security 2026](https://sattyamjjain.github.io/agent-audit
 report ([how to cite](https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report);
 [census summary](https://www.sattyamjjain.in/research/state-of-mcp-security-2026)):
 
-- <!-- report:corpus -->2,303<!-- /report --> distinct public MCP configs scanned.
-- <!-- report:noauth-pct -->50.6<!-- /report -->% (<!-- report:noauth-n -->1,166<!-- /report -->) declare no credential or recognised auth header for a remote server.
+- <!-- report:corpus -->18,146<!-- /report --> distinct public MCP configs scanned.
+- <!-- report:noauth-pct -->40.9<!-- /report -->% (<!-- report:noauth-n -->7,426<!-- /report -->) declare no credential or recognised auth header for a remote server.
 - <!-- report:rfc9728-n -->0<!-- /report --> reference RFC 9728 Protected-Resource-Metadata discovery in the config.
-- <!-- report:inline-auth-pct -->25.7<!-- /report -->% (<!-- report:inline-auth-n -->424<!-- /report -->/<!-- report:inline-auth-d -->1,648<!-- /report -->) of remote configs carry a credential field, such as an `Authorization` header, in the config itself. The scan reads the field, not its value, so a literal and an env-var reference count alike.
+- <!-- report:inline-auth-pct -->13.6<!-- /report -->% (<!-- report:inline-auth-n -->1,221<!-- /report -->/<!-- report:inline-auth-d -->9,002<!-- /report -->) of remote configs carry a credential field, such as an `Authorization` header, in the config itself. The scan reads the field, not its value, so a literal and an env-var reference count alike.
 
 These regenerate from `results.json`, and CI asserts them so they cannot
 drift.
@@ -199,7 +199,7 @@ Rules alone are weak on malicious skills. On the held-out split of MaliciousSkil
 and has been measured only on MCP tool descriptions so far
 ([what the rules alone catch](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/coverage/owasp-agentic-skills-top10.md#what-the-rules-alone-catch)).
 
-Coverage: [Identity Briefing interviewed Sattyam](https://www.identitybriefing.com/p/ai-agent-security-mcp-permissions-testing) about the <!-- report:corpus -->2,303<!-- /report -->-config census and the live authentication probe (Danny Perry, November 2026).
+Coverage: [Identity Briefing interviewed Sattyam](https://www.identitybriefing.com/p/ai-agent-security-mcp-permissions-testing) about the <!-- report:corpus -->18,146<!-- /report -->-config census and the live authentication probe (Danny Perry, November 2026).
 
 ## Compliance evidence
 
@@ -289,7 +289,7 @@ published malware, and `known_vulns` checks them against OSV's, NVD's and reposi
 `aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,880<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,888<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->296<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->856<!-- /rule-count --> rules

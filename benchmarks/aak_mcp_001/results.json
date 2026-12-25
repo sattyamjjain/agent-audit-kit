@@ -5,7 +5,7 @@
       "registry": 1639
     },
     "distinct_configs": 2303,
-    "same_as": "research/state-of-mcp-2026/results.json (run_report.py iteration order)"
+    "same_as": "State of MCP report v1.0 to v1.10's corpus, the registry's first 40 pages (run_report.py iteration order)"
   },
   "rule": "AAK-MCP-001",
   "step0": {

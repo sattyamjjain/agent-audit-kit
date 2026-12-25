@@ -2,7 +2,8 @@
 """Benign-slice derivation for the false-positive benchmark.
 
 Derives a BENIGN SLICE from the committed corpus manifest
-(`research/state-of-mcp-2026/corpus/registry-manifest.json`) via an explicit,
+(`research/state-of-mcp-2026/corpus/registry-slice-2026-07-26.json`, the
+registry's first 40 pages as walked on 2026-07-26) via an explicit,
 pre-registered, NON-CIRCULAR predicate. "Benign" is a property of the server's
 own published metadata — it is deliberately NOT defined as "AAK found nothing".
 
@@ -38,7 +39,7 @@ from typing import Any
 
 _HERE = Path(__file__).resolve().parent
 _REPO = _HERE.parents[1]
-MANIFEST = _REPO / "research" / "state-of-mcp-2026" / "corpus" / "registry-manifest.json"
+MANIFEST = _REPO / "research" / "state-of-mcp-2026" / "corpus" / "registry-slice-2026-07-26.json"
 _VULN_DB = _REPO / "agent_audit_kit" / "data" / "vuln_db.json"
 
 _DECLARED_AUTH = frozenset({"static-credential", "header-nonsecret", "local-stdio"})

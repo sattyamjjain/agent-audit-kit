@@ -19,11 +19,11 @@ DETECTION_RULE_COUNT = 427
 PIN_RULE_COUNT = 429
 SCANNER_COUNT = 156
 # Distinct public MCP server configs in the State-of-MCP-2026 corpus, measured from
-# research/state-of-mcp-2026/results.json (distinct_configs_scanned), fetched
+# research/state-of-mcp-2026/results.json (distinct_configs_scanned), as of
 # 2026-07-26. Published in REPORT.md/PREVALENCE.md/etc.; guarded by
 # tests/test_corpus_n_single_source.py so a corpus refresh can't leave a stale
 # number behind (as RULE_COUNT once did on the GitHub repo description).
-CORPUS_N = 2303
+CORPUS_N = 18146
 
 __all__ = [
     "__version__",

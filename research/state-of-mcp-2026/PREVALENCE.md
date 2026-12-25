@@ -1,6 +1,6 @@
 # State of MCP Security 2026 — Prevalence & Score Calibration
 
-## We scanned <!-- report:corpus -->2,303<!-- /report --> distinct public MCP server configs with an offline static scanner. More than 1 in 2 declare no credential or recognised auth header for a remote server, more than half ship a critical-severity flaw, the median config scores a **<!-- report:median-grade -->B<!-- /report -->**, and the top 10% score an **<!-- report:top-decile-grade -->A<!-- /report -->**.
+## We scanned <!-- report:corpus -->18,146<!-- /report --> distinct public MCP server configs with an offline static scanner. More than 2 in 5 declare no credential or recognised auth header for a remote server, more than 2 in 5 ship a critical-severity flaw, the median config scores a **<!-- report:median-grade -->A<!-- /report -->**, and the top 10% score an **<!-- report:top-decile-grade -->A<!-- /report -->**.
 
 > **Reproducible data report** (empirical companion to the
 > [State-of-MCP-Security report](REPORT.md), issue #23). Every "measured" number
@@ -9,37 +9,41 @@
 > deterministic, Apache-2.0; the exact ruleset is the committed
 > [`rules.json`](../../rules.json) bundle at this repo's HEAD) over a
 > content-deduplicated corpus of public MCP configs, and is the figure of report
-> version 1.10. Raw aggregate: [`results.json`](results.json). External figures are
+> version 2.0. Raw aggregate: [`results.json`](results.json). External figures are
 > attributed to their sources, not measured by us.
 >
-> **On the corpus.** Two provenance-tracked sources — a GitHub Code Search crawl of
-> public MCP config files and the official MCP Registry's latest-version servers —
-> deduplicated by file **content**: **<!-- report:corpus -->2,303<!-- /report --> distinct configs**. This is the same
+> **On the corpus.** Two provenance-tracked sources, a GitHub Code Search crawl of
+> public MCP config files and the official MCP Registry as it stood on 2026-07-26
+> (rebuilt from a complete walk on 2026-12-25; versions before 2.0 read only its
+> first 40 pages), deduplicated by file **content**: **<!-- report:corpus -->18,146<!-- /report --> distinct configs**. This is the same
 > corpus [`REPORT.md`](REPORT.md) documents; the split and provenance are in the
-> Methodology section below. We report the real N — <!-- report:corpus -->2,303<!-- /report --> — not a round target.
+> Methodology section below. We report the real N — <!-- report:corpus -->18,146<!-- /report --> — not a round target.
 
 ---
 
 ## Three headline numbers
 
-1. **<!-- report:noauth-pct -->50.6<!-- /report -->% (<!-- report:noauth-n -->1,166<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) of public MCP configs declare no credential or recognised
+1. **<!-- report:noauth-pct -->40.9<!-- /report -->% (<!-- report:noauth-n -->7,426<!-- /report -->/<!-- report:corpus -->18,146<!-- /report -->) of public MCP configs declare no credential or recognised
    auth header for a remote server** — a *critical*-severity posture (`AAK-MCP-001`)
-   and the single most common finding in the corpus. The rule reads the config
+   and the most common critical finding in the corpus. One medium finding is more
+   common: a package fetched and run at launch through `npx` or `uvx`
+   (`AAK-MCP-005`). The rule reads the config
    alone, and a server that runs OAuth when the client connects has no credential
    there either. On 2026-10-11 we probed the 1,311 hits behind report v1.0's
-   headline: 514 (39.2%) pointed at a server that turned an unauthenticated client
+   headline, in the corpus whose registry half was the 40-page slice that report
+   v2.0 replaced: 514 (39.2%) pointed at a server that turned an unauthenticated client
    away and 448 (34.2%) at one that accepted it, and 424 of the 458 refusing
    endpoints sent a `Bearer` challenge
    ([AAK-MCP-001 measurement](../../benchmarks/aak_mcp_001/RESULTS.md)). The
    servers that accepted it are the part Knostic's 119-of-119 unauthenticated
    tool-listing finding corroborates from the deployment side.
-2. **<!-- report:critical-pct -->51.5<!-- /report -->% (<!-- report:critical-n -->1,186<!-- /report -->/<!-- report:corpus -->2,303<!-- /report -->) contain at least one critical-severity finding** — driven
+2. **<!-- report:critical-pct -->41.1<!-- /report -->% (<!-- report:critical-n -->7,449<!-- /report -->/<!-- report:corpus -->18,146<!-- /report -->) contain at least one critical-severity finding** — driven
    almost entirely by that one rule, `AAK-MCP-001`.
-3. **The median public MCP config scores a <!-- report:median-grade -->B<!-- /report -->; the top 10% score an <!-- report:top-decile-grade -->A<!-- /report -->.**
+3. **The median public MCP config scores a <!-- report:median-grade -->A<!-- /report -->; the top 10% score an <!-- report:top-decile-grade -->A<!-- /report -->.**
    (This is the empirical score-calibration anchor issue #23 asked for. The
    roadmap *guessed* "median C-, top 10% B+" — the real distribution skews higher,
-   because most configs carry one dominant critical posture rather than a long tail
-   of findings.)
+   because most configs carry no critical finding, and nearly every one that does
+   carries just the one.)
 
 ---
 
@@ -47,21 +51,21 @@
 
 | Grade | Configs | Share | Cumulative |
 |:-----:|--------:|------:|-----------:|
-| **A** | <!-- report:grade-a -->790<!-- /report --> | <!-- report:grade-a-pct -->34.3<!-- /report -->% | <!-- report:grade-a-cum -->34.3<!-- /report -->% |
-| **B** | <!-- report:grade-b -->1,283<!-- /report --> | <!-- report:grade-b-pct -->55.7<!-- /report -->% | <!-- report:grade-b-cum -->90.0<!-- /report -->% |
-| **C** | <!-- report:grade-c -->101<!-- /report --> | <!-- report:grade-c-pct -->4.4<!-- /report -->% | <!-- report:grade-c-cum -->94.4<!-- /report -->% |
-| **D** | <!-- report:grade-d -->46<!-- /report --> | <!-- report:grade-d-pct -->2.0<!-- /report -->% | <!-- report:grade-d-cum -->96.4<!-- /report -->% |
-| **F** | <!-- report:grade-f -->83<!-- /report --> | <!-- report:grade-f-pct -->3.6<!-- /report -->% | 100% |
+| **A** | <!-- report:grade-a -->10,278<!-- /report --> | <!-- report:grade-a-pct -->56.6<!-- /report -->% | <!-- report:grade-a-cum -->56.6<!-- /report -->% |
+| **B** | <!-- report:grade-b -->7,233<!-- /report --> | <!-- report:grade-b-pct -->39.9<!-- /report -->% | <!-- report:grade-b-cum -->96.5<!-- /report -->% |
+| **C** | <!-- report:grade-c -->503<!-- /report --> | <!-- report:grade-c-pct -->2.8<!-- /report -->% | <!-- report:grade-c-cum -->99.3<!-- /report -->% |
+| **D** | <!-- report:grade-d -->49<!-- /report --> | <!-- report:grade-d-pct -->0.3<!-- /report -->% | <!-- report:grade-d-cum -->99.5<!-- /report -->% |
+| **F** | <!-- report:grade-f -->83<!-- /report --> | <!-- report:grade-f-pct -->0.5<!-- /report -->% | 100% |
 
-- **Median grade: <!-- report:median-grade -->B<!-- /report -->**, the grade of config <!-- report:median-rank -->1,152<!-- /report --> of <!-- report:corpus -->2,303<!-- /report --> ranked best
-  first (cumulative A = <!-- report:grade-a -->790<!-- /report -->, A+B = <!-- report:grade-ab-n -->2,073<!-- /report -->).
-- **Top 10% (the best <!-- report:top-decile-n -->230<!-- /report --> configs): none below <!-- report:top-decile-grade -->A<!-- /report -->** (A alone holds <!-- report:grade-a -->790<!-- /report -->).
-- **<!-- report:grade-df-pct -->5.6<!-- /report -->% (<!-- report:grade-df-n -->129<!-- /report -->) land at D or F.**
+- **Median grade: <!-- report:median-grade -->A<!-- /report -->**, the grade of config <!-- report:median-rank -->9,073<!-- /report --> of <!-- report:corpus -->18,146<!-- /report --> ranked best
+  first (cumulative A = <!-- report:grade-a -->10,278<!-- /report -->, A+B = <!-- report:grade-ab-n -->17,511<!-- /report -->).
+- **Top 10% (the best <!-- report:top-decile-n -->1,814<!-- /report --> configs): none below <!-- report:top-decile-grade -->A<!-- /report -->** (A alone holds <!-- report:grade-a -->10,278<!-- /report -->).
+- **<!-- report:grade-df-pct -->0.7<!-- /report -->% (<!-- report:grade-df-n -->132<!-- /report -->) land at D or F.**
 
 The grade is AAK's penalty-based score (start at 100; deduct 20/CRITICAL,
 10/HIGH, 5/MEDIUM, 2/LOW), identical to `aak score`. **Calibration takeaway for
-#23:** the current penalties produce a sane spread — a clear A/B mode with a real
-D/F tail — and the median lands at <!-- report:median-grade -->B<!-- /report -->, not the "C-" the roadmap assumed. What moved
+#23:** the current penalties produce a sane spread — a clear A/B mode with a small
+D/F tail — and the median lands at <!-- report:median-grade -->A<!-- /report -->, not the "C-" the roadmap assumed. What moved
 the story since the earlier crawl-only corpus is not the penalty weights but the
 corpus: adding the MCP Registry surfaced how many configs declare no credential or
 recognised auth header for a remote server. No penalty re-weighting is done in this report (that's a follow-up).
@@ -70,18 +74,18 @@ recognised auth header for a remote server. No penalty re-weighting is done in t
 
 ## Severity + category prevalence
 
-**All findings:** <!-- report:findings-critical -->1,293<!-- /report --> critical · <!-- report:findings-high -->205<!-- /report --> high · <!-- report:findings-medium -->4,941<!-- /report --> medium · <!-- report:findings-low -->424<!-- /report --> low.
-**Per-config:** <!-- report:critical-pct -->51.5<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->4.9<!-- /report -->% have ≥1 high.
+**All findings:** <!-- report:findings-critical -->7,556<!-- /report --> critical · <!-- report:findings-high -->276<!-- /report --> high · <!-- report:findings-medium -->29,746<!-- /report --> medium · <!-- report:findings-low -->1,222<!-- /report --> low.
+**Per-config:** <!-- report:critical-pct -->41.1<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->1<!-- /report -->% have ≥1 high.
 
 <!-- report:category-table -->
 
 | AAK category | Configs with ≥1 finding | Share |
 |---|--:|--:|
-| MCP Configuration | 2,300 | 99.9% |
-| Supply Chain | 300 | 13.0% |
-| Transport Security | 53 | 2.3% |
-| Legal Compliance | 8 | 0.3% |
-| Secret Exposure | 4 | 0.2% |
+| MCP Configuration | 18,143 | 100.0% |
+| Supply Chain | 691 | 3.8% |
+| Transport Security | 504 | 2.8% |
+| Legal Compliance | 36 | 0.2% |
+| Secret Exposure | 4 | 0.0% |
 | Composition | 1 | 0.0% |
 | Tool Poisoning | 1 | 0.0% |
 
@@ -99,14 +103,15 @@ for the ids, in a different order, so the two do not compare row for row.
 
 | OWASP MCP Top 10 | Risk | Configs | Share |
 |---|---|--:|--:|
-| **MCP07:2025** | Insufficient Authentication & Authorization | 1,598 | 69.4% |
-| **MCP04:2025** | Software Supply Chain Attacks & Dependency Tampering | 467 | 20.3% |
-| **MCP01:2025** | Token Mismanagement & Secret Exposure | 453 | 19.7% |
-| **MCP05:2025** | Command Injection & Execution | 205 | 8.9% |
-| **MCP02:2025** | Privilege Escalation via Scope Creep | 20 | 0.9% |
-| **MCP09:2025** | Shadow MCP Servers | 3 | 0.1% |
-| **MCP10:2025** | Context Injection & Over-Sharing | 2 | 0.1% |
+| **MCP07:2025** | Insufficient Authentication & Authorization | 8,679 | 47.8% |
+| **MCP04:2025** | Software Supply Chain Attacks & Dependency Tampering | 8,561 | 47.2% |
+| **MCP01:2025** | Token Mismanagement & Secret Exposure | 1,280 | 7.1% |
+| **MCP05:2025** | Command Injection & Execution | 612 | 3.4% |
+| **MCP02:2025** | Privilege Escalation via Scope Creep | 23 | 0.1% |
+| **MCP09:2025** | Shadow MCP Servers | 3 | 0.0% |
+| **MCP10:2025** | Context Injection & Over-Sharing | 2 | 0.0% |
 | **MCP03:2025** | Tool Poisoning | 1 | 0.0% |
+| **MCP06:2025** | Intent Flow Subversion | 1 | 0.0% |
 
 <!-- /report -->
 
@@ -118,16 +123,16 @@ for the ids, in a different order, so the two do not compare row for row.
 
 | # | Rule | Finding | Severity | Configs | Share |
 |--:|---|---|:---:|--:|--:|
-| 1 | `AAK-MCP-001` | Remote MCP server without authentication | **CRITICAL** | 1,166 | 50.6% |
-| 2 | `AAK-MCP-005` | MCP server uses npx/uvx to fetch and execute remote packages | MEDIUM | 450 | 19.5% |
-| 3 | `AAK-OAUTH-008` | MCP OAuth surface with no RFC 9728 Protected Resource Metadata discovery | LOW | 424 | 18.4% |
-| 4 | `AAK-SUPPLY-001` | MCP server package not pinned to exact version | MEDIUM | 296 | 12.9% |
-| 5 | `AAK-MCP-006` | MCP server command uses relative path | MEDIUM | 167 | 7.3% |
-| 6 | `AAK-MCP-STDIO-LAUNCHER-INJECT-001` | MCP stdio server launches a shell-style interpreter with an exec flag or interpolated args | HIGH | 49 | 2.1% |
-| 7 | `AAK-TRANSPORT-003` | Deprecated SSE transport in use | MEDIUM | 47 | 2.0% |
-| 8 | `AAK-MCP-003` | MCP server environment exposes secrets | HIGH | 27 | 1.2% |
-| 9 | `AAK-MCP-SERENA-CVE-2026-49471-001` | Serena MCP toolkit below 1.5.2 (unauthenticated dashboard → DNS-rebinding RCE) | HIGH | 19 | 0.8% |
-| 10 | `AAK-MCP-004` | Excessive number of MCP servers declared | HIGH | 12 | 0.5% |
+| 1 | `AAK-MCP-005` | MCP server uses npx/uvx to fetch and execute remote packages | MEDIUM | 8,190 | 45.1% |
+| 2 | `AAK-MCP-001` | Remote MCP server without authentication | **CRITICAL** | 7,426 | 40.9% |
+| 3 | `AAK-OAUTH-008` | MCP OAuth surface with no RFC 9728 Protected Resource Metadata discovery | LOW | 1,221 | 6.7% |
+| 4 | `AAK-SUPPLY-001` | MCP server package not pinned to exact version | MEDIUM | 652 | 3.6% |
+| 5 | `AAK-MCP-006` | MCP server command uses relative path | MEDIUM | 560 | 3.1% |
+| 6 | `AAK-TRANSPORT-003` | Deprecated SSE transport in use | MEDIUM | 477 | 2.6% |
+| 7 | `AAK-MCP-STDIO-LAUNCHER-INJECT-001` | MCP stdio server launches a shell-style interpreter with an exec flag or interpolated args | HIGH | 49 | 0.3% |
+| 8 | `AAK-MCP-003` | MCP server environment exposes secrets | HIGH | 31 | 0.2% |
+| 9 | `AAK-TRANSPORT-004` | Session token in URL query parameter | HIGH | 27 | 0.1% |
+| 10 | `AAK-AIACT50-001` | Conversational agent surface with no AI-disclosure to the user | MEDIUM | 22 | 0.1% |
 
 <!-- /report -->
 
@@ -140,8 +145,8 @@ Two advisory-posture rules are **excluded** so the story isn't inflated (tracked
 in `results.json` under `excluded_advisory_rules`): `AAK-MCP-ATTEST-001`
 (deny-by-default attestation — fires on ~every server) and `AAK-MCP-007` (no
 version pin in `args`, LOW). The two fixes that matter, in order: **authenticate
-remote servers** (<!-- report:noauth-pct -->50.6<!-- /report -->% declare no credential or recognised auth header for one) and **pin what you launch**
-(<!-- report:supply001-pct -->12.9<!-- /report -->% launch a package with no pinned version, and <!-- report:mcp005-pct -->19.5<!-- /report -->% fetch and execute one
+remote servers** (<!-- report:noauth-pct -->40.9<!-- /report -->% declare no credential or recognised auth header for one) and **pin what you launch**
+(<!-- report:supply001-pct -->3.6<!-- /report -->% launch a package with no pinned version, and <!-- report:mcp005-pct -->45.1<!-- /report -->% fetch and execute one
 through `npx`/`uvx` at launch).
 
 ---
@@ -151,9 +156,9 @@ through `npx`/`uvx` at launch).
 - **Corpus.** MCP config files from two provenance-tracked sources — a GitHub Code
   Search crawl across five filename queries (`.mcp.json`, `mcp.json`,
   `claude_desktop_config.json`, `cline_mcp_settings.json`, `mcp_settings.json`) and
-  the official MCP Registry's latest-version servers — deduplicated by repo+path at
+  the official MCP Registry as it stood on 2026-07-26 — deduplicated by repo+path at
   crawl time and again by file **content** at scan time.
-  <!-- corpus-provenance: 664 is the crawl-source subtotal in the deduped corpus, NOT the headline N (2,303) --> In-corpus split: **<!-- report:corpus-crawl -->664<!-- /report --> crawled + <!-- report:corpus-registry -->1,639<!-- /report --> registry = <!-- report:corpus -->2,303<!-- /report --> distinct**, from **<!-- report:corpus-candidates -->2,389<!-- /report --> candidates** (<!-- report:corpus-duplicates -->85<!-- /report --> byte-identical duplicates + <!-- report:corpus-unparseable -->1<!-- /report --> unparseable removed).
+  <!-- corpus-provenance: 664 is the crawl-source subtotal in the deduped corpus, NOT the headline N (2,303) --> In-corpus split: **<!-- report:corpus-crawl -->664<!-- /report --> crawled + <!-- report:corpus-registry -->17,482<!-- /report --> registry = <!-- report:corpus -->18,146<!-- /report --> distinct**, from **<!-- report:corpus-candidates -->18,233<!-- /report --> candidates** (<!-- report:corpus-duplicates -->86<!-- /report --> byte-identical duplicates + <!-- report:corpus-unparseable -->1<!-- /report --> unparseable removed).
 - **Registry configs.** Each registry server becomes one scannable config: its
   remote endpoint with the names of the headers it declares, or its package
   launched at the version the registry record states (`npx -y <package>@<version>`,
@@ -179,15 +184,16 @@ through `npx`/`uvx` at launch).
 git clone https://github.com/sattyamjjain/agent-audit-kit && cd agent-audit-kit
 pip install -e .
 make report          # refreshes results.json from the committed manifest, offline + deterministic
-# refreshing the corpus itself (the one network step) is separate:
-python research/state-of-mcp-2026/fetch_registry.py --target 5000
+# refreshing the corpus itself (the one network step) is separate; the walk runs
+# until the registry returns no cursor, with no page cap:
+python research/state-of-mcp-2026/fetch_registry.py
 ```
 
-At the published run the registry walk collected **<!-- report:registry-servers -->1,641<!-- /report --> distinct latest-version
-servers** (`corpus/registry-manifest.json` → `distinct_latest_servers`, `fetched_at`
-**2026-07-26**). `--target 5000` is deliberately larger than that so the walk runs to
-cursor-exhaustion rather than stopping early; the MCP Registry grows over time, so a
-later rerun that returns a larger N is registry growth, not a broken command.
+The committed manifest records **<!-- report:registry-servers -->17,485<!-- /report --> registry servers**
+(`corpus/registry-manifest.json` → `distinct_latest_servers`; `as_of`
+**2026-07-26T10:38:00Z**, `fetched_at` **2026-12-25**, `complete_walk` **true**),
+rebuilt offline with `fetch_registry.py --from-cache DIR --fetched-at 2026-12-25
+--as-of 2026-07-26T10:38:00Z` from the walk's cached pages.
 
 Scan your own in 30s, fully offline: `pip install agent-audit-kit && agent-audit-kit scan .`
 
@@ -199,14 +205,16 @@ Scan your own in 30s, fully offline: `pip install agent-audit-kit && agent-audit
    of exploitability in context; a clean scan is not proof of safety. Auth posture
    is inferred from declared config, not a live probe.
 2. **N of unreachable servers.** Downloads fail for private/deleted repos and
-   rate-limited fetches; those are dropped, so <!-- report:corpus -->2,303<!-- /report --> is "distinct public configs we
+   rate-limited fetches; those are dropped, so <!-- report:corpus -->18,146<!-- /report --> is "distinct public configs we
    could fetch and parse," not "all MCP servers."
-3. **Sample skews to discoverable public repos + registry latest-version entries**
-   (Code Search ranks by relevance + stars; the registry crawl is a 40-page
-   snapshot). Not a uniform random sample of all registered servers.
+3. **Sample skews to discoverable public repos, and to the registry of one date**
+   (Code Search ranks by relevance + stars). The registry half is every server
+   active on 2026-07-26, rebuilt on 2026-12-25, so it misses servers deleted in
+   between (about 2.7% of those the July fetch read), and it says nothing about
+   the registry since: by 2026-12-25 it held 105,337 server names.
 4. **External figures are as-reported** by the cited third parties (Knostic 1,862
    exposed / 119-of-119 unauthenticated; the 2,614-server 82%-path-traversal
-   survey). Only the <!-- report:corpus -->2,303<!-- /report -->-config scan is ours.
+   survey). Only the <!-- report:corpus -->18,146<!-- /report -->-config scan is ours.
 5. **No CVEs/advisories were filed for this report.** A static match on a
    committed config is not live-exploitation proof, and disclosing a specific
    server is a deliberate, per-maintainer coordinated-disclosure decision — not
