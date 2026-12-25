@@ -12,8 +12,8 @@
 | Corpus (committed configs) | 7 files |
 | Findings per run | 10 |
 | Distinct finding-set digests | **1** |
-| Shared SHA-256 (finding set) | `189055d0853a2fa67061541e0f79ca2156435e3d797b0c872aee692cd8827600` |
-| Total wall-clock, 20 runs | ≈ 1617 ms *(indicative — the only environment-dependent figure; the digest is the reproducible invariant)* |
+| Shared SHA-256 (finding set) | `5c3b98d618461d43bce5e6e4a44a0a28bd5b5d9dbbd3cef696fdd90451d319b1` |
+| Total wall-clock, 20 runs | ≈ 922 ms *(indicative — the only environment-dependent figure; the digest is the reproducible invariant)* |
 
 The corpus is `benchmarks/sample_configs/` plus two committed `tests/fixtures/` configs — every input is in-tree, so anyone can reproduce the exact digest. The engine is the same `agent_audit_kit.engine.run_scan` the `scan` CLI drives; detection is deterministic rules over static input, with no model in the loop.
 
