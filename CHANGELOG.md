@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.
 - The install page marked every package manager pending and said none was live. It now says what each serves: the Homebrew tap and the Scoop bucket carry each release a maintainer approves, aqua's standard registry lists AgentAuditKit from v4.601.0 on, and winget's first version is in Microsoft's review. None is marked available until an install through it has run `aak --version`. The roadmap and the editors page still waited on the VS Code Marketplace and Open VSX listings, and the roadmap on the plugin mirror and the MCP Registry; all four serve 0.7.16 (#1618).
+- AAK-SECRET-001, -002, -003 and -008 skip a key that is filler throughout in every file, not only in Markdown: a body that repeats one unit of up to four characters (`ghp_` and 36 `x`), or counts up in runs of letters and digits (`sk-abc123def456...`), and the two example key pairs AWS documents. On 16 vendor MCP server repositories, 0.7.16 reported 25 CRITICAL findings on such stand-ins, all of them in test files. AAK-SECRET-004 skips the same counting values and AWS's example secrets. A key with filler in only part of it is still reported.
 
 ### Security
 

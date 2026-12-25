@@ -2051,6 +2051,14 @@ def _hidden_memory(k: int) -> dict[str, str]:
             + "k32.VirtualAlloc(None, 1, 0x3000, 0x10 | 0x20 | 0x40)\nk32.CreateThread(None, 0, 0, None, 0, None)\n" * k}
 
 
+
+def _counting_runs(length: int) -> str:
+    """A key body of `length` characters that counts up in runs of two letters and two
+    digits (`ab01bc12cd23...`): the most runs a body `secret_exposure._counts_up` accepts
+    can hold, so its loop over the runs goes the whole way."""
+    chunks = (chr(97 + i % 25) + chr(98 + i % 25) + str(i % 9) + str(i % 9 + 1) for i in range(length // 4 + 1))
+    return "".join(chunks)[:length]
+
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
     "browser-args": (mcp_browser_attach.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"chrome": {"command": "x", "args": ["--x"] * k + ["--no-sandbox"]}}})}, 5_000, False),
@@ -2865,6 +2873,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "settings-local-gitignore-deep": (secret_exposure.scan, lambda k: {
         ".claude/settings.local.json": "{}", ".gitignore": "**/" * k + "settings.json\n" + "a/" * k + "b\n"},
         15_000, False),
+    # The filler test of AAK-SECRET-001 to -004 and -008, before it was released: one key whose
+    # body counts up in runs of two, read by AAK-SECRET-002 and, under its secret-named key,
+    # AAK-SECRET-004; and a stand-in token on every line.
+    "secret-filler-counting-runs": (secret_exposure.scan, lambda k: {
+        "keys.cfg": "API_KEY=sk-" + _counting_runs(k) + "\n"}, 50_000, False),
+    "secret-filler-token-per-line": (secret_exposure.scan, lambda k: {
+        "keys.cfg": "".join(f"T{i}=ghp_" + "x" * 36 + "\n" for i in range(k))}, 2_000, False),
     # runtime_advisories, before it was released: shlex grew a FROM word one character at a
     # time (900,000 characters, 5.2 s), and a `.tool-versions` value was reported once per
     # repetition (140,000, 14 s). Its per-value line searches are timed by
