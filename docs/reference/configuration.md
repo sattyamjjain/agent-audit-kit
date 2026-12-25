@@ -54,6 +54,7 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 | `diff` | git ref | none | `--diff` | no | 0.2.0 | Report only findings in files changed since the ref |
 | `llm-scan` | boolean | `false` | `--llm-scan` | no | 0.2.0 | Ask a model about tool metadata (network unless the model is local) |
 | `max-feed-age` | whole number of days, 0 or more | `3` | `--max-feed-age` | no | 0.6.37 | When the malicious-release and advisory feeds count as stale |
+| `max-scan-time` | whole number of seconds, 0 or more | `1800` | `--max-scan-time` | no | 0.7.17 | Stop the scanners after this many seconds and report the scan INCOMPLETE (0: no limit) |
 | `fail-on-stale-feed` | `true` | `false` | `--fail-on-stale-feed` | no | 0.6.37 | Exit 2 after the report when a feed is stale |
 | `waivers` | list of waivers | none | none | yes | 0.7.0 | Accepted findings, each with a rule, a reason, an owner and an `expires` date ([waivers](../how-to/suppress-and-baseline.md#accept-a-finding-with-a-waiver)) |
 | `baseline` | path, relative to the scanned directory | none | `--baseline` | no | 0.7.0 | Suppress the findings recorded in this baseline file or SARIF report ([baseline](../how-to/suppress-and-baseline.md#adopt-aak-on-an-existing-repository)) |

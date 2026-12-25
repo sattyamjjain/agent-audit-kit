@@ -72,6 +72,9 @@ EXPECTED_PARAMS = {
     # flag is passed. Listed here because this set is a deliberate guard --
     # an option appearing or vanishing should be a decision, not a diff.
     "allow_scanner_failure",
+    # How long the scanners may run before the scan stops INCOMPLETE
+    # (tests/test_scan_time_budget.py).
+    "max_scan_time",
     # How old a feed may be before the scan calls it stale, and whether a stale
     # one exits 2 (tests/test_feed_freshness.py).
     "max_feed_age", "fail_on_stale_feed",
