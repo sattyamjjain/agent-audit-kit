@@ -803,9 +803,9 @@ def newline_line(text: str, offset: int) -> int:
 # --- Where each server's own fields sit in a JSON MCP config -------------------------
 #
 # A finding placed by a search for its key (`placed`) takes the first line naming the
-# key, so two servers with an `API_KEY` each were both reported at the first one's
-# line, which GitHub code scanning folds into one alert (#792). One pass over the
-# text finds each server's own `env` entries.
+# key, so two servers with an `API_KEY` each, or two launched with `npx`, were both
+# reported at the first one's line, which GitHub code scanning folds into one alert
+# (#792). One pass over the text finds each server's own `env` entries and `command`.
 
 # A JSON string, read whole (a backslash takes the character after it, so no quote or
 # bracket inside one is a token), then, when it is an object's key, the colon after
@@ -833,14 +833,16 @@ def _server_named(keys: list[str | None]) -> str | None:
 
 
 def server_field_offsets(text: str) -> dict[tuple[str, ...], list[int]]:
-    """Where each server's own `env` entries start in `text`, in file order.
+    """Where each server's own `env` entries and `command` start in `text`, in file order.
 
     The keys are `("env", server, variable, value)` for each string variable of a
-    server's `env` (or OpenCode's `environment`, or the `env` inside Zed's older
-    `{"command": {"path", "env"}}`), at the variable's name: the line a search of
-    the text for the name gave a lone server. A server is any object, named as
-    `_server_named` names it, so an object elsewhere in the file under a server's
-    name, holding the same variable and value in an `env`, is counted too.
+    server's `env` (or OpenCode's `environment`), at the variable's name, and
+    `("command", server, command)` for a server's string `command`, the `path` of
+    Zed's older `{"command": {"path", "env"}}` (whose `env` is that server's too)
+    and the first string of OpenCode's argv `command`, at the command: the lines a
+    search of the text for the name and the command gave a lone server. A server is
+    any object, named as `_server_named` names it, so an object elsewhere in the
+    file under a server's name, holding the same field and value, is counted too.
 
     One pass over `text`, which is JSON with its comments blanked (`strip_jsonc`):
     a stack holds, per open object or array, the key it is the value of.
@@ -848,15 +850,22 @@ def server_field_offsets(text: str) -> dict[tuple[str, ...], list[int]]:
     found: dict[tuple[str, ...], list[int]] = {}
     owners: list[str | None] = []
     key: str | None = None  # the key whose value is read next
+    argv = False  # the next string in an array is the first of an argv `command`
     for m in _JSON_PIECE_RE.finditer(text):
         if m.group(1) is None:  # a bracket, which also ends a key whose value was a number
             if m.group() in "[{":
+                argv = m.group() == "[" and key == "command"
                 owners.append(key)
             else:
+                argv = False
                 owners.pop()
             key = None
             continue
         if m.group(2) is None:  # a string in an array, which no key comes before
+            server = _server_named(owners[:-1]) if argv else None
+            if server is not None:
+                found.setdefault(("command", server, _json_text(m.group(1))), []).append(m.start(1))
+            argv = False
             continue
         name, value = _json_text(m.group(1)), m.group(3)
         if value is None:  # an object, an array, a number or a literal follows
@@ -865,8 +874,14 @@ def server_field_offsets(text: str) -> dict[tuple[str, ...], list[int]]:
         key = None
         if owners[-1] in _SERVER_ENV_KEYS:  # never the outermost, whose key is None
             server = _server_named(owners[:-2] if owners[-2] == "command" else owners[:-1])
-            if server is not None:
-                found.setdefault(("env", server, name, _json_text(value)), []).append(m.start(1))
+            spot: tuple[str, ...] | None = ("env", server, name, _json_text(value)) if server is not None else None
+        elif name == "command" or (name == "path" and owners[-1] == "command"):
+            server = _server_named(owners if name == "command" else owners[:-1])
+            spot = ("command", server, _json_text(value)) if server is not None else None
+        else:
+            continue
+        if spot is not None:
+            found.setdefault(spot, []).append(m.start(1) if spot[0] == "env" else m.start(3))
     return found
 
 
