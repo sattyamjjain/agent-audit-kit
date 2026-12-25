@@ -2051,6 +2051,18 @@ def _hidden_memory(k: int) -> dict[str, str]:
             + "k32.VirtualAlloc(None, 1, 0x3000, 0x10 | 0x20 | 0x40)\nk32.CreateThread(None, 0, 0, None, 0, None)\n" * k}
 
 
+
+def _registry_url_templates(k: int) -> dict[str, str]:
+    """A Registry `server.json` of `k` packages, each a url template whose host is
+    an argument variable defaulting to loopback."""
+    package = {"registryType": "oci", "identifier": "registry.example.invalid/p:1",
+               "transport": {"type": "streamable-http", "url": "http://{host}:8080/mcp"},
+               "runtimeArguments": [{"type": "named", "name": "--address", "valueHint": "host", "value": "{host}",
+                                     "variables": {"host": {"default": "127.0.0.1"}}}]}
+    return {"server.json": json.dumps({
+        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        "name": "io.example/probe", "version": "1.0.0", "packages": [package] * k})}
+
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
     "browser-args": (mcp_browser_attach.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"chrome": {"command": "x", "args": ["--x"] * k + ["--no-sandbox"]}}})}, 5_000, False),
@@ -2350,6 +2362,9 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "servers-gemini-transport": (transport_security.scan, _gemini_servers, 200, True),
     "servers-goose-mcp-config": (mcp_config.scan, _goose_extensions, 100, True),
     "servers-goose-transport": (transport_security.scan, _goose_extensions, 100, True),
+    # AAK-TRANSPORT-001 fills a Registry package's url template from that package's own
+    # inputs: read for every package per server, `k` packages would each read all `k`.
+    "registry-url-templates": (transport_security.scan, _registry_url_templates, 300, False),
     # Each other client's dialect (`_mcp_dialects`): one copy of each server into the
     # shape the rules read, each line found in one pass, a Continue name line in one.
     "dialect-continue-list": (mcp_config.scan, _continue_list, 100, True),

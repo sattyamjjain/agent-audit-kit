@@ -5686,7 +5686,13 @@ _r(
         "by the less safe of the two readings. "
         "A cleartext URL passed as an argument "
         "to a bridge command (`npx mcp-remote http://...`) is not a `url` field and is "
-        "not read."
+        "not read. In an MCP Registry `server.json`, a package's `transport.url` template "
+        "is judged as a client builds it: each `{name}` filled from the package's argument "
+        "(by valueHint or name) or environment variable of that name, with the input's "
+        "`value`, its own `{variables}` filled from their values or defaults, or else its "
+        "`default`; a name no input gives a value is left as written and its host read as "
+        "remote. A remote's url `variables` are not read, so a remote's template is judged "
+        "as written."
         + _MCP_ANY_FILES
     ),
 )
