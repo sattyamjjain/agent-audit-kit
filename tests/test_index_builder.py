@@ -99,9 +99,11 @@ def test_rule_hits_extracted_from_crawler_entry(tmp_path: Path) -> None:
 
 
 def _card(slug: str = "a__b", state: str = "embargoed", **kw: object) -> object:
+    # Graded C by default: a D or F with no notice is published unnamed
+    # (`_withhold_names`), which the disclosure tests here are not about.
     base: dict[str, object] = dict(
-        slug=slug, name=slug.replace("__", "/"), repo_url="", grade="F", score=10,
-        critical=1, high=0, medium=0, low=0,
+        slug=slug, name=slug.replace("__", "/"), repo_url="", grade="C", score=75,
+        critical=1, high=0, medium=1, low=0,
         last_scanned="2026-10-05T00:00:00+00:00", disclosure_state=state,
     )
     base.update(kw)

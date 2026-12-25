@@ -192,10 +192,21 @@ each weekly snapshot until someone re-renders it.
   would move a published grade waits on that decision too: the reused-credential rule (one credential
   given to several servers in a config) is not built, and its out-of-scope row says it is waiting on the
   Index decision (R4) ([why](../decisions/2026-12-20-reused-credential-rule-waits-on-index.md)).
-  One exception stands, for one rule change only: report v1.10's AAK-MCP-001 OAuth fix may move the
-  one repository whose config files set up OAuth from grade B (80) to A on the next crawl. Sattyam
-  approved it on 21 Dec 2026 with the report text; the repository is named nowhere, and #1529 stays a
-  held draft ([why](../decisions/2026-12-21-state-of-mcp-v1-10-and-index-change.md)).
+  Two exceptions stand. Report v1.10's AAK-MCP-001 OAuth fix may move the one repository whose
+  config files set up OAuth from grade B (80) to A on the next crawl; Sattyam approved it on 21 Dec
+  2026 with the report text, and the repository is named nowhere
+  ([why](../decisions/2026-12-21-state-of-mcp-v1-10-and-index-change.md)). And #1529, below, lands
+  with #1646 (which supersedes #1619) in one snapshot
+  ([why](../decisions/2026-12-25-index-unnamed-d-f-lands-with-mcp-001.md)).
+- A server graded D or F is shown unnamed, as "Server #n (unnamed until notified)" with no repository
+  link and no slug in any URL, until the ledger records a notice for its slug (`UNNAMED_GRADES` and
+  `_withhold_names` in `benchmarks/index_builder.py`). Its grade, score and totals stay public. n is
+  reassigned at every snapshot, and a re-render cannot name a server, so a recorded notice names it at
+  the next crawl. The session lead approved its reader-facing wording on Sattyam's 25 Dec delegation
+  ("you do it, keep doing things"). The card's note says "weekly scan" and the docs "weekly
+  snapshot", on purpose ([why](../decisions/2026-12-25-index-unnamed-d-f-lands-with-mcp-001.md)).
+  `tests/test_index_unnamed.py` pins the method page, the policy and the guide to the builder's grades
+  and label.
 - A grade is disputed through a private advisory on this repo (a public issue if the maintainer
   prefers), and a re-scan decides it. No one edits a grade by hand and none is ever paid for; a reply to
   a maintainer not yet notified is recorded in the ledger as the notice. A corrected grade gets a row

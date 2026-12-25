@@ -69,6 +69,13 @@ Until then, a server's grade can still shift (e.g. from **B** to
 the aggregate severity counts, not the rule IDs. Any research-grade
 detail is held until embargo expiry.
 
+A server graded D or F is also shown without its name. Its card and its
+row in `data/index.json` read "Server #n (unnamed until notified)", with no
+link to its repository and no name in the card's URL, until the ledger
+records a notice to its maintainer. The name and link appear with the first
+weekly snapshot after the notice is recorded. A server graded A, B or C is
+named from its first snapshot.
+
 ## Disputing a grade
 
 A grade on the MCP Security Index says what one committed file says, read
@@ -163,3 +170,4 @@ the affected project's own policy and has its own timeline.
 | 2026-10-10 | The clock starts at the recorded private notice (`benchmarks/disclosure_ledger.json`), not at first scan. Until 2026-10-10 the index restarted it every weekly run, so nothing ever reached day 90, and `data/index.json` carried the rule IDs of withheld servers. Servers not yet notified now stay withheld, `data/index.json` carries no rule IDs while a server is withheld, and the doc says which steps are manual. |
 | 2026-12-19 | Added "Disputing a grade": who can dispute, the private channel, what to include, what happens, that only a re-scan changes a grade and none is ever paid for, and where corrections are logged. The method is on the new page [How the MCP Security Index grades](explanation/index-method.md). Nothing the index publishes changed. |
 | 2026-12-20 | A notice now follows the affected project's `SECURITY.md` and threat model, names the commit it was checked on, is confirmed and sent by a person, opens with a short paragraph, says what could not be reproduced, and names any AI help in an `Assisted-by:` line. Nothing the index publishes changed. |
+| 2026-12-25 | A server graded D or F is shown unnamed, as "Server #n (unnamed until notified)" with no link to its repository, until the ledger records a notice to its maintainer. Its grade, score and severity totals are still published. |

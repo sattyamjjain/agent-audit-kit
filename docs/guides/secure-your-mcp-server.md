@@ -393,8 +393,9 @@ Security Score: 90/100  Grade: A
 
 The Index publishes a server's rule ids only 90 days after its maintainer was
 told in private, or once a fix is recorded; until then its card shows the
-severity totals. The [disclosure policy](../disclosure-policy.md) has the
-timeline.
+severity totals. A server graded D or F is shown unnamed, with no link to its
+repository, until that notice is recorded. The
+[disclosure policy](../disclosure-policy.md) has the timeline.
 
 [How the MCP Security Index grades](../explanation/index-method.md) has the
 whole method, what a grade does and does not mean, and how to dispute one.
