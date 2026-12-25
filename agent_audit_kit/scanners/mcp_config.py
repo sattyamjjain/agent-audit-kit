@@ -31,6 +31,7 @@ from agent_audit_kit.scanners._launchers import (
     py_spec,
 )
 from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, bare_reference, load
+from agent_audit_kit.scanners.secret_exposure import fallback_evidence, key_fallback
 
 # Patterns for secret-like keys in MCP server env blocks. `AWS_` is not one: on the
 # real-configs study (benchmarks/neutral/real_configs/RESULTS.md) twelve of AAK-MCP-003's
@@ -556,6 +557,15 @@ def _check_server(
     if isinstance(env, dict):
         for key, value in env.items():
             if SECRET_KEY_PATTERNS.search(key) and isinstance(value, str):
+                # A `${NAME:-default}` whose default reads as a key (`key_fallback`, which
+                # AAK-SECRET-007 asks too) puts the key in the file.
+                fallback = key_fallback(value)
+                if fallback is not None:
+                    if _could_be_credential(key, fallback[1]):
+                        findings.append((_make_finding(
+                            "AAK-MCP-003", file_path, fallback_evidence(server_name, key),
+                        ), key))
+                    continue
                 # Allow variable references like ${VAR}, a bare $VAR where the client
                 # resolves one (Gemini CLI), and literals that cannot be a credential
                 # (see _could_be_credential).
