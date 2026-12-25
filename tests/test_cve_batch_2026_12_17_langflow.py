@@ -424,12 +424,11 @@ def test_langflow_beside_the_advisory_feed(tmp_path: Path, version: str, fired: 
 
 def test_the_feed_reports_each_record_at_its_own_level_where_no_pin_does(tmp_path: Path) -> None:
     """The stand-down is what keeps the feed quiet above; with the rows off it reports all 43 at their own
-    level, and the three LOW ones at MEDIUM, the feed's floor."""
+    level, the three LOW ones included."""
     _cache(*RECORDS)
     findings = run_scan(_uv_lock(tmp_path, "langflow", "1.13.1"), exclude_rules=list(NEW)).findings
     fed = {cve: level for cve, level in _fed(findings).items() if cve in RECORDS}
-    expected = {cve: _highest(_level(score), Severity.MEDIUM)
-                for cve, (score, *_rest) in RECORDS.items()}
+    expected = {cve: _level(score) for cve, (score, *_rest) in RECORDS.items()}
     assert fed == expected
     assert sorted(cve for cve, (score, *_rest) in RECORDS.items() if _level(score) is Severity.LOW) == [
         "CVE-2026-132173", "CVE-2026-132195", "CVE-2026-136659"]

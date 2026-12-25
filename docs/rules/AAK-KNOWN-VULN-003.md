@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Severity | The advisory's when every release the launch can fetch is affected (the advisory names no end, or a range admits only affected releases), CRITICAL then when CISA's KEV catalog lists it; MEDIUM otherwise |
+| Severity | The advisory's when every release the launch can fetch is affected (the advisory names no end, or a range admits only affected releases), CRITICAL then when CISA's KEV catalog lists it; MEDIUM otherwise, LOW for an advisory rated LOW |
 | Category | `SUPPLY_CHAIN` |
 | Shipped | v0.6.34 |
 | Scanner | `agent_audit_kit/scanners/known_vulns.py` |
@@ -114,7 +114,8 @@ advisory lists is reported at the advisory's severity, with evidence such as
 - A launch outside an MCP config: a shell script, a Makefile, a package.json
   `scripts` entry, or a program a config runs by name.
 - What the launch actually ran: the rule does not know the registry's newest
-  release, so an advisory fixed long ago is still reported, at MEDIUM. The cache
+  release, so an advisory fixed long ago is still reported, at MEDIUM (LOW for an
+  advisory its source rates LOW). The cache
   check above says what was fetched.
 - A pre-release beside an affected release counts as it when a range is read.
 - Without `aak update` the feed is the copy bundled with the release, which

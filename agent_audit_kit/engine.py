@@ -856,14 +856,16 @@ def _drop_known_vulns_a_rule_reports(findings: list[Finding]) -> list[Finding]:
     same way. No feed rule counts as another here: two findings that only the feed
     made would stand each other down, and the flaw would go unreported.
 
-    The feed has no LOW level, so a record CVSS 3.x scores below 4.0 comes back
-    MEDIUM, and a LOW pin on its CVE reported the flaw a second time beside it. A
-    MEDIUM feed finding whose every advisory scores below 4.0 and none is KEV-listed
-    (`known_vulns.evidence_scores_low`) therefore counts as LOW here, so the pin's
-    LOW finding stands it down and the flaw reports once, at the level its score
-    gives. A `--severity medium` floor then hides it, as it hides every LOW
-    finding. A record with no score keeps its MEDIUM: the feed's guess, not a LOW
-    score.
+    The feed's file has no LOW level, so a record CVSS 3.x scores below 4.0 comes
+    back MEDIUM, and through 0.7.16 the finding carried it, so a LOW pin on its CVE
+    reported the flaw a second time beside it. A finding on an advisory its source
+    rates LOW is now LOW (`advisory_feed.Advisory.level`), so the pin's LOW finding
+    stands it down by its severity alone. A MEDIUM feed finding whose every
+    advisory scores below 4.0 and none is KEV-listed (`known_vulns.evidence_scores_low`)
+    still counts as LOW here, the 18 Dec 2026 rule, which a finding made by this
+    release no longer needs. A `--severity medium` floor hides such a flaw, as it
+    hides every LOW finding. A record with no score or rating keeps its MEDIUM: the
+    feed's guess, not a LOW rating.
 
     An AAK-KNOWN-VULN-001 or -003 finding names every advisory that lists one
     release in one place (`known_vulns`, "One finding per release and place"), so

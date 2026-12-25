@@ -293,13 +293,13 @@ def test_the_canned_low_four_and_open_webui_advisories() -> None:
 
 
 @pytest.mark.parametrize(("name", "text", "named"), [
-    ("requirements.txt", "mcp-server-git==2026.11.4\n", {GIT: "medium"}),
+    ("requirements.txt", "mcp-server-git==2026.11.4\n", {GIT: "low"}),
     ("requirements.txt", "mcp-server-git==2026.12.18\n", {}),
-    ("package.json", _package_json("@modelcontextprotocol/server-filesystem", "2.4.3"), {FILESYSTEM: "medium"}),
+    ("package.json", _package_json("@modelcontextprotocol/server-filesystem", "2.4.3"), {FILESYSTEM: "low"}),
     ("package.json", _package_json("@modelcontextprotocol/server-filesystem", "2.5.0"), {}),
-    ("package.json", _package_json("@modelcontextprotocol/inspector", "2.19.0"), {INSPECTOR: "medium"}),
+    ("package.json", _package_json("@modelcontextprotocol/inspector", "2.19.0"), {INSPECTOR: "low"}),
     ("package.json", _package_json("@modelcontextprotocol/inspector", "2.20.0"), {}),
-    ("requirements.txt", "langgraph-checkpoint==4.4.0\n", {CHECKPOINT: "medium"}),
+    ("requirements.txt", "langgraph-checkpoint==4.4.0\n", {CHECKPOINT: "low"}),
     ("requirements.txt", "langgraph-checkpoint==4.0.0\n", {}),
     ("requirements.txt", "langgraph-checkpoint==4.4.1\n", {}),
 ])
@@ -318,10 +318,13 @@ def test_open_webui_from_the_bundled_feed(tmp_path: Path, bundled: Path, version
         assert sorted(named.values()).count("critical") == 1
 
 
-def test_the_low_open_webui_advisories_are_reported_at_the_feed_s_floor() -> None:
+def test_the_low_open_webui_advisories_are_held_at_the_feed_s_floor_with_their_score() -> None:
+    """The feed's file holds them at MEDIUM, its lowest level, with a CVSS 3.x score below 4.0,
+    which AAK-KNOWN-VULN-001 reports at LOW."""
     rows = {e["id"]: e for e in _repo_rows("open-webui/open-webui")}
     low = [a["ghsa_id"] for a in _page(PAGES["open-webui/open-webui"]) if a["severity"] == "low"]
     assert len(low) == 4 and {rows[g]["severity"] for g in low} == {"MEDIUM"}
+    assert all(rows[g]["scored_by"] == "cvss3" and rows[g]["score"] < 4.0 for g in low)
 
 
 # ---- NVD's records --------------------------------------------------------------------------

@@ -99,7 +99,7 @@ FEED_CASES = [
     (BA_965C, "cve-2026-110862-better-auth", Severity.CRITICAL, "CVE-2026-110862"),
     (BA_Q84F, "cve-2026-109346-better-auth", Severity.HIGH, "CVE-2026-109346"),
     (BA_R4XP, "cve-2026-110864-better-auth", Severity.HIGH, "CVE-2026-110864"),
-    (BA_44JH, "cve-2026-110861-better-auth", Severity.MEDIUM, "CVE-2026-110861"),
+    (BA_44JH, "cve-2026-110861-better-auth", Severity.LOW, "CVE-2026-110861"),  # CVSS 3.7
     (LL_G5FF, "ghsa-g5ff-637f-6q2m-litellm", Severity.HIGH, None),
     (LL_HHWW, "ghsa-hhww-mrg2-969h-litellm", Severity.MEDIUM, None),
 ]

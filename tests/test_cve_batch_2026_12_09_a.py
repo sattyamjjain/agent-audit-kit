@@ -36,6 +36,7 @@ from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07, ssrf_toctou
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -483,8 +484,9 @@ def _cache_osv() -> None:
 
 
 def _feed(findings: list[Finding]) -> dict[str, Severity]:
-    return {cve: f.severity for f in findings if f.rule_id == KNOWN for cve in evidence_cves(f.evidence)
-            if cve in (TOKENS, ATTACH)}
+    """CVE -> the level the feed finding carries for that advisory (one finding names both)."""
+    return {cve: level for f in findings if f.rule_id == KNOWN for text, level in advisories(f)
+            for cve in evidence_cves(text) if cve in (TOKENS, ATTACH)}
 
 
 @pytest.mark.usefixtures("feed_as_shipped_in_0_7_2")
@@ -497,12 +499,13 @@ def test_the_feed_0_7_2_bundled_held_no_nocodb_record() -> None:
 
 
 @pytest.mark.parametrize(("version", "feed", "rules"), [
-    # No MCP server below 0.263.2, but OSV's ranges start at 0: the feed reports both.
-    ("0.263.1", {TOKENS: Severity.MEDIUM, ATTACH: Severity.MEDIUM}, []),
-    # From 0.263.2 the feed stands down for the MEDIUM token rule, and keeps its MEDIUM finding
-    # beside the LOW attachment rule: it stands down only for a finding at its level or above.
-    ("0.301.2", {ATTACH: Severity.MEDIUM}, [TOKENS_PIN, ATTACH_PIN]),
-    ("0.301.3", {ATTACH: Severity.MEDIUM}, [ATTACH_PIN]),
+    # No MCP server below 0.263.2, but OSV's ranges start at 0: the feed reports both, the
+    # attachment record at LOW, GitHub's label for it.
+    ("0.263.1", {TOKENS: Severity.MEDIUM, ATTACH: Severity.LOW}, []),
+    # From 0.263.2 the feed stands down for both rules: each reports at the feed's level or above.
+    # Through 0.7.16 the feed held the attachment record at MEDIUM and kept it beside the LOW rule.
+    ("0.301.2", {}, [TOKENS_PIN, ATTACH_PIN]),
+    ("0.301.3", {}, [ATTACH_PIN]),
 ])
 def test_the_feed_after_aak_update(tmp_path: Path, version: str, feed: dict[str, Severity],
                                    rules: list[str]) -> None:

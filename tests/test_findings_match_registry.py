@@ -92,15 +92,16 @@ SEVERITY_OVERRIDE_MODULES = {
     "known_vulns.py": (
         "AAK-KNOWN-VULN-001 takes the severity of the advisory that decided it "
         "(CRITICAL, the registry's level, from CVSS 9.0, and for any advisory CISA's KEV "
-        "catalog lists), and INFO for a range "
+        "catalog lists), LOW for one its source rates LOW, and INFO for a range "
         "that admits affected and unaffected releases; AAK-KNOWN-VULN-003 takes the "
         "advisory's (CRITICAL for a KEV-listed one) when every release a launch can fetch is "
-        "affected, and is MEDIUM, the registry's level, otherwise"
+        "affected, and is MEDIUM, the registry's level, otherwise, LOW for an advisory rated LOW"
     ),
     "known_vulns_launch.py": (
         "AAK-KNOWN-VULN-002 takes the severity of the advisory that decided it "
         "(CRITICAL, the registry's level, from CVSS 9.0, and for any record CISA's KEV "
-        "catalog lists), and MEDIUM for a launch whose release could not be read"
+        "catalog lists), LOW for one its source rates LOW, and MEDIUM (LOW for that one) for "
+        "a launch whose release could not be read"
     ),
     "trust_boundary.py": (
         "AAK-TRUST-009 is HIGH for the user's own Codex config, read under "
@@ -195,9 +196,9 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-DB-DEFAULT-CRED-001": {Severity.HIGH},
     "AAK-AUTH-PLACEHOLDER-KEY-001": {Severity.HIGH},
     "AAK-MCP-TOOLBOX-AUTHREQ-001": {Severity.HIGH},
-    "AAK-KNOWN-VULN-001": {Severity.HIGH, Severity.MEDIUM, Severity.INFO},
-    "AAK-KNOWN-VULN-002": {Severity.HIGH, Severity.MEDIUM},
-    "AAK-KNOWN-VULN-003": {Severity.CRITICAL, Severity.HIGH},
+    "AAK-KNOWN-VULN-001": {Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO},
+    "AAK-KNOWN-VULN-002": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
+    "AAK-KNOWN-VULN-003": {Severity.CRITICAL, Severity.HIGH, Severity.LOW},
     "AAK-AGENT-SERVER-NOAUTH-001": {Severity.MEDIUM},
     "AAK-TRUST-009": {Severity.HIGH},
     "AAK-CODEX-001": {Severity.MEDIUM},

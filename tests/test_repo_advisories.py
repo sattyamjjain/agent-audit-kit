@@ -576,7 +576,7 @@ def _project(tmp_path: Path, requirement: str) -> Path:
 
 def test_mcp_server_git_2026_11_4_is_reported_and_2026_12_18_is_not(tmp_path: Path, bundled: Path) -> None:
     (finding,) = scan(_project(tmp_path, "mcp-server-git==2026.11.4"))[0]
-    assert finding.rule_id == RULE and finding.severity is Severity.MEDIUM
+    assert finding.rule_id == RULE and finding.severity is Severity.LOW  # CVSS 3.x 3.1; MEDIUM through 0.7.16
     assert (f"`mcp-server-git==2026.11.4` in requirements.txt installs mcp-server-git 2026.11.4, which {GIT_LOW} "
             "(advisory on "
             "github.com/modelcontextprotocol/servers, CVSS 3.x 3.1) lists as affected; it is fixed in 2026.12.18 "

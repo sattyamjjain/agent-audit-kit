@@ -255,8 +255,9 @@ _CASES = (
 _SEVERITY = {"CVE-2026-126383": Severity.HIGH, "CVE-2026-126384": Severity.HIGH,
              "CVE-2026-126385": Severity.HIGH, "CVE-2026-126391": Severity.HIGH,
              "CVE-2026-126381": Severity.MEDIUM, "CVE-2026-126382": Severity.MEDIUM,
-             "CVE-2026-126388": Severity.MEDIUM, "CVE-2026-126389": Severity.MEDIUM,
-             "CVE-2026-126390": Severity.MEDIUM}
+             "CVE-2026-126389": Severity.MEDIUM,
+             # NVD scores these two 3.7, below 4.0.
+             "CVE-2026-126388": Severity.LOW, "CVE-2026-126390": Severity.LOW}
 
 
 @pytest.mark.parametrize(("cve", "version", "fires"), _CASES)
