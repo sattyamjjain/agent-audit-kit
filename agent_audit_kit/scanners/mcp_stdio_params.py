@@ -587,6 +587,10 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
         return []
     findings: list[Finding] = []
     memo = _FileMemo()
+    # A function's walk takes in the functions nested in it, so a call in a
+    # nested function is judged once for each function around it. Through
+    # 0.7.16 each of those judgements could report it: one call, two findings.
+    reported: set[tuple[int, int]] = set()
 
     def _launcher_finding(call: ast.Call, facts: _FunctionFacts) -> Finding | None:
         source = _split_source(call, facts)
@@ -616,10 +620,13 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
         )
         facts = _FunctionFacts(func, class_name, memo)
         for call in calls:
+            if (call.lineno, call.col_offset) in reported:
+                continue
             if not _is_stdio_server_params_call(call, memo.below):
                 launcher = _launcher_finding(call, facts)
                 if launcher is not None:
                     findings.append(launcher)
+                    reported.add((call.lineno, call.col_offset))
                     return  # one finding per function
                 continue
             if id(call) in facts.judged:
@@ -644,6 +651,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
                 "be executed verbatim by the SDK.",
                 line_number=call.lineno,
             ))
+            reported.add((call.lineno, call.col_offset))
             return  # one finding per function
 
     for func, class_name in _functions_in(tree):

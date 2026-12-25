@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AAK-MCP-STDIO-CMD-INJ-001 reports a call in a nested function once. Every function around such a call reads it, and 0.7.16 reported it once for each: two findings on one line. A nested function whose first tainted call the function around it already reported now reports its next one, if it has one.
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.
