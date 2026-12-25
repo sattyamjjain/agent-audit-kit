@@ -654,6 +654,186 @@ def test_secret_007_reads_both_maps_and_skips_a_config_that_is_a_list(tmp_path: 
 
 
 # ---------------------------------------------------------------------------
+# AAK-SECRET-007 places each literal on its own server's line
+# ---------------------------------------------------------------------------
+#
+# Each finding was placed by a search for its variable's name, so two servers with
+# an `API_KEY` each were both reported at the line of the first.
+
+_ONE = "literal-value-one-abcdef"
+_TWO = "literal-value-two-abcdef"
+
+
+def _config_text(root: Path, rel: str, config: object) -> str:
+    text = config if isinstance(config, str) else json.dumps(config, indent=2)
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+    return text
+
+
+def _lines_holding(text: str, needle: str) -> list[int]:
+    return [n for n, line in enumerate(text.splitlines(), 1) if needle in line]
+
+
+def _secret_007_at(root: Path) -> list[tuple[str, int | None]]:
+    return [(f.evidence.split(" = ")[0], f.line_number) for f in scan(root)[0] if f.rule_id == "AAK-SECRET-007"]
+
+
+@pytest.mark.parametrize(("rel", "map_key"), [
+    (".cursor/mcp.json", "mcpServers"),
+    (".vscode/mcp.json", "servers"),
+    ("servers.json", "mcpServers"),
+])
+def test_secret_007_reports_each_server_at_its_own_line(tmp_path: Path, rel: str, map_key: str) -> None:
+    text = _config_text(tmp_path, rel, {map_key: {
+        "a": {"command": "node", "env": {"API_KEY": _ONE}},
+        "b": {"command": "node", "env": {"API_KEY": _TWO}},
+    }})
+    first, second = _lines_holding(text, '"API_KEY"')
+    assert _secret_007_at(tmp_path) == [("Server 'a' env.API_KEY", first), ("Server 'b' env.API_KEY", second)]
+
+
+def test_secret_007_places_a_literal_below_a_reference_of_the_same_name(tmp_path: Path) -> None:
+    text = _config_text(tmp_path, ".cursor/mcp.json", {"mcpServers": {
+        "a": {"command": "node", "env": {"API_KEY": "${API_KEY}"}},
+        "b": {"command": "node", "env": {"API_KEY": _TWO}},
+    }})
+    assert _secret_007_at(tmp_path) == [("Server 'b' env.API_KEY", _lines_holding(text, '"API_KEY"')[1])]
+
+
+def test_secret_007_takes_the_line_of_the_map_whose_literal_it_reports(tmp_path: Path) -> None:
+    """Both maps name server `a`; the value tells them apart."""
+    text = _config_text(tmp_path, ".vscode/mcp.json", {
+        "servers": {"a": {"command": "node", "env": {"API_KEY": "${input:key}"}}},
+        "mcpServers": {"a": {"command": "node", "env": {"API_KEY": _TWO}}},
+    })
+    assert _secret_007_at(tmp_path) == [("Server 'a' env.API_KEY", _lines_holding(text, '"API_KEY"')[1])]
+
+
+def test_secret_007_gives_one_literal_in_two_maps_both_lines(tmp_path: Path) -> None:
+    text = _config_text(tmp_path, ".vscode/mcp.json", {
+        "servers": {"a": {"command": "node", "env": {"API_KEY": _ONE}}},
+        "mcpServers": {"a": {"command": "node", "env": {"API_KEY": _ONE}}},
+    })
+    found = _secret_007_at(tmp_path)
+    assert {evidence for evidence, _ in found} == {"Server 'a' env.API_KEY"}
+    assert sorted(line for _, line in found) == _lines_holding(text, '"API_KEY"')
+
+
+def test_secret_007_places_a_server_written_twice_where_it_is_read(tmp_path: Path) -> None:
+    """A JSON reader keeps the last of two keys of one name, so the one literal it reads
+    is the second server's."""
+    _config_text(tmp_path, "servers.json", (
+        '{"mcpServers": {\n'
+        f'"a": {{"command": "node", "env": {{"API_KEY": "{_ONE}"}}}},\n'
+        f'"a": {{"command": "node", "env": {{"API_KEY": "{_ONE}"}}}}\n'
+        '}}\n'
+    ))
+    assert _secret_007_at(tmp_path) == [("Server 'a' env.API_KEY", 3)]
+
+
+def test_secret_007_reads_past_a_commented_out_copy(tmp_path: Path) -> None:
+    """A comment naming the variable came first, so the search by its name put both
+    servers on line 2; a commented-out copy after each server is read as no server."""
+    from agent_audit_kit.scanners._helpers import strip_jsonc
+
+    text = _config_text(tmp_path, ".vscode/mcp.json", (
+        '{\n'
+        '  // API_KEY comes from the vault in production\n'
+        '  "servers": {\n'
+        f'    "a": {{"command": "node", "env": {{"API_KEY": "{_ONE}"}}}},\n'
+        f'    // "a": {{"env": {{"API_KEY": "{_ONE}"}}}},\n'
+        f'    "b": {{"command": "node", "env": {{"API_KEY": "{_TWO}"}}}},\n'
+        f'    /* "b": {{"env": {{"API_KEY": "{_TWO}"}}}}, */\n'
+        '  },\n'
+        '}\n'
+    ))
+    assert json.loads(strip_jsonc(text))["servers"]["b"]["env"]["API_KEY"] == _TWO
+    assert _secret_007_at(tmp_path) == [("Server 'a' env.API_KEY", 4), ("Server 'b' env.API_KEY", 6)]
+
+
+def test_secret_007_takes_no_line_from_a_copy_no_reader_reads(tmp_path: Path) -> None:
+    """A copy of a server's literal after it, where no reader takes it for that server
+    (an object in an array after one whose key has a number value, a project map
+    under another top-level key or another map key), gives that server no line."""
+    servers = _config_text(tmp_path, "servers.json", {"mcpServers": {"gh": {
+        "command": "node", "env": {"API_KEY": _ONE}, "args": [{"gh": 1}, {"env": {"API_KEY": _ONE}}],
+    }}})
+    claude = _config_text(tmp_path, ".claude.json", {
+        "projects": {"/w": {
+            "mcpServers": {"gh": {"command": "node", "env": {"GITHUB_TOKEN": _ONE}}},
+            "otherServers": {"gh": {"env": {"GITHUB_TOKEN": _ONE}}},
+        }},
+        "history": {"/w": {"mcpServers": {"gh": {"env": {"GITHUB_TOKEN": _ONE}}}}},
+    })
+    found = {(f.file_path, f.evidence.split(" = ")[0]): f.line_number
+             for f in scan(tmp_path)[0] if f.rule_id == "AAK-SECRET-007"}
+    assert found == {
+        ("servers.json", "Server 'gh' env.API_KEY"): _lines_holding(servers, '"API_KEY"')[0],
+        (".claude.json", "Server 'gh (project /w)' env.GITHUB_TOKEN"): _lines_holding(claude, '"GITHUB_TOKEN"')[0],
+    }
+
+
+def test_secret_007_reads_escaped_names_and_values(tmp_path: Path) -> None:
+    """`\\u0061` is `a` and `API_\\u004bEY` is `API_KEY`: the line names the variable
+    only escaped, so a search for its name found the next server's."""
+    _config_text(tmp_path, "servers.json", (
+        '{"mcpServers": {\n'
+        '"\\u0061": {"command": "node", "env": {"API_\\u004bEY": "literal-\\"value-abcdef"}},\n'
+        '"b": {"command": "node", "env": {"API_KEY": "literal-\\"value-abcdef"}}\n'
+        '}}\n'
+    ))
+    assert _secret_007_at(tmp_path) == [("Server 'a' env.API_KEY", 2), ("Server 'b' env.API_KEY", 3)]
+
+
+def test_secret_007_places_zed_opencode_and_claude_project_servers(tmp_path: Path) -> None:
+    """Zed's older `{"command": {"path", "env"}}` and its plain form, OpenCode's
+    `environment`, and the servers of each project in `~/.claude.json`, which the
+    reader names `<name> (project <path>)`."""
+    zed = _config_text(tmp_path, ".zed/settings.json", {"context_servers": {
+        "a": {"command": "node", "args": [], "env": {"API_KEY": _ONE}},
+        "b": {"command": {"path": "node", "args": [], "env": {"API_KEY": _TWO}}},
+    }})
+    opencode = _config_text(tmp_path, "opencode.json", {"mcp": {
+        "a": {"type": "local", "command": ["node"], "environment": {"API_KEY": _ONE}},
+        "b": {"type": "local", "command": ["node"], "environment": {"API_KEY": _TWO}},
+    }})
+    claude = _config_text(tmp_path, ".claude.json", {
+        "mcpServers": {"gh": {"command": "node", "env": {"GITHUB_TOKEN": _ONE}}},
+        "projects": {
+            "/work/one": {"mcpServers": {"gh": {"command": "node", "env": {"GITHUB_TOKEN": _ONE}}}},
+            "/work/two": {"mcpServers": {"gh": {"command": "node", "env": {"GITHUB_TOKEN": _ONE},
+                                                "notes": {"env": {"GITHUB_TOKEN": _ONE}}}}},
+        },
+    })
+    found = {(f.file_path, f.evidence.split(" = ")[0]): f.line_number
+             for f in scan(tmp_path)[0] if f.rule_id == "AAK-SECRET-007"}
+    zed_lines, opencode_lines = _lines_holding(zed, '"API_KEY"'), _lines_holding(opencode, '"API_KEY"')
+    claude_lines = _lines_holding(claude, '"GITHUB_TOKEN"')
+    assert found == {
+        (".zed/settings.json", "Server 'a' env.API_KEY"): zed_lines[0],
+        (".zed/settings.json", "Server 'b' env.API_KEY"): zed_lines[1],
+        ("opencode.json", "Server 'a' env.API_KEY"): opencode_lines[0],
+        ("opencode.json", "Server 'b' env.API_KEY"): opencode_lines[1],
+        (".claude.json", "Server 'gh' env.GITHUB_TOKEN"): claude_lines[0],
+        (".claude.json", "Server 'gh (project /work/one)' env.GITHUB_TOKEN"): claude_lines[1],
+        (".claude.json", "Server 'gh (project /work/two)' env.GITHUB_TOKEN"): claude_lines[2],
+    }
+
+
+def test_secret_007_places_by_name_a_server_its_file_does_not_key_by_name(tmp_path: Path) -> None:
+    """An MCPB manifest names its one server by the manifest's `name`, not by the key
+    above its `env`: that literal is placed by its variable's name, as before."""
+    text = _config_text(tmp_path, "manifest.json", {
+        "manifest_version": "0.2", "name": "bundle-x",
+        "server": {"type": "node", "entry_point": "s.js",
+                   "mcp_config": {"command": "node", "args": ["s.js"], "env": {"API_KEY": _ONE}}},
+    })
+    assert _secret_007_at(tmp_path) == [("Server 'bundle-x' env.API_KEY", _lines_holding(text, '"API_KEY"')[0])]
+
+
+# ---------------------------------------------------------------------------
 # The secret rules read the JavaScript and TypeScript module and JSX extensions
 #
 # `SCANNABLE_EXTENSIONS` had `.js` and `.ts` and none of `.mjs`, `.cjs`, `.tsx` or
