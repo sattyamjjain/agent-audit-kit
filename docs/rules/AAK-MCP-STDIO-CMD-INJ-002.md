@@ -17,8 +17,10 @@
 `@modelcontextprotocol/sdk/client/stdio` whose `command` or `args`
 derive from a network-controlled source: `req.body` (and the `query`,
 `params` and `headers` members, and the `request`, `ctx` and `context`
-forms), an awaited `fetch(...)` or `axios` call, `process.env.<VAR>`,
-`JSON.parse(...)`.
+forms), an awaited `fetch(...)` or `axios` call, `JSON.parse(...)`, or
+a `process.env` variable the same file sets from one of those. An
+environment variable read alone is not one: whoever deploys or runs the
+program sets it, not a request.
 
 `new StdioServerTransport()` is never judged: it reads and writes the
 running process's own stdin and stdout and starts no process.
@@ -38,6 +40,10 @@ characters before the call, directly or through names bound there
 before it. Comments and the text of strings in that look-back are not
 read, so a script written out as a string, or a source that never
 reaches the transport, does not count.
+
+On both paths a `process.env` read counts only in a file that writes
+`process.env` from one of those sources; without the grammar the source
+must be written in the value the file stores there.
 
 ## Remediation
 
