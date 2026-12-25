@@ -4819,14 +4819,20 @@ def _old_taint_flows(call: ast.Call, facts: mcp_stdio_params._FunctionFacts) -> 
 
 def _old_stdio_lines(text: str) -> list[int]:
     """The line of each function's first StdioServerParameters call the old judgement
-    called tainted, in the order the scan walks the functions."""
+    called tainted, in the order the scan walks the functions. A call an earlier
+    function already reported is passed over: a function's walk takes in the
+    functions nested in it, and a call is reported once."""
     lines = []
+    reported: set[tuple[int, int]] = set()
     for func, class_name in mcp_stdio_params._functions_in(ast.parse(text)):
         facts = mcp_stdio_params._FunctionFacts(func, class_name)
         calls = sorted((n for n in ast.walk(func) if isinstance(n, ast.Call)), key=lambda c: (c.lineno, c.col_offset))
         for call in calls:
+            if (call.lineno, call.col_offset) in reported:
+                continue
             if _old_is_stdio_server_params_call(call) and _old_taint_flows(call, facts):
                 lines.append(call.lineno)
+                reported.add((call.lineno, call.col_offset))
                 break
     return lines
 
@@ -4860,7 +4866,7 @@ def _stdio_expr(rng: random.Random, depth: int = 0) -> str:
 def test_a_stdio_call_inside_one_judged_clean_reports_what_the_old_judgement_did() -> None:
     """Functions of nested StdioServerParameters calls, with and without suspicious
     parameters and tainted locals: the scan reports, per function, the call the old
-    judgement of every call reported."""
+    judgement of every call reported, and a call in a nested function once."""
     rng = random.Random(21)
     texts = []
     for _ in range(2500):
