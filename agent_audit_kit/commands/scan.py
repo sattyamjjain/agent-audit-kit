@@ -24,7 +24,7 @@ from agent_audit_kit import __version__
 from agent_audit_kit.commands import _policy_scan, _suppress
 from agent_audit_kit.commands._help import SectionedCommand
 from agent_audit_kit.commands._live_options import live_options, live_settings
-from agent_audit_kit.commands._config_keys import SCAN_FORMATS, config_warnings, given_params
+from agent_audit_kit.commands._config_keys import DEFAULT_MAX_SCAN_TIME, SCAN_FORMATS, config_warnings, given_params
 from agent_audit_kit.commands._common import (
     DEFAULT_FAIL_ON,
     EXIT_ERROR,
@@ -216,6 +216,19 @@ def _parse_extra_reports(values: tuple[str, ...]) -> tuple[tuple[str, str], ...]
         "run a notification, a NOTE for the copy bundled with this release and a WARNING for a "
         "cached copy or an unreadable feed. 0 turns the age test off (a feed of unknown age is "
         "still stale). `agent-audit-kit update` refreshes both."
+    ),
+)
+@click.option(
+    "--max-scan-time",
+    "max_scan_time",
+    type=click.IntRange(min=0),
+    default=None,
+    metavar="SECONDS",
+    help=(
+        f"Stop the scanners once SECONDS have passed (default {DEFAULT_MAX_SCAN_TIME}; 0: no limit). "
+        "No scanner starts after that, and one still running stops at its next file read; each is "
+        "reported as AAK-INTERNAL-SCANNER-FAIL with none of its findings, so the scan is INCOMPLETE "
+        "and exits 1 (see --allow-scanner-failure)."
     ),
 )
 @click.option(
@@ -470,6 +483,7 @@ def scan_cmd(
     fail_on: str | None,
     allow_scanner_failure: bool,
     max_feed_age: int | None,
+    max_scan_time: int | None,
     fail_on_stale_feed: bool,
     config_path: str | None,
     ci: bool,
@@ -581,6 +595,7 @@ def scan_cmd(
                 fail_on=fail_on,
                 allow_scanner_failure=allow_scanner_failure,
                 max_feed_age=max_feed_age,
+                max_scan_time=max_scan_time,
                 fail_on_stale_feed=fail_on_stale_feed,
                 config_path=config_path,
                 ci=ci,
@@ -733,6 +748,7 @@ def _run_scan(
     group_by: str = "auto",
     fingerprint_strategy: str = "auto",
     max_feed_age: int | None = None,
+    max_scan_time: int | None = None,
     fail_on_stale_feed: bool = False,
     probe_tls: bool = False,
     baseline: str | None = None,
@@ -809,6 +825,7 @@ def _run_scan(
         diff_base=diff_base,
         llm_scan=llm_scan,
         max_feed_age=max_feed_age,
+        max_scan_time=max_scan_time,
         fail_on_stale_feed=fail_on_stale_feed,
         baseline=baseline,
         sarif_suppressed=sarif_suppressed,
@@ -846,6 +863,7 @@ def _run_scan(
     diff_base = merged["diff_base"]
     llm_scan = merged["llm_scan"]
     max_feed_age = merged["max_feed_age"]
+    max_scan_time = merged["max_scan_time"]
     fail_on_stale_feed = merged["fail_on_stale_feed"]
     sarif_suppressed = merged["sarif_suppressed"]
     include_advisory = merged["include_advisory"]
@@ -890,6 +908,7 @@ def _run_scan(
             verbose_callback=verbose_cb,
             strict_loading=strict_loading,
             max_feed_age_days=max_feed_age,
+            time_budget=max_scan_time or None,
             scope="machine" if machine else "project",
             custom_rules=custom.rules,
             org_policy=policy_run.policy,
@@ -1214,7 +1233,7 @@ def _run_scan(
         if failures:
             click.echo(
                 f"INCOMPLETE: {len(result.failed_scanners)} scanner(s) did not finish every file "
-                "(a crash or a refused file); the rules they own may be missing findings. "
+                "(a crash, a refused file or the time budget); the rules they own may be missing findings. "
                 "This scan cannot show a clean result.",
                 err=True,
             )
@@ -1238,7 +1257,8 @@ def _run_scan(
                 click.echo(f"  {f.evidence}", err=True)
         hint = "  Pass --allow-scanner-failure to exit 0 anyway"
         if failures:
-            hint += (". A refused file is named with the reason; please file a crash at "
+            hint += (". A refused file is named with the reason, and a scanner the time budget stopped "
+                     "says TimeBudget (--max-scan-time sets the budget); please file a crash at "
                      "https://github.com/sattyamjjain/agent-audit-kit/issues")
         click.echo(hint, err=True)
         sys.exit(exit_code)

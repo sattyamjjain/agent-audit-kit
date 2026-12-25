@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `aak update` maps IBM's records for ContextForge to `mcp-contextforge-gateway`, and MongoDB's to `mongodb-mcp-server`. IBM published 11 ContextForge records on 23 December 2026 that name no package, so 0.7.16 reports none of them. A scan now reports 1.1.1 for all 11 and 1.1.2 for four.
 - The bundled advisory feed reads n8n's own security advisories. n8n published seven on 23 December 2026 with no CVE id, five of them rated high, and `n8n` 2.50.18 had no advisory finding on 0.7.16. It has one now, naming eight advisories, seven of them n8n's own.
+- `aak scan --max-scan-time SECONDS`, and the config key `max-scan-time`, bound how long the scanners and the custom rules run: 1,800 seconds unless set, and 0 for no limit. Once the time is spent no scanner starts, and the one running stops at its next file read. Each is reported as AAK-INTERNAL-SCANNER-FAIL with `TimeBudget` in its evidence and none of its findings, so the scan is INCOMPLETE and exits 1 unless `--allow-scanner-failure`.
 
 ### Changed
 

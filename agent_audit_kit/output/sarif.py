@@ -606,7 +606,7 @@ def _scanner_failure_notification(finding) -> dict:
         text = f"--live could not list a server. {finding.evidence}"
     else:
         text = (
-            f"Scanner did not finish (a crash or a refused file); the rules it "
+            f"Scanner did not finish (a crash, a refused file or the time budget); the rules it "
             f"owns were not evaluated where it stopped. {finding.evidence}"
         )
     return {

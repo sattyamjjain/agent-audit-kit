@@ -166,7 +166,7 @@ def format_results(
     if failures:
         lines.append(
             f"{RED}{BOLD}\u26a0 INCOMPLETE SCAN: {len(result.failed_scanners)} scanner(s) did not "
-            f"finish every file (a crash or a refused file).{RESET}"
+            f"finish every file (a crash, a refused file or the time budget).{RESET}"
         )
         lines.append(
             f"{RED}  The rules they own may be missing findings. "

@@ -12,6 +12,7 @@ import re
 import stat
 import sys
 import threading
+import time
 import unicodedata
 import warnings
 from array import array
@@ -2340,6 +2341,49 @@ class FileNotRead(OSError):
     """A path `read_bytes_capped` does not read: not a regular file, or over its cap."""
 
 
+# ---- The scan's time budget --------------------------------------------------------
+#
+# `aak scan --max-scan-time` (`run_scan(time_budget=...)`) bounds how long the
+# scanners run. The engine starts no scanner once the budget is spent, and a
+# scanner still running then is stopped at its next bounded read: every scanner
+# reads its files through `read_bytes_capped`, which raises `ScanTimeSpent` once
+# the deadline set here has passed. Each scanner stopped or not started is
+# reported as AAK-INTERNAL-SCANNER-FAIL, so the scan is INCOMPLETE and says which
+# rules did not run: a budget never drops a finding in silence.
+
+class ScanTimeSpent(BaseException):
+    """The scan's time budget is spent (see `scan_deadline`).
+
+    A BaseException, as KeyboardInterrupt is, so that no scanner's `except
+    OSError` reads it as one file it could not read, and no `except Exception`
+    as a parse it could not finish: a scanner that skipped the rest of its files
+    one by one could report what it saw as missing, and a scanner that did not
+    finish must not report as if it had. It goes on up to `run_scan`, which
+    reports the scanner stopped and none of its findings.
+    """
+
+
+_DEADLINE: ContextVar[float | None] = ContextVar("aak_deadline", default=None)
+
+
+@contextmanager
+def scan_deadline(deadline: float | None) -> Iterator[None]:
+    """Stop every bounded read in the block once `time.monotonic()` reaches
+    `deadline` (None: never)."""
+    token = _DEADLINE.set(deadline)
+    try:
+        yield
+    finally:
+        _DEADLINE.reset(token)
+
+
+def check_deadline() -> None:
+    """Raise `ScanTimeSpent` when the deadline `scan_deadline` set has passed."""
+    deadline = _DEADLINE.get()
+    if deadline is not None and time.monotonic() >= deadline:
+        raise ScanTimeSpent
+
+
 def _check_readable(st: os.stat_result, path: Path | str, max_bytes: int) -> None:
     if not stat.S_ISREG(st.st_mode):
         raise FileNotRead(errno.EINVAL, "not a regular file", str(path))
@@ -2358,8 +2402,10 @@ def read_bytes_capped(path: Path | str, max_bytes: int) -> bytes:
     is read. Type and size are checked again on the open descriptor, and no
     more than `max_bytes + 1` bytes are ever read, so a size the system
     misreports, or a file that grows, still stops at the cap. Any other
-    OSError propagates, as it does from `Path.read_bytes`.
+    OSError propagates, as it does from `Path.read_bytes`. Past the scan's time
+    budget it raises `ScanTimeSpent` before it looks at the path (`check_deadline`).
     """
+    check_deadline()
     _check_readable(os.stat(path), path, max_bytes)
     fd = os.open(path, _READ_FLAGS)
     try:

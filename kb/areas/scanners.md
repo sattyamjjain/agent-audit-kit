@@ -31,6 +31,15 @@ contract, the helpers, the peer imports, the five stand-down passes and the step
   (`test_no_scanner_calls_a_recursive_parser_directly` fails on it). A reader that does its own `stat()` reads
   through `read_text_refusing` and gets a `_STAT_THEN_READ` row in `tests/test_bounded_reads.py`.
 - A harness that calls a scanner's `scan()` directly sees no refusals. Wrap it in `collecting_refusals()`.
+- `aak scan` has a time budget (`--max-scan-time`, config `max-scan-time`, 1,800 s unless set, 0 for none),
+  counted from the first scanner. Once it is spent no scanner starts, and `read_bytes_capped` raises
+  `ScanTimeSpent` in the one running, which loses all its findings. Each is one INFO `AAK-INTERNAL-SCANNER-FAIL`
+  with `TimeBudget` evidence, so the scan is INCOMPLETE. `ScanTimeSpent` is a `BaseException` so that no
+  scanner's `except OSError` or `except Exception` reads it as one bad file. A scanner that reads with
+  `Path.read_text`, or spends its time between reads, runs past the budget until its next bounded read.
+  `run_scan` itself has no budget unless given one, so `aak score` and the other commands have none
+  ([why](../decisions/2026-12-25-scan-time-budget-per-scan.md)). The 1,800 s default is kept on purpose
+  ([why](../decisions/2026-12-25-scan-time-budget-default.md)).
 
 ### Caps and bounds
 
