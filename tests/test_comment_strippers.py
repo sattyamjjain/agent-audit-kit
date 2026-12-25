@@ -99,3 +99,61 @@ def test_an_instruction_file_of_unclosed_html_comments_scans_in_linear_time(tmp_
     started = time.perf_counter()
     scan(tmp_path)
     assert time.perf_counter() - started < 5.0
+
+
+# `_helpers.blank_py_comments`, the Python twin of `blank_js_comments`
+# (AAK-LLM-SQL-RCE-001's privilege arm): checked against Python's own tokenizer
+# on source it accepts, and timed on crafted source it does not.
+_PY_SOURCES = [
+    "x = 1  # c\n",
+    "s = '#'  # c\n",
+    's = "a\\"#"  # c\n',
+    "s = '''a\n# not\n'''  # c\n",
+    'r = r"\\"#"  # c\n',
+    "f = f'{x}#'  # c\n",
+    "# only\n",
+    "x = 1 # c\r\ny = 2  # d\r\n",
+    "s = 'a\\\n#b'  # c\n",
+    'q = """# a\n"""\n# b\n',
+    "u = b'#' + rb'\\'#'  # c\n",
+]
+
+
+def _tokenized_blank(src: str) -> str:
+    import io
+    import tokenize
+
+    out = list(src)
+    lines = src.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+        if tok.type == tokenize.COMMENT:
+            (row, col), (_, end_col) = tok.start, tok.end
+            for i in range(starts[row - 1] + col, starts[row - 1] + end_col):
+                out[i] = " "
+    return "".join(out)
+
+
+@pytest.mark.parametrize("src", _PY_SOURCES)
+def test_blank_py_comments_blanks_what_the_tokenizer_calls_a_comment(src: str) -> None:
+    blanked = _helpers.blank_py_comments(src)
+    assert blanked == _tokenized_blank(src)
+    assert len(blanked) == len(src)
+
+
+def test_blank_py_comments_ends_a_one_line_string_at_its_line_break() -> None:
+    assert _helpers.blank_py_comments("s = 'a # b\nc  # d\n") == "s = 'a # b\nc     \n"
+
+
+@pytest.mark.parametrize("text", [
+    "'''\\'" * 200_000,
+    "'#\n" * 330_000,
+    "# a ' \" '''\n" * 80_000,
+    '"""' + "'" * 999_000,
+])
+def test_blank_py_comments_reads_a_crafted_file_in_linear_time(text: str) -> None:
+    started = time.perf_counter()
+    _helpers.blank_py_comments(text)
+    assert time.perf_counter() - started < 5.0

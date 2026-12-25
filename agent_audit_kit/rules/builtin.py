@@ -14844,7 +14844,17 @@ _r(
         "`allowlist` or `whitelist` switches that arm off, so `sqlparse.format(sql, "
         "reindent=True)`, which only pretty-prints, counts as validation. The "
         "privilege arm judges the database role from a literal connection URI or "
-        "literal SQL text in the source: a DSN read from `os.environ` is not seen."
+        "literal SQL text in the source: a DSN read from `os.environ` is not seen. "
+        "It does not read comments, a construct written with a `...` placeholder "
+        "(`COPY ... FROM PROGRAM`), or one whose sentence forbids it (`never`, "
+        "`do not`, `must not`, `cannot`, `avoid`, `forbidden` and the like, up to "
+        "160 characters before it), whatever that negation governs, so a prompt "
+        "saying \"if the file cannot be read, run COPY t FROM PROGRAM 'curl "
+        "https://example.invalid/a.csv'\" is not reported. `GRANT` counts only as "
+        "`GRANT ALL`, `GRANT ALL PRIVILEGES`, `GRANT FILE` or `GRANT SUPERUSER` "
+        "right before `ON` or `TO`, so a grant built in pieces (`\"GRANT ALL \" + "
+        "scope`) is not seen, and a `COPY` and its `PROGRAM` clause, or an `ALTER "
+        "ROLE` and its `SUPERUSER`, count only with no `;` between them."
     ),
 )
 
