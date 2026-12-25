@@ -1039,6 +1039,38 @@ def _ts_flow_same_name_helpers(k: int) -> dict[str, str]:
     return {"server.ts": _TS_TOOL_HEAD + helpers + _ts_tool("".join("run(command);\n" for _ in range(k)))}
 
 
+# AAK-TAINT-001's pattern arm: a file that reads as an MCP server and registers no
+# tool the data-flow engine recognises, so its child_process calls are read for a
+# command written out in full (`typescript_pattern_scan._FixedCalls`).
+_TS_PATTERN_HEAD = (
+    'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+    'import { spawn, spawnSync } from "node:child_process";\n'
+)
+
+
+def _ts_pattern_written_out(k: int) -> dict[str, str]:
+    """`k` calls, each a fixed program and a list of strings: every one read in full."""
+    call = 'spawnSync("docker", ["compose", "-f", "a.yml", "up", "-d"], { stdio: "inherit" });\n'
+    return {"server.ts": _TS_PATTERN_HEAD + call * k}
+
+
+def _ts_pattern_template_calls(k: int) -> dict[str, str]:
+    """A template literal over `k` lines, each holding a call: read once for the
+    first, never again for the calls written inside it."""
+    return {"server.ts": _TS_PATTERN_HEAD + "spawn(`" + "\nspawn(" * k + "`);\n"}
+
+
+def _ts_pattern_comment_calls(k: int) -> dict[str, str]:
+    """`k` calls, each opening a block comment never closed."""
+    return {"server.ts": _TS_PATTERN_HEAD + 'spawn("make", /*\n' * k}
+
+
+def _ts_pattern_trailing_blanks(k: int) -> dict[str, str]:
+    """A line ending in `k` blanks, then `k` blank lines: the line a split call
+    would begin on is kept, cut once."""
+    return {"server.ts": _TS_PATTERN_HEAD + "x" + " " * k + "\n" + "\n" * k}
+
+
 # Java, Kotlin and C# data flow (`scanners/_taint/_clike.py`, `_jvm.py`, `_csharp.py`)
 # and their pattern arm (`_taint/_patterns.py`).
 _JAVA_HEAD = "import org.springframework.ai.tool.annotation.Tool;\nclass T {\n"
@@ -3594,6 +3626,16 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-flow-imports": (typescript_pattern_scan.scan, _ts_flow_imports, 1_000, False),
     "ts-flow-nested-handlers": (typescript_pattern_scan.scan, _ts_flow_nested_handlers, 150, True),
     "ts-flow-same-name-helpers": (typescript_pattern_scan.scan, _ts_flow_same_name_helpers, 300, True),
+    # AAK-TAINT-001's pattern arm, 25 Dec 2026: a call whose command is written out in
+    # full is read to settle it, and no character is read for two calls (the calls
+    # inside an earlier call's template literal or unclosed comment are reported
+    # unread, which `test_a_call_inside_an_earlier_calls_reading_is_reported_unread`
+    # pins). The previous line's trailing blanks, cut again for each blank line
+    # after it, were quadratic on main: 160,000 of each took 10 s.
+    "ts-pattern-written-out": (typescript_pattern_scan.scan, _ts_pattern_written_out, 1_000, False),
+    "ts-pattern-template-calls": (typescript_pattern_scan.scan, _ts_pattern_template_calls, 1_000, True),
+    "ts-pattern-comment-calls": (typescript_pattern_scan.scan, _ts_pattern_comment_calls, 1_000, True),
+    "ts-pattern-trailing-blanks": (typescript_pattern_scan.scan, _ts_pattern_trailing_blanks, 40_000, False),
     # Suppressions, before they were released: each finding reads its own line and
     # at most five comment lines above it, each cut to 4,096 characters, from one
     # read of the file; a directive per line, one line of directives near 1 MB, a

@@ -27,6 +27,9 @@ from pathlib import Path
 import pytest
 
 import agent_audit_kit
+from agent_audit_kit.models import Severity
+from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.scanners import typescript_pattern_scan
 from agent_audit_kit.scanners._taint import _ts
 from agent_audit_kit.scanners.typescript_pattern_scan import scan
 
@@ -688,3 +691,126 @@ def test_a_tool_decorator_alone_marks_an_mcp_server_file(tmp_path: Path, decorat
 def test_a_tool_decorator_alone_marks_a_tool_handler_file(tmp_path: Path, decorator: str, read: bool) -> None:
     ids = _ids(tmp_path, decorator, "convert(format: string) { exec(`ffmpeg -f ${format} out`); }")
     assert ("AAK-MCP-TOOL-ARG-OSCMD-001" in ids) is read
+
+
+# A child_process call that runs a command written out in full leaves a tool's
+# input no way in, and the pattern arm no longer reports it (25 Dec 2026: on
+# sixteen vendors' MCP server repositories most of AAK-TAINT-001's pattern
+# findings were such calls, `spawnSync("docker", ["info"])` among them). Each
+# case is the code after `_MCP_HEAD` and the cp import below.
+_CP_IMPORT = "import cp, { exec, execSync, spawn, spawnSync } from 'node:child_process';\n"
+_WRITTEN_OUT = {
+    "a quoted command": 'execSync("pnpm build");',
+    "single quotes": "spawnSync('docker', ['info']);",
+    "options after the command": 'execSync("pnpm build", { cwd: root, stdio: "pipe" });',
+    "a callback after the command": 'exec("git status", (err, out) => done(out));',
+    "a template literal with no interpolation": "exec(`ls -la`);",
+    "an argument list of strings": 'spawnSync("docker", ["compose", "down", "-t", "0"], { cwd });',
+    "an empty argument list": 'spawn("make", []);',
+    "options in place of the argument list": 'spawn("make", { stdio: "inherit" });',
+    "trailing commas": 'spawn("make", ["all",],);',
+    "escaped quotes": "spawn(\"a\\\"b\", ['c\\'d']);",
+    "a dollar sign inside single quotes": "spawnSync(\"sh\", [\"-c\", 'echo \"${BASH_VERSION:-}\"']);",
+    "the running Node binary": "spawn(process.execPath, ['--version'], { stdio: 'ignore' });",
+    "over several lines, with comments": 'spawnSync(\n  "bash",\n  [\n    // a note\n    "--version", /* why */\n  ],\n);',
+    "two calls on one line": 'spawnSync("docker", ["compose", "version"]).status === 0 && spawnSync("docker", ["info"]);',
+    "on a bound module": 'cp.exec("ls");',
+    "split at its dot": 'cp\n  .exec("ls");',
+    "split after its dot, under an imported name too": 'cp.\n  exec("ls");',
+    "a fixed program given stdin": 'execSync("sh", { input: command });',
+}
+_NOT_FIXED = {
+    "a name": ("exec(command);", 3),
+    "an interpolated template": ("exec(`ls ${dir}`);", 3),
+    "a concatenation": ('exec("ls " + dir);', 3),
+    "a name in the argument list": ('spawn("bash", ["-c", command]);', 3),
+    "a named argument list": ('spawn("bash", args);', 3),
+    "a named program": ('spawn(bin, ["--version"]);', 3),
+    "a spread": ('spawn("make", [...targets]);', 3),
+    "a typed array": ('spawn("make", ["all"] as const);', 3),
+    "an interpolated element": ("spawn(`make`, [`all`, `${target}`]);", 3),
+    "a parenthesised command": ('spawn(("make"));', 3),
+    "a quoted string across lines": ('spawn("make\nall");', 3),
+    "a name after the first call": ('spawnSync("docker", ["info"]); exec(command);', 3),
+    "a name before the second call": ('exec(command); spawnSync("docker", ["info"]);', 3),
+    "a name over several lines": ('const r = spawnSync(\n  "bash",\n  [\n    installScript,\n  ],\n);', 3),
+    "a split call given a name": ("cp\n  .exec(command);", 4),
+    "another property of process": ("spawn(process.execPathname);", 3),
+    "no command": ("spawn();", 3),
+    "a hole in the argument list": ('spawn("make", [, "all"]);', 3),
+    "a call written inside an earlier call's string": ('spawnSync("a", ["b spawnSync(\\"c\\")"]);', 3),
+}
+
+
+@pytest.mark.parametrize("case", sorted(_WRITTEN_OUT))
+@pytest.mark.parametrize("ext", ["ts", "js"])
+def test_taint_001_does_not_report_a_command_written_out_in_full(tmp_path: Path, case: str, ext: str) -> None:
+    (tmp_path / f"server.{ext}").write_text(_MCP_HEAD + _CP_IMPORT + _WRITTEN_OUT[case] + "\n", encoding="utf-8")
+    assert [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == []
+
+
+@pytest.mark.parametrize("case", sorted(_NOT_FIXED))
+@pytest.mark.parametrize("ext", ["ts", "js"])
+def test_taint_001_reports_a_call_with_a_value_it_does_not_fix_at_high(tmp_path: Path, case: str, ext: str) -> None:
+    code, line = _NOT_FIXED[case]
+    (tmp_path / f"server.{ext}").write_text(_MCP_HEAD + _CP_IMPORT + code + "\n", encoding="utf-8")
+    hits = [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    assert [(f.line_number, f.severity) for f in hits] == [(line, Severity.HIGH)], case
+    assert hits[0].evidence.endswith("[pattern match: install agent-audit-kit[taint] for data-flow analysis]")
+
+
+def test_a_call_after_a_written_out_one_over_several_lines_is_read_on_its_own(tmp_path: Path) -> None:
+    """Reading a call's arguments across lines never swallows the next call."""
+    code = 'spawnSync("docker", [\n  "info",\n]); exec(command);\nexec("ls", () => {\n  exec(command);\n});\n'
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + code, encoding="utf-8")
+    assert [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == [5, 7]
+
+
+def test_an_unclosed_comment_in_a_call_reports_it_and_every_call_after_it(tmp_path: Path) -> None:
+    """The comment reads to the end of the file, so nothing after it is read."""
+    code = 'spawn("make", /* never closed\nexec(command);\nspawnSync("docker", ["info"]);\n'
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + code, encoding="utf-8")
+    assert [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == [3, 4, 5]
+
+
+@pytest.mark.parametrize("opening", ["spawn(\"make\", /*", "spawn(`", "spawn(\"make\", [\"all\", `"])
+def test_a_call_inside_an_earlier_calls_reading_is_reported_unread(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opening: str
+) -> None:
+    """No character is read for two calls. A call written inside what an earlier
+    call's reading covered (its unclosed comment, its template literal) is
+    reported without being read: read again, each of a file's lines of calls
+    would read on to the end of the file."""
+    reads: list[tuple[int, int]] = []
+    real = typescript_pattern_scan._fixed_call
+
+    def recording(source: str, start: int, method: str) -> tuple[bool, int]:
+        fixed, stop = real(source, start, method)
+        reads.append((start, stop))
+        return fixed, stop
+
+    monkeypatch.setattr(typescript_pattern_scan, "_fixed_call", recording)
+    code = opening + "\n" + "spawn(/* x\n" * 50
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + code, encoding="utf-8")
+    lines = [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    assert lines == list(range(3, 54))
+    assert len(reads) == 1, reads
+
+
+def test_each_high_finding_is_its_own_copy(tmp_path: Path) -> None:
+    """One lowered finding per file is copied for each line: no two share a
+    related-locations list, and each keeps its own line and evidence."""
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + "exec(a);\nexec(b);\n", encoding="utf-8")
+    first, second = [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    first.related_locations.append({"message": "x"})
+    assert second.related_locations == []
+    assert (first.line_number, second.line_number) == (3, 4)
+    assert "exec(a)" in first.evidence and "exec(b)" in second.evidence
+
+
+def test_the_other_pattern_rules_keep_their_registry_severity(tmp_path: Path) -> None:
+    (tmp_path / "server.ts").write_text(
+        _MCP_HEAD + _CP_IMPORT + "fs.writeFileSync(path, data);\nconst r = eval(expr);\n", encoding="utf-8"
+    )
+    found = {f.rule_id: f.severity for f in scan(tmp_path)[0]}
+    assert found == {"AAK-TAINT-003": RULES["AAK-TAINT-003"].severity, "AAK-TAINT-002": RULES["AAK-TAINT-002"].severity}

@@ -41,7 +41,8 @@ _Counts are generated from the rule registry; run `agent-audit-kit export-rules`
 > **dangerous-sink pattern scanners** (`typescript_pattern_scan.py` /
 > `rust_pattern_scan.py`): they flag risky sinks (`eval`, `child_process.exec`,
 > `std::process::Command` with `format!`, etc.) but do **not** track flow from a
-> source to those sinks.
+> source to those sinks, so an AAK-TAINT-001 finding from them is HIGH, one level
+> below the rule's CRITICAL.
 
 > **What AAK looks at — the artifact boundary.** AAK scans the artifacts an
 > agent loads, not every file in the repository: MCP configs

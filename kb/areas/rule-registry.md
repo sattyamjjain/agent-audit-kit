@@ -61,6 +61,9 @@ Severity says what the setting does to a user today, not what the file intends.
   ([why](../decisions/2026-10-15-hook-004-lowered-to-low.md)).
 - One fact, one severity. AAK-SUPPLY-001 is MEDIUM, and AAK-MCP-007 stands down on the same launch
   ([why](../decisions/2026-10-15-supply-001-medium-and-mcp-007-stands-down.md)).
+- A finding that cannot show what its title claims reports one level lower. An AAK-TAINT-001 pattern finding
+  is HIGH: only the data-flow arm shows a tool's input reaching the shell
+  ([why](../decisions/2026-12-25-taint-001-pattern-findings-report-high.md)).
 - A setting the client now ignores reports one level lower. A project-level `bypassPermissions` is
   MEDIUM under AAK-AGENT-TRUST-003, since Claude Code ignores it outside user settings from v2.1.257.
   The user's own file stays HIGH ([why](../decisions/2026-12-06-project-bypass-permissions-medium.md)).
