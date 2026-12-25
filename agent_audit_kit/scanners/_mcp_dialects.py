@@ -330,6 +330,11 @@ def gemini_server(server: dict[str, Any]) -> dict[str, Any]:
 #: settings.ts`) and of a `gemini-extension.json` (`resolveEnvVarsInObject` on the
 #: loaded config, `extension-manager.ts`), and again in each server's `env` values
 #: when it starts the server (`expandEnvVars`, `packages/core/src/tools/mcp-client.ts`).
+#: The lines, at gemini-cli commit 65067659da4d (24 Dec 2026):
+#: https://github.com/google-gemini/gemini-cli/blob/65067659da4db7a7f354379b7aa118b3cf2b749a/packages/cli/src/utils/envVarResolver.ts#L29
+#: https://github.com/google-gemini/gemini-cli/blob/65067659da4db7a7f354379b7aa118b3cf2b749a/packages/cli/src/config/settings.ts#L1043
+#: https://github.com/google-gemini/gemini-cli/blob/65067659da4db7a7f354379b7aa118b3cf2b749a/packages/cli/src/config/extension-manager.ts#L1099
+#: https://github.com/google-gemini/gemini-cli/blob/65067659da4db7a7f354379b7aa118b3cf2b749a/packages/core/src/tools/mcp-client.ts#L2746
 BARE_REFERENCE_DIALECTS = frozenset({"gemini-settings", "gemini-extension"})
 # The name as dotenv-expand reads it when the server starts, a letter or `_` first:
 # a `$9TOKEN` that is not set reaches the server as written.
