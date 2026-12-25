@@ -1,6 +1,6 @@
 ---
 date: 2026-12-25
-decided_by: Claude (session lead), in the 25 Dec adoption-plan order relayed from Sattyam; HIGH, not MEDIUM, chosen by the fix agent
+decided_by: Claude (session lead), in the 25 Dec adoption-plan order relayed from Sattyam; HIGH, not MEDIUM, chosen by the fix agent; approved by Sattyam Jain (owner), in session on 25 Dec 2026: asked "Merge the 15 green PRs? The four severity changes?", he answered "do all, keep doing things, dont wait for my approval"
 recorded_by: sattyamjjain
 area: scanners
 status: accepted
