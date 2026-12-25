@@ -21,7 +21,7 @@ anywhere the project states which runtime it runs:
 |---|---|
 | Dockerfile `FROM` (official `node`, `php`, `python` images) | `FROM node:24.22.0-slim`, `FROM php:8.4.26-fpm` |
 | Version files | `.nvmrc` `22.23.3`, `.tool-versions` `nodejs 20.19.0` |
-| `engines.node` in package.json | `">=18"`, judged at 18.0.0, the lowest release it admits |
+| `engines.node` in package.json | `"^20.19.0"`, `"<22.15"`, `"20.19.0"`: every release the range admits is affected |
 | Managed runtimes | `runtime: nodejs20` (app.yaml), `runtime: nodejs18.x` (serverless.yml) |
 | MCP server launchers | `"command": "~/.nvm/versions/node/v24.22.0/bin/node"` |
 
@@ -29,6 +29,14 @@ A release is judged against the fixed release on its own line: the major for
 Node.js, major.minor for PHP and Python. A line that got no fixed release (an
 end-of-life line, such as Node.js 20 or PHP 8.1) is affected at every patch, and
 the evidence gives its end-of-life date from endoflife.date.
+
+`engines.node` says which releases a package accepts, not which one runs. It is
+judged where an advisory reaches the lowest release the range admits, and keeps
+the advisory's severity only when the advisory reaches every release the range
+admits. A range that also admits a release carrying the fix (`">=18"`,
+`"^20.19.0 || >=22.12.0"`, `"24.x"`) is a floor that admits affected releases,
+not an affected runtime the project pins: it is reported LOW, and the evidence
+names the fixed releases it admits.
 
 ## The advisories bundled with v0.6.28
 
@@ -63,9 +71,15 @@ AAK-RUNTIME-ADV-004's.
   (a CI job's `setup-node`, a shell).
 - What actually runs: `engines.node` says what a package supports, and a
   managed runtime's patch release is the platform's.
+- An `engines.node` range whose lowest release is fixed, though a later line it
+  admits is affected (`">=22.24.0"` admits 24.0.0).
+- package.json's `volta.node` and `devEngines.runtime`, composer.json's
+  `require.php` and `requires-python`: no PHP or Python range is read.
 
 ## How to fix
 
 Move to the fixed release on the same line, or to a supported line that has
 one, and pin the full version or the image digest. An end-of-life line gets no
-fix: upgrade the line, then rebuild every image built on the old base.
+fix: upgrade the line, then rebuild every image built on the old base. For an
+`engines.node` floor, raise it to the fixed release on each line it admits
+(`^22.24.0 || ^24.24.0 || >=26.15.0`) and pin the runtime that runs.

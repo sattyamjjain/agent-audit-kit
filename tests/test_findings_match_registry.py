@@ -63,7 +63,8 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
     "runtime_advisories.py": (
         "AAK-RUNTIME-ADV-001 and -003 take the severity of the advisory that "
-        "decided them; a KEV entry is CRITICAL, the registry's level; -004 is "
+        "decided them; a KEV entry is CRITICAL, the registry's level; -001 is LOW "
+        "for an engines.node range that also admits a release carrying the fix; -004 is "
         "MEDIUM for uv set to trust another certificate store, and HIGH or MEDIUM "
         "for pnpm as the global virtual store is on or not"
     ),

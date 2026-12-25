@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 ---
 # Advisory feeds
 
@@ -288,6 +288,11 @@ Rules and traps:
   CVE-2026-149508 on 12 Dec). Keep the schema when adding rows.
 - A newer floor moves tests that used older fixed versions as clean; move those tests to the new fixed
   versions.
+- An `engines.node` range is judged where an advisory reaches its lowest release, at the advisory's
+  severity only when the advisory reaches every release the range admits; a range that also admits a
+  release carrying the fix is a floor and reports LOW. A pinned runtime (an image, a version file, a
+  launcher path) keeps the advisory's severity, and the rule reads no PHP or Python range
+  ([why](../decisions/2026-12-25-engines-range-floor-is-low.md)).
 - A local copy in `AAK_HOME` is read before the bundled one; a scan never fetches either.
 - Installed host apps use their own bundled-only file
   ([why](../decisions/2026-12-11-host-advisories-separate-file.md)). The LM Studio reader runs only

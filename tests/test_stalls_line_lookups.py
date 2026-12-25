@@ -2899,6 +2899,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         **{f"f{i}/.tool-versions": "uv 0.13.3\npnpm 12.9.0\n" for i in range(k)},
         **{f"f{i}/pnpm-workspace.yaml": "packages: []\n" for i in range(k)}, "uv.toml": "system-certs = true\n"},
         30, True),
+    # AAK-RUNTIME-ADV-001's `engines.node` floor, before it was released: whether an advisory
+    # reaches every release a range admits is asked of the few pieces its fixes cut the
+    # releases into, a binary search each, never once per span (a range of thousands of
+    # alternatives, the clear one last). The judge count is pinned by
+    # test_an_engines_range_is_judged_per_piece_not_per_span in test_runtime_advisories.py.
+    "runtime-engines-spans": (runtime_advisories.scan, lambda k: {"package.json": json.dumps({"engines": {
+        "node": " || ".join(f"20.0.{2 * i}" for i in range(k)) + " || >=26.15.0"}})}, 1_500, False),
     # known_vulns, before it was released: rows that keep its cost to one pass over the
     # file. A lockfile resolving one package at thousands of releases is read for 64 of
     # them per advisory, and every pinned or ranged declaration is judged once.
