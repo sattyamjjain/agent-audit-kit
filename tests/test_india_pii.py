@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import random
 import shutil
+import uuid
 from pathlib import Path
 
 import pytest
@@ -114,3 +116,122 @@ def test_an_export_is_still_not_read(tmp_path: Path) -> None:
     findings, scanned = india_pii.scan(tmp_path)
 
     assert findings == [] and scanned == set()
+
+
+# ---------------------------------------------------------------------------
+# A UUID, or a row of numbers, is not an Aadhaar number
+#
+# On 16 vendor MCP server repos, 0.7.16 reported 26 CRITICAL AAK-INDIA-PII-001
+# findings and every one was wrong: 25 were UUIDs whose groups read as a grouped
+# Aadhaar number, and one was three fields of a `/proc/<pid>/stat` test string.
+# ---------------------------------------------------------------------------
+
+# Verhoeff-valid, so each shape below would fire if it were read as an Aadhaar number.
+_GROUPS = "2345-6789-0124"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # The middle groups, as a grouped number: `2222-3333-4444`.
+        'servicePrincipalId: "11111111-2222-3333-4444-555555555555"',
+        # The first two groups, as one with a single hyphen: `33333333-3333`.
+        'const TS = "33333333-3333-4333-8333-333333333333";',
+        # Hex letters on both sides, so only the UUID's own shape tells it apart.
+        f'id = "abcdefab-{_GROUPS}-abcdefabcdef"',
+        f'id = "ABCDEFAB-{_GROUPS}-ABCDEFABCDEF"',
+        f'id = "{{abcdefab-{_GROUPS}-abcdefabcdef}}"',
+        f"urn:uuid:abcdefab-{_GROUPS}-abcdefabcdef",
+        # A prefix joined by a hyphen leaves the UUID as it is.
+        'KEY = "ctx-11111111-2222-3333-4444-555555555555"',
+        # The last group as a bare run, beside a `uid` cue.
+        'uid = "abcdefab-abcd-abcd-abcd-234567890124"',
+        # A UUID in prose.
+        "Use service principal 11111111-2222-3333-4444-555555555555 and stream s1.",
+    ],
+)
+def test_a_uuid_is_not_read_as_an_aadhaar_number(tmp_path: Path, line: str) -> None:
+    (tmp_path / "ids.test.ts").write_text(line + "\n", encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert [f for f in findings if f.rule_id == "AAK-INDIA-PII-001"] == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # Fields of a `/proc/<pid>/stat` line: the run is followed by another field.
+        'isForeground("9 (cat) S 2345 6789 0124 0 -1 0")',
+        # The same three groups with a number before them.
+        'row = "7 2345 6789 0124"',
+        f'row = "7-{_GROUPS}"',
+        f'row = "{_GROUPS}-5"',
+    ],
+)
+def test_a_row_of_numbers_is_not_read_as_an_aadhaar_number(tmp_path: Path, line: str) -> None:
+    (tmp_path / "stat.test.ts").write_text(line + "\n", encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert [f for f in findings if f.rule_id == "AAK-INDIA-PII-001"] == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "aadhaar: 2345 6789 0124\n",
+        f'"aadhaar": "{_GROUPS}"\n',
+        "aadhaar_number = 234567890124\n",
+        "name,aadhaar\nFixture Person,2345 6789 0124\n",
+        "Aadhaar 2345 6789 0124 - verified\n",
+        # A UUID on the same line, or the line before, does not hide it.
+        "id 11111111-2222-3333-4444-555555555555 aadhaar 2345 6789 0124\n",
+        "request = '11111111-2222-3333-4444-555555555555'\naadhaar = '2345 6789 0124'\n",
+        # A number with no space or hyphen between it and the run does not join it.
+        "aadhaar 1, 2345 6789 0124, 7\n",
+        # Hex groups that make no UUID (a first group of nine, a last of thirteen)
+        # skip nothing.
+        f"ref abcdefabc-{_GROUPS}-abcdefabcdef aadhaar\n",
+        f"ref abcdefab-{_GROUPS}-abcdefabcdef0 aadhaar\n",
+        # A bare run is one number, not three, so a number beside it changes nothing.
+        "aadhaar 234567890124 7\n",
+    ],
+)
+def test_an_aadhaar_number_still_fires(tmp_path: Path, text: str) -> None:
+    (tmp_path / "kyc.txt").write_text(text, encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert [f.evidence for f in findings if f.rule_id == "AAK-INDIA-PII-001"] == [
+        "Aadhaar number (Verhoeff-valid): 2345****0124"
+    ]
+
+
+def test_no_india_pii_rule_reads_a_uuid(tmp_path: Path) -> None:
+    """None of the six patterns reads a UUID, in either case, braced or as a URN.
+
+    The digit-heavy half makes Aadhaar-shaped groups common: before the UUID skip,
+    these 2,000 UUIDs gave 16 AAK-INDIA-PII-001 findings. No other rule's pattern can match
+    inside one (PAN, IFSC and the vehicle code need letters and digits in lengths no
+    UUID group has, UPI an `@` and the phone `+91`), and none does.
+    """
+    rng = random.Random(5)
+    lines = []
+    for i in range(2_000):
+        if i % 2:
+            text = str(uuid.UUID(int=rng.getrandbits(128)))
+        else:
+            hexes = "".join(rng.choice("0123456789" * 6 + "abcdefABCDEF") for _ in range(32))
+            text = f"{hexes[:8]}-{hexes[8:12]}-{hexes[12:16]}-{hexes[16:20]}-{hexes[20:]}"
+        text = (text, text.upper(), "{" + text + "}", "urn:uuid:" + text)[i % 4]
+        lines.append(("uid " if i % 3 == 0 else "") + text + "\n")
+    (tmp_path / "ids.txt").write_text("".join(lines), encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert findings == []
+
+
+def test_the_uuid_spans_answer_as_a_search_of_every_span_would() -> None:
+    rng = random.Random(3)
+    for _ in range(300):
+        text = "".join(rng.choice(["abcdefab-2345-6789-0124-abcdefabcdef", "x", " ", "-", "2345"])
+                       for _ in range(rng.randint(0, 12)))
+        spans = india_pii._Spans(india_pii._UUID_RE, text)
+        every = [m.span() for m in india_pii._UUID_RE.finditer(text)]
+        for start in range(len(text) + 1):
+            for end in range(start + 1, min(len(text), start + 40) + 1):
+                assert spans.overlap(start, end) == any(s < end and e > start for s, e in every), (text, start, end)
