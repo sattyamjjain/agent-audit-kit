@@ -216,6 +216,120 @@ def test_a_safe_or_unread_shape_is_not_reported(tmp_path: Path, body: str) -> No
     assert _found(root) == []
 
 
+# What a shell named as the program runs as its script, read as the TypeScript
+# arm reads an argument array (`_ts._Unit._posix_script`), with the Rust arm's
+# own differences: it reads through `env`, takes a non-literal before `-c` as an
+# option, reads every non-literal after a non-literal script, and after a
+# literal one the operands it may run (`_rust._runs_operands`).
+_CONST_SCRIPT = 'const SCRIPT: &str = "git log -1";\n        '
+
+
+@requires_grammar
+@pytest.mark.parametrize("body", [
+    # Read since this arm read a shell's options: a cluster, a shell named by
+    # any path, cmd's `/k`, PowerShell's `-e` and `-ec`, flags in any case,
+    # bare `env`, and a cluster through env.
+    'let out = Command::new("bash").args(["-lc", &cmd]).output();',
+    'let out = Command::new("bash").args(["-euc", &cmd]).output();',
+    'let out = Command::new("/usr/local/bin/zsh").arg("-c").arg(&cmd).output();',
+    'let out = Command::new("C:\\\\Windows\\\\System32\\\\cmd.exe").args(["/C", &cmd]).output();',
+    'let out = Command::new("cmd").args(["/k", &cmd]).output();',
+    'let out = Command::new("cmd").args(["/K", &cmd]).output();',
+    'let out = Command::new("pwsh").args(["-NoProfile", "-e", &cmd]).output();',
+    'let out = Command::new("pwsh").args(["-ec", &cmd]).output();',
+    'let out = Command::new("powershell.exe").args(["-COMMAND", &cmd]).output();',
+    'let out = Command::new("PowerShell").args(["-Command", &cmd]).output();',
+    'let out = Command::new("CMD.EXE").args(["/c", &cmd]).output();',
+    'let out = Command::new("env").args(["bash", "-c", &cmd]).output();',
+    'let out = Command::new("/usr/bin/env").args(["-i", "PATH=/usr/bin", "bash", "-lc", &cmd]).output();',
+    # Read before, and still: options and their values before the `-c`, a
+    # `--` after it, a non-literal before it, what follows a script held in a
+    # constant or a literal script that may run it, and env's options, a
+    # program env runs that is not a shell, or one named through a variable.
+    'let out = Command::new("bash").args(["-o", "pipefail", "-c", &cmd]).output();',
+    'let out = Command::new("bash").args(["--rcfile", "/dev/null", "-c", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", "--", &cmd]).output();',
+    'let out = Command::new("sh").arg(&path).arg("-c").arg(&cmd).output();',
+    _CONST_SCRIPT + 'let out = Command::new("sh").arg("-c").arg(SCRIPT).arg(&cmd).output();',
+    _CONST_SCRIPT + 'let out = Command::new("sh").args(["-c", SCRIPT, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#"eval "$1""#, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#""$1" --version"#, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#"echo "$1" | sh"#, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#"cd "$1" && make"#, "sh", &cmd]).output();',
+    'let out = Command::new("bash").args(["-c", r#"for a; do eval "$a"; done"#, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#"git -c "$1" status"#, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#"git log $1"#, "sh", &cmd]).output();',
+    'let out = Command::new("/usr/bin/env").args(["-u", "HOME", "sh", "-c", &cmd]).output();',
+    'let out = Command::new("/usr/bin/env").args(["python3", "-c", &cmd]).output();',
+    'let out = Command::new("/usr/bin/env").arg(&path).arg("-c").arg(&cmd).output();',
+    'let out = Command::new("cmd").args(["/c", "dir", &cmd]).output();',
+    'let out = Command::new("cmd").args(["-c", &cmd]).output();',
+    'let out = Command::new("pwsh").args(["-NoProfile", "-Command", &cmd]).output();',
+    'let out = Command::new("pwsh").args(["/c", &cmd]).output();',
+    'let mut c = Command::new("sh");\n        c.arg("-x");\n        c.arg("-c");\n        c.arg(&cmd);',
+    'let mut c = Command::new("sh").arg("-l");\n        c.arg("-c").arg(&cmd);',
+])
+def test_the_script_a_shell_is_given(tmp_path: Path, body: str) -> None:
+    root = _project(tmp_path, "        " + body + "\n")
+    assert [rule for rule, _line in _found(root)] == [SHELL_RULE]
+
+
+@requires_grammar
+@pytest.mark.parametrize("body", [
+    # What follows a POSIX shell's script is its `$0`, `$1` and on: not read
+    # after a literal script that reads none, or each only as a quoted argument
+    # of a command that takes it as data.
+    'let out = Command::new("sh").args(["-c", r#"git log "$1""#, "sh", &cmd]).output();',
+    'let out = Command::new("sh").args(["-c", r#"git log "$1" && ls "$2""#, "sh", &cmd, &path]).output();',
+    'let out = Command::new("sh").args(["-c", "git log \\"$1\\"", "sh", &cmd]).output();',
+    'let out = Command::new("sh").arg("-c").arg("echo hi").arg(&cmd).output();',
+    'let out = Command::new("/usr/bin/env").args(["sh", "-c", "echo hi", &cmd]).output();',
+    'let out = Command::new("env").args(["-C", "/srv", "sh", "-c", "echo hi", &cmd]).output();',
+    # For a POSIX shell `/c` and `-Command` are no `-c`, an operand before the
+    # `-c` (a script file, written or after `--`) makes the `-c` its `$1`, and
+    # `-o` takes the `-c` as its value.
+    'let out = Command::new("sh").args(["/c", &cmd]).output();',
+    'let out = Command::new("bash").args(["-Command", &cmd]).output();',
+    'let out = Command::new("sh").args(["deploy.sh", "-c", &cmd]).output();',
+    'let out = Command::new("sh").args(["--", &path, "-c", &cmd]).output();',
+    'let out = Command::new("bash").args(["-o", "-c", &cmd]).output();',
+    # After PowerShell's `-File` come the script's path and its parameters.
+    'let out = Command::new("pwsh").args(["-File", "run.ps1", "-Command", &cmd]).output();',
+    'let out = Command::new("powershell").args(["-f", "run.ps1", "-c", &cmd]).output();',
+    # A variable's calls are read in source order, and a new command starts over.
+    'let mut c = Command::new("sh");\n        c.arg(&cmd);\n        c.arg("-c");',
+    'let mut c = Command::new("sh");\n        c.arg("-c").arg("true");\n        let mut c = Command::new("git");\n        c.arg(&cmd);',
+    # A program env runs that is not a shell, given no flag.
+    'let out = Command::new("env").args(["git", "log", &cmd]).output();',
+])
+def test_what_a_shell_does_not_run_as_its_script_is_not_reported(tmp_path: Path, body: str) -> None:
+    root = _project(tmp_path, "        " + body + "\n")
+    assert _found(root) == []
+
+
+@requires_grammar
+@pytest.mark.parametrize(("length", "reported"), [(_rust._SCRIPT_CAP - 1, False), (_rust._SCRIPT_CAP, True)])
+def test_a_literal_script_too_long_to_read_whole_may_run_its_operands(
+    tmp_path: Path, length: int, reported: bool,
+) -> None:
+    script = 'git log "$1"; echo '
+    script += "x" * (length - len(script))
+    body = '        let out = Command::new("sh").args(["-c", r#"' + script + '"#, "sh", &cmd]).output();\n'
+    root = _project(tmp_path, body)
+    assert len(script) == length
+    assert bool(_found(root)) is reported
+
+
+@requires_grammar
+def test_a_command_variable_starts_over_when_it_is_assigned_again(tmp_path: Path) -> None:
+    body = (
+        '        let mut c = Command::new("git");\n        c.arg("-c");\n        c.arg(&path);\n'
+        '        let mut c = Command::new("sh");\n        c.arg("-c");\n        c.arg(&cmd);\n'
+    )
+    root = _project(tmp_path, body)
+    assert _found(root) == [(SHELL_RULE, _BODY_LINE + 5)]
+
+
 @requires_grammar
 def test_older_tool_param_attributes_are_sources(tmp_path: Path) -> None:
     head = (

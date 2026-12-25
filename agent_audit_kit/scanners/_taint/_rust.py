@@ -14,9 +14,10 @@ A file is parsed only when it holds `#[tool`, `tool_router`, `ServerHandler`
 or `rmcp::`.
 
 Sinks, under the AAK-TAINT family's ids: 001 `Command::new` (std, tokio) given
-the argument as its program, a shell (`sh`, `bash` and the rest) given `-c` and
-the argument in a later `.arg` or `.args`, on the builder chain or on a
-variable holding it, and `libc::system` / `libc::popen`; 003 `std::fs` and
+the argument as its program, the script a shell named as the program (`sh`,
+`bash` and the rest, cmd, PowerShell, or one `env` runs) is given in a `.arg`
+or `.args` (`_argv_item`), on the builder chain or on a variable holding it,
+and `libc::system` / `libc::popen`; 003 `std::fs` and
 `tokio::fs` reads, writes, creates, removes, copies and renames, `File::open`
 and `File::create`, and `OpenOptions`'s `open`, through `Path::new`, `PathBuf`
 and `join`, unless a `starts_with` check on a `canonicalize`d path guards the
@@ -34,7 +35,7 @@ from __future__ import annotations
 
 import functools
 import re
-from typing import Any
+from typing import Any, NamedTuple
 
 from ._clike import (
     BUILT,
@@ -58,11 +59,50 @@ _TOOL_ATTR_RE = re.compile(r"(?:rmcp\s*::\s*)?tool\s*(?:\(|$)")
 _TOOL_NAME_RE = re.compile(r'\bname\s*=\s*"([^"\n]{1,80})"')
 _INPUT_ANNOTATIONS = frozenset({"tool(param)", "tool(aggr)"})
 
-_SHELLS = frozenset({
-    "sh", "bash", "zsh", "dash", "ksh", "/bin/sh", "/bin/bash", "/bin/zsh", "/usr/bin/bash",
-    "/usr/bin/env", "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe",
-})
+# The programs whose arguments a shell runs, by the name a path ends in, in
+# lower case, without `.exe` (`_shell_kind`), and how each reads them
+# (`_argv_item`). The POSIX shells' option rules are the TypeScript arm's
+# (`_ts._Unit._posix_script`); cmd's and PowerShell's flags are the TypeScript arm's
+# and the ones this arm read before it read options (`-c`, `-Command` and
+# `-EncodedCommand` given to cmd, `/c` given to PowerShell), in any case.
+_POSIX_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh"})
+_POSIX_SCRIPT_FLAG_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*\Z")
+_POSIX_VALUE_OPTIONS = frozenset({"-o", "+o", "-O", "+O", "--rcfile", "--init-file"})
+_SWITCH_SHELLS = {
+    "cmd": (frozenset({"/c", "/k", "-c", "-command", "-encodedcommand"}), frozenset()),
+    "pwsh": (frozenset({"-command", "-c", "-encodedcommand", "-e", "-ec", "/c"}), frozenset({"-file", "-f"})),
+}
+_SHELL_NAMES = {
+    **{name: "posix" for name in _POSIX_SHELLS},
+    "cmd": "cmd", "powershell": "pwsh", "pwsh": "pwsh", "env": "env",
+}
+# env's options that take the next argument as their value (GNU's `-u`, `-C`
+# and `-S`, BSD's `-P`, `-L` and `-U`).
+_ENV_VALUE_OPTIONS = frozenset({"-u", "-C", "-S", "-P", "-L", "-U", "--unset", "--chdir", "--split-string"})
+# What a program env runs that is not one of these shells is read as this arm
+# read every shell before it read options: every non-literal after one of these.
 _SHELL_FLAGS = frozenset({"-c", "/c", "/C", "-Command", "-command", "-EncodedCommand"})
+_SHELL_FLAG_CAP = 64
+# A POSIX script written as a literal may run the operands after it (`eval "$1"`)
+# unless it reads none of them, or is only commands that take data, each
+# operand it reads a whole double-quoted argument of one, never straight after
+# an option (`git log "$1"`; `_runs_operands`). A literal is read up to
+# `_SCRIPT_CAP` characters, so a script that long may run them.
+_SCRIPT_CAP = 512
+_RUST_ESCAPE_RE = re.compile(r"\\(?:x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]{1,6}\}|\n\s*|.)", re.S)
+_RUST_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "0": "\0"}
+_POSITIONAL_RE = re.compile(r"\$(?:[0-9@*]|\{[#!]?[0-9@*])")
+_QUOTED_POSITIONAL_RE = re.compile(r'"\$(?:[0-9@*]|\{[0-9@*]\})"\Z')
+# `getopts`, and `for NAME` without `in`, read the operands with no `$1` written.
+_IMPLICIT_OPERANDS_RE = re.compile(r"(?<![\w-])(?:getopts|for)(?![\w-])")
+# A pipe, a redirection, a substitution or an assignment can carry an operand to
+# where it runs (`echo "$1" | sh`, `x=$(echo "$1")`).
+_CARRIES_RE = re.compile(r"[|<>`=]|\$\(")
+_SCRIPT_SPLIT_RE = re.compile(r"[;&\n(){}]")
+_DATA_COMMANDS = frozenset({
+    "git", "echo", "printf", "cat", "ls", "grep", "test", "[", "mkdir", "rm", "cp", "mv",
+    "touch", "head", "tail", "wc",
+})
 _PROCESS_COMMAND = frozenset({
     "Command", "std::process::Command", "tokio::process::Command", "async_process::Command",
     "smol::process::Command",
@@ -526,7 +566,7 @@ class RustFamily(Family):
             program = unit.syntax.literal(args[0]) if args else None
             if args and program is None:
                 unit.add_sink(node, SHELL, "Command::new", args[:1])
-            _chains(unit)[node.id] = (False, ("program", program))
+            _chains(unit)[node.id] = (_Argv(_shell_kind(program)), ("program", program))
             return True
         if owner == "libc" and last in ("system", "popen"):
             unit.add_sink(node, SHELL, f"libc::{last}", args[:1])
@@ -551,7 +591,7 @@ class RustFamily(Family):
                 unit._desc[node.id] = unit.desc(unit.syntax.unwrap(args[0]))
             return True
         if tail in _OPEN_ROOTS:
-            _chains(unit)[node.id] = (False, ("open", None))
+            _chains(unit)[node.id] = (_NOT_SHELL, ("open", None))
         return False
 
     def _method(self, unit: Unit, node: Any, call: Call) -> bool:
@@ -640,27 +680,26 @@ class RustFamily(Family):
 
     # -- commands -------------------------------------------------------------------
 
-    def _command_arg(self, unit: Unit, node: Any, call: Call, base: tuple[bool, tuple[str, str | None]] | None) -> None:
-        """`.arg(x)` or `.args([...])` on a `Command`: a sink when the program is a
-        shell and a `-c` came first, on this builder chain or (for a variable
-        holding the command) anywhere in the function."""
+    def _command_arg(self, unit: Unit, node: Any, call: Call, base: tuple[_Argv, tuple[str, str | None]] | None) -> None:
+        """`.arg(x)` or `.args([...])` on a `Command`: a sink for what the shell
+        named as its program runs as a script (`_argv_step`). On a builder chain
+        each link carries on from the link before it; on a variable holding the
+        command the calls are read in source order once all are known
+        (`finish`), since the pass reads a function's last statement first."""
         syn = unit.syntax
         items = self._arg_items(unit, call)
-        dash_here = any(literal in _SHELL_FLAGS for literal, _values in items)
         if base is None:
             name = syn.ident(syn.unwrap(call.receiver))
             if name is None:
                 return
-            base = (False, ("name", name))
-            if dash_here:
-                unit.state.setdefault("dashed", set()).add(name)
-        dash, root = base
-        _chains(unit)[node.id] = (dash or dash_here, root)
+            base = (_NOT_SHELL, ("name", name))
+        state, root = base
         if root[0] == "program":
-            if root[1] in _SHELLS:
-                unit.add_sink(node, SHELL, f"Command::{call.name}", _after_flag(items, dash))
+            state, read = _argv_step(state, items)
+            unit.add_sink(node, SHELL, f"Command::{call.name}", read)
         elif root[0] == "name" and root[1] is not None:
-            unit.state.setdefault("pending", []).append((node, root[1], dash, items, call.name))
+            _argv_log(unit, root[1]).append((node.end_byte, 1, (node, items, call.name)))
+        _chains(unit)[node.id] = (state, root)
 
     def _arg_items(self, unit: Unit, call: Call) -> list[tuple[str | None, list[Any]]]:
         """(literal text, values) for each argument a `.arg` or `.args` call adds."""
@@ -669,21 +708,22 @@ class RustFamily(Family):
             return []
         first = call.args[0]
         if call.name == "arg":
-            return [(syn.literal(first), [first])]
+            return [(_literal_text(syn, first), [first])]
         node = syn.unwrap(first)
         if node is None:
             return []
         items = syn.collection(node)
         if items is not None:
-            return [(syn.literal(item), [item]) for item in items]
+            return [(_literal_text(syn, item), [item]) for item in items]
         macro = syn.call(node)
         if macro is not None and macro.name == "vec!":
             return _vec_items(unit, node)
         return [(None, [first])]
 
     def assigned(self, unit: Unit, target: Any, value: Any) -> None:
-        """`let mut c = Command::new("sh")`: `c` holds a shell command, and one
-        built with `.arg("-c")` already has its flag."""
+        """`let mut c = Command::new("sh")`: `c` holds a new command from here
+        on, a shell's with the arguments its chain already gave it
+        (`.arg("-c")`), or a fixed program's, whose arguments are not read."""
         syn = unit.syntax
         if value.parent is not None and value.parent.type == "match_expression":
             # A match arm is read before what it matches (that is not inside the
@@ -695,11 +735,9 @@ class RustFamily(Family):
         name = syn.ident(syn.unwrap(target))
         if found is None or name is None:
             return
-        dash, root = found
-        if root[0] == "program" and root[1] in _SHELLS:
-            unit.state.setdefault("shells", set()).add(name)
-            if dash:
-                unit.state.setdefault("dashed", set()).add(name)
+        state, root = found
+        if root[0] == "program":
+            _argv_log(unit, name).append((value.end_byte, 0, state))
         elif root[0] == "open":
             unit.state.setdefault("openers", set()).add(name)
         if value.parent is not None and value.parent.type == "compound_assignment_expr":
@@ -708,11 +746,17 @@ class RustFamily(Family):
     def finish(self, unit: Unit) -> None:
         for target, value in unit.state.get("arms", []):
             unit.bind(target, unit.v(value))
-        shells: set[str] = unit.state.get("shells", set())
-        dashed: set[str] = unit.state.get("dashed", set())
-        for node, name, dash, items, method in unit.state.get("pending", []):
-            if name in shells:
-                unit.add_sink(node, SHELL, f"Command::{method}", _after_flag(items, dash or name in dashed))
+        for events in unit.state.get("argv", {}).values():
+            # Each name's commands and `.arg` calls in source order: a call
+            # reads on from the one before it, and a new command starts over.
+            state: _Argv | None = None
+            for _end, kind, event in sorted(events, key=lambda each: (each[0], each[1])):
+                if kind == 0:
+                    state = event
+                elif state is not None and state.kind is not None:
+                    node, items, method = event
+                    state, read = _argv_step(state, items)
+                    unit.add_sink(node, SHELL, f"Command::{method}", read)
         for node, name, args in unit.state.get("opens", []):
             if name in unit.state.get("openers", set()):
                 unit.add_sink(node, PATH, "OpenOptions::open", args)
@@ -753,28 +797,154 @@ def _names_reqwest(file: File) -> bool:
     return bool(found)
 
 
-def _chains(unit: Unit) -> dict[int, tuple[bool, tuple[str, str | None]]]:
-    """Per call node on a `Command` builder chain: whether a shell flag came
-    before it, and the chain's root, read once per call (each link reads the
-    link before it, never the whole chain)."""
+def _chains(unit: Unit) -> dict[int, tuple[_Argv, tuple[str, str | None]]]:
+    """Per call node on a `Command` builder chain: where its program's
+    arguments stand after it (`_Argv`), and the chain's root, read once per
+    call (each link reads the link before it, never the whole chain)."""
     found = unit.state.get("chains")
     if found is None:
         found = unit.state["chains"] = {}
     return found  # type: ignore[no-any-return]
 
 
-def _after_flag(items: list[tuple[str | None, list[Any]]], dash: bool) -> list[Any]:
-    """The non-literal values a shell reads as its script: every one once a
-    `-c` came earlier, else those after a `-c` in this call."""
-    out: list[Any] = []
-    seen = dash
+def _argv_log(unit: Unit, name: str) -> list[tuple[int, int, Any]]:
+    """The commands bound to `name` (kind 0, with their `_Argv`) and the `.arg`
+    and `.args` calls on it (kind 1), each keyed by where it ends."""
+    found: dict[str, list[tuple[int, int, Any]]] = unit.state.setdefault("argv", {})
+    return found.setdefault(name, [])
+
+
+class _Argv(NamedTuple):
+    """Where a command's arguments stand. `kind` is the program's: `posix`,
+    `cmd`, `pwsh`, `env`, `flags` (a program env runs that is none of these,
+    read as every shell was before this arm read options) or None (any other
+    program, or one named through a variable: nothing is read). `flagged` is a
+    POSIX shell's `-c` seen; `rest`, every later non-literal read."""
+
+    kind: str | None
+    flagged: bool = False
+    rest: bool = False
+    value_next: bool = False
+    ended: bool = False
+    done: bool = False
+
+
+_NOT_SHELL = _Argv(None)
+
+
+def _shell_kind(program: str | None, via_env: bool = False) -> str | None:
+    """The `_Argv` kind of a program named as a literal, by the name its path
+    ends in (`/usr/local/bin/bash`, `C:\\Windows\\System32\\cmd.exe`)."""
+    if program is None:
+        return "flags" if via_env else None
+    base = re.split(r"[\\/]", program.strip())[-1].lower()
+    if base.endswith(".exe"):
+        base = base[:-4]
+    return _SHELL_NAMES.get(base, "flags" if via_env else None)
+
+
+def _argv_step(state: _Argv, items: list[tuple[str | None, list[Any]]]) -> tuple[_Argv, list[Any]]:
+    """The values one `.arg` or `.args` call gives the program as its script,
+    and where its arguments stand after them."""
+    read: list[Any] = []
     for literal, values in items:
-        if literal is not None:
-            seen = seen or literal in _SHELL_FLAGS
+        if state.kind is None or state.done:
+            break
+        state, reads = _argv_item(state, literal)
+        if reads:
+            read.extend(values)
+    return state, read
+
+
+def _argv_item(state: _Argv, literal: str | None) -> tuple[_Argv, bool]:
+    """One argument, as its literal text or None: where the arguments stand
+    after it, and whether the program runs it as (part of) its script."""
+    if state.value_next:
+        return state._replace(value_next=False), False
+    if state.rest:
+        return state, literal is None
+    if state.kind == "posix":
+        return _posix_item(state, literal)
+    if state.kind == "env":
+        return _env_item(state, literal), False
+    if state.kind == "flags":
+        return state._replace(rest=literal in _SHELL_FLAGS), False
+    flags, stops = _SWITCH_SHELLS[state.kind or ""]
+    lowered = literal[:_SHELL_FLAG_CAP].lower() if literal is not None else None
+    if lowered in stops:
+        # PowerShell's `-File`: what follows is the script's path and its own
+        # parameters, so a later `-Command` is one of them.
+        return state._replace(done=True), False
+    return state._replace(rest=lowered in flags), False
+
+
+def _posix_item(state: _Argv, literal: str | None) -> tuple[_Argv, bool]:
+    """One argument to a POSIX shell. Its options run to the first operand,
+    which after a `-c` (alone or in a cluster such as `-lc`) is the script and
+    otherwise a script file, whose `$1` and on the rest are. A non-literal
+    before the `-c` may be an option and is read as one (after a `--` it is the
+    script file, and no `-c` can follow); after the `-c` it may be the
+    script, so it and every non-literal after it are read. After a literal
+    script the operands are read only where it may run them
+    (`_runs_operands`)."""
+    if literal is None:
+        return (state._replace(rest=True), True) if state.flagged else (state, False)
+    text = literal[:_SHELL_FLAG_CAP]
+    if state.ended or not text.startswith(("-", "+")):
+        if state.flagged and _runs_operands(literal):
+            return state._replace(rest=True), False
+        return state._replace(done=True), False
+    if text in ("-", "--"):
+        return state._replace(ended=True), False
+    if text in _POSIX_VALUE_OPTIONS:
+        return state._replace(value_next=True), False
+    return state._replace(flagged=state.flagged or bool(_POSIX_SCRIPT_FLAG_RE.match(text))), False
+
+
+def _runs_operands(script: str) -> bool:
+    """Whether a literal POSIX script may run the operands after it. It may
+    not when it reads none of them, or when it is only `_DATA_COMMANDS`
+    commands joined by `;`, `&&` or a newline, with no pipe, redirection,
+    substitution or assignment, each operand it reads a whole double-quoted
+    argument (`"$1"`, `"$@"`, `"${1}"`) not straight after an option
+    (`git log "$1"`). Anything else may: `eval "$1"`, `"$1" --version`,
+    `python3 -c "$1"`, `echo "$1" | sh`, `cd "$1" && make`, a `getopts` or
+    `for` loop, which read them with no `$1` written, and a script too long
+    to have been read whole."""
+    if len(script) >= _SCRIPT_CAP or _IMPLICIT_OPERANDS_RE.search(script):
+        return True
+    if not _POSITIONAL_RE.search(script):
+        return False
+    if _CARRIES_RE.search(script):
+        return True
+    for part in _SCRIPT_SPLIT_RE.split(script):
+        words = part.split()
+        if not words:
             continue
-        if seen:
-            out.extend(values)
-    return out
+        if words[0] not in _DATA_COMMANDS:
+            return True
+        quoted = sum(
+            1 for before, word in zip(words, words[1:])
+            if _QUOTED_POSITIONAL_RE.match(word) and not before.startswith("-")
+        )
+        if quoted != len(_POSITIONAL_RE.findall(part)):
+            return True
+    return False
+
+
+def _env_item(state: _Argv, literal: str | None) -> _Argv:
+    """One argument to env: its options and NAME=value operands, then the
+    program it runs, which reads the arguments after it. A program named
+    through a variable is read as one that is none of the shells."""
+    if literal is None:
+        return _Argv("flags")
+    if not state.ended and literal.startswith("-"):
+        if literal == "--":
+            return state._replace(ended=True)
+        return state._replace(value_next=literal in _ENV_VALUE_OPTIONS)
+    if "=" in literal:
+        return state
+    return _Argv(_shell_kind(literal, via_env=True))
 
 
 def _path(unit: Unit, call: Call, scoped: bool) -> str | None:
@@ -855,6 +1025,32 @@ def _tokens(syn: Syntax, tree: Any) -> tuple[str, list[str], bool]:
     return fmt, list(dict.fromkeys(names)), has_format
 
 
+def _literal_text(syn: Syntax, node: Any) -> str | None:
+    """A string literal's text as the program receives it, escapes decoded
+    (`"git log \\"$1\\""`), up to `_SCRIPT_CAP` characters; a literal that long
+    is left as read, so `_runs_operands` still sees that it was cut."""
+    text = syn.literal(node, _SCRIPT_CAP)
+    inner = syn.unwrap(node)
+    if text is None or inner is None or inner.type != "string_literal" or len(text) >= _SCRIPT_CAP:
+        return text
+    return _RUST_ESCAPE_RE.sub(_unescape, text)
+
+
+def _unescape(match: Any) -> str:
+    """One Rust escape (`\\"`, `\\n`, `\\x41`, `\\u{41}`, a line continuation)."""
+    body = match.group(0)[1:]
+    try:
+        if len(body) == 3 and body[0] == "x":
+            return chr(int(body[1:], 16))
+        if len(body) > 2 and body[0] == "u":
+            return chr(int(body[2:-1], 16))
+    except ValueError:
+        return "\ufffd"
+    if body[:1] == "\n":
+        return ""
+    return _RUST_ESCAPES.get(body, body)
+
+
 def _vec_items(unit: Unit, macro: Any) -> list[tuple[str | None, list[Any]]]:
     """`vec!["-c", &cmd]`: each top-level element, as a literal or the names it reads."""
     syn = unit.syntax
@@ -872,7 +1068,7 @@ def _vec_items(unit: Unit, macro: Any) -> list[tuple[str | None, list[Any]]]:
             continue
         count += 1
         if child.type == "string_literal":
-            literal = syn.literal(child)
+            literal = _literal_text(syn, child)
         elif child.type == "identifier":
             values.append(unit.graph.name(syn.text(child, 128)))
     if count:
