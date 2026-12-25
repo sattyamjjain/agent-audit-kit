@@ -1435,10 +1435,9 @@ def test_windsurf_gets_the_root_verdict(tmp_path: Path) -> None:
 
 def test_the_same_spec_under_another_server_is_another_launch(tmp_path: Path) -> None:
     """A launch is its server and its spec: AAK-SUPPLY-001 on server `a` stands
-    down no AAK-MCP-007 on server `b`. AAK-MCP-007 takes its own server's line and
-    AAK-SUPPLY-001 the first line that holds the spec, so the two findings of one
-    launch can sit on different lines, which is why the line is not what a launch
-    is matched on.
+    down no AAK-MCP-007 on server `b`. Each finding takes its own server's line, so
+    the line tells the two servers apart too, but a launch is matched on its server
+    and spec, never its line.
 
     This read a server argument (`other-mcp-server@1.0.0 some-mcp-server`), which
     AAK-MCP-007 judged as a package; it now judges only the launched package, as
@@ -1460,6 +1459,43 @@ def test_the_same_spec_under_another_server_is_another_launch(tmp_path: Path) ->
         ("AAK-MCP-007", 14, "Server 'b' arg: some-mcp-server (no version pin)"),
         ("AAK-SUPPLY-001", 7, "Server 'a' arg: some-mcp-server (no version pin)"),
     ]
+
+
+def _supply_001_lines(root: Path) -> list[tuple[str, int | None]]:
+    return sorted(((f.evidence.split("'")[1], f.line_number) for f in supply_chain.scan(root)[0]
+                   if f.rule_id == "AAK-SUPPLY-001"), key=lambda hit: hit[1] or 0)
+
+
+def _lines_naming(text: str, needle: str) -> list[int]:
+    return [i for i, line in enumerate(text.splitlines(), 1) if needle in line]
+
+
+@pytest.mark.parametrize("rel,map_key", [(".mcp.json", "mcpServers"), (".vscode/mcp.json", "servers")])
+@pytest.mark.parametrize("entry,needle", [
+    ({"command": "npx", "args": ["-y", "some-mcp-server"]}, '"some-mcp-server"'),
+    ({"command": "npx -y some-mcp-server"}, '"npx -y some-mcp-server"'),
+    ({"command": "docker", "args": ["run", "-i", "--rm", "mcp/some-server:latest"]}, '"mcp/some-server:latest"'),
+], ids=["args", "inline", "image"])
+def test_aak_supply_001_takes_each_servers_own_line(
+    tmp_path: Path, rel: str, map_key: str, entry: dict, needle: str,
+) -> None:
+    """Two servers launching one unpinned package or image were both reported at the
+    first line naming it; each now takes its own argument, or its command when the
+    command carries the package inline."""
+    _write(tmp_path, rel, {map_key: {"a": entry, "b": entry}})
+    text = (tmp_path / rel).read_text(encoding="utf-8")
+    assert _supply_001_lines(tmp_path) == list(zip(("a", "b"), _lines_naming(text, needle)))
+
+
+def test_aak_supply_001_in_a_yaml_config_keeps_the_first_line(tmp_path: Path) -> None:
+    """Goose's YAML is placed as before, at the first line naming the package."""
+    text = "extensions:\n" + "".join(
+        f"  {name}:\n    type: stdio\n    name: {name}\n    enabled: true\n    cmd: npx\n"
+        f"    args: [\"-y\", \"some-mcp-server\"]\n" for name in ("a", "b"))
+    (tmp_path / ".config" / "goose").mkdir(parents=True)
+    (tmp_path / ".config" / "goose" / "config.yaml").write_text(text, encoding="utf-8")
+    first = _lines_naming(text, "some-mcp-server")[0]
+    assert _supply_001_lines(tmp_path) == [("a", first), ("b", first)]
 
 
 def test_aak_mcp_007_never_gives_way_to_a_lower_severity(tmp_path: Path) -> None:

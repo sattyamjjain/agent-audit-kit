@@ -2553,6 +2553,15 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "command": "docker", "args": ["run", "-i", "--rm", "-e", "TOKEN", f"mcp/image_{i}:latest"]} for i in range(k)}})}, 500, True),
     "docker-options": (supply_chain.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
         "command": "docker", "args": ["run"] + ["-e", "X", "-it"] * k + ["mcp/image:latest"]}}})}, 5_000, False),
+    # AAK-SUPPLY-001 on its own server's argument or command, from the same pass as
+    # AAK-MCP-007: one package and one image every server launches, and one inline launch.
+    "supply-one-launch": (supply_chain.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "npx", "args": ["-y", "some-pkg"]} for i in range(k)}})}, 800, True),
+    "supply-one-image": (supply_chain.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "docker", "args": ["run", "-i", "--rm", "mcp/image:latest"]} for i in range(k)}})},
+        600, True),
+    "supply-one-inline-launch": (supply_chain.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "npx -y some-pkg"} for i in range(k)}})}, 800, True),
     # Row 5: the UPI pattern read a dotted run from every word boundary: 60 KB took 14 s.
     "dotted-run": (india_pii.scan, lambda k: {"server.py": "import x\na" + ".b" * k + "\n"}, 2_000, False),
     # Row 6: the source of every function cut by splitting the whole file.
