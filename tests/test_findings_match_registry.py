@@ -32,6 +32,7 @@ from agent_audit_kit.rules.builtin import RULES
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCANNERS = REPO_ROOT / "agent_audit_kit" / "scanners"
+LIVE = REPO_ROOT / "agent_audit_kit" / "live"
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 
 # Fields a scanner takes from the registry and never sets itself.
@@ -164,10 +165,17 @@ SEVERITY_OVERRIDE_MODULES = {
         "--allow-unauthenticated and a reachable MCPJungle in development mode keep the registry's "
         "CRITICAL"
     ),
+    # Not a scanner: `aak scan --live` changes one static finding after the scan.
+    "live/findings.py": (
+        "AAK-MCP-001 is CRITICAL for a remote server `aak scan --live` listed with no credential "
+        "sent, and keeps the registry's INFO from the config alone, where a server that follows the "
+        "MCP authorization spec looks the same as an open one"
+    ),
 }
 SEVERITY_OVERRIDE_RULES = {
     "AAK-GIT-CONFIG-EXEC-001": {Severity.CRITICAL},
     "AAK-IDE-TASK-001": {Severity.CRITICAL},
+    "AAK-MCP-001": {Severity.CRITICAL},
     "AAK-RUNTIME-ADV-001": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-003": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-004": {Severity.HIGH, Severity.MEDIUM},
@@ -240,7 +248,14 @@ FORMERLY_HAND_BUILT = {
 
 
 def _scanner_modules() -> list[Path]:
-    return sorted(p for p in SCANNERS.glob("*.py") if p.name != "_helpers.py")
+    """The scanners, then `live/`, whose findings come from `make_finding` too."""
+    scanners = sorted(p for p in SCANNERS.glob("*.py") if p.name != "_helpers.py")
+    return scanners + sorted(LIVE.glob("*.py"))
+
+
+def _module_key(path: Path) -> str:
+    """A module's key in SEVERITY_OVERRIDE_MODULES: a scanner by its name, the rest by folder too."""
+    return path.name if path.parent == SCANNERS else f"{path.parent.name}/{path.name}"
 
 
 def _is_finding_call(node: ast.Call) -> bool:
@@ -282,7 +297,7 @@ def test_registry_fields_are_overridden_only_where_listed() -> None:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and _is_dataclasses_replace(node):
                 fields = {k.arg for k in node.keywords if k.arg} & set(REGISTRY_FIELDS)
-                if fields and (fields != {"severity"} or path.name not in SEVERITY_OVERRIDE_MODULES):
+                if fields and (fields != {"severity"} or _module_key(path) not in SEVERITY_OVERRIDE_MODULES):
                     problems.append(f"{path.name}:{node.lineno} replaces {sorted(fields)}")
             elif isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]

@@ -29,7 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 OSC8 = "\033]8;;"
 
 
-def _findings(n: int, rules: tuple[str, ...] = ("AAK-MCP-001", "AAK-MCP-007", "AAK-SECRET-004")) -> ScanResult:
+def _findings(n: int, rules: tuple[str, ...] = ("AAK-TRANSPORT-001", "AAK-MCP-007", "AAK-SECRET-004")) -> ScanResult:
     """`n` findings spread over `rules` in turn, one per line of a config."""
     return ScanResult(findings=[
         make_finding(rules[i % len(rules)], ".mcp.json", f"evidence {i}", line_number=i + 1)
@@ -57,13 +57,13 @@ def test_without_hyperlinks_a_docs_line_follows_the_fix(plain: None) -> None:
     assert OSC8 not in text
     lines = text.splitlines()
     fix = next(i for i, line in enumerate(lines) if line.strip().startswith("Fix:"))
-    assert lines[fix + 1] == f"    Docs: {help_uri('AAK-MCP-001')}"
+    assert lines[fix + 1] == f"    Docs: {help_uri('AAK-TRANSPORT-001')}"
 
 
 def test_with_hyperlinks_the_rule_id_is_the_link(linked: None) -> None:
     text = console.format_results(_findings(1))
-    url = help_uri("AAK-MCP-001")
-    assert f"{OSC8}{url}\033\\AAK-MCP-001{OSC8}\033\\" in text
+    url = help_uri("AAK-TRANSPORT-001")
+    assert f"{OSC8}{url}\033\\AAK-TRANSPORT-001{OSC8}\033\\" in text
     assert "Docs:" not in text
 
 
@@ -92,12 +92,12 @@ def test_auto_groups_by_rule_at_51(plain: None) -> None:
     # Fix and Docs once per rule, not once per finding.
     assert text.count("Fix:") == 3
     assert text.count("Docs:") == 3
-    assert "AAK-MCP-001  " in text and "(17 findings)" in text
+    assert "AAK-TRANSPORT-001  " in text and "(17 findings)" in text
     assert "    .mcp.json:1  evidence 0" in text
 
 
 def test_rules_are_ordered_by_severity_then_count_then_id(plain: None) -> None:
-    findings = _findings(4, ("AAK-MCP-007",)).findings + _findings(2, ("AAK-MCP-001",)).findings
+    findings = _findings(4, ("AAK-MCP-007",)).findings + _findings(2, ("AAK-TRANSPORT-001",)).findings
     findings += _findings(3, ("AAK-SECRET-004",)).findings
     text = console.format_results(ScanResult(findings=findings), group_by="rule")
     headers = [line.split()[0] for line in text.splitlines() if line.startswith("AAK-")]
@@ -114,7 +114,7 @@ def test_explicit_layouts_override_the_count(plain: None) -> None:
 
 
 def test_top_rules_lists_the_most_frequent_first(plain: None) -> None:
-    rules = tuple(f"AAK-MCP-{n:03d}" for n in range(1, 13))
+    rules = tuple(f"AAK-MCP-{n:03d}" for n in range(2, 14))
     findings = [make_finding(r, "x.json", "e", line_number=1) for i, r in enumerate(rules) for _ in range(i + 1)]
     text = console.format_results(ScanResult(findings=findings))
     top = text.split("Top rules (10 of 12):\n", 1)[1].split("\n\n", 1)[0].splitlines()
@@ -149,11 +149,11 @@ def test_verbose_shows_a_fingerprint_on_each_line(plain: None, tmp_path: Path) -
 
 def test_tips_name_rule_show_for_the_first_rule_shown(plain: None) -> None:
     text = console.format_results(_findings(60))
-    assert "\U0001f4a1 Explain a finding: aak rule show AAK-MCP-001" in text
+    assert "\U0001f4a1 Explain a finding: aak rule show AAK-TRANSPORT-001" in text
     assert "Accept a finding: an aak-ignore comment, a waiver or --create-baseline" in text
     assert "how-to/suppress-and-baseline/" in text
     severity_layout = console.format_results(ScanResult(findings=_findings(3).findings[::-1]))
-    assert "aak rule show AAK-MCP-001" in severity_layout, "the CRITICAL rule prints first"
+    assert "aak rule show AAK-TRANSPORT-001" in severity_layout, "the CRITICAL rule prints first"
     assert "List the rules: aak rule list" in console.format_results(ScanResult())
 
 
@@ -170,7 +170,7 @@ def _scan(path: Path, *args: str) -> str:
 
 def test_the_cli_passes_group_by(tmp_path: Path) -> None:
     (tmp_path / ".mcp.json").write_text(
-        json.dumps({"mcpServers": {"api": {"url": "https://mcp.example.com/api"}}}), encoding="utf-8",
+        json.dumps({"mcpServers": {"api": {"url": "http://mcp.example.invalid/api"}}}), encoding="utf-8",
     )
     assert "grouped by rule;" in _scan(tmp_path, "--group-by", "rule")
     assert "grouped by rule" not in _scan(tmp_path)

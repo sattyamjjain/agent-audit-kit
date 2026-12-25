@@ -5,6 +5,13 @@ answered, record the answer as a decision and delete the question here.
 
 ## Waiting on a decision
 
+- **Should AAK-MCP-001 be INFO from the config alone, and CRITICAL only when `aak scan --live` lists the
+  server with no credential sent?** A server that follows the MCP authorization spec declares no
+  credential either, so the config cannot tell it from an open one. The draft on branch
+  `feat/mcp-001-info-unless-live` does this; it moves the report's critical share (lands after the
+  census erratum, as report v1.12), the Index grades, the default gate on a bare remote URL, the
+  config gate, and the coverage of nineteen out-of-scope CVE rows that cite the rule. Decision 2 of
+  the 25 Dec adoption plan. Ask: Sattyam. Raised 2026-12-25 by sattyamjjain.
 - **Should the MCP Security Index leave out a file at its maintainer's request, or a file that is not a
   config anyone runs?** The crawl's filename search also returns `.mcp.json.template`, `.example`,
   `.bak` and the like, and the Index grades them like any other file; it has no list of files it leaves

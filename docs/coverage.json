@@ -9680,7 +9680,7 @@
         "nist_ai_600_1_references": "derived"
       },
       "rule_id": "AAK-MCP-001",
-      "severity": "critical",
+      "severity": "info",
       "title": "Remote MCP server without authentication"
     },
     {
@@ -41989,9 +41989,9 @@
       "MCP10:2025": 35
     },
     "by_severity": {
-      "critical": 153,
+      "critical": 152,
       "high": 374,
-      "info": 14,
+      "info": 15,
       "low": 47,
       "medium": 268
     },

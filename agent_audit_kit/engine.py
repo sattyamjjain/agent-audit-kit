@@ -778,9 +778,11 @@ def _drop_covered_composition_findings(findings: list[Finding]) -> list[Finding]
     MCP-server chain permanently unreportable while the guard still looked
     correct. A component is treated as already covered only when it carries a
     finding at or above the composition finding's own severity -- which is what
-    `AAK-MCP-001` (CRITICAL), `AAK-AGENT-COMPOSE-001` (HIGH) and
-    `AAK-TOXICFLOW-001` (HIGH) do, and what attestation and OAuth-metadata
-    hygiene do not. Component identity comes from `composition.suppression_keys`,
+    `AAK-TRANSPORT-001` (CRITICAL), `AAK-AGENT-COMPOSE-001` (HIGH) and
+    `AAK-TOXICFLOW-001` (HIGH) do, and what attestation, OAuth-metadata
+    hygiene and `AAK-MCP-001` from the config alone (INFO) do not. `aak scan
+    --live` raises `AAK-MCP-001` to CRITICAL for a server it listed with no
+    credential sent and runs this pass again, so that server is covered. Component identity comes from `composition.suppression_keys`,
     which knows a `SKILL.md` is one artifact while an MCP config holds many.
     """
     composition = [f for f in findings if f.category is Category.COMPOSITION]

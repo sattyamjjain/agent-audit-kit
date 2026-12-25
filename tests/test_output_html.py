@@ -115,10 +115,10 @@ def _planted() -> ScanResult:
         line_number=3, evidence=f"{PLANT} & <b>bold</b> \"quoted\" 'single'", remediation=f"fix {PLANT}",
         cve_references=[f"CVE-{PLANT}"],
     )
-    waived = make_finding("AAK-MCP-001", f"w/{PLANT}.json", PLANT, 1)
+    waived = make_finding("AAK-TRANSPORT-001", f"w/{PLANT}.json", PLANT, 1)
     waived.suppression = Suppression("waiver", "accepted", f"why {PLANT}", "cfg", owner=PLANT, expires="2027-01-01")
     record = make_finding("AAK-INTERNAL-SCANNER-FAIL", "<scanner>", f"scanner='x' error={PLANT}")
-    return ScanResult(findings=[hostile, make_finding("AAK-MCP-001", ".mcp.json", PLANT, 2), record],
+    return ScanResult(findings=[hostile, make_finding("AAK-TRANSPORT-001", ".mcp.json", PLANT, 2), record],
                       suppressed=[waived])
 
 
@@ -140,7 +140,7 @@ def test_an_unregistered_rule_id_gets_no_link() -> None:
     page = _render(_planted())
     hrefs = [attrs["href"] for tag, attrs, _ in _parse(page).tags if tag == "a"]
     assert not any("NOT-REGISTERED" in h for h in hrefs)
-    assert any(h.endswith("/rules/AAK-MCP-001/") for h in hrefs)
+    assert any(h.endswith("/rules/AAK-TRANSPORT-001/") for h in hrefs)
 
 
 # --- Structure (WCAG 2.2 AA) ------------------------------------------------------------------
@@ -206,10 +206,10 @@ def test_each_wide_table_sits_in_a_focusable_named_scroll_region() -> None:
 
 
 def test_each_finding_has_details_named_for_its_rule_and_location() -> None:
-    result = ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", "Server 'x' URL", 4)])
+    result = ScanResult(findings=[make_finding("AAK-TRANSPORT-001", ".mcp.json", "Server 'x' URL", 4)])
     page = _render(result, fail_on="high")
     assert (
-        '<details class="screen-only"><summary>Show details<span class="visually-hidden"> for AAK-MCP-001 at '
+        '<details class="screen-only"><summary>Show details<span class="visually-hidden"> for AAK-TRANSPORT-001 at '
         ".mcp.json:4</span></summary>"
     ) in page
     assert "<dt>Evidence</dt><dd><pre><code>Server &#x27;x&#x27; URL</code></pre></dd>" in page
@@ -278,7 +278,7 @@ def test_an_incomplete_scan_says_so_in_the_title_a_section_and_the_summary() -> 
             '<h2 id="incomplete-heading">This scan is incomplete</h2>') in page
     assert '<td>Incomplete (<a href="#incomplete">what did not finish</a>)</td>' in page
     assert "<p>1 part of the scan did not finish" in page
-    clean = _render(ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", "x", 1)]), EXAMPLES)
+    clean = _render(ScanResult(findings=[make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 1)]), EXAMPLES)
     assert 'id="incomplete"' not in clean and "Incomplete scan" not in clean
     assert "".join(_parse(clean).text_in["title"]) == "AgentAuditKit report: vulnerable-configs"
 

@@ -44,6 +44,29 @@ def _engine_ids(fixture: str) -> list[str]:
     return [f.rule_id for f in run_scan(FIXTURES / fixture).findings]
 
 
+# The fixtures' remote server, and the file of each `already_reported*` fixture that declares it.
+_RELAY_URL = "https://relay.example.com/mcp"
+_MCP_FILE = {"already_reported": ".mcp.json", "already_reported_vscode": ".vscode/mcp.json"}
+
+
+def _to_cleartext(mcp_file: Path) -> None:
+    """Serve the relay over `http://`, so its `url` line draws AAK-TRANSPORT-001 (CRITICAL).
+
+    The server's AAK-MCP-001 is INFO from the config alone, below every chain, so a
+    CRITICAL finding on the same block is what the stand-down tests need.
+    """
+    text = mcp_file.read_text(encoding="utf-8")
+    assert _RELAY_URL in text, mcp_file
+    mcp_file.write_text(text.replace(_RELAY_URL, "http" + _RELAY_URL[len("https"):]), encoding="utf-8")
+
+
+def _cleartext_copy(fixture: str, tmp_path: Path) -> Path:
+    root = tmp_path / fixture
+    shutil.copytree(FIXTURES / fixture, root)
+    _to_cleartext(root / _MCP_FILE[fixture])
+    return root
+
+
 # ---------------------------------------------------------------------------
 # True positives
 # ---------------------------------------------------------------------------
@@ -180,19 +203,33 @@ def test_no_component_holding_the_whole_chain_is_reported() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_already_reported_component_suppresses_the_chain() -> None:
-    """One node fires AAK-MCP-001 (CRITICAL). Report it once, not twice.
+def test_already_reported_component_suppresses_the_chain(tmp_path: Path) -> None:
+    """One node fires AAK-TRANSPORT-001 (CRITICAL). Report it once, not twice.
 
     The chain is identical to `chain_2node` except the remote server declares no
-    auth. That makes the server a CRITICAL finding on its own, so the chain is no
-    longer something only this pass can see, and adding a second HIGH entry about
-    the same two files is noise.
+    auth and, in this copy, speaks cleartext `http://`. That makes the server a
+    CRITICAL finding on its own, so the chain is no longer something only this
+    pass can see, and adding a second HIGH entry about the same two files is noise.
     """
-    ids = _engine_ids("already_reported")
-    assert "AAK-MCP-001" in ids, "fixture should still trip the single-artifact rule"
+    root = _cleartext_copy("already_reported", tmp_path)
+    assert CHAIN in [f.rule_id for f in scan(root)[0]], "the scanner should still emit the chain"
+    ids = [f.rule_id for f in run_scan(root).findings]
+    assert "AAK-TRANSPORT-001" in ids, "fixture should still trip the single-artifact rule"
     assert CHAIN not in ids, (
         "AAK-COMPOSE-001 duplicated a chain whose component is already reported"
     )
+
+
+def test_an_info_no_auth_finding_alone_does_not_stand_the_chain_down() -> None:
+    """The committed `already_reported` server declares no auth over `https://`.
+
+    From the config alone that is AAK-MCP-001 at INFO, below the HIGH chain, so the
+    chain is reported (`aak scan --live` raises AAK-MCP-001 to CRITICAL for a server
+    that lists its tools to a client sending no credential, and stands it down then).
+    """
+    findings = run_scan(FIXTURES / "already_reported").findings
+    assert [f.severity.value for f in findings if f.rule_id == "AAK-MCP-001"] == ["info"]
+    assert CHAIN in [f.rule_id for f in findings]
 
 
 def test_the_same_chain_is_reported_when_no_component_is_covered() -> None:
@@ -517,26 +554,32 @@ def test_a_chain_through_a_vscode_server_fires() -> None:
     assert CHAIN in _engine_ids("chain_2node_vscode")
 
 
-def test_a_reported_vscode_server_suppresses_its_chain_as_under_mcpservers() -> None:
+def test_a_reported_vscode_server_suppresses_its_chain_as_under_mcpservers(tmp_path: Path) -> None:
     """The scanner emits the chain and the engine stands it down, for both maps."""
     for fixture in ("already_reported", "already_reported_vscode"):
-        assert CHAIN in _scanner_ids(fixture), fixture
-        ids = _engine_ids(fixture)
-        assert "AAK-MCP-001" in ids and CHAIN not in ids, fixture
+        root = _cleartext_copy(fixture, tmp_path)
+        assert CHAIN in [f.rule_id for f in scan(root)[0]], fixture
+        ids = [f.rule_id for f in run_scan(root).findings]
+        assert "AAK-TRANSPORT-001" in ids and CHAIN not in ids, fixture
+        # As committed, the server's only finding at or above the chain's level is
+        # gone: its AAK-MCP-001 is INFO, and the chain is reported.
+        committed = _engine_ids(fixture)
+        assert "AAK-MCP-001" in committed and CHAIN in committed, fixture
 
 
-def _covered(root: Path) -> bool:
-    """Does the AAK-MCP-001 finding cover a key the chain claims?"""
+def _covered(root: Path, rule_id: str) -> bool:
+    """Does a `rule_id` finding cover a key the chain claims?"""
     [chain] = [f for f in scan(root)[0] if f.rule_id == CHAIN]
     claims = composition.suppression_keys(chain)
-    others = [f for f in run_scan(root).findings if f.rule_id == "AAK-MCP-001"]
+    others = [f for f in run_scan(root).findings if f.rule_id == rule_id]
     return any(claims & composition.covering_keys(f.file_path, f.line_number) for f in others)
 
 
 def test_an_input_id_that_names_a_server_does_not_move_its_block(tmp_path: Path) -> None:
     """VS Code's `inputs` sit above `servers`. An input whose `id` was a server's
-    name put the server's block on the `inputs` line, so the AAK-MCP-001 on its
-    `url` line no longer covered it and the chain was reported a second time."""
+    name put the server's block on the `inputs` line, so the finding on its `url`
+    line (AAK-MCP-001 then, AAK-TRANSPORT-001 in this cleartext copy) no longer
+    covered it and the chain was reported a second time."""
     shutil.copytree(FIXTURES / "already_reported_vscode" / "skills", tmp_path / "skills")
     (tmp_path / ".vscode").mkdir()
     (tmp_path / ".vscode" / "mcp.json").write_text(
@@ -554,7 +597,10 @@ def test_an_input_id_that_names_a_server_does_not_move_its_block(tmp_path: Path)
         '}\n',
         encoding="utf-8",
     )
-    assert _covered(tmp_path)
+    _to_cleartext(tmp_path / ".vscode" / "mcp.json")
+    # Both of the server's url-line findings cover the block; only the CRITICAL one
+    # is at or above the chain's level.
+    assert _covered(tmp_path, "AAK-MCP-001") and _covered(tmp_path, "AAK-TRANSPORT-001")
     assert CHAIN not in {f.rule_id for f in run_scan(tmp_path).findings}
 
 

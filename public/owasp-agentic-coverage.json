@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-24T16:04:22Z",
+  "last_updated": "2026-12-25T04:22:04Z",
   "aak_version": "0.7.16",
   "rule_count": 856,
   "coverage": [
@@ -3386,7 +3386,7 @@
         },
         {
           "id": "AAK-MCP-001",
-          "severity": "critical",
+          "severity": "info",
           "cve_references": [],
           "aicm_references": []
         },

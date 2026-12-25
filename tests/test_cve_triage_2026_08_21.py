@@ -202,10 +202,20 @@ def test_splunk_row_names_what_does_cover_the_posture() -> None:
     assert "AAK-MCP-001" in _row_for("CVE-2026-76404")
 
 
-def test_the_covering_rule_still_exists_and_is_critical() -> None:
+def test_the_covering_rule_still_reports_the_posture() -> None:
+    """Guard the guard: the rows above are only true while this rule reports the posture.
+
+    The rows were written while AAK-MCP-001 was CRITICAL from the config alone. It
+    now reports the server at INFO from the config and at CRITICAL when `aak scan
+    --live` lists it with no credential sent, so a row's coverage is INFO unless the
+    scan runs with `--live`.
+    """
+    from agent_audit_kit.live.findings import NO_AUTH_RULE_ID
+
     rule = RULES["AAK-MCP-001"]
-    assert rule.severity.name == "CRITICAL"
+    assert rule.severity.name == "INFO" and NO_AUTH_RULE_ID == "AAK-MCP-001"
     assert "auth" in rule.title.lower()
+    assert "CRITICAL only when `aak scan --live` lists the server" in rule.description
 
 
 # ---------------------------------------------------------------------------

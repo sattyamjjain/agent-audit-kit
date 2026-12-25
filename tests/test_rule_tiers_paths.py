@@ -30,7 +30,9 @@ ATTEST = "AAK-MCP-ATTEST-001"
 HIDDEN = "1 advisory finding hidden"
 #: One server AAK reports only through the advisory rule.
 ONE = {"mcpServers": {"local": {"command": "node", "args": ["server.js"]}}}
-#: That server and a plain-http remote, a CRITICAL beside the advisory findings.
+#: That server and a plain-http remote, a CRITICAL beside the advisory findings: AAK-TRANSPORT-001
+#: for the cleartext URL (the missing credential, AAK-MCP-001, is INFO from a config alone).
+CRITICAL_RULE = "AAK-TRANSPORT-001"
 MIXED = {"mcpServers": {
     "local": {"command": "node", "args": ["server.js"]},
     "remote": {"type": "http", "url": "http://mcp.example.com/mcp"},
@@ -155,7 +157,7 @@ def test_the_language_server_and_the_scan_hide_the_same_findings(tmp_path: Path,
     folder = sorted((d["code"], d["range"]["start"]["line"] + 1) for d in lsp_diag.diagnostics_for(root))
     for keys in (scanned, served, folder):
         assert any(rule == ATTEST for rule, _ in keys) is (config is not None)
-        assert any(rule == "AAK-MCP-001" for rule, _ in keys)
+        assert any(rule == CRITICAL_RULE for rule, _ in keys)
     assert [k for k in scanned if k[0] in tiers.ADVISORY] == [k for k in served if k[0] in tiers.ADVISORY]
 
 
@@ -191,7 +193,7 @@ def test_the_gate_decides_as_before_at_every_threshold(
     if servers is ONE:
         assert bool(decided) is (level in ("medium", "low", "info")) and (ATTEST in decided) is bool(decided)
     else:
-        assert "AAK-MCP-001" in decided
+        assert CRITICAL_RULE in decided
 
 
 def test_the_gate_note_leaves_the_hidden_findings_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

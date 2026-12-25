@@ -19,7 +19,8 @@ from typing import Any, Callable
 
 import pytest
 
-from _live import fake_module, outcome, remote, run, write_config
+from _live import aak, fake_module, findings, outcome, remote, run, write_config
+from agent_audit_kit.engine import run_scan
 from agent_audit_kit.live import http as live_http
 from agent_audit_kit.mcp_wire.streamable_http import SESSION_HEADER
 
@@ -274,3 +275,111 @@ def test_a_url_variable_not_named_is_not_expanded(tmp_path: Path, monkeypatch: p
     write_config(tmp_path, {"remote": remote("https://${AAK_LIVE_TEST_HOST}/mcp")})
     report, _ = run(tmp_path)
     assert outcome(report, "remote").status == "skipped" and asked == []
+
+
+# ---- AAK-MCP-001: INFO from the config, CRITICAL when --live gets in with no credential ----
+
+NO_AUTH_RULE = "AAK-MCP-001"
+
+
+@pytest.fixture
+def named(monkeypatch: pytest.MonkeyPatch) -> Callable[[str, str], str]:
+    """`named(url, host)`: a loopback fake's `url` under the name `host`, which resolves to 127.0.0.1.
+
+    AAK-MCP-001 never reports a loopback host, so the config names one under
+    example.invalid; `--live` resolves it to the loopback fake, where cleartext
+    http is allowed. Every other name resolves as before.
+    """
+    real = socket.getaddrinfo
+    names: set[str] = set()
+
+    def lookup(host: str, port: int, *args: Any, **kwargs: Any) -> Any:
+        if host in names:
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+        return real(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
+
+    def name(url: str, host: str) -> str:
+        names.add(host)
+        return url.replace("127.0.0.1", host, 1)
+
+    return name
+
+
+def _no_auth(result: Any) -> dict[str, tuple[str, str]]:
+    """Server name to (severity, evidence) of each AAK-MCP-001 finding in a JSON report."""
+    found: dict[str, tuple[str, str]] = {}
+    for finding in findings(result):
+        if finding["ruleId"] == NO_AUTH_RULE:
+            name = finding["evidence"].split("Server '", 1)[1].split("'", 1)[0]
+            found[f"{finding['filePath']}:{name}"] = (finding["severity"], finding["evidence"])
+    return found
+
+
+def _live_scan(root: Path, *extra: str) -> Any:
+    return aak("scan", str(root), "--live", "--format", "json", "--severity", "info", "--fail-on", "none", *extra)
+
+
+def test_mcp_001_is_info_from_the_config_alone(tmp_path: Path) -> None:
+    write_config(tmp_path, {"remote": remote("https://mcp.example.invalid/mcp")})
+    hits = [f for f in run_scan(tmp_path).findings if f.rule_id == NO_AUTH_RULE]
+    assert [(f.severity.value, f.evidence) for f in hits] == [
+        ("info", "Server 'remote' URL: https://mcp.example.invalid/mcp \u2014 no authentication headers"),
+    ]
+
+
+def test_an_anonymous_listing_raises_mcp_001_for_that_server_only(
+    tmp_path: Path, loopback: Any, named: Any,
+) -> None:
+    open_url, _open = loopback("--mode", "legacy")
+    closed_url, _closed = loopback(status=401)
+    servers = {
+        "open": remote(named(open_url, "open.example.invalid")),
+        "closed": remote(named(closed_url, "closed.example.invalid")),
+    }
+    write_config(tmp_path, servers)
+    write_config(tmp_path, {"open": servers["open"]}, name=".cursor/mcp.json")
+    result = _live_scan(tmp_path)
+    assert result.exit_code == 0, result.stderr
+    hits = _no_auth(result)
+    assert sorted(hits) == [".cursor/mcp.json:open", ".mcp.json:closed", ".mcp.json:open"]
+    for key in (".mcp.json:open", ".cursor/mcp.json:open"):
+        severity, evidence = hits[key]
+        assert severity == "critical"
+        assert evidence.startswith(
+            "[live initialize over http, protocol 2025-11-25] listed with no credential sent (2 tools): Server 'open'")
+    assert hits[".mcp.json:closed"][0] == "info" and not hits[".mcp.json:closed"][1].startswith("[live")
+    assert "raised to CRITICAL for 2 server declaration(s)" in result.stderr
+    gated = _live_scan(tmp_path, "--fail-on", "critical")
+    assert gated.exit_code == 1 and "AAK-MCP-001 [CRITICAL]" in gated.stderr
+
+
+def test_a_listing_that_sent_a_config_header_or_a_url_credential_stays_info(
+    tmp_path: Path, loopback: Any, named: Any, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AAK_LIVE_TEST_TENANT", "tenant-7")
+    monkeypatch.setenv("AAK_LIVE_TEST_PATH", "mcp")
+    url, behavior = loopback("--mode", "modern")
+    tenant = named(url, "tenant.example.invalid")
+    header = remote(tenant)
+    header["headers"] = {"X-Tenant": "${AAK_LIVE_TEST_TENANT}"}
+    query = remote(named(url, "query.example.invalid") + "?api_key=k3y")
+    reference = remote(named(url, "ref.example.invalid").replace("/mcp", "/${AAK_LIVE_TEST_PATH}"))
+    write_config(tmp_path, {"header": header, "query": query, "ref": reference, "bare": remote(tenant)})
+    result = _live_scan(tmp_path, "--live-env", "AAK_LIVE_TEST_TENANT", "--live-env", "AAK_LIVE_TEST_PATH")
+    assert "Live: 4 of 4 server(s) listed" in result.stderr
+    hits = _no_auth(result)
+    assert {key: severity for key, (severity, _evidence) in hits.items()} == {
+        ".mcp.json:header": "info", ".mcp.json:query": "info", ".mcp.json:ref": "info",
+        ".mcp.json:bare": "critical",
+    }
+    assert {h.get("x-tenant") for _v, h, _b in behavior.seen} == {"tenant-7", None}
+
+
+def test_without_live_the_same_config_stays_info(tmp_path: Path, loopback: Any, named: Any) -> None:
+    url, behavior = loopback("--mode", "modern")
+    write_config(tmp_path, {"open": remote(named(url, "open.example.invalid"))})
+    result = aak("scan", str(tmp_path), "--format", "json", "--severity", "info", "--fail-on", "none")
+    assert {key: severity for key, (severity, _e) in _no_auth(result).items()} == {".mcp.json:open": "info"}
+    assert behavior.seen == []

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
+- AAK-MCP-001, a remote MCP server whose config declares no credential, is now INFO, where it was CRITICAL. A server that follows the MCP authorization spec declares none either and runs OAuth when the client connects, so the config alone cannot tell it from an open one. `aak scan --live` raises the finding to CRITICAL for a server it listed without sending a credential, and a server that answers 401 or 403 stays INFO. An `https://` server with no credential no longer fails a default scan or the config gate, and the GitHub Action, which reports from LOW up, no longer reports it.
 
 ### Fixed
 

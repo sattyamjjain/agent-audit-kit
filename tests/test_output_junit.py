@@ -32,7 +32,7 @@ def _finding_cases(root: ET.Element) -> list[ET.Element]:
 
 def _two_findings() -> ScanResult:
     return ScanResult(findings=[
-        make_finding("AAK-MCP-001", ".mcp.json", "Server 'x' URL: http://h/sse", 4),   # CRITICAL
+        make_finding("AAK-TRANSPORT-001", ".mcp.json", "Server 'x' URL: http://h/sse", 4),   # CRITICAL
         make_finding("AAK-MCP-005", ".mcp.json", "npx -y some-server", 9),            # MEDIUM
     ], scan_duration_ms=1234.5)
 
@@ -60,13 +60,13 @@ def test_properties_name_the_run() -> None:
 
 @pytest.mark.parametrize(
     ("fail_on", "failing"),
-    [("none", set()), ("critical", {"AAK-MCP-001"}), ("high", {"AAK-MCP-001"}),
-     ("medium", {"AAK-MCP-001", "AAK-MCP-005"})],
+    [("none", set()), ("critical", {"AAK-TRANSPORT-001"}), ("high", {"AAK-TRANSPORT-001"}),
+     ("medium", {"AAK-TRANSPORT-001", "AAK-MCP-005"})],
 )
 def test_a_finding_fails_exactly_when_the_gate_would(fail_on: str, failing: set[str]) -> None:
     root = _render(_two_findings(), fail_on=fail_on)
     cases = _finding_cases(root)
-    assert {c.get("classname") for c in cases} == {"AAK-MCP-001", "AAK-MCP-005"}
+    assert {c.get("classname") for c in cases} == {"AAK-TRANSPORT-001", "AAK-MCP-005"}
     failed = {c.get("classname") for c in cases if c.find("failure") is not None}
     assert failed == failing
     assert root.find("testsuite").get("failures") == str(len(failing))  # type: ignore[union-attr]
@@ -82,11 +82,11 @@ def test_a_finding_fails_exactly_when_the_gate_would(fail_on: str, failing: set[
 
 def test_a_case_names_its_rule_file_and_line() -> None:
     root = _render(_two_findings(), fail_on="high")
-    case = next(c for c in _finding_cases(root) if c.get("classname") == "AAK-MCP-001")
+    case = next(c for c in _finding_cases(root) if c.get("classname") == "AAK-TRANSPORT-001")
     assert (case.get("name"), case.get("file"), case.get("line")) == (".mcp.json:4", ".mcp.json", "4")
     failure = case.find("failure")
     assert failure is not None
-    assert failure.get("message") == "Remote MCP server without authentication"
+    assert failure.get("message") == "MCP server uses a cleartext transport (http:// or ws://)"
     assert "Evidence: Server 'x' URL: http://h/sse" in (failure.text or "")
 
 
@@ -143,7 +143,7 @@ def test_fail_on_stale_feed_adds_a_feed_case_that_errors_when_stale() -> None:
 
 def test_control_characters_and_cdata_ends_in_evidence_still_parse() -> None:
     evidence = "a\x00b\x1b[31m]]><script>alert(1)</script>&amp;\x0c\x7f\ud800 end"
-    result = ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", evidence, 2)])
+    result = ScanResult(findings=[make_finding("AAK-TRANSPORT-001", ".mcp.json", evidence, 2)])
     text = junit.format_results(result, fail_on="critical", started=STARTED)
     root = ET.fromstring(text.encode("utf-8"))
     failure = next(iter(root.iter("failure")))
@@ -154,7 +154,7 @@ def test_control_characters_and_cdata_ends_in_evidence_still_parse() -> None:
 
 
 def test_suppressed_findings_are_skipped_with_what_accepted_them() -> None:
-    finding = make_finding("AAK-MCP-001", ".mcp.json", "x", 4)
+    finding = make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 4)
     finding.suppression = Suppression(
         "waiver", "accepted", "internal test server", ".agent-audit-kit.yml waivers[0]",
         owner="alice", expires="2027-01-31", ticket="SEC-12",
@@ -170,8 +170,8 @@ def test_suppressed_findings_are_skipped_with_what_accepted_them() -> None:
 def test_order_is_deterministic_worst_first() -> None:
     findings = [
         make_finding("AAK-MCP-005", "b/.mcp.json", "x", 2),
-        make_finding("AAK-MCP-001", "b/.mcp.json", "x", 9),
-        make_finding("AAK-MCP-001", "a/.mcp.json", "x", 3),
+        make_finding("AAK-TRANSPORT-001", "b/.mcp.json", "x", 9),
+        make_finding("AAK-TRANSPORT-001", "a/.mcp.json", "x", 3),
         make_finding("AAK-SECRET-004", "a/.env", "x", 1),
     ]
     first = junit.format_results(ScanResult(findings=list(findings)), fail_on="high", started=STARTED)
@@ -180,7 +180,7 @@ def test_order_is_deterministic_worst_first() -> None:
     assert junit.format_results(ScanResult(findings=shuffled), fail_on="high", started=STARTED) == first
     names = [(c.get("classname"), c.get("name")) for c in _finding_cases(ET.fromstring(first))]
     assert names == [
-        ("AAK-MCP-001", "a/.mcp.json:3"), ("AAK-MCP-001", "b/.mcp.json:9"),
+        ("AAK-TRANSPORT-001", "a/.mcp.json:3"), ("AAK-TRANSPORT-001", "b/.mcp.json:9"),
         ("AAK-SECRET-004", "a/.env:1"), ("AAK-MCP-005", "b/.mcp.json:2"),
     ]
 

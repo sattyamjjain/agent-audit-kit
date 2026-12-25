@@ -69,6 +69,9 @@ class Outcome:
     cut: list[str] = field(default_factory=list)
     stderr: str = ""
     instructions: str | None = None
+    #: Listed over Streamable HTTP with no credential sent (`_anonymous`): the
+    #: case that raises the server's AAK-MCP-001 finding to CRITICAL.
+    anonymous: bool = False
 
     @property
     def listed(self) -> bool:
@@ -248,14 +251,28 @@ def _contact(plan: Plan, options: LiveOptions, *, interactive: bool, echo: Calla
              feed_note: str) -> Outcome:
     if plan.transport == STDIO:
         return _start_stdio(plan, options, interactive=interactive, echo=echo, feed_note=feed_note)
-    return _list(plan, options, lambda: _http_transport(plan, options))
+    headers, _left_out = inventory.http_headers(plan.first.server, options.env_names)
+    outcome = _list(plan, options, lambda: _http_transport(plan, options, headers))
+    outcome.anonymous = outcome.listed and _anonymous(plan.url, headers)
+    return outcome
 
 
-def _http_transport(plan: Plan, options: LiveOptions) -> HttpTransport:
+def _anonymous(url: str, headers: dict[str, str]) -> bool:
+    """Whether a listing over this URL with these headers sent no credential.
+
+    No config header went out (none, whatever its name: an unrecognised one can
+    carry a credential too), the URL holds no `${NAME}` reference (one named by
+    `--live-env` may expand to a token), and evidence redaction masks nothing in
+    it (a userinfo password, a credential-named query parameter, a known token
+    format). An opaque token in the URL's path is not recognised.
+    """
+    return not headers and not inventory.has_reference(url) and redact_evidence(url) == url
+
+
+def _http_transport(plan: Plan, options: LiveOptions, headers: dict[str, str]) -> HttpTransport:
     url = inventory.url_references(plan.url, options.env_names)
     if url is None:
         raise Skipped("its URL holds a ${NAME} not named by --live-env")
-    headers, _left_out = inventory.http_headers(plan.first.server, options.env_names)
     return HttpTransport(url, headers, allow_private=options.allow_private, max_bytes=MAX_SERVER_BYTES)
 
 
