@@ -114,3 +114,48 @@ def test_an_export_is_still_not_read(tmp_path: Path) -> None:
     findings, scanned = india_pii.scan(tmp_path)
 
     assert findings == [] and scanned == set()
+
+
+# ---------------------------------------------------------------------------
+# Each finding on the line of its own match
+#
+# The rules report one finding per match. Each finding was placed by searching the
+# file for its matched text, so every match of the same text was reported at the
+# line of the first, and a match whose text first appears inside a longer word was
+# reported at that word's line. On 16 vendor MCP server repos, 26 findings of 0.7.16
+# sat on 14 lines; one file held the same value on five lines, all reported at the
+# first.
+# ---------------------------------------------------------------------------
+
+_REPEATED = [
+    ("AAK-INDIA-PII-001", "aadhaar 2345 6789 0124"),
+    ("AAK-INDIA-PII-002", "pan ABCDE1234F"),
+    ("AAK-INDIA-PII-003", "upi ab@ybl"),
+    ("AAK-INDIA-PII-004", "ifsc ABCD0123456"),
+    ("AAK-INDIA-PII-005", "phone +919876543210"),
+    ("AAK-INDIA-PII-006", "car MH 12 AB 1234"),
+]
+
+
+@pytest.mark.parametrize("rule_id, line", _REPEATED)
+def test_the_same_value_on_three_lines_is_reported_on_each(tmp_path: Path, rule_id: str, line: str) -> None:
+    (tmp_path / "data.txt").write_text(f"{line}\n\n{line}\nother\n{line}\n", encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert [(f.rule_id, f.line_number) for f in findings] == [(rule_id, 1), (rule_id, 3), (rule_id, 5)]
+
+
+def test_every_rule_reports_each_of_its_matches_at_its_line(tmp_path: Path) -> None:
+    lines = [line for _rule, line in _REPEATED] * 2
+    (tmp_path / "data.txt").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert sorted((f.rule_id, f.line_number) for f in findings) == sorted(
+        (rule, i + 1 + offset) for i, (rule, _line) in enumerate(_REPEATED) for offset in (0, len(_REPEATED))
+    )
+
+
+def test_a_match_is_placed_by_its_offset_not_by_its_text(tmp_path: Path) -> None:
+    # Line 1 holds the digits inside a longer word, which is not a match; a search
+    # for the matched text found them there first.
+    (tmp_path / "kyc.md").write_text("ref x2345 6789 0124\naadhaar 2345 6789 0124\n", encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert [(f.rule_id, f.line_number) for f in findings] == [("AAK-INDIA-PII-001", 2)]

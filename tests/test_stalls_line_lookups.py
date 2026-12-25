@@ -3996,9 +3996,6 @@ _UNREPORTED: dict[str, tuple[Callable[[Path], object], dict[str, str], str, list
          "runOptions": {"runOn": "folderOpen"}},
         *({"label": _quiet(i), "type": "process", "command": "true"} for i in _QUIET)]})},
         "loud-task", [_quiet(i) for i in _QUIET]),
-    "aadhaar": (india_pii.scan, {"notes.md": f"aadhaar {_AADHAAR_LOUD[:4]} {_AADHAAR_LOUD[4:8]} {_AADHAAR_LOUD[8:]}\n"
-                                 + "".join(f"id {n}\n" for n in _quiet_aadhaars())},
-                f"{_AADHAAR_LOUD[:4]} {_AADHAAR_LOUD[4:8]} {_AADHAAR_LOUD[8:]}", _quiet_aadhaars()),
 }
 
 
@@ -4012,6 +4009,19 @@ def test_an_item_no_finding_reports_is_never_looked_up(tmp_path: Path, shape: st
     searched = {key for entry in _helpers._TEXT_LOOKUPS.values() for key in entry.found}
     assert reported in searched, shape
     assert not searched & set(quiet), sorted(searched & set(quiet))[:3]
+
+
+def test_india_pii_looks_up_no_key_at_all(tmp_path: Path) -> None:
+    """india_pii places each finding by its own match's offset, so it searches its
+    file for no key: neither the reported number's nor the quiet ones'. It was in
+    the table above while it placed findings by their matched text, which put every
+    match of the same text at the line of the first."""
+    loud = f"{_AADHAAR_LOUD[:4]} {_AADHAAR_LOUD[4:8]} {_AADHAAR_LOUD[8:]}"
+    _write(tmp_path, {"notes.md": "".join(f"id {n}\n" for n in _quiet_aadhaars()) + f"aadhaar {loud}\n"})
+    _helpers._TEXT_LOOKUPS.clear()
+    findings, _files = india_pii.scan(tmp_path)
+    assert [(f.rule_id, f.line_number) for f in findings] == [("AAK-INDIA-PII-001", len(_QUIET) + 1)]
+    assert not any(entry.found for entry in _helpers._TEXT_LOOKUPS.values())
 
 
 def test_quiet_tasks_with_long_labels_cost_no_more_than_reading_them(tmp_path: Path) -> None:
