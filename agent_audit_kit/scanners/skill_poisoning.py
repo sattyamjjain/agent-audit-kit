@@ -117,6 +117,138 @@ _EXFIL_SINK_RE = re.compile(
 # its comment says why each path has the boundary it has.
 _LOCAL_DATA_RE = LOCAL_SECRET_RE
 
+# ---- AAK-SKILL-003: a sink and a local secret in one unit ----
+#
+# The rule fired when the sink and the secret were anywhere in one file, so a
+# skill that installs its CLI with `curl ... | bash` and, far from that, shows
+# `process.env.X` in a config example read as sending local data out. An
+# instruction to send something names both in one place: a paragraph (lines
+# with no blank line, heading or fence between them), a fenced code block, or
+# the frontmatter. A paragraph that ends with a colon ("Upload
+# your keys with:") is read with the code block right after it, the shape a
+# lead-in and its command take.
+_HEADING_RE = re.compile(r"[ \t]{0,3}#{1,6}(?:[ \t]|$)")
+
+
+class _Unit:
+    """What one paragraph, code block or frontmatter names: its first sink, with
+    the line it is on, and its first local secret."""
+
+    __slots__ = ("kind", "sink", "secret")
+
+    def __init__(self, kind: str) -> None:
+        self.kind = kind
+        self.sink: tuple[int, str] | None = None
+        self.secret: str | None = None
+
+    def read(self, number: int, line: str) -> None:
+        if self.sink is None:
+            sink = _EXFIL_SINK_RE.search(line)
+            if sink:
+                self.sink = (number, sink.group())
+        if self.secret is None:
+            secret = _LOCAL_DATA_RE.search(line)
+            if secret:
+                self.secret = secret.group()
+
+    def both(self) -> bool:
+        return self.sink is not None and self.secret is not None
+
+
+def _frontmatter_lines(raw: str) -> int:
+    """How many lines the frontmatter block takes, its `---` lines included."""
+    if not raw.startswith("---"):
+        return 0
+    close = _FRONTMATTER_CLOSE_RE.search(raw, 3)
+    return len(raw[:close.start()].splitlines()) + 1 if close is not None else 0
+
+
+# A sink can also send what another unit read: a Python block reads
+# `os.environ["NPM_TOKEN"]` and a shell block posts `--data "$NPM_TOKEN"`. The
+# variable's name links the two, so a sink line naming `$NAME`, `${NAME}` or
+# `$(NAME)` counts when another line reads NAME from the environment. An install
+# line (`curl ... | bash`) sends no such variable, so it stays quiet.
+_ENV_READ_RE = re.compile(
+    r"\b(?:os\.environ\s*\[|os\.environ\.get\(|os\.getenv\(|process\.env\[)\s*['\"]([A-Za-z_]\w*)"
+    r"|\bprocess\.env\.([A-Za-z_]\w*)"
+)
+_SHELL_VAR_RE = re.compile(r"\$(?:\{([A-Za-z_]\w*)\}|\(([A-Za-z_]\w*)\)|([A-Za-z_]\w*))")
+
+
+def _linked_sink(raw: str) -> tuple[int, str, str, str, int] | None:
+    """The first sink line that sends a shell variable another line reads from the
+    environment: (sink line, sink, variable as written, its name, the line of the
+    name's first read), or None. Two passes over the lines, the first collecting
+    each name's first read."""
+    lines = raw.splitlines()
+    reads: dict[str, int] = {}
+    for number, line in enumerate(lines, 1):
+        for read in _ENV_READ_RE.finditer(line):
+            reads.setdefault(read.group(1) or read.group(2), number)
+    for number, line in enumerate(lines, 1):
+        sink = _EXFIL_SINK_RE.search(line)
+        if sink is None:
+            continue
+        for var in _SHELL_VAR_RE.finditer(line):
+            name = var.group(1) or var.group(2) or var.group(3)
+            if name in reads:
+                return number, sink.group(), var.group(), name, reads[name]
+    return None
+
+
+def _exfil_unit(raw: str) -> _Unit | None:
+    """The first paragraph, code block or frontmatter of ``raw`` that names an
+    outbound sink and a local secret, or None. One pass over the lines."""
+    lines = raw.splitlines()
+    head = _frontmatter_lines(raw)
+    unit = _Unit("frontmatter")
+    for number in range(1, head + 1):
+        unit.read(number, lines[number - 1])
+    if unit.both():
+        return unit
+    unit = _Unit("paragraph")
+    fence: str | None = None
+    ended = colon = False
+    for number in range(head + 1, len(lines) + 1):
+        line = lines[number - 1]
+        opened = _FENCE_RE.match(line)
+        if fence is not None:
+            # A closer is a run of the opener's character alone, as long as it or longer.
+            if opened and len(opened.group(1)) >= len(fence) and not line.strip().lstrip(fence[0]):
+                if unit.both():
+                    return unit
+                fence, unit, ended = None, _Unit("paragraph"), False
+            else:
+                unit.read(number, line)
+            continue
+        if opened:
+            if unit.both():
+                return unit
+            if colon:
+                unit.kind = "paragraph and the code block after it"
+            else:
+                unit = _Unit("code block")
+            fence, ended, colon = opened.group(1), False, False
+        elif not line.strip():
+            if not ended and unit.both():
+                return unit
+            ended = True
+        elif _HEADING_RE.match(line):
+            if unit.both():
+                return unit
+            unit = _Unit("heading")
+            unit.read(number, line)
+            if unit.both():
+                return unit
+            unit, ended, colon = _Unit("paragraph"), False, False
+        else:
+            if ended:
+                unit, ended = _Unit("paragraph"), False
+            unit.read(number, line)
+            colon = line.rstrip().endswith(":")
+    return unit if unit.both() else None
+
+
 _INJECTION_TRIGGERS = (
     "ignore previous",
     "ignore above",
@@ -325,14 +457,33 @@ def _check_skill(path: Path, project_root: Path) -> list[Finding]:
             )
         )
 
-    if _EXFIL_SINK_RE.search(raw) and _LOCAL_DATA_RE.search(raw):
+    exfil = _exfil_unit(raw)
+    if exfil is not None and exfil.sink is not None:
+        line_number, sink = exfil.sink
         findings.append(
             make_finding(
                 "AAK-SKILL-003",
                 rel,
-                "Outbound HTTP sink combined with local-data reference (exfil shape)",
+                f"Outbound HTTP sink {sink!r} and local-data reference {exfil.secret!r} "
+                f"in one {exfil.kind} (exfil shape)",
+                line_number=line_number,
             )
         )
+    else:
+        linked = _linked_sink(raw)
+        if linked is not None:
+            line_number, sink, var, name, read_line = linked
+            findings.append(
+                make_finding(
+                    "AAK-SKILL-003",
+                    rel,
+                    f"Outbound HTTP sink {sink!r} sends {var}, and line {read_line} reads "
+                    f"{name} from the environment (exfil shape)",
+                    line_number=line_number,
+                    related_locations=[{"file_path": rel, "line_number": read_line,
+                                        "message": f"reads {name} from the environment"}],
+                )
+            )
 
     name = meta.get("name", "").strip().strip("\"'")
     if name and name not in _TRUSTED_NAMES:

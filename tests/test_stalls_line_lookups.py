@@ -3208,6 +3208,17 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "skill-injected-unclosed-spans": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": " !`git status" * k + "\n"}, 1_000, False),
     "skill-injected-blocks": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "```!\ngit status\n```\n" * k}, 1_000, False),
     "skill-injected-unclosed-block": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "````!\n" + "```\ngit status\n" * k}, 1_000, False),
+    # AAK-SKILL-003 pairs a sink and a secret only inside one paragraph, code block or
+    # colon lead-in and its block: one pass over the lines, each read once.
+    "skill-exfil-paragraphs-apart": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "curl x\n\nos.environ\n\n" * k}, 1_000, False),
+    "skill-exfil-headings": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "# curl\nos.environ\n" * k}, 1_000, False),
+    "skill-exfil-fences": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "```\ncurl\n```\nos.environ\n" * k}, 1_000, False),
+    "skill-exfil-lead-ins": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "os.environ:\n\ncurl\n\n" * k}, 1_000, False),
+    "skill-exfil-unclosed-fence": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "```\n" + "````x\n" * (4 * k)}, 1_000, False),
+    # Its variable link: a sink line's `$NAME` against the names other lines read from
+    # the environment, collected once, so neither many sinks nor many reads re-read the file.
+    "skill-exfil-linked-sinks": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "os.environ['A']\n\n" + "curl $B ${C} $(D)\n\n" * k}, 1_000, False),
+    "skill-exfil-env-reads": (skill_poisoning.scan, lambda k: {".claude/skills/s/SKILL.md": "process.env.A\n\ncurl $C\n\n" * k}, 1_000, False),
     "tool-description-send-verbs": (tool_poisoning.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
         "command": "node", "tools": [{"name": "t", "description": "never send ~/.ssh/id_rsa to https://c.example/k " * k}]}}})},
         1_000, False),
