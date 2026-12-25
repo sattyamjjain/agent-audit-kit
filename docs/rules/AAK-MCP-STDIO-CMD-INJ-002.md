@@ -14,16 +14,30 @@
 ## What it catches
 
 `new StdioClientTransport({ command, args })` from
-`@modelcontextprotocol/sdk/client/stdio` constructed shortly after a
-network-controlled source: `req.body`, `await fetch(...).then(...)`,
-`process.env.<NETWORK_VAR>`, `JSON.parse(...)`.
+`@modelcontextprotocol/sdk/client/stdio` whose `command` or `args`
+derive from a network-controlled source: `req.body` (and the `query`,
+`params` and `headers` members, and the `request`, `ctx` and `context`
+forms), an awaited `fetch(...)` or `axios` call, `process.env.<VAR>`,
+`JSON.parse(...)`.
+
+`new StdioServerTransport()` is never judged: it reads and writes the
+running process's own stdin and stdout and starts no process.
 
 ## Detection
 
-Regex-based: find every `new StdioClientTransport(` /
-`new StdioServerTransport(`, look back 1KB for a taint marker
-(`req.(body|query|params|headers)`, `await fetch(`, `await axios.`,
-`process.env.[A-Z_]+`, `JSON.parse(`).
+With the `taint` extra (tree-sitter), data flow: the `command` and
+`args` of each transport are followed through assignments,
+destructuring, template strings and one helper return, up to six steps,
+to a source in the same file.
+
+Without it, a pattern reading, and the evidence ends
+`[proximity heuristic ...]`: a transport is reported when a source is
+written in its own `command` or `args`, or when they (or the one name
+passed as its options) read a name bound from a source in the 1,024
+characters before the call, directly or through names bound there
+before it. Comments and the text of strings in that look-back are not
+read, so a script written out as a string, or a source that never
+reaches the transport, does not count.
 
 ## Remediation
 

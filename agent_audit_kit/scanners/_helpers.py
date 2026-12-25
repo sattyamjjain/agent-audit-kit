@@ -1853,7 +1853,7 @@ def _js_skip_regex(text: str, start: int, stop: int | None = None) -> int:
             return end
 
 
-def blank_js_comments(text: str) -> str:
+def blank_js_comments(text: str, *, literals: bool = False) -> str:
     """Blank TS/JS comments with spaces, leaving every literal intact.
 
     `_ssrf_reach` stripped comments with two regexes, `/\\*.*?\\*/` and
@@ -1875,6 +1875,12 @@ def blank_js_comments(text: str) -> str:
     comment. Comments become spaces and newlines stay, so offsets and line
     numbers still match the source. It is linear: every search resumes where
     the last one stopped.
+
+    With `literals`, the text of every quoted string and of every template
+    literal outside its `${...}` is blanked too, the quotes and backticks kept,
+    so a reader looking for names and sources sees only code: a line of a
+    script written out as a string (`'const p = process.env.LOG;'`) is not a
+    binding. A regex literal is left as written.
     """
     n = len(text)
     out = list(text)
@@ -1892,9 +1898,15 @@ def blank_js_comments(text: str) -> str:
         if in_template:
             m = _JS_TEMPLATE_SPECIAL_RE.search(text, i)
             if m is None:
+                if literals:
+                    blank(i, n)
                 break
             at, c = m.start(), m.group()
+            if literals:
+                blank(i, at)
             if c == "\\":
+                if literals:
+                    blank(at, min(at + 2, n))
                 i = at + 2
             elif c == "`":
                 in_template, i = False, at + 1
@@ -1904,6 +1916,8 @@ def blank_js_comments(text: str) -> str:
                 in_template, i = False, at + 2
                 prev, word = "{", ""
             else:
+                if literals:
+                    blank(at, at + 1)
                 i = at + 1
             continue
 
@@ -1945,6 +1959,10 @@ def blank_js_comments(text: str) -> str:
                 prev, word = "/", ""
         elif c in "'\"":
             i = _js_skip_quoted(text, at)
+            if literals:
+                blank(at + 1, i)
+                if i - 1 > at and text[i - 1] == c:
+                    out[i - 1] = c
             prev, word = _JS_OPERAND, ""
         elif c == "`":
             in_template, i = True, at + 1

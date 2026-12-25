@@ -36,8 +36,12 @@ Python AST:
 3. A subsequent `StdioServerParameters` / `StdioClientTransport` call
    in the same function fires the rule.
 
-TypeScript: regex pass for `await fetch(...)` followed within 2KB by
-`new Stdio*Transport`.
+TypeScript: a `new StdioClientTransport` whose `command` or `args` (or
+the one name passed as its options) hold an `await fetch(` call, or read
+a name bound from one in the 2 KB before the transport, directly or
+through names bound there before it. The finding is placed on the
+fetch. `new StdioServerTransport()` starts no process and is not
+judged.
 
 ## Suppression
 
