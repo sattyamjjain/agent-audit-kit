@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Iterator
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, placed, read_text_refusing
+from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, line_at, read_text_refusing
 
 
 _SCAN_EXTS = {
@@ -228,7 +228,7 @@ def _masked(value: str) -> str:
 
 
 def _check_file(path: Path, project_root: Path) -> list[Finding]:
-    unplaced: list[tuple[Finding, str]] = []
+    unplaced: list[tuple[Finding, int]] = []
     try:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:
@@ -243,7 +243,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
                 rel,
                 f"Aadhaar number (Verhoeff-valid): {masked}",
             ),
-            m.group(0),
+            m.start(),
         ))
 
     for m in _PAN_RE.finditer(text):
@@ -253,7 +253,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
                 rel,
                 f"PAN detected: {_masked(m.group(0))}",
             ),
-            m.group(0),
+            m.start(),
         ))
 
     for m in _upi_matches(text):
@@ -263,7 +263,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
                 rel,
                 f"UPI ID detected: {m.group(0).split('@')[0][:3]}***@{m.group(0).split('@')[1]}",
             ),
-            m.group(0),
+            m.start(),
         ))
 
     for m in _IFSC_RE.finditer(text):
@@ -273,7 +273,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
                 rel,
                 f"IFSC code detected: {_masked(m.group(0))}",
             ),
-            m.group(0),
+            m.start(),
         ))
 
     for m in _PHONE_RE.finditer(text):
@@ -284,7 +284,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
                 rel,
                 f"Indian mobile number: +91 {raw[-4:]}",
             ),
-            raw,
+            m.start(),
         ))
 
     for m in _VEHICLE_RE.finditer(text):
@@ -294,11 +294,15 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
                 rel,
                 f"Indian vehicle registration: {_masked(m.group(0))}",
             ),
-            m.group(0),
+            m.start(),
         ))
 
-    # Every finding's line in one pass over the file, not one search of it per match.
-    return placed(text, unplaced)
+    # Each finding on the line its own match starts on, from one index of the file's
+    # lines. Placing it by a search for its matched text put every match of the same
+    # text, such as one number on five lines, at the line of the first.
+    for finding, offset in unplaced:
+        finding.line_number = line_at(text, offset)
+    return [finding for finding, _ in unplaced]
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:

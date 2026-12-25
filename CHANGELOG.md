@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AAK-INDIA-PII-001 to -006 report each finding at the line of its own match. Each finding was placed by a search for its matched text, so every match of the same value was reported at the line of the first: one value on five lines of a file gave five findings at one line.
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.
