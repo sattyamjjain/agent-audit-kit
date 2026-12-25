@@ -30,10 +30,10 @@
       "command": "node",
       "args": ["server.js"],
       "env": {
-        "ANTHROPIC_API_KEY": "sk-ant-api03-aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789abcdefghijklmnop",
-        "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",
+        "ANTHROPIC_API_KEY": "sk-ant-api03-FIXTUREFIXTUREFIXTUREFIXTUREFIXTUREFIXTURE",
+        "AWS_ACCESS_KEY_ID": "AKIAFIXTUREXFIXTUREX",
         "AWS_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-        "GITHUB_TOKEN": "ghp_1234567890abcdefghijklmnopqrstuvwxyz"
+        "GITHUB_TOKEN": "ghp_FIXTUREXFIXTUREXFIXTUREXFIXTUREXFIXT"
       }
     },
     "supply-chain-lab": {
