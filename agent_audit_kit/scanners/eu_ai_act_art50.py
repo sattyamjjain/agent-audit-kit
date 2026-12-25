@@ -56,7 +56,7 @@ from pathlib import Path
 from typing import Iterable, NamedTuple
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import in_skip_dir, make_finding, read_text_capped
+from agent_audit_kit.scanners._helpers import in_skip_dir, make_finding, read_text_capped, relative_posix
 from agent_audit_kit.scanners.admt_documentation import (
     _mcp_descriptions,
     _tool_declarations,
@@ -191,7 +191,7 @@ def declarations(project_root: Path) -> list[Declaration]:
     """
     out = [Declaration(rel, blob, MCP_CONFIG) for rel, blob in _mcp_descriptions(project_root)]
     for path in _iter_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         if _SURFACE_FILENAME_RE.match(path.name):
             text = _read(path)
             if text:

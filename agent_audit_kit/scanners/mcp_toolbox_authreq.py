@@ -63,6 +63,7 @@ from ._helpers import (
     make_finding,
     read_text_capped,
     read_text_refusing,
+    relative_posix,
 )
 from ._manifest_deps import MAX_LOCKFILE_BYTES, MAX_MANIFEST_BYTES
 from ._versions import parse_range, parse_version
@@ -372,7 +373,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         entries = entries_of(path)
         if not entries:
             continue
-        rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+        rel = relative_posix(path, root) if path.is_relative_to(root) else str(path)
         scanned.add(rel)
         if not any(e.kind == "tool" and e.type in _IGNORES_AUTH_REQUIRED and "authRequired" in e.fields
                    for e in entries):

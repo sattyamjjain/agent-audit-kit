@@ -48,7 +48,7 @@ from agent_audit_kit.models import Finding
 
 from ._crypto_assets import CryptoAsset
 from ._dependency_pins import read_manifest, read_text
-from ._helpers import CONFIG_MAX_BYTES, kept_dirs, loads_json, make_finding, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, kept_dirs, loads_json, make_finding, read_text_capped, relative_posix
 from ._manifest_deps import MAX_LOCKFILE_BYTES
 from .malicious_releases import exact_pin
 from .mcp_cve_pins_2026_07 import _lockfile_raw_entries
@@ -512,7 +512,7 @@ def _collect(project_root: Path) -> tuple[list[_Item], set[str]]:
     items: list[_Item] = []
     scanned: set[str] = set()
     for path in _files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         found = _read(path, rel)
         if found is None:
             continue

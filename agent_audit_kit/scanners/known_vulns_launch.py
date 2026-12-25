@@ -84,6 +84,7 @@ from agent_audit_kit.models import Finding, Severity
 
 from ._helpers import (
     iter_mcp_servers, kept_dirs, linear_find, loads_jsonc, make_finding, placed, read_text_capped, shown_path,
+    relative_posix,
 )
 from ._mcp_dialects import McpFile
 from ._mcp_dialects import load as load_mcp_config
@@ -649,7 +650,7 @@ def scan(
         text = _read(path)
         if text is None:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         lowered = text.lower()
         if not any(linear_find(lowered, needle) >= 0 for needle in sorted(index.needles)):

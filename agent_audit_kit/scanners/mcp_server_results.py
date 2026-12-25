@@ -55,7 +55,9 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
     url_readings,
+    walk_nodes,
 )
 from ._http_routes import _JS_TEMPLATE_TEXT_RE, TEST_FILE_RE, CodeIndex, find_calls
 from .mcp_schema_ref_fetch import _JS_EXTS, _JS_TEST_NAME_RE
@@ -378,7 +380,7 @@ def _model_secret(model: ast.ClassDef) -> tuple[str, int] | None:
         if not isinstance(stmt, ast.AnnAssign) or not isinstance(stmt.target, ast.Name):
             continue
         name = stmt.target.id
-        annotation = {_callee(n) for n in ast.walk(stmt.annotation) if isinstance(n, (ast.Name, ast.Attribute))}
+        annotation = {_callee(n) for n in walk_nodes(stmt.annotation) if isinstance(n, (ast.Name, ast.Attribute))}
         if annotation & _PY_SECRET_TYPES:
             return f"field `{name}` typed {sorted(annotation & _PY_SECRET_TYPES)[0]}", stmt.lineno
         if secret_field(name):
@@ -442,7 +444,7 @@ def _py_url_parts(node: ast.expr | None, fn: _PyFunction, follow: bool = True) -
                 text.append(str(_string(value)))
             else:
                 text.append(_HOLE)
-                names.extend(_callee(n) for n in ast.walk(value) if isinstance(n, (ast.Name, ast.Attribute)))
+                names.extend(_callee(n) for n in walk_nodes(value) if isinstance(n, (ast.Name, ast.Attribute)))
     return "".join(text), names
 
 
@@ -824,7 +826,7 @@ def source_files(project_root: Path, vue: bool = False) -> list[tuple[Path, str,
             if not js and not filename.endswith(".py"):
                 continue
             path = Path(dirpath) / filename
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if TEST_FILE_RE.search(rel) or (js and _JS_TEST_NAME_RE.search(filename)):
                 continue
             out.append((path, rel, js))

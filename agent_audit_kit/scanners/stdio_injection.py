@@ -52,6 +52,8 @@ from agent_audit_kit.scanners._helpers import (
     refusing_overflow,
     unparse,
     read_text_refusing,
+    walk_nodes,
+    relative_posix,
 )
 from agent_audit_kit.scanners._versions import ZERO, admits, parse_range
 
@@ -123,7 +125,7 @@ def _exec_import_names(tree: ast.AST) -> tuple[dict[str, str], dict[str, str]]:
     """
     modules: dict[str, str] = {}
     functions: dict[str, str] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name in _EXEC_MODULES:
@@ -347,7 +349,7 @@ def _check_python_file(path: Path, project_root: Path) -> list[Finding]:
         return []
 
     findings: list[Finding] = []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
 
     # Track parameters of @tool-decorated functions as taint sources. A
     # decorator written with parentheses (`@mcp.tool()`, `@server.call_tool()`)
@@ -356,7 +358,7 @@ def _check_python_file(path: Path, project_root: Path) -> list[Finding]:
     # tool, the usual FastMCP spelling and the only low-level one, with no
     # caller input.
     tool_params: set[str] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             decorators = [
                 (_call_fqn(d.func) if isinstance(d, ast.Call) else _call_fqn(d))
@@ -371,7 +373,7 @@ def _check_python_file(path: Path, project_root: Path) -> list[Finding]:
     heads: dict[int, str] = {}
     exec_modules, exec_functions = _exec_import_names(tree)
 
-    for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
+    for call in (n for n in walk_nodes(tree) if isinstance(n, ast.Call)):
         fqn = _call_fqn(call.func)
         if not fqn:
             continue
@@ -463,7 +465,7 @@ def _check_js_file(path: Path, project_root: Path) -> list[Finding]:
         return []
     if not _JS_MCP_HINT_RE.search(text):
         return []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
 
     # Each finding is made without a line and keyed by the first line of its match;
     # `placed` then looks every key up in one pass over the text. Looking each match
@@ -501,12 +503,12 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_python_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         with refusing_overflow(path):
             findings.extend(_check_python_file(path, project_root))
     for path in _iter_js_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_check_js_file(path, project_root))
     findings.extend(_check_flowise(project_root, scanned))
@@ -546,7 +548,7 @@ def _check_flowise(project_root: Path, scanned: set[str]) -> list[Finding]:
     if pkg.is_file():
         import json as _json
 
-        rel = pkg.relative_to(project_root).as_posix()
+        rel = relative_posix(pkg, project_root)
         scanned.add(rel)
         try:
             data = loads_json(read_text_capped(pkg, MANIFEST_MAX_BYTES, errors="replace"), pkg)
@@ -581,7 +583,7 @@ def _check_flowise(project_root: Path, scanned: set[str]) -> list[Finding]:
         for path in project_root.glob(pattern):
             if not path.is_file():
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             try:
                 text = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")

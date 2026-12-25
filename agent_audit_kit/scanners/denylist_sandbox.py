@@ -44,7 +44,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import in_skip_dir, make_finding, parse_python, read_text_capped
+from ._helpers import in_skip_dir, make_finding, parse_python, read_text_capped, relative_posix, walk_nodes
 
 RULE_ID = "AAK-SANDBOX-DENYLIST-001"
 
@@ -79,7 +79,7 @@ def _string_items(node: ast.AST) -> list[str]:
 def _denylists(tree: ast.AST) -> dict[str, set[str]]:
     """Module-level or local collections of dangerous *names*, by variable name."""
     out: dict[str, set[str]] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, (ast.Assign, ast.AnnAssign)):
             continue
         value = node.value
@@ -104,7 +104,7 @@ def _denylists(tree: ast.AST) -> dict[str, set[str]]:
 
 def _has_allowlist(tree: ast.AST, text: str) -> bool:
     low = text.lower()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Name) and any(t in node.id.lower() for t in _ALLOWLIST_TOKENS):
             return True
     return "safe_builtins" in low
@@ -112,24 +112,24 @@ def _has_allowlist(tree: ast.AST, text: str) -> bool:
 
 def _denylist_is_checked(tree: ast.AST, names: set[str]) -> bool:
     """The list is compared against something, not merely defined."""
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Compare):
             for op in node.ops:
                 if isinstance(op, (ast.In, ast.NotIn)):
                     for side in [node.left] + list(node.comparators):
-                        for sub in ast.walk(side):
+                        for sub in walk_nodes(side):
                             if isinstance(sub, ast.Name) and sub.id in names:
                                 return True
         if isinstance(node, ast.Call):
             f = node.func
             attr = f.attr if isinstance(f, ast.Attribute) else (f.id if isinstance(f, ast.Name) else None)
             if attr in _CHECK_CALLEES or attr in ("any", "all"):
-                for sub in ast.walk(node):
+                for sub in walk_nodes(node):
                     if isinstance(sub, ast.Name) and sub.id in names:
                         return True
         # for token in DENIED: ...
         if isinstance(node, ast.For):
-            for sub in ast.walk(node.iter):
+            for sub in walk_nodes(node.iter):
                 if isinstance(sub, ast.Name) and sub.id in names:
                     return True
     return False
@@ -137,7 +137,7 @@ def _denylist_is_checked(tree: ast.AST, names: set[str]) -> bool:
 
 def _exec_calls(tree: ast.AST) -> list[ast.Call]:
     out: list[ast.Call] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call):
             f = node.func
             name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else None)
@@ -212,7 +212,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, 1_000_000, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         hits = _analyze(text, rel)
         if hits:
             findings.extend(hits)

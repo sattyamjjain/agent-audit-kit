@@ -1,6 +1,6 @@
 {
   "schema": "large-repo-bench-v1",
-  "measured": "2026-12-07",
+  "measured": "2026-12-25",
   "corpus": {
     "packages": 200,
     "files": 14804,
@@ -9,137 +9,137 @@
     "nestedConfigs": 200
   },
   "machine": {
-    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "platform": "macOS-27.3-arm64-arm-64bit",
     "machine": "arm64",
     "processor": "Apple M4",
     "cpus": 10,
     "python": "3.12.7",
-    "aak": "0.6.39"
+    "aak": "0.7.16"
   },
-  "uptime_before": "8:26  up 13:39, 7 users, load averages: 1.39 2.44 3.04",
-  "uptime_after": "8:42  up 13:56, 7 users, load averages: 1.81 1.91 2.26",
+  "uptime_before": "20:18  up 6 days,  6:32, 5 users, load averages: 2.42 2.16 2.38",
+  "uptime_after": "20:28  up 6 days,  6:42, 5 users, load averages: 3.39 2.96 2.68",
   "modes": {
     "data-flow": {
       "grammar": true,
       "runs": [
         {
-          "cpu_s": 82.32,
-          "wall_s": 82.8,
+          "cpu_s": 56.17,
+          "wall_s": 56.71,
           "load_before": [
-            1.39,
-            2.44,
-            3.04
-          ],
-          "load_after": [
-            2.03,
             2.42,
-            2.98
-          ]
-        },
-        {
-          "cpu_s": 81.81,
-          "wall_s": 82.01,
-          "load_before": [
-            2.03,
-            2.42,
-            2.98
-          ],
-          "load_after": [
-            2.11,
-            2.33,
-            2.89
-          ]
-        },
-        {
-          "cpu_s": 81.91,
-          "wall_s": 81.98,
-          "load_before": [
-            2.11,
-            2.33,
-            2.89
-          ],
-          "load_after": [
-            1.77,
             2.16,
-            2.77
+            2.38
+          ],
+          "load_after": [
+            2.91,
+            2.34,
+            2.43
+          ]
+        },
+        {
+          "cpu_s": 55.99,
+          "wall_s": 56.28,
+          "load_before": [
+            2.91,
+            2.34,
+            2.43
+          ],
+          "load_after": [
+            2.79,
+            2.4,
+            2.44
+          ]
+        },
+        {
+          "cpu_s": 54.57,
+          "wall_s": 54.85,
+          "load_before": [
+            2.81,
+            2.41,
+            2.45
+          ],
+          "load_after": [
+            2.8,
+            2.48,
+            2.47
           ]
         }
       ],
-      "median_cpu_s": 81.91,
-      "median_wall_s": 82.01,
+      "median_cpu_s": 55.99,
+      "median_wall_s": 56.28,
       "spread_wall_s": [
-        81.98,
-        82.8
+        54.85,
+        56.71
       ],
       "spread_cpu_s": [
-        81.81,
-        82.32
+        54.57,
+        56.17
       ],
       "files_scanned": 14804,
       "findings": 1808,
-      "files_per_s": 180.5,
-      "peak_mib": 49.1
+      "files_per_s": 263.0,
+      "peak_mib": 110.6
     },
     "pattern": {
       "grammar": false,
       "runs": [
         {
-          "cpu_s": 82.28,
-          "wall_s": 82.51,
+          "cpu_s": 54.16,
+          "wall_s": 54.54,
           "load_before": [
-            2.16,
-            2.07,
-            2.56
+            2.69,
+            2.57,
+            2.51
           ],
           "load_after": [
-            1.86,
-            1.99,
+            2.4,
+            2.51,
             2.49
           ]
         },
         {
-          "cpu_s": 81.85,
-          "wall_s": 82.13,
+          "cpu_s": 55.71,
+          "wall_s": 56.01,
           "load_before": [
-            1.86,
-            1.99,
-            2.49
+            2.37,
+            2.51,
+            2.48
           ],
           "load_after": [
-            1.93,
-            2.02,
-            2.45
+            2.84,
+            2.58,
+            2.51
           ]
         },
         {
-          "cpu_s": 82.11,
-          "wall_s": 82.3,
+          "cpu_s": 55.17,
+          "wall_s": 55.4,
           "load_before": [
-            1.93,
-            2.02,
-            2.45
+            2.84,
+            2.58,
+            2.51
           ],
           "load_after": [
-            1.99,
-            2.02,
-            2.41
+            3.01,
+            2.68,
+            2.55
           ]
         }
       ],
-      "median_cpu_s": 82.11,
-      "median_wall_s": 82.3,
+      "median_cpu_s": 55.17,
+      "median_wall_s": 55.4,
       "spread_wall_s": [
-        82.13,
-        82.51
+        54.54,
+        56.01
       ],
       "spread_cpu_s": [
-        81.85,
-        82.28
+        54.16,
+        55.71
       ],
       "files_scanned": 14804,
       "findings": 1808,
-      "files_per_s": 179.9,
-      "peak_mib": 49.0
+      "files_per_s": 267.2,
+      "peak_mib": 110.5
     }
   }
 }

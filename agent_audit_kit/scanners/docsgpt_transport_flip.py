@@ -29,7 +29,7 @@ from pathlib import Path
 
 from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, make_finding, read_text_capped
+from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, make_finding, read_text_capped, relative_posix
 
 
 _DOCSGPT_HINT_RE = re.compile(
@@ -112,7 +112,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not _DOCSGPT_HINT_RE.search(text):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
 
         # Only fire when the config advertises a non-stdio transport but

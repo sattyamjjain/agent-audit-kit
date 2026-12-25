@@ -71,6 +71,8 @@ from ._helpers import (
     make_finding,
     parse_python,
     read_text_capped,
+    relative_posix,
+    walk_nodes,
 )
 from ._http_routes import TEST_FILE_RE, CodeIndex
 from .mcp_cve_pins_2026_07 import _GO_MOD_LINE_RE, _go_mod_entries, _go_mod_words
@@ -205,7 +207,7 @@ _COMPOSE_RE = re.compile(r"(?:docker-)?compose(?:\.[\w.-]+)?\.ya?ml", re.IGNOREC
 
 
 def _rel(path: Path, root: Path) -> str:
-    return path.relative_to(root).as_posix()
+    return relative_posix(path, root)
 
 
 def _files(root: Path) -> _Files:
@@ -620,7 +622,7 @@ def _scan_python(out: _Out, path: Path, rel: str, text: str) -> None:
     except (SyntaxError, ValueError):
         return
     out.scanned.add(rel)
-    for node in ast.walk(tree):  # iterative: no recursion to run out of
+    for node in walk_nodes(tree):  # iterative: no recursion to run out of
         if isinstance(node, ast.Call):
             _py_call(out, rel, node)
         elif isinstance(node, (ast.Assign, ast.AugAssign)):

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Iterable
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, read_text_refusing
+from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, read_text_refusing, relative_posix
 
 
 _POLICY_EXTS = {".md", ".html", ".txt"}
@@ -79,7 +79,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     if not _PRIVACY_DOC_RE.search(text):
         return []
     findings: list[Finding] = []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
 
     if not _OPT_OUT_SALE_RE.search(text):
         findings.append(
@@ -116,7 +116,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_policy_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

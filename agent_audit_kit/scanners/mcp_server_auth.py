@@ -21,7 +21,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import MANIFEST_MAX_BYTES, SOURCE_MAX_BYTES, in_skip_dir, loads_json, make_finding, read_text_capped
+from ._helpers import MANIFEST_MAX_BYTES, SOURCE_MAX_BYTES, in_skip_dir, loads_json, make_finding, read_text_capped, relative_posix
 
 
 _PY_MCP_ROUTE_RE = re.compile(
@@ -133,7 +133,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         # file has *any* auth marker, assume the route handler is wired.
         if _AUTH_MARKER_RE.search(text):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         for m in matches:
             line = text.count("\n", 0, m.start()) + 1

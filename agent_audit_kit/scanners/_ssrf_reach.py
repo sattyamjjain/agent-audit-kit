@@ -38,6 +38,7 @@ from agent_audit_kit.scanners._helpers import (
     host_ip,
     parse_python,
     url_readings,
+    walk_nodes,
     wildcard_dns_ip,
 )
 from agent_audit_kit.scanners._py_tool_entries import (
@@ -274,12 +275,12 @@ def _py_is_fetch(name: str) -> bool:
 
 
 def _py_names_in(node: ast.AST) -> set[str]:
-    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+    return {n.id for n in walk_nodes(node) if isinstance(n, ast.Name)}
 
 
 def _py_literal_strings(node: ast.AST) -> list[str]:
     return [
-        n.value for n in ast.walk(node)
+        n.value for n in walk_nodes(node)
         if isinstance(n, ast.Constant) and isinstance(n.value, str)
     ]
 
@@ -1765,7 +1766,7 @@ def analyze_python(text: str) -> list[Reach]:
     # samples and one false one (a login URL that took a probe loop's address
     # four names away), too small a gain for the noise.
     assigns: dict[str, list[ast.AST]] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 if isinstance(target, ast.Name):
@@ -1777,7 +1778,7 @@ def analyze_python(text: str) -> list[Reach]:
     scopes = _scopes(tree)
 
     out: list[Reach] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call):
             continue
         name = _py_callee_name(node.func)

@@ -40,6 +40,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners.skill_composition import (
     _DEFAULT_BOUNDARIES,
@@ -115,7 +116,7 @@ def _transcripts(project_root: Path) -> list[tuple[str, list[dict]]]:
             continue
         calls = _calls(raw)
         if calls:
-            out.append((path.relative_to(project_root).as_posix(), calls))
+            out.append((relative_posix(path, project_root), calls))
     return out
 
 

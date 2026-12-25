@@ -27,7 +27,7 @@ from typing import Iterable, Iterator
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, relative_posix, walk_nodes, walk_tree
 
 RULE_CALLER = "AAK-AUTHZ-CALLER-INPUT-001"
 RULE_COVERAGE = "AAK-MCP-AUTHZ-COVERAGE-001"
@@ -104,7 +104,7 @@ def _handler_kind(func: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
 
 def _mentions_principal(nodes: Iterable[ast.AST]) -> bool:
     for root in nodes:
-        for node in ast.walk(root):
+        for node in walk_nodes(root):
             word = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ""
             if word and _PRINCIPAL_WORD.search(word):
                 return True
@@ -365,7 +365,7 @@ def _is_stub(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 def _aud_findings(tree: ast.Module, rel: str, text: str) -> list[Finding]:
     findings: list[Finding] = []
     has_verifier = "token_verifier" in text
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call) and _tail(node.func) == "AuthSettings" and has_verifier:
             for keyword in node.keywords:
                 if keyword.arg == "resource_server_url" and isinstance(keyword.value, ast.Constant) \
@@ -395,7 +395,7 @@ def _aud_findings(tree: ast.Module, rel: str, text: str) -> list[Finding]:
 
 
 def _analyse(tree: ast.Module, rel: str, text: str) -> list[Finding]:
-    functions = sorted((n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))),
+    functions = sorted((n for n in walk_nodes(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))),
                        key=lambda f: f.lineno)
     findings = _handler_gaps(functions, rel)
     findings.extend(_aud_findings(tree, rel, text))
@@ -436,7 +436,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 tree = parse_python(text, path)
             except (SyntaxError, ValueError):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             with refusing_overflow(path):
                 found = walk_tree(_analyse, tree, rel, text)
                 scanned.add(rel)

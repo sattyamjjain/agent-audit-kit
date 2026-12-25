@@ -39,6 +39,7 @@ from ._helpers import (
     make_finding,
     placed,
     read_text_capped,
+    relative_posix,
 )
 
 _WORKFLOWS_DIR = ".github/workflows"
@@ -93,7 +94,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
     findings: list[Finding] = []
     for wf in _iter_workflows(project_root):
-        rel = wf.relative_to(project_root).as_posix()
+        rel = relative_posix(wf, project_root)
         scanned.add(rel)
         try:
             text = read_text_capped(wf, CONFIG_MAX_BYTES, errors="replace")

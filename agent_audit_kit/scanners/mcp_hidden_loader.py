@@ -57,6 +57,7 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
     walk_tree,
 )
 
@@ -523,7 +524,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for path in sorted(project_root.rglob("*.py")):
         if not path.is_file() or in_skip_dir(path, project_root):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         fires: list[Finding] | None = None
         with refusing_overflow(path):
             fires = _scan_file(path, rel)

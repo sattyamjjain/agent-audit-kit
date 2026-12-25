@@ -67,6 +67,7 @@ from ._helpers import (
     read_bytes_capped,
     refuse,
     refusing_overflow,
+    relative_posix,
     shown_path,
 )
 
@@ -206,7 +207,7 @@ def _tilde(path: Path) -> str:
     """`path` as the evidence names it: `~/...` below the home directory."""
     home = Path.home()
     try:
-        return "~/" + path.relative_to(home).as_posix()
+        return "~/" + relative_posix(path, home)
     except ValueError:
         return path.as_posix()
 

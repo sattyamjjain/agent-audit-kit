@@ -30,7 +30,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, read_text_capped
+from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, read_text_capped, relative_posix
 
 # A log-level call on any receiver; `_is_logger_receiver` decides whether the receiver
 # is a logger. The receiver used to be part of this pattern, as `\b(?:logger|logging|
@@ -452,7 +452,7 @@ def _check_pattern(project_root: Path, scanned: set[str]) -> list[Finding]:
             if budget < 0:
                 break
             if _contains_token_leak(arg_str):
-                rel = path.relative_to(project_root).as_posix()
+                rel = relative_posix(path, project_root)
                 scanned.add(rel)
                 findings.append(make_finding(
                     "AAK-SPLUNK-TOKLOG-001",

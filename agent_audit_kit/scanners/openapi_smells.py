@@ -29,7 +29,7 @@ from pathlib import Path
 import yaml
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, load_yaml, loads_json, make_finding, read_text_capped
+from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, load_yaml, loads_json, make_finding, read_text_capped, relative_posix
 
 
 _OPENAPI_FILENAMES: frozenset[str] = frozenset({
@@ -156,7 +156,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         data = _load(path)
         if data is None:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         paths_block = data.get("paths") or {}
         if not isinstance(paths_block, dict):

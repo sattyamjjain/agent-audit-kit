@@ -36,6 +36,7 @@ from agent_audit_kit.scanners._helpers import (
     kept_dirs,
     make_finding,
     read_text_capped,
+    relative_posix,
     yaml_fields,
 )
 
@@ -170,7 +171,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             path = Path(dirpath) / name
             if not path.is_file():
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             findings.extend(_check(path, project_root, rel))
     findings.sort(key=lambda f: (f.file_path, f.line_number or 0))

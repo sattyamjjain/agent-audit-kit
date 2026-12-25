@@ -113,6 +113,30 @@ as a 0.8 percent CI overrun on an existing row. After any recursion fix, re-time
 a crash that stopped a scan early looked fast, and removing one exposed a 120 s quadratic walk. Run a stall
 repro through every registered scanner, not only the one named; siblings usually stall on the same file.
 
+## One parse per scan
+
+The scanners run one after another, and each reads every Python file again, so a project's files were each
+parsed and walked about 20 times. Inside `run_scan`'s scanner loop (`_helpers.sharing_parses`):
+
+- `parse_python` returns the tree it built before for the same source. The key is the source itself, text
+  and bytes apart, not the path: a file changed between two reads, or text a scanner built, never gets
+  another's tree. A refused or broken source is never kept.
+- The trees are kept in the order they are first parsed until their nodes reach `SHARED_TREE_MAX_NODES`
+  (1,000,000, about 250 MiB on 3.12), and then no more. It is not an LRU: every scanner reads every file in
+  the same order, so an LRU smaller than the project misses every time. A larger project saves on its first
+  files only ([why](../decisions/2026-12-25-one-parse-per-scan.md)). Past the budget each scanner parses
+  the rest itself, as before: the findings are the same and nothing reports it. The 1,000,000 default is
+  kept on purpose ([why](../decisions/2026-12-25-node-budget-default.md)).
+- A shared tree is never changed. `tests/test_shared_parses.py` runs every scanner over each Python fixture
+  tree and fails on a node one changes; the only attribute allowed is `_aak_chain_ends`, a memo of its own
+  subtree. A scanner that must change a tree copies it first.
+- Walk with `_helpers.walk_nodes`, never `ast.walk`: for a shared tree it returns the node list built once,
+  in `ast.walk`'s order. A test fails on `ast.walk` in a scanner.
+- A path below the root is `relative_posix(path, root)`, and `_parts_below` takes the same text path.
+  pathlib's `relative_to` cost about 100 microseconds a call under a deep root. The text path answers
+  only for two POSIX paths of one class and otherwise asks pathlib, and `tests/test_skip_dirs.py` holds it
+  to pathlib over every pair of spellings.
+
 ## Mutation checks
 
 The house habit, which Sattyam's orders and the lead's reviews both hold to: break each new guard one at a

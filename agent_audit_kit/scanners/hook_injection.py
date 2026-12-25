@@ -25,6 +25,7 @@ from agent_audit_kit.scanners._helpers import (
     read_text_refusing,
     refuse,
     refuse_unread,
+    relative_posix,
     url_readings,
 )
 from agent_audit_kit.scanners._launchers import shell_words
@@ -294,7 +295,7 @@ def _plugin_and_skill_files(project_root: Path) -> tuple[list[tuple[Path, frozen
 
 
 def _relative(path: Path, project_root: Path) -> str:
-    return path.relative_to(project_root).as_posix() if path.is_relative_to(project_root) else str(path)
+    return relative_posix(path, project_root) if path.is_relative_to(project_root) else str(path)
 
 
 def _hook_sources(
@@ -1407,7 +1408,7 @@ def _repo_scripts(
         except OSError:
             size, note = None, "not readable"
         tracked = _git_tracks(base, target) if target.is_file() else None
-        found.append(RepoScript(target.relative_to(base).as_posix(), target, size, note, tracked))
+        found.append(RepoScript(relative_posix(target, base), target, size, note, tracked))
     return found
 
 

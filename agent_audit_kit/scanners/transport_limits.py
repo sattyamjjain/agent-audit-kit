@@ -34,7 +34,9 @@ from ._helpers import (
     make_finding,
     parse_python,
     read_text_capped,
+    relative_posix,
     sub_comments,
+    walk_nodes,
 )
 from ._http_routes import (
     CodeIndex,
@@ -128,7 +130,7 @@ def _check_package_json(project_root: Path, scanned: set[str]) -> list[Finding]:
     pkg = project_root / "package.json"
     if not pkg.is_file():
         return findings
-    rel = pkg.relative_to(project_root).as_posix()
+    rel = relative_posix(pkg, project_root)
     scanned.add(rel)
     manifest = read_manifest(pkg)
     if manifest is None:
@@ -172,7 +174,7 @@ def _check_body_accumulation(project_root: Path, scanned: set[str]) -> list[Find
         stripped = _strip_comments(text)
         if _SIZE_GUARD_RE.search(stripped):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCPFRAME-001",
@@ -326,7 +328,7 @@ def _read_texts(paths: list[Path], project_root: Path) -> list[tuple[Path, str, 
             text = read_text_capped(path, _MCP016_MAX_BYTES, errors="replace")
         except OSError:
             continue
-        texts.append((path, path.relative_to(project_root).as_posix(), text))
+        texts.append((path, relative_posix(path, project_root), text))
     return texts
 
 
@@ -368,7 +370,7 @@ def _py_size_middleware(text: str, path: Path) -> bool:
         tree = parse_python(text, path)
     except _PY_PARSE_ERRORS:
         return False
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and _is_middleware(node) and _checks_size(node):
             return True
         if isinstance(node, ast.ClassDef) and _names_body_limit(node.name) and any(
@@ -419,7 +421,7 @@ def _checks_size(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
         if isinstance(node, ast.Compare) and all(isinstance(op, _ORDERING) for op in node.ops) and any(
             isinstance(n, ast.Constant) and isinstance(n.value, (str, bytes))
             and n.value.lower() in ("content-length", b"content-length")
-            for side in [node.left, *node.comparators] for n in ast.walk(side)
+            for side in [node.left, *node.comparators] for n in walk_nodes(side)
         ):
             return True
     return False
@@ -665,7 +667,7 @@ def _check_unbounded_python(project_root: Path, scanned: set[str]) -> list[Findi
             name: next((r.path for r in regs if r.path is not None and is_mcp_endpoint_path(r.path)), None)
             for name, regs in routes.items()
         }
-        for node in ast.walk(tree):
+        for node in walk_nodes(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name not in routes:
                 continue
             mcp_path = mcp_paths[node.name]
@@ -674,7 +676,7 @@ def _check_unbounded_python(project_root: Path, scanned: set[str]) -> list[Findi
                     continue
                 if names_mcp is None:
                     names_mcp = any(
-                        isinstance(n, ast.Constant) and n.value in MCP_METHODS for n in ast.walk(tree)
+                        isinstance(n, ast.Constant) and n.value in MCP_METHODS for n in walk_nodes(tree)
                     )
                 if not names_mcp:
                     continue

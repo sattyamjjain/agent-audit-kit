@@ -66,6 +66,8 @@ from agent_audit_kit.scanners._helpers import (
     refusing_overflow,
     walk_tree,
     read_text_refusing,
+    walk_nodes,
+    relative_posix,
 )
 from agent_audit_kit.scanners.taint_analysis import (
     _get_param_names,
@@ -171,16 +173,16 @@ def _fmt_parts(node: ast.AST) -> tuple[bool, set[str]]:
         interpolated = True
         for value in node.values:
             if isinstance(value, ast.FormattedValue):
-                names |= {n.id for n in ast.walk(value) if isinstance(n, ast.Name)}
+                names |= {n.id for n in walk_nodes(value) if isinstance(n, ast.Name)}
     elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)):
         # "cmd %s" % x    /    "cmd " + x
         interpolated = True
-        names |= {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+        names |= {n.id for n in walk_nodes(node) if isinstance(n, ast.Name)}
     elif isinstance(node, ast.Call):
         func = node.func
         if isinstance(func, ast.Attribute) and func.attr in ("format", "join"):
             interpolated = True
-            names |= {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+            names |= {n.id for n in walk_nodes(node) if isinstance(n, ast.Name)}
 
     return interpolated, names
 
@@ -221,7 +223,7 @@ def _shell_template(node: ast.AST) -> str | None:
         left = _shell_template(node.left)
         if left is None:
             return None
-        names = [n.id for n in ast.walk(node.right) if isinstance(n, ast.Name)]
+        names = [n.id for n in walk_nodes(node.right) if isinstance(n, ast.Name)]
         for name in names:
             left = re.sub(r"%[sdr]", "{" + name + "}", left, count=1)
         return left
@@ -232,7 +234,7 @@ def _shell_template(node: ast.AST) -> str | None:
             base = _shell_template(func.value)
             if base is None:
                 return None
-            names = [n.id for n in ast.walk(node) if isinstance(n, ast.Name)]
+            names = [n.id for n in walk_nodes(node) if isinstance(n, ast.Name)]
             for name in names:
                 base = base.replace("{}", "{" + name + "}", 1)
             return base
@@ -308,7 +310,7 @@ def _analyse_py_function(
 
     # One hop of local propagation: local name -> the template it was built from.
     tainted_locals: dict[str, tuple[str, int]] = {}
-    for node in ast.walk(func):
+    for node in walk_nodes(func):
         if not isinstance(node, (ast.Assign, ast.AnnAssign)):
             continue
         value = node.value
@@ -328,7 +330,7 @@ def _analyse_py_function(
     findings: list[Finding] = []
     reached_sink = False
 
-    for node in ast.walk(func):
+    for node in walk_nodes(func):
         if not isinstance(node, ast.Call):
             continue
         callee = _resolve_sink(node, imported)
@@ -429,7 +431,7 @@ def _scan_python(text: str, rel: str) -> tuple[list[Finding], list[str]]:
     except SyntaxError:
         return [], []
     tools = [
-        node for node in ast.walk(tree)
+        node for node in walk_nodes(tree)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and _is_tool_function(node)
     ]
     if not tools:
@@ -1949,7 +1951,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:  # pragma: no cover - unreadable file
             continue
 
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         if suffix == ".py":
             found: list[Finding] = []

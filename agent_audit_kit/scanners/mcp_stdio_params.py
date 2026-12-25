@@ -55,7 +55,9 @@ from ._helpers import (
     read_text_capped,
     refuse,
     refusing_overflow,
+    relative_posix,
     unparse,
+    walk_nodes,
 )
 
 
@@ -200,7 +202,7 @@ def _is_static(node: ast.AST, memo: dict[int, bool] | None = None) -> bool:
 
 
 def _names_in(node: ast.AST) -> set[str]:
-    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+    return {n.id for n in walk_nodes(node) if isinstance(n, ast.Name)}
 
 
 def _unparse(node: ast.AST) -> str:
@@ -396,7 +398,7 @@ def _split_source(call: ast.Call, facts: _FunctionFacts) -> ast.expr | None:
 def _manages_mcp_stdio(func: ast.FunctionDef | ast.AsyncFunctionDef, class_name: str) -> bool:
     words = [class_name, func.name]
     words += [
-        n.value for n in ast.walk(func)
+        n.value for n in walk_nodes(func)
         if isinstance(n, ast.Constant) and isinstance(n.value, str)
     ]
     blob = " ".join(words).lower()
@@ -405,7 +407,7 @@ def _manages_mcp_stdio(func: ast.FunctionDef | ast.AsyncFunctionDef, class_name:
 
 def _checks_an_allowlist(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     """`if command[0] not in ALLOWED_EXECUTABLES:` and its kin, inside the function."""
-    for node in ast.walk(func):
+    for node in walk_nodes(func):
         if not isinstance(node, ast.Compare):
             continue
         if not any(isinstance(op, (ast.In, ast.NotIn)) for op in node.ops):
@@ -540,7 +542,7 @@ class _FunctionFacts:
         """Every name in the target of an assignment whose value reads a taint source."""
         if self._tainted is None:
             tainted: set[str] = set()
-            for stmt in ast.walk(self.func):
+            for stmt in walk_nodes(self.func):
                 if isinstance(stmt, ast.Assign) and _PY_TAINT_MODULES_RE.search(_unparse(stmt.value)):
                     for target in stmt.targets:
                         tainted |= _names_in(target)
@@ -600,7 +602,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             return None
         if facts.checks_an_allowlist():
             return None
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         return make_finding(
             "AAK-MCP-STDIO-CMD-INJ-001",
@@ -615,7 +617,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
 
     def _scan(func: ast.FunctionDef | ast.AsyncFunctionDef, class_name: str) -> None:
         calls = sorted(
-            (n for n in ast.walk(func) if isinstance(n, ast.Call)),
+            (n for n in walk_nodes(func) if isinstance(n, ast.Call)),
             key=lambda c: (c.lineno, c.col_offset),
         )
         facts = _FunctionFacts(func, class_name, memo)
@@ -638,7 +640,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             # the function. Constant command/args never fire.
             if not _taint_flows_to_command(call, facts):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-MCP-STDIO-CMD-INJ-001",
@@ -924,7 +926,7 @@ def _walk_ts_proximity(text: str, path: Path, project_root: Path, scanned: set[s
             bound = ts_names_from(lit, max(0, m.start() - _TS_LOOK_BACK), m.start(), _ts_stdio_taint._SOURCE_RE)
             if not names & bound.keys():
                 continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         where = (
@@ -967,7 +969,7 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
     if line is None:
         return []
 
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     scanned.add(rel)
     return [make_finding(
         "AAK-MCP-STDIO-CMD-INJ-002",
@@ -1022,7 +1024,7 @@ def _walk_java(text: str, path: Path, project_root: Path, scanned: set[str]) -> 
         window = text[window_start : m.start()] + forward
         if not _JAVA_TAINT_RE.search(window):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         findings.append(make_finding(
@@ -1088,7 +1090,7 @@ def _walk_rust(text: str, path: Path, project_root: Path, scanned: set[str]) -> 
         window = text[window_start : m.start()]
         if not _RUST_TAINT_RE.search(window):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         findings.append(make_finding(
@@ -1171,7 +1173,7 @@ def _walk_go(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
         # literal first argument is decidable without parsing Go.
         if _GO_LITERAL_ARGV0_RE.match(text, m.end()):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         line = text.count("\n", 0, m.start()) + 1
         findings.append(make_finding(

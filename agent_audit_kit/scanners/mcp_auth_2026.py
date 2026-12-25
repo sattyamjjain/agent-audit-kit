@@ -66,6 +66,8 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
 )
 from ._http_routes import TEST_FILE_RE
 from .mcp_schema_ref_fetch import _JS_EXTS, _JS_TEST_NAME_RE
@@ -106,7 +108,7 @@ def project_files(project_root: Path, other: Callable[[str], bool] | None = None
             else:
                 continue
             path = Path(dirpath) / filename
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if TEST_FILE_RE.search(rel) or (kind == "js" and _JS_TEST_NAME_RE.search(filename)):
                 continue
             yield path, rel, kind
@@ -175,7 +177,7 @@ def target_names(node: ast.AST) -> list[str]:
         return []
     out: list[str] = []
     for t in targets:
-        for n in ast.walk(t) if isinstance(t, (ast.Tuple, ast.List)) else [t]:
+        for n in walk_nodes(t) if isinstance(t, (ast.Tuple, ast.List)) else [t]:
             if isinstance(n, ast.Name):
                 out.append(n.id)
     return out

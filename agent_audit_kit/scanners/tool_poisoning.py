@@ -15,6 +15,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     parse_python,
     placed,
+    relative_posix,
 )
 from agent_audit_kit.scanners._host_identity import harvest, js_texts, python_texts
 from agent_audit_kit.scanners._mcp_definitions import (
@@ -756,7 +757,7 @@ def scan(
         read.add(config_path)
 
         rel_path = (
-            config_path.relative_to(project_root).as_posix()
+            relative_posix(config_path, project_root)
             if config_path.is_relative_to(project_root)
             else str(config_path)
         )

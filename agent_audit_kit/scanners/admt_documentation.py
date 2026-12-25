@@ -75,6 +75,8 @@ from agent_audit_kit.scanners._helpers import (
     mcp_server_maps,
     parse_python,
     read_text_capped,
+    relative_posix,
+    walk_nodes,
 )
 
 _DECL_EXTS = {".py"}
@@ -221,7 +223,7 @@ def _iter_files(project_root: Path, exts: set[str]) -> Iterable[Path]:
 
 def _sort_key(path: Path, project_root: Path) -> str:
     try:
-        return path.relative_to(project_root).as_posix()
+        return relative_posix(path, project_root)
     except ValueError:  # pragma: no cover - path is always under the root
         return path.as_posix()
 
@@ -296,7 +298,7 @@ def _mcp_descriptions(project_root: Path) -> list[tuple[str, str]]:
     """(relative path, declaration text) for MCP server names + descriptions."""
     out: list[tuple[str, str]] = []
     for path in _mcp_config_paths(project_root):
-        name = path.relative_to(project_root).as_posix()
+        name = relative_posix(path, project_root)
         try:
             data = loads_jsonc(_read(path), path)
         except (json.JSONDecodeError, ValueError):
@@ -349,7 +351,7 @@ def _tool_declarations(path: Path) -> Iterable[str]:
         tree = parse_python(_read(path), path)
     except (SyntaxError, ValueError):
         return
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         if not any(_TOOL_DECORATOR_RE.search(name) for name in _decorator_names(node)):
@@ -372,7 +374,7 @@ def _find_declaration(project_root: Path) -> tuple[str, str] | None:
             return rel, blob.splitlines()[0].strip()
 
     for path in _iter_files(project_root, _DECL_EXTS):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         for blob in _tool_declarations(path):
             if not _declares_consequential_decision(blob):
                 continue
@@ -387,7 +389,7 @@ def _find_documentation(project_root: Path) -> tuple[str, str] | None:
     """The developer-documentation file, by name hint or by content."""
     by_content: tuple[str, str] | None = None
     for path in _iter_files(project_root, _DOC_EXTS):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         text = _read(path)
         if not text:
             continue

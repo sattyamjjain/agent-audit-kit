@@ -70,6 +70,8 @@ from ._helpers import (
     parse_python,
     placed,
     read_text_capped,
+    relative_posix,
+    walk_nodes,
 )
 from ._manifest_deps import MAX_LOCKFILE_BYTES
 from ._site_packages import site_entries, site_package_dirs
@@ -155,7 +157,7 @@ def _bindings(tree: ast.Module) -> tuple[dict[str, str], set[str]]:
     """(local name -> launcher class, dotted names bound to `openhands.workspace` modules)."""
     classes: dict[str, str] = {}
     modules: set[str] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             if node.module == _PACKAGE or node.module.startswith(_PACKAGE + "."):
                 for alias in node.names:
@@ -190,7 +192,7 @@ def _sets_a_key(tree: ast.Module) -> bool:
     """Does the module set `OH_SESSION_API_KEYS_0` or `SESSION_API_KEY` in its
     environment: `os.environ[...] = ...`, `os.environ.setdefault(...)`,
     `os.environ.update(...)` or `os.putenv(...)`?"""
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if any(isinstance(t, ast.Subscript) and _string(t.slice) in _KEY_VARIABLES for t in targets):
@@ -262,7 +264,7 @@ def _python_findings(path: Path, rel: str, lowest: Callable[[], str | None]) -> 
         return []
     sets_a_key = _sets_a_key(tree)
     findings: list[Finding] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call):
             continue
         launcher = _launcher(node, classes, modules)
@@ -455,7 +457,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     scanned: set[str] = set()
     for kind in ("python", "yaml", "script"):
         for path in files[kind]:
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if kind == "python":
                 found = _python_findings(path, rel, lowest)
             elif kind == "yaml":

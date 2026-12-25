@@ -39,7 +39,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding, Severity
 
-from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, relative_posix, walk_nodes, walk_tree
 from ._http_routes import CodeIndex
 from ._listener_routes import CREDENTIAL_RE, ORIGIN_READ_RE
 
@@ -78,7 +78,7 @@ def _serve_names(tree: ast.Module) -> tuple[set[str], set[str]]:
     """The names this file calls the `websockets` package by, and `serve` by."""
     modules: set[str] = set()
     functions: set[str] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name.partition(".")[0] == "websockets":
@@ -103,7 +103,7 @@ def _is_serve(call: ast.Call, modules: set[str], functions: set[str]) -> bool:
 def _host_defaults(tree: ast.Module) -> dict[str, object]:
     """`{parameter: default}` for the file's parameters with `host` in their name."""
     out: dict[str, object] = {}
-    for func in ast.walk(tree):
+    for func in walk_nodes(tree):
         if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         args = [*func.args.posonlyargs, *func.args.args]
@@ -160,7 +160,7 @@ def _analyse(tree: ast.Module, rel: str, text: str) -> list[Finding]:
     defaults = _host_defaults(tree)
     held: set[str] = set()
     calls: list[ast.Call] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call):
             calls.append(node)
         elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) \
@@ -378,7 +378,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
             if not (_WS_SOURCE_RE if node else _HINT_RE).search(text):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if node:
                 found_node = _node_findings(rel, text)
                 if found_node is not None:

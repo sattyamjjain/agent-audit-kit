@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from agent_audit_kit import surfaces
 from agent_audit_kit.models import Finding
 
-from ._helpers import loads_json, make_finding, placed, read_text_capped, shown_path, url_hosts
+from ._helpers import loads_json, make_finding, placed, read_text_capped, relative_posix, shown_path, url_hosts
 from ._launchers import basename, image_reference, launched_packages, npm_spec, nuget_spec, py_spec, run_image, shell_tokens
 from ._mcp_dialects import McpFile
 from ._mcp_dialects import load as load_mcp_config
@@ -327,7 +327,7 @@ def _package_findings(
     findings: list[Finding] = []
     project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
     for path, kind in _files(project_root) if project else ():
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         found: list[Finding] | None = None
         if kind == "lockfile" and deny:
             found = _lockfile_findings(policy, path, rel)

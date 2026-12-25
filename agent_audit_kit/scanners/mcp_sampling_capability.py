@@ -59,6 +59,8 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
 )
 from .mcp_server_results import JsFile, source_files
 
@@ -208,7 +210,7 @@ def _config_sampling_findings(project_root: Path) -> tuple[list[Finding], set[st
             )
             if requires_consent:
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-MCP-SAMPLING-001",
@@ -235,7 +237,7 @@ def _py_context_lines(text: str, path: Path) -> list[tuple[int, str]]:
     except (SyntaxError, ValueError):
         return []
     lines: list[tuple[int, str]] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call):
             for kw in node.keywords:
                 if kw.arg in _CONTEXT_KEYWORDS and isinstance(kw.value, ast.Constant) and kw.value.value == _ALL_SERVERS:
@@ -304,7 +306,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         return findings, scanned
 
     for path, line_no in hits:
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.append(make_finding(
             "AAK-MCP-SAMPLING-001",

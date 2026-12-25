@@ -27,7 +27,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners import _taint
-from agent_audit_kit.scanners._helpers import SKIP_DIRS, kept_dirs, make_finding, read_text_refusing, refuse
+from agent_audit_kit.scanners._helpers import SKIP_DIRS, kept_dirs, make_finding, read_text_refusing, refuse, relative_posix
 from agent_audit_kit.scanners._taint import _php, _ruby
 from agent_audit_kit.scanners._taint import _ruby_php_swift_patterns as patterns
 from agent_audit_kit.scanners._taint._core import EVAL, HTTP, PATH, SHELL, SQL
@@ -146,7 +146,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             source = read_text_refusing(path, _MAX_BYTES, errors="ignore")
         except OSError:
             continue
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned.add(rel_path)
         findings.extend(_scan_file(source, lang, rel_path, path))
     return findings, scanned

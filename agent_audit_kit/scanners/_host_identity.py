@@ -32,7 +32,7 @@ import ast
 import re
 from typing import TYPE_CHECKING, NamedTuple
 
-from ._helpers import linear_find
+from ._helpers import linear_find, walk_nodes
 from ._mcp_definitions import _js_unescape
 from .agent_config import (
     _CLAUSE_BREAK_RE,
@@ -304,7 +304,7 @@ def python_texts(tree: ast.Module) -> list[tuple[int, str]]:
     """`(line, text)` for each text of a parsed Python file, in source order."""
     parents: dict[int, ast.AST] = {}
     roots: list[ast.AST] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if _py_text_node(node) and not _py_joins(node, parents.get(id(node))):
             roots.append(node)
         for child in ast.iter_child_nodes(node):

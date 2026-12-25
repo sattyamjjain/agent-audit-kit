@@ -137,7 +137,7 @@ from agent_audit_kit.malicious_feed import canonical_name, version_order
 from agent_audit_kit.models import Finding, Severity
 
 from ._dependency_pins import read_text
-from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding, refuse, shown_path
+from ._helpers import MCP_SERVER_KEYS, loads_json, make_finding, refuse, relative_posix, shown_path
 from ._launcher_caches import npx_cached, resolved, uv_cached
 from ._launchers import is_registry_spec, launch_head
 from ._ecosystem_deps import entries, read_limit, verb
@@ -826,11 +826,11 @@ def _installed_findings(project_root: Path, feed: AdvisoryFeed, scanned: set[str
             reported.add(resolved(directory))
             metadata = directory / "METADATA"
             where = metadata if metadata.is_file() else directory
-            rel = where.relative_to(project_root).as_posix()
+            rel = relative_posix(where, project_root)
             scanned.add(rel)
             line = _version_line(metadata) if where is metadata else None
             render = functools.partial(_release_text, feed, "PyPI", name, version,
-                                       f"`{directory.relative_to(project_root).as_posix()}` is an installed", "", "")
+                                       f"`{relative_posix(directory, project_root)}` is an installed", "", "")
             findings.append(_grouped_finding(rel, line, _release_parts(advisories, version), render))
     return findings
 
@@ -884,18 +884,18 @@ def scan(
     project, user, system = surfaces.scope_reach(include_user_config, surface_scope)
     lockfiles, manifests, dialects = _files(project_root) if project else ([], [], [])
     for path in lockfiles:
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_lockfile_findings(path, rel, feed, resolved))
     for path in manifests:
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_manifest_findings(path, rel, feed, resolved))
     for path in dialects:
         config = load_mcp_config(path)
         if config is None:
             continue  # a `manifest.json` or `server.json` of another program
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_manifest_findings(path, rel, feed, resolved, _dialect_declared(config)))
     for located in surfaces.host_mcp_files(user=user, system=system) if user or system else ():

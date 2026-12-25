@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Iterable
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import find_line_number, in_skip_dir, loads_json, make_finding, read_text_capped
+from agent_audit_kit.scanners._helpers import find_line_number, in_skip_dir, loads_json, make_finding, read_text_capped, relative_posix
 
 
 _SCAN_EXTS = {".md", ".json", ".yaml", ".yml", ".txt"}
@@ -239,7 +239,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     except OSError:
         return []
     findings: list[Finding] = []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
 
     # For JSON files, extract string fields that carry user-facing meaning.
     scan_body = raw
@@ -320,7 +320,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

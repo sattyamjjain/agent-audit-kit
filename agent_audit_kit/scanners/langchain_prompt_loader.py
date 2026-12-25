@@ -36,7 +36,9 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
     source_lines,
+    walk_nodes,
     walk_tree,
 )
 
@@ -115,7 +117,7 @@ def _walk_python(
         except SyntaxError:
             return []
     findings: list[Finding] = []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
 
     def _body_has(searched: dict[str, bool], pattern: re.Pattern[str], body: str) -> bool:
         """`pattern.search(body)`, once per pattern for one function's body.
@@ -165,7 +167,7 @@ def _walk_python(
         def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
             body = _func_body(text, node)
             searched: dict[str, bool] = {}
-            for child in ast.walk(node):
+            for child in walk_nodes(node):
                 if isinstance(child, ast.Call):
                     _scan_call(child, body, searched)
             self.generic_visit(node)
@@ -173,7 +175,7 @@ def _walk_python(
         def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
             body = _func_body(text, node)
             searched: dict[str, bool] = {}
-            for child in ast.walk(node):
+            for child in walk_nodes(node):
                 if isinstance(child, ast.Call):
                     _scan_call(child, body, searched)
             self.generic_visit(node)
@@ -202,7 +204,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             tree = parse_python(text, path)
         except SyntaxError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         with refusing_overflow(path):
             found = _walk_python(text, path, project_root, scanned, tree) if loader else []
             if jinja:

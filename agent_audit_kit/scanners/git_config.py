@@ -56,6 +56,7 @@ from agent_audit_kit.scanners._helpers import (
     read_bytes_capped,
     read_text_capped,
     refuse,
+    relative_posix,
 )
 
 RULE = "AAK-GIT-CONFIG-EXEC-001"
@@ -359,7 +360,7 @@ def _read_config(path: Path, root: Path, seen: set[Path], depth: int, included_b
             target = Path(entry.value)
             target = target if target.is_absolute() else real.parent / target
             how = "include.path" if entry.section == "include" else f'includeIf "{entry.subsection}".path'
-            shown = f"{how} in {real.relative_to(root).as_posix()}"
+            shown = f"{how} in {relative_posix(real, root)}"
             settings.extend(_read_config(target, root, seen, depth + 1, shown))
     return settings
 
@@ -639,4 +640,4 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
 
 def _shown(path: Path, real_root: Path) -> str:
     resolved = _inside(path, real_root)
-    return resolved.relative_to(real_root).as_posix() if resolved is not None else path.name
+    return relative_posix(resolved, real_root) if resolved is not None else path.name

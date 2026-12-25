@@ -38,7 +38,9 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
     url_readings,
+    walk_nodes,
 )
 
 #: The SDK's calls that fetch a card, by the name the rule reports, and where
@@ -133,7 +135,7 @@ def _walk(tree: ast.Module) -> _File:
     resolver_calls: list[tuple[ast.Call, str]] = []
     credentialed: set[str] = set()
     assigned_to: dict[int, str] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Import):
             imports_a2a = imports_a2a or any(_is_a2a_module(alias.name) for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -296,7 +298,7 @@ def _custom_posts(cls: ast.ClassDef) -> list[tuple[str, ast.Call]]:
     for method in cls.body:
         if not isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        nodes = list(ast.walk(method))
+        nodes = list(walk_nodes(method))
         url_names = {
             target.id
             for node in nodes if isinstance(node, ast.Assign)
@@ -409,7 +411,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if "a2a" not in text:
             continue
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         with refusing_overflow(path):
             found = _scan_file(text, path, rel_path)
             if found is not None:

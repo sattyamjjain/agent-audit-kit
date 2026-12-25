@@ -40,6 +40,8 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     parse_python,
     read_text_refusing,
+    relative_posix,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-SKILL-UNTRUSTED-EXEC-PATH"
@@ -104,7 +106,7 @@ def _attr_chain(node: ast.AST) -> str:
 
 def _is_env_source(value: ast.AST) -> bool:
     """True if expr reads a value from the process environment / dotenv."""
-    for sub in ast.walk(value):
+    for sub in walk_nodes(value):
         if isinstance(sub, ast.Call):
             name = _attr_chain(sub.func)
             if name in ("os.environ.get", "os.getenv", "getenv", "dotenv_values"):
@@ -117,7 +119,7 @@ def _is_env_source(value: ast.AST) -> bool:
 
 
 def _is_shutil_which(value: ast.AST) -> bool:
-    for sub in ast.walk(value):
+    for sub in walk_nodes(value):
         if isinstance(sub, ast.Call) and _attr_chain(sub.func) in (
             "shutil.which", "which",
         ):
@@ -127,7 +129,7 @@ def _is_shutil_which(value: ast.AST) -> bool:
 
 def _expr_has_abs_literal(value: ast.AST) -> bool:
     """True if expr is (or contains) an absolute-path string literal."""
-    for sub in ast.walk(value):
+    for sub in walk_nodes(value):
         if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
             if sub.value.startswith("/") or re.match(r"^[A-Za-z]:\\", sub.value):
                 return True
@@ -137,7 +139,7 @@ def _expr_has_abs_literal(value: ast.AST) -> bool:
 def _path_is_tainted(tree: ast.AST) -> bool:
     """True if PATH is assigned a non-absolute / workspace-controlled value, or
     a dotenv loader (which can set PATH from a workspace .env) is invoked."""
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call) and _attr_chain(node.func) in (
             "load_dotenv", "dotenv.load_dotenv",
         ):
@@ -152,7 +154,7 @@ def _path_is_tainted(tree: ast.AST) -> bool:
                         # Pure absolute-literal reassignment is fine.
                         if not _expr_has_abs_literal(node.value) or any(
                             isinstance(s, (ast.Name, ast.Call))
-                            for s in ast.walk(node.value)
+                            for s in walk_nodes(node.value)
                         ):
                             return True
     return False
@@ -185,7 +187,7 @@ def _scan_python(text: str, path: Path) -> int | None:
     # 1. Collect names bound to an untrusted binary source.
     env_bins: set[str] = set()
     which_bins: set[str] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Assign) and len(node.targets) == 1:
             tgt = node.targets[0]
             if not isinstance(tgt, ast.Name):
@@ -200,7 +202,7 @@ def _scan_python(text: str, path: Path) -> int | None:
     path_tainted = _path_is_tainted(tree)
 
     # 2. Find an exec sink whose command resolves from an untrusted source.
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call):
             continue
         fname = _attr_chain(node.func)
@@ -218,7 +220,7 @@ def _scan_python(text: str, path: Path) -> int | None:
             continue  # command pinned to an absolute path
 
         # (a) command references an env-sourced binary var
-        names = {s.id for s in ast.walk(cmd) if isinstance(s, ast.Name)}
+        names = {s.id for s in walk_nodes(cmd) if isinstance(s, ast.Name)}
         if names & env_bins:
             return node.lineno
         # (b) command is/uses a shutil.which result over a tainted PATH
@@ -297,7 +299,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if line is None:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

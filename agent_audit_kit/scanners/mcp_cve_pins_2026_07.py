@@ -756,6 +756,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_toml,
     make_finding,
     read_text_refusing,
+    relative_posix,
     strip_jsonc,
 )
 from agent_audit_kit.scanners._manifest_deps import (
@@ -5146,7 +5147,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_refusing(path, limit, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         # Every candidate file that was opened and read counts as scanned, not
         # only the ones that produced a finding. `engine.run_scan` reports
         # `len(all_scanned_files)` as files_scanned, so gating this on a match
