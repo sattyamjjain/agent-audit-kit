@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AAK-MCP-TRANSPORT-SESSION-UNAUTH-001 reads a host passed to `.listen(` by position. 0.7.16 counted only a quoted host or a `host` key, so `app.listen(port, options.host, cb)` read as a listener on every interface. A second argument is now the host unless it is the callback, `undefined` or `null`. The limitations now say that a bearer check the file writes itself under another name, such as an `authenticateToken` middleware, does not clear the finding.
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.

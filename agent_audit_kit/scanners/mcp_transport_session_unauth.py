@@ -109,6 +109,21 @@ _HOST_LITERAL_RE = re.compile(
 )
 # `.listen({ port, host })` / `.listen({ host: ... })` — the object form.
 _LISTEN_HOST_KEY_RE = re.compile(r"\bhost\b\s*[:=]")
+# The positional form, `listen(port, host, callback)`: a second argument is the
+# host unless it is the callback. Through 0.7.16 only a quoted host or a `host`
+# key counted, so `app.listen(port, options.host, cb)` read as no host at all.
+_JS_CALLBACK_RE = re.compile(
+    r"(?:async\b\s*)?(?:function\b|\([^()]*\)\s*(?::[^=()]*)?=>|[A-Za-z_$][\w$]*\s*=>)"
+)
+_JS_NO_HOST_RE = re.compile(r"(?:undefined|null)\b")
+_JS_BARE_NAME_RE = re.compile(r"([A-Za-z_$][\w$]*)\s*(?:[,)]|$)")
+# Names the file declares as functions, so `listen(port, onListening)` is read as
+# a callback: `function onListening(`, `const onListening = () =>`, `= async (`.
+_JS_FUNCTION_NAME_RE = re.compile(
+    r"\bfunction\b\s*\*?\s*([A-Za-z_$][\w$]*)"
+    r"|\b([A-Za-z_$][\w$]*)\s*=\s*(?:async\b\s*)?"
+    r"(?:function\b|\([^()\n]*\)\s*(?::[^=()\n]*)?=>|[A-Za-z_$][\w$]*\s*=>)"
+)
 
 # --- (2) an environment credential ------------------------------------------
 
@@ -169,6 +184,38 @@ def _is_mcp_http_server(text: str) -> bool:
     return bool(_HTTP_SERVER_RE.search(text) or _MCP_ROUTE_RE.search(text))
 
 
+def _second_argument(args: str) -> int | None:
+    """Where the call's second argument starts in ``args``, the text after
+    ``.listen(`` to the end of its line, or ``None`` when that text shows none:
+    the call closes after one argument, or the line ends inside the first."""
+    depth = 0
+    for i, c in enumerate(args):
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return None
+            depth -= 1
+        elif c == "," and depth == 0:
+            rest = len(args) - len(args[i + 1:].lstrip(" \t"))
+            return rest if rest < len(args) else None
+    return None
+
+
+def _function_names(text: str) -> set[str]:
+    return {m.group(1) or m.group(2) for m in _JS_FUNCTION_NAME_RE.finditer(text)}
+
+
+def _is_host_argument(args: str, at: int, functions: set[str]) -> bool:
+    """Whether the second argument, at ``args[at:]``, is a host: anything but a
+    function (written there, or a name the file declares as one), ``undefined``
+    or ``null``. A name the file does not declare as a function is a host."""
+    if _JS_CALLBACK_RE.match(args, at) or _JS_NO_HOST_RE.match(args, at):
+        return False
+    bare = _JS_BARE_NAME_RE.match(args, at)
+    return not (bare and bare.group(1) in functions)
+
+
 def _any_interface_bind(text: str, *, is_js: bool) -> str | None:
     """How the transport reaches every interface, or ``None`` if it does not.
 
@@ -182,10 +229,17 @@ def _any_interface_bind(text: str, *, is_js: bool) -> str | None:
         # Python web servers default to loopback; absence of a host argument
         # says nothing there, so it is never inferred.
         return None
+    functions: set[str] | None = None
     for match in _JS_LISTEN_RE.finditer(text):
         args = match.group(1)
         if _HOST_LITERAL_RE.search(args) or _LISTEN_HOST_KEY_RE.search(args):
             continue
+        at = _second_argument(args)
+        if at is not None:
+            if functions is None:
+                functions = _function_names(text)
+            if _is_host_argument(args, at, functions):
+                continue
         return "implicit"
     return None
 

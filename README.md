@@ -289,7 +289,7 @@ published malware, and `known_vulns` checks them against OSV's, NVD's and reposi
 `aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->12,745<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->12,751<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->296<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->856<!-- /rule-count --> rules

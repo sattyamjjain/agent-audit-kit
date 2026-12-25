@@ -97,6 +97,7 @@ from agent_audit_kit.scanners import (
     model_artifacts,
     mcp_stdio_launcher,
     mcp_stdio_params,
+    mcp_transport_session_unauth,
     oauth_misconfig,
     oauth_surface,
     org_policy,
@@ -2051,6 +2052,8 @@ def _hidden_memory(k: int) -> dict[str, str]:
             + "k32.VirtualAlloc(None, 1, 0x3000, 0x10 | 0x20 | 0x40)\nk32.CreateThread(None, 0, 0, None, 0, None)\n" * k}
 
 
+_SESSION_ROUTE = 'app.post("/mcp", handler);\n'
+
 _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str]], int, bool]] = {
     # The browser rule, before it was released.
     "browser-args": (mcp_browser_attach.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"chrome": {"command": "x", "args": ["--x"] * k + ["--no-sandbox"]}}})}, 5_000, False),
@@ -3467,6 +3470,17 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-stdio-fanout": (mcp_stdio_params.scan, _ts_fanout, 1, False),
     "ts-stdio-nested-functions": (mcp_stdio_params.scan, _ts_nested_functions, 400, False),
     "ts-stdio-nested-patterns": (mcp_stdio_params.scan, _ts_nested_patterns, 200, False),
+    # AAK-MCP-TRANSPORT-SESSION-UNAUTH-001 reads each `.listen(` line's second argument, and
+    # the names the file declares as functions once: read again per call, `k` calls would
+    # each read the whole file. The arrow heads that never reach `=>` are each read to the
+    # next paren or `=`.
+    "session-unauth-listen-calls": (mcp_transport_session_unauth.scan, lambda k: {"s.ts": (
+        _SESSION_ROUTE + "app.listen(port, HOST);\n" * k)}, 2_000, False),
+    "session-unauth-function-names": (mcp_transport_session_unauth.scan, lambda k: {"s.ts": (
+        _SESSION_ROUTE + "".join(f"const f{i} = (a): T => {{}};\n" for i in range(k))
+        + "app.listen(port, onReady);\n")}, 2_000, False),
+    "session-unauth-unclosed-arrows": (mcp_transport_session_unauth.scan, lambda k: {"s.ts": (
+        _SESSION_ROUTE + "a = (): b " * k + "\napp.listen(port, onReady);\n")}, 5_000, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
     # was released, on [taint] installs. Each large file is 0.12 to 0.85 MB and took 0.17
     # to 0.71 s here (load 9 to 20). The rows hold the costs a version of it had or could
