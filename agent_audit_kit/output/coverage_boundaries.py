@@ -1246,9 +1246,10 @@ OUT_OF_SCOPE: tuple[OutOfScope, ...] = (
         "Native EDR plugins, apt and yum repositories, CodeClimate and SonarQube formats",
         "Niche for this audience.",
         "JSON, SARIF, JUnit, GitLab SAST, CSV and HTML output; standalone binaries for "
-        "Linux, macOS and Windows on each GitHub release; MDM scripts and an osquery pack "
-        "for fleet inventory. Planned: Homebrew, Scoop and winget packages, which the "
-        "release workflow writes and which open once their repositories and listings exist.",
+        "Linux, macOS and Windows on each GitHub release, also published to a Homebrew tap "
+        "and a Scoop bucket and listed in aqua's registry, none of the three verified by an "
+        "install yet; MDM scripts and an osquery pack for fleet inventory. Planned: a winget "
+        "package, whose first version is in Microsoft's review.",
         "Demand appears.",
     ),
     OutOfScope(
