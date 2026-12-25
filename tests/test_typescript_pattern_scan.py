@@ -297,12 +297,89 @@ def test_the_javascript_server_gate_reads_in_linear_time(tmp_path: Path, text: s
     assert time.perf_counter() - started < 5.0
 
 
-def test_typescript_keeps_its_server_gate(tmp_path: Path) -> None:
-    """Only JavaScript moved to the MCP-marker gate; a `.ts` file is gated as before."""
+# The TypeScript gate's `createServer` is Node's `http`, `net` and `tls`
+# `createServer` too. On 16 vendors' MCP server repositories, 20 files were in
+# scope through it alone, all tests, a profiling script that is an MCP client and
+# a CLI's daemon, and held 181 pattern findings, none in a tool handler. It now
+# counts only beside one of the JavaScript gate's markers.
+
+_TS_NODE_SERVERS = {
+    # A test's stub server and the process it starts.
+    "test/daemon.test.ts": (
+        'import { createServer } from "node:http";\n'
+        'import { spawn } from "node:child_process";\n'
+        'const stub = createServer((req, res) => res.end("ok"));\n'
+        "spawn(process.execPath, [script, String(port)]);\n"
+    ),
+    # A CLI's local daemon: a port probe and its state file.
+    "src/commands/daemon.ts": (
+        'import { createServer } from "node:net";\n'
+        'import { writeFile } from "node:fs/promises";\n'
+        "const probe = createServer();\n"
+        "await writeFile(statePath, JSON.stringify(state));\n"
+    ),
+    # A profiling script: an MCP client beside a local HTTP server.
+    "scripts/profile.ts": (
+        'import { Client } from "@modelcontextprotocol/sdk/client/index.js";\n'
+        'import http from "node:http";\nimport fs from "node:fs";\n'
+        "const server = http.createServer((req, res) => res.end());\n"
+        "fs.writeFileSync(reportPath, report);\n"
+    ),
+    # A local TLS listener.
+    "src/local-host.ts": (
+        'import { createServer } from "node:tls";\n'
+        "const listener = createServer(options, (socket) => eval(code));\n"
+    ),
+}
+
+
+@pytest.mark.parametrize("rel", sorted(_TS_NODE_SERVERS))
+def test_node_create_server_alone_does_not_make_a_typescript_server(tmp_path: Path, rel: str) -> None:
+    (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / rel).write_text(_TS_NODE_SERVERS[rel], encoding="utf-8")
+    assert scan(tmp_path)[0] == []
+
+
+@pytest.mark.parametrize("marker", [
+    'import { Server } from "@modelcontextprotocol/sdk/server/index.js";',
+    "import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';",
+    'server.tool("calc", {}, async () => ({}));',
+    'server.registerTool("calc", { inputSchema }, async () => ({}));',
+    "server.setRequestHandler(CallToolRequestSchema, async (request) => ({}));",
+])
+def test_create_server_beside_an_mcp_marker_is_still_a_typescript_server(tmp_path: Path, marker: str) -> None:
     (tmp_path / "server.ts").write_text(
-        "import http from 'node:http';\nhttp.createServer(() => eval(code));\n", encoding="utf-8"
+        marker + "\nexport function createServer() {\n  return eval(code);\n}\n", encoding="utf-8"
     )
     assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-002"]
+
+
+@pytest.mark.parametrize("text", [
+    'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";',
+    "const mcpServer = buildServer();",
+    "@tool()\nexport class Calc {}",
+])
+def test_mcp_server_or_tool_alone_still_makes_a_typescript_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.ts").write_text(text + "\neval(code);\n", encoding="utf-8")
+    assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-002"]
+
+
+def test_the_sdk_markers_without_create_server_stay_out_of_a_typescript_scan(tmp_path: Path) -> None:
+    """Only `createServer` was narrowed: a file with the JavaScript gate's markers
+    and none of the old TypeScript words was out of scope before and still is."""
+    (tmp_path / "server.ts").write_text(
+        'import { Server } from "@modelcontextprotocol/sdk/server/index.js";\neval(code);\n',
+        encoding="utf-8",
+    )
+    assert scan(tmp_path)[0] == []
+
+
+@pytest.mark.parametrize("rule", ["AAK-TAINT-001", "AAK-TAINT-002", "AAK-TAINT-003", "AAK-TAINT-005"])
+def test_a_create_server_factory_on_the_sdk_is_pattern_matched(rule: str) -> None:
+    """The limitation fixture: a `createServer` factory on the SDK's `Server` fires."""
+    root = Path(__file__).parent / "fixtures" / "limitations" / rule / "positive_fallback"
+    findings, _ = scan(root)
+    assert any(f.rule_id == rule and f.file_path == "create_server_factory.ts" for f in findings)
 
 
 @pytest.mark.parametrize("name", [

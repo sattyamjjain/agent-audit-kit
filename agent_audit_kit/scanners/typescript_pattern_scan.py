@@ -44,9 +44,25 @@ from agent_audit_kit.scanners._taint import _ts as _ts_flow
 # decorator at the start of a line never matched, and a file whose only marker
 # it was went unread.
 _MCP_SERVER_RE = re.compile(
-    r"(?:\b(?:createServer|McpServer)|@tool)\b",
+    r"(?:\bMcpServer|@tool)\b",
     re.IGNORECASE,
 )
+# A TypeScript file is a server when it names `McpServer` (in any case) or
+# `@tool`, or names `createServer` beside one of the JavaScript gate's markers
+# (`_JS_MCP_SERVER_RE`: an import of the SDK's server modules, a registered
+# tool, a `setRequestHandler(CallToolRequestSchema` call). `createServer` alone
+# is also Node's `http.createServer`, `net.createServer` and `tls.createServer`,
+# and this gate was never measured until 16 vendors' MCP server repositories,
+# pinned on 25 Dec 2026, were scanned with it: 20 files were in scope through
+# `createServer` alone (18 test files, a profiling script that is an MCP client
+# and a CLI's local daemon), none of them a server or a tool handler, and they
+# held all 34 AAK-TAINT-001 and 147 of the 150 AAK-TAINT-003 pattern findings
+# there, with or without the grammar. Requiring a marker beside it removed those
+# 181 and no other; a file with the markers but none of the old gate's words
+# stays out, as before. The repository's own TypeScript fixtures lost 2
+# findings, both in a stdio-to-WebSocket gateway that spawns a command read from
+# its environment.
+_CREATE_SERVER_RE = re.compile(r"\bcreateServer\b", re.IGNORECASE)
 
 # ---- Dangerous sink patterns mapped to AAK-TAINT rules ----
 #
@@ -166,8 +182,11 @@ _SUPERSEDED_RULE = "AAK-TAINT-001"
 
 
 def _is_mcp_server_file(source: str) -> bool:
-    """Return True if the file contains MCP server patterns."""
-    return bool(_MCP_SERVER_RE.search(source))
+    """Return True if the file contains MCP server patterns: `McpServer` or
+    `@tool`, or `createServer` beside what makes a JavaScript file a server."""
+    if _MCP_SERVER_RE.search(source):
+        return True
+    return bool(_CREATE_SERVER_RE.search(source) and _JS_MCP_SERVER_RE.search(source))
 
 
 def _is_tool_handler_file(source: str) -> bool:
@@ -200,8 +219,8 @@ def _composes_shell_command(line: str, window: str) -> bool:
 # calls when it names a handler marker other than `'tools/call'`, the method a
 # client sends. Fixed before a second sample of 1,428 files was drawn, these
 # gates gave 337 findings there, 86.1% in a server or handler and naming their
-# sink (87.6% of 330 without AAK-TAINT-002, below). TypeScript keeps the gates
-# above, which neither sample measured.
+# sink (87.6% of 330 without AAK-TAINT-002, below). Neither sample measured the
+# TypeScript gate above; its `createServer` now counts only beside these markers.
 #
 # The handler gate took a bare `setRequestHandler` or `CallToolRequestSchema`
 # as well, but a client registers handlers with the same method (an
@@ -784,9 +803,10 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
 
     With the `taint` extra, a file that registers tools the engine recognises
     is decided by data flow from the handlers' parameters. Every other file is
-    pattern-matched when it contains MCP server patterns (createServer,
-    McpServer, @tool in TypeScript; the SDK's server modules, a registered
-    tool or a CallToolRequestSchema handler in JavaScript). Minified
+    pattern-matched when it contains MCP server patterns (McpServer or @tool
+    in TypeScript, or createServer beside one of JavaScript's; the SDK's server
+    modules, a registered tool or a CallToolRequestSchema handler in
+    JavaScript). Minified
     JavaScript and one-line bundles are skipped by both arms.
 
     Args:

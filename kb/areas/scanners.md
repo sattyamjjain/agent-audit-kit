@@ -168,6 +168,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
 - AAK-MCP-HEADER-CLASS-001 follows state across files, beyond the call-only index its order asked for
   ([why](../decisions/2026-12-04-header-class-follows-state-across-files.md)).
 - Two workers editing the taint package at once keep engine changes additive, so their picks merge cleanly.
+- In the TypeScript pattern arm, `createServer` makes a file an MCP server only beside an SDK server import,
+  a registered tool or a `CallToolRequestSchema` handler; alone it is Node's
+  ([why](../decisions/2026-12-25-ts-pattern-gate-create-server-needs-mcp-marker.md)).
 - The Python tool-entry shapes added in December (OpenAI Agents, Pydantic AI, ADK, LlamaIndex, DSPy) have
   fixtures but no real-sample precision number yet. That waits on Sattyam's verdict sheets.
 
