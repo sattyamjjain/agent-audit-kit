@@ -5766,7 +5766,9 @@ _r(
         "A cleartext URL passed as an argument "
         "to a bridge command (`npx mcp-remote http://...`) is not a `url` field and is "
         "not read. A Registry url whose host stays a reference, which no input gives a "
-        "value, is read as a remote host, and so is a remote's template, judged as written."
+        "value, is read as a remote host, and so is a remote's template, judged as written. "
+        "A package's finding is placed on its url's line, found by the url's text, so "
+        "a package whose url is written as an earlier package's is placed on that one's line."
         + _MCP_ANY_FILES
     ),
 )
@@ -5823,7 +5825,9 @@ _r(
         "Fires once per server, on a `type` or `transport` key set to `sse` in any "
         "case, or else on a `url` that contains `/sse` as a whole word (`/sse_events` "
         "does not count). A server that names SSE only under another key, such as "
-        "`transportType`, at a URL without a whole-word `/sse` is not matched."
+        "`transportType`, at a URL without a whole-word `/sse` is not matched. "
+        "An MCP Registry package's finding is placed on its url's line, found by the url's "
+        "text, so a package whose url is written as an earlier package's is placed on that one's line."
         + _MCP_ANY_FILES
     ),
 )
@@ -5850,7 +5854,9 @@ _r(
         "Looks for `?` or `&` followed by token, key, api_key, apikey, secret, auth, "
         "access_token or session_token and `=` in the server `url`. Other parameter "
         "names (`?api-key=`, `?jwt=`) and a credential carried in the URL path "
-        "(`/s/abc123/mcp`) are not matched."
+        "(`/s/abc123/mcp`) are not matched. "
+        "An MCP Registry package's finding is placed on its url's line, found by the url's "
+        "text, so a package whose url is written as an earlier package's is placed on that one's line."
         + _MCP_ANY_FILES
     ),
 )
