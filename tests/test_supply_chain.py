@@ -1435,8 +1435,10 @@ def test_windsurf_gets_the_root_verdict(tmp_path: Path) -> None:
 
 def test_the_same_spec_under_another_server_is_another_launch(tmp_path: Path) -> None:
     """A launch is its server and its spec: AAK-SUPPLY-001 on server `a` stands
-    down no AAK-MCP-007 on server `b`. Both findings name the first line that
-    holds the spec, which is why the line is not what a launch is matched on.
+    down no AAK-MCP-007 on server `b`. AAK-MCP-007 takes its own server's line and
+    AAK-SUPPLY-001 the first line that holds the spec, so the two findings of one
+    launch can sit on different lines, which is why the line is not what a launch
+    is matched on.
 
     This read a server argument (`other-mcp-server@1.0.0 some-mcp-server`), which
     AAK-MCP-007 judged as a package; it now judges only the launched package, as
@@ -1455,7 +1457,7 @@ def test_the_same_spec_under_another_server_is_another_launch(tmp_path: Path) ->
         for f in _drop_launches_supply_chain_reports(mcp007 + supply001)
     )
     assert found == [
-        ("AAK-MCP-007", 7, "Server 'b' arg: some-mcp-server (no version pin)"),
+        ("AAK-MCP-007", 14, "Server 'b' arg: some-mcp-server (no version pin)"),
         ("AAK-SUPPLY-001", 7, "Server 'a' arg: some-mcp-server (no version pin)"),
     ]
 

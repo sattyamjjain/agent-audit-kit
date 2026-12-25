@@ -2496,6 +2496,18 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "own-fields-one-server-repeated": (mcp_config.scan, lambda k: {".mcp.json": "{\"mcpServers\": {\n" + ",\n".join(
         '"s": {"command": "npx", "args": ["-y", "pkg@1.0.0"], "env": {"API_KEY": "sk-A1b2A1b2A1b2A1b2A1b2"}}'
         for _ in range(k)) + "\n}}\n"}, 800, False),
+    # AAK-MCP-006 to -010, CONFIG-MALFORMED-001, OAUTH-011 and ATTEST-001 moved to their
+    # own server's field from the same pass: every field each of those rules reports,
+    # shared by every server, a launch each server fetches, and a project's servers.
+    "own-fields-other-rules": (mcp_config.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "./run-server", "args": ["/"], "headersHelper": "./h.sh",
+                  "url": "http://192.168.1.20:8080/mcp", "env": "x", "oauth": {"clientId": "c"},
+                  "headers": {"Authorization": "Bearer ${T}"}} for i in range(k)}})}, 300, True),
+    "own-fields-launches": (mcp_config.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "npx", "args": ["-y", "some-pkg"]} for i in range(k)}})}, 600, True),
+    "own-fields-other-rules-projects": (_machine(mcp_config.scan), lambda k: {".claude.json": _js({"projects": {
+        f"/p{i}": {"mcpServers": {"gh": {"command": "./run-server", "args": ["/"], "headersHelper": "./h.sh"}}}
+        for i in range(k)}})}, 300, True),
     # Codex's own settings (AAK-CODEX-001..003), before they were released: each legacy
     # profile is judged once and placed from one pass over the file's keys, a value over
     # several lines is skipped whole, and the agent files beside the config are not read.

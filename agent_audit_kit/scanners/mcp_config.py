@@ -30,7 +30,7 @@ from agent_audit_kit.scanners._launchers import (
     pin_problem,
     py_spec,
 )
-from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, bare_reference, load
+from agent_audit_kit.scanners._mcp_dialects import CLIENT, McpFile, ServerMap, bare_reference, load
 from agent_audit_kit.scanners.secret_exposure import fallback_evidence, key_fallback
 
 # Patterns for secret-like keys in MCP server env blocks. `AWS_` is not one: on the
@@ -722,48 +722,76 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
                 unplaced.extend((f, key, name) for f, key in _check_server(name, server_cfg, rel_path, config.dialect))
         # AAK-OAUTH-011: per map, since another entry at the same URL can show the OAuth setup.
         unplaced.extend(_check_static_key_with_oauth(servers, rel_path))
-        own.extend(_own_fields(unplaced[first:], servers))
 
         # AAK-MCP-ATTEST-001: Servers admitted without attestation
         # (no signed clearance / well-known URI / pinned trust root).
         # Reference: Metere 2026, arXiv:2605.24248 — Attested Tool-Server Admission.
         if host and not host_attested:
             unplaced.extend((f, key, key[1:-1]) for f, key in _check_attestation(None, servers, rel_path))
+        own.extend(_own_fields(unplaced[first:], smap))
     # Every finding's line in one pass over the file, not one search of it per finding
     # or per map: Claude Code's `~/.claude.json` holds a map per project. Then a second
-    # pass moves AAK-MCP-002, -003 and -005 to their own server's field.
+    # pass moves each `_OWN_FIELD_RULES` finding to its own server's field.
     findings.extend(config.place(unplaced))
     config.place_own_fields(own)
     return findings
 
 
 #: The rules whose finding takes the line of its own server's field
-#: (`McpFile.place_own_fields`): AAK-MCP-002 and -005 the server's command,
-#: AAK-MCP-003 the variable.
-_OWN_FIELD_RULES = {"AAK-MCP-002": "command", "AAK-MCP-003": "env", "AAK-MCP-005": "command"}
+#: (`McpFile.place_own_fields`), by the field each is found at (`_own_spot`).
+#: AAK-MCP-001 is not among them yet: it keeps the first line naming the URL.
+_OWN_FIELD_RULES = {
+    "AAK-MCP-002": "command", "AAK-MCP-003": "env", "AAK-MCP-005": "command",
+    "AAK-MCP-006": "program", "AAK-MCP-007": "launch", "AAK-MCP-008": "key",
+    "AAK-MCP-009": "value", "AAK-MCP-010": "arg", "AAK-MCP-CONFIG-MALFORMED-001": "key",
+    "AAK-OAUTH-011": "header", "AAK-MCP-ATTEST-001": "server",
+}
+
+
+def _own_spot(field: str, key: str, name: str, server: dict[str, Any], map_key: str) -> tuple[str, ...] | None:
+    """The spot (`_helpers.server_field_offsets`) of a finding of server `name` that
+    `_check_server` placed by `key`: the command it names or holds (AAK-MCP-002, -005,
+    -006), the argument or command a launched spec was read from (-007), a field's own
+    key (-008, CONFIG-MALFORMED-001, quoted for the latter), the URL (-009), the
+    argument (-010), the header (OAUTH-011, quoted), the server's own key
+    (ATTEST-001), or the variable and the value it holds (-003). None when the server
+    does not hold it as the text would, so the finding keeps the line it has."""
+    command = _as_str(server.get("command"))
+    if field == "command":
+        return ("command", name, key)
+    if field == "program":
+        return ("command", name, command) if command else None
+    if field == "launch":
+        args = server.get("args")
+        if isinstance(args, list) and key in args:
+            return ("arg", name, key)
+        return ("command", name, command) if key in command.split() else None
+    if field in ("key", "header"):
+        return (field, name, key[1:-1] if key.startswith('"') else key)
+    if field in ("value", "arg"):
+        return (field, name, key)
+    if field == "server":
+        return ("server", map_key, name)
+    env = server.get("env")
+    value = env.get(key) if isinstance(env, dict) else None
+    return ("env", name, key, value) if isinstance(value, str) else None
 
 
 def _own_fields(
-    items: list[tuple[Finding, object, str | None]], servers: dict[str, Any],
+    items: list[tuple[Finding, object, str | None]], smap: ServerMap,
 ) -> list[tuple[Finding, tuple[str, ...]]]:
-    """The spot of each `_OWN_FIELD_RULES` finding among one map's `items`, as
-    `_helpers.server_field_offsets` keys it: the command a finding was placed by, or
-    the variable and the value it holds in that server's `env`."""
+    """The spot of each `_OWN_FIELD_RULES` finding among one map's `items` (`_own_spot`)."""
     out: list[tuple[Finding, tuple[str, ...]]] = []
     for finding, key, name in items:
         field = _OWN_FIELD_RULES.get(finding.rule_id)
         if field is None or name is None or not isinstance(key, str):
             continue
-        server = servers.get(name)
+        server = smap.servers.get(name)
         if not isinstance(server, dict):
             continue
-        if field == "command":
-            out.append((finding, ("command", name, key)))
-            continue
-        env = server.get("env")
-        value = env.get(key) if isinstance(env, dict) else None
-        if isinstance(value, str):
-            out.append((finding, ("env", name, key, value)))
+        spot = _own_spot(field, key, name, server, smap.map_key)
+        if spot is not None:
+            out.append((finding, spot))
     return out
 
 
