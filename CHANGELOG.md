@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AAK-SKILL-003 reports an outbound HTTP sink and a local secret only when one paragraph, one code block, the frontmatter or a colon lead-in and its code block names both, or when the sink sends a variable (`$NAME`) that another line reads from the environment. It paired the two anywhere in a SKILL.md, so a skill that installs its CLI with `curl ... | bash` and shows `process.env.X` in a config example far from it was reported CRITICAL as exfiltration. On 16 vendor MCP server repositories its 3 CRITICAL findings were all that shape, and none is left. On MaliciousSkillBench's held-out split it now reports 36 of 839 malicious skills, where it reported 37, and 7 of 545 benign ones, where it reported 17.
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.

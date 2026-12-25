@@ -71,9 +71,10 @@ INTERPOLATION_RE = re.compile(
 # `$HOME` and a bare `~/` were in the list too, and dead for the same reason.
 # They are not brought back: a home directory on its own is not local data.
 # Every install line names one (`~/.local/bin`, `$HOME/.bun`), and
-# AAK-SKILL-003 pairs this pattern with any `curl` anywhere in the file, so
-# restoring them would report most skills that document an install. The
-# credential files under the home directory are what both rules mean.
+# AAK-SKILL-003 pairs this pattern with a `curl` in the same paragraph or code
+# block, the install line's own, so restoring them would report most skills
+# that document an install. The credential files under the home directory are
+# what both rules mean.
 LOCAL_SECRET_RE = re.compile(
     r"\b(?:process\.env|os\.environ|id_rsa|id_ed25519|read(?:Text|File))\b"
     r"|(?<![\w.-])\.(?:aws/credentials|netrc)\b"
