@@ -146,7 +146,8 @@ def test_the_same_value_on_three_lines_is_reported_on_each(tmp_path: Path, rule_
 
 def test_every_rule_reports_each_of_its_matches_at_its_line(tmp_path: Path) -> None:
     lines = [line for _rule, line in _REPEATED] * 2
-    (tmp_path / "data.txt").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+    # Bytes, so Windows' text mode does not turn each `\r\n` into `\r\r\n`.
+    (tmp_path / "data.txt").write_bytes(("\r\n".join(lines) + "\r\n").encode())
     findings, _ = india_pii.scan(tmp_path)
     assert sorted((f.rule_id, f.line_number) for f in findings) == sorted(
         (rule, i + 1 + offset) for i, (rule, _line) in enumerate(_REPEATED) for offset in (0, len(_REPEATED))
