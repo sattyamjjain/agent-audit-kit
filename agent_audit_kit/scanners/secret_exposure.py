@@ -30,7 +30,7 @@ from agent_audit_kit.scanners._helpers import (
     server_field_offsets,
     strip_jsonc,
 )
-from agent_audit_kit.scanners._mcp_dialects import parse as parse_mcp_config, server_maps
+from agent_audit_kit.scanners._mcp_dialects import bare_reference, parse as parse_mcp_config, server_maps
 
 # API key patterns
 ANTHROPIC_KEY = re.compile(r"sk-ant-[a-zA-Z0-9_-]{20,}")
@@ -528,6 +528,8 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
     # Skips `.mcp.json` by name, as the rule text says (AAK-MCP-003 reports its env literals). The
     # other MCP configs keep this rule, and with it the `aak fix` rewrite AAK-MCP-003 does not offer.
     if suffix == ".json" and file_path.name != ".mcp.json":
+        # Gemini CLI reads a bare `$NAME` in its files as it reads `${NAME}` (`bare_reference`).
+        dialect = surfaces.mcp_dialect_of(rel_path)
         data, servers = _json_servers(content, file_path, rel_path)
         unplaced: list[tuple[Finding, str, str, str]] = []
         for server_name, server_cfg in servers:
@@ -536,7 +538,7 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
                 continue
             for key, value in env.items():
                 if MCP_ENV_SECRET_KEYS.search(key) and isinstance(value, str):
-                    if not re.match(r"^\$\{.+\}$", value) and value:
+                    if not re.match(r"^\$\{.+\}$", value) and value and not bare_reference(value, dialect):
                         unplaced.append((_make_finding(
                             "AAK-SECRET-007", rel_path,
                             f"Server '{server_name}' env.{key} = (hardcoded value)",
