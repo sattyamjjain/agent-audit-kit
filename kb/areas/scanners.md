@@ -193,6 +193,10 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)). The TypeScript and Rust data-flow
   arms gate, because they replaced regex arms that already gated
   ([why](../decisions/2026-12-06-ts-and-rust-data-flow-arms-gate.md)).
+- AAK-TAINT-001's Rust arm reads a shell's options as the TypeScript arm does, but keeps the readings the
+  TypeScript arm drops where the finding cannot be shown wrong: through `env`, a non-literal before `-c`, every
+  argument after a non-literal script, and the operands of a literal script unless it passes them only to data
+  commands ([why](../decisions/2026-12-26-rust-shell-reading-keeps-what-cannot-be-shown-wrong.md)).
 - A Rust `unsafe` block alone no longer fires AAK-TAINT-002
   ([why](../decisions/2026-12-06-drop-rust-unsafe-blanket-arm.md)).
 - AAK-TAINT-002's skip is straight-line; a path-sensitive version was rejected

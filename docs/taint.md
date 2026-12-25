@@ -217,7 +217,7 @@ grammar no Go file is analysed, and the scan says so.
 
 | Rule | Sinks |
 |---|---|
-| AAK-TAINT-001 | `Command::new` (std or tokio) given the argument as the program; a shell (`sh`, `bash` and the rest) given `-c` and then the argument in a `.arg` or `.args`, on the builder chain or on a variable holding the command; `libc::system` and `libc::popen` |
+| AAK-TAINT-001 | `Command::new` (std or tokio) given the argument as the program; the script a shell named as the program is given in a `.arg` or `.args`, on the builder chain or on a variable holding the command (its calls read in source order, starting over where it is assigned another command), read as the TypeScript arm reads an argument array, except that it reads through `env`, takes a non-literal before `-c` as an option, reads every non-literal after a non-literal script, and after a literal script the operands that follow unless it passes them only as quoted arguments of data commands (`git log "$1"`); `libc::system` and `libc::popen` |
 | AAK-TAINT-003 | `std::fs` and `tokio::fs` reads, writes, creates, removes, copies, renames and permission changes, `File::open`, `File::create`, `OpenOptions`'s `open`, through `Path::new`, `PathBuf::from` and `join` |
 | AAK-TAINT-004 | `reqwest::get`, and a reqwest `Client`'s `get`, `post`, `put`, `patch`, `delete`, `head` and `request` |
 | AAK-TAINT-005 | SQL built by `format!`, `+` or `push_str` reaching `sqlx::query`, `query_as` or `query_scalar`, a rusqlite or tokio-postgres `execute`, `query`, `query_row`, `prepare` or `batch_execute`, or a `query!`, `query_as!` or `sql!` macro holding a `format!` |

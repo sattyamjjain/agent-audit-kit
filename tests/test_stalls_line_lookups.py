@@ -1466,6 +1466,50 @@ def _rust_arg_chain(k: int) -> dict[str, str]:
     return {"src/server.rs": _RUST_HEAD + method + "}\n"}
 
 
+def _rust_run(body: str) -> dict[str, str]:
+    method = (
+        '    #[tool(description = "run")]\n'
+        "    fn run(&self, Parameters(A { cmd }): Parameters<A>) -> String {\n"
+        f"{body}        String::new()\n    }}\n"
+    )
+    return {"src/server.rs": _RUST_HEAD + method + "}\n"}
+
+
+def _rust_shell_options(k: int) -> dict[str, str]:
+    """One `.args` array of `k` option-value pairs before `-c`: each argument
+    moves the shell's state once, never re-reading the ones before it."""
+    items = '"-o", "x", ' * k
+    return _rust_run(f'        let _ = Command::new("bash").args([{items}"-c", &cmd]).output();\n')
+
+
+def _rust_env_assignments(k: int) -> dict[str, str]:
+    """`env` given `k` NAME=value operands before the shell it runs."""
+    items = '"A=1", ' * k
+    return _rust_run(f'        let _ = Command::new("env").args([{items}"sh", "-c", &cmd]).output();\n')
+
+
+def _rust_literal_scripts(k: int) -> dict[str, str]:
+    """`k` shell calls, each given a literal script of many commands that pass
+    their operands as quoted arguments: each script is read once, to its cap."""
+    script = 'git log "$1"; ' * 34
+    call = '        let _ = Command::new("sh").args(["-c", r#"' + script + '"#, "sh", &cmd]).output();\n'
+    return _rust_run(call * k)
+
+
+def _rust_arg_variable(k: int) -> dict[str, str]:
+    """`k` `.arg` calls on one variable after its `-c`: its calls are sorted
+    once and read once each, in source order."""
+    calls = "        c.arg(&cmd);\n" * k
+    return _rust_run('        let mut c = Command::new("sh");\n        c.arg("-c");\n' + calls)
+
+
+def _rust_arg_reassigned(k: int) -> dict[str, str]:
+    """One variable assigned `k` shell commands in turn, each given `-c` and a
+    script: each assignment starts over without re-reading the calls before."""
+    block = '        let mut c = Command::new("sh");\n        c.arg("-c");\n        c.arg(&cmd);\n'
+    return _rust_run(block * k)
+
+
 # Ruby and PHP data flow (`scanners/_taint/_ruby.py`, `_php.py`) and the Ruby,
 # PHP and Swift pattern arm (`_taint/_ruby_php_swift_patterns.py`).
 _RB_TOOL_HEAD = "class T < MCP::Tool\n  def self.call(c:, server_context:)\n"
@@ -2240,6 +2284,8 @@ _TS_GRAMMAR_SHAPES = frozenset({
 # Rows that read Go or Rust through tree-sitter, and skip where it is not installed.
 _GO_RUST_GRAMMAR_SHAPES = frozenset({
     "go-handlers", "go-sprintf-chain", "go-unmarshal-fanout", "rust-tool-methods", "rust-arg-chain",
+    "rust-shell-options", "rust-env-assignments", "rust-arg-variable", "rust-arg-reassigned",
+    "rust-literal-scripts",
 })
 
 # Rows that read Java, Kotlin or C# through tree-sitter, and skip where it is not installed.
@@ -4062,6 +4108,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "go-unmarshal-fanout": (go_taint.scan, _go_unmarshal_fanout, 500, True),  # as go-sprintf-chain
     "rust-tool-methods": (rust_pattern_scan.scan, _rust_tool_methods, 200, True),
     "rust-arg-chain": (rust_pattern_scan.scan, _rust_arg_chain, 2_000, False),
+    "rust-shell-options": (rust_pattern_scan.scan, _rust_shell_options, 2_000, False),
+    "rust-env-assignments": (rust_pattern_scan.scan, _rust_env_assignments, 2_000, False),
+    "rust-arg-variable": (rust_pattern_scan.scan, _rust_arg_variable, 1_000, True),
+    "rust-arg-reassigned": (rust_pattern_scan.scan, _rust_arg_reassigned, 500, True),
+    "rust-literal-scripts": (rust_pattern_scan.scan, _rust_literal_scripts, 150, False),
     # The Ruby and PHP data-flow adapters and the Ruby, PHP and Swift pattern arm,
     # before they were released. Sized against the costs they guard, each put
     # back and timed at the large size (the measurements are in the commit that
