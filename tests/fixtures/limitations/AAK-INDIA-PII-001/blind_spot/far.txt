@@ -1,0 +1,3 @@
+The aadhaar column was renamed when the enrolment export moved to the new format.
+name,id
+Fixture Person,234567890124

@@ -278,3 +278,21 @@ def test_a_match_is_placed_by_its_offset_not_by_its_text(tmp_path: Path) -> None
     (tmp_path / "kyc.md").write_text("ref x2345 6789 0124\naadhaar 2345 6789 0124\n", encoding="utf-8")
     findings, _ = india_pii.scan(tmp_path)
     assert [(f.rule_id, f.line_number) for f in findings] == [("AAK-INDIA-PII-001", 2)]
+
+
+@pytest.mark.parametrize(
+    ("text", "fires"),
+    [
+        ("aadhaar" + "." * 57 + "234567890124\n", True),  # the cue starts 64 characters before
+        ("aadhaar" + "." * 58 + "234567890124\n", False),  # 65
+        ("234567890124" + "." * 17 + "aadhaar\n", True),  # it ends 24 characters after
+        ("234567890124" + "." * 18 + "aadhaar\n", False),  # 25
+    ],
+)
+def test_a_bare_run_needs_its_cue_within_64_characters_before_or_24_after(
+    tmp_path: Path, text: str, fires: bool
+) -> None:
+    """The window the limitation states, at its edges."""
+    (tmp_path / "kyc.txt").write_text(text, encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert bool([f for f in findings if f.rule_id == "AAK-INDIA-PII-001"]) is fires
