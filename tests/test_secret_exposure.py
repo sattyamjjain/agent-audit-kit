@@ -134,8 +134,15 @@ def _openai_key(family: str, tag: str = "A") -> str:
 
 
 def _github_fine_grained(tag: str = "A") -> str:
-    """A fake fine-grained token: ``github_pat_``, 22 characters, ``_``, 59 more."""
-    return "github_pat_" + tag * 22 + "_" + tag.lower() * 59
+    """A fake fine-grained token: ``github_pat_``, 22 characters, ``_``, 59 more. Not one
+    repeated character, which the prefix rules skip as filler in every file."""
+    return "github_pat_" + _fixture(22, tag) + "_" + _fixture(59, tag.lower())
+
+
+def _fixture(length: int, tag: str = "") -> str:
+    """A fake key body of ``length`` characters that the filler test reports: ``FIXTURE``
+    repeated, a unit longer than ``secret_exposure._FILLER_UNIT``, after ``tag``."""
+    return (tag + "FIXTURE" * (length // 7 + 1))[:length]
 
 
 # (file name, content with ``{key}`` where the secret goes): one per way the scanner
@@ -203,7 +210,7 @@ def test_the_github_pattern_takes_the_whole_fine_grained_token() -> None:
 
 def test_the_legacy_openai_and_classic_github_formats_are_still_found(tmp_path: Path) -> None:
     legacy = "sk-" + "Q" * 24 + "1234"
-    classic = "ghp_" + "T" * 36
+    classic = "ghp_" + _fixture(36)
     (tmp_path / ".env").write_text(f"OPENAI_API_KEY={legacy}\nGITHUB_TOKEN={classic}\n", encoding="utf-8")
 
     findings, _ = scan(tmp_path)
@@ -240,7 +247,7 @@ def test_text_that_is_not_an_openai_key_is_not_reported(tmp_path: Path, text: st
 def test_a_prefixed_openai_key_body_needs_twenty_characters(
     tmp_path: Path, family: str, length: int, reported: int
 ) -> None:
-    (tmp_path / "keys.json").write_text(json.dumps({"k": "sk-" + family + "-" + "a" * length}), encoding="utf-8")
+    (tmp_path / "keys.json").write_text(json.dumps({"k": "sk-" + family + "-" + _fixture(length)}), encoding="utf-8")
 
     findings, _ = scan(tmp_path)
 
@@ -273,7 +280,7 @@ def test_a_legacy_key_after_a_separator_or_at_line_start_is_still_critical(tmp_p
 
 @pytest.mark.parametrize("lead", ["sk-ant-api03-", "sk-ant-admin01-"])
 def test_an_anthropic_key_is_not_reported_as_an_openai_key(tmp_path: Path, lead: str) -> None:
-    (tmp_path / ".env").write_text("SERVICE_KEY=" + lead + "A" * 40 + "\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("SERVICE_KEY=" + lead + _fixture(40) + "\n", encoding="utf-8")
 
     findings, _ = scan(tmp_path)
 
@@ -323,10 +330,10 @@ def test_each_key_of_one_family_reports_the_line_it_sits_on(tmp_path: Path) -> N
 
 
 def test_every_regex_rule_reports_the_line_of_its_own_match(tmp_path: Path) -> None:
-    anthropic = "sk-ant-" + "api03-" + "A" * 40
-    classic = "ghp_" + "T" * 36
+    anthropic = "sk-ant-" + "api03-" + _fixture(40)
+    classic = "ghp_" + _fixture(36)
     access = "AKIA" + "TESTONLY" * 2
-    assignment = "aws_secret_access_key = " + "S" * 40
+    assignment = "aws_secret_access_key = " + _fixture(40)
     lines = [
         "A1=" + anthropic,
         "A2=" + anthropic,
@@ -401,7 +408,7 @@ def test_scanning_a_crafted_file_of_prefixed_key_heads_is_linear(tmp_path: Path,
 
 
 def test_many_keys_in_one_file_report_their_lines_in_one_pass(tmp_path: Path) -> None:
-    token = "ghp_" + "T" * 36
+    token = "ghp_" + _fixture(36)
     count = 15_000
     (tmp_path / "tokens.cfg").write_text("\n".join(f"T{i}={token}" for i in range(count)) + "\n", encoding="utf-8")
     started = time.perf_counter()
@@ -744,20 +751,24 @@ def test_a_stand_in_key_in_markdown_is_not_reported(tmp_path: Path, stand_in: st
     assert scan(tmp_path)[0] == []
 
 
-@pytest.mark.parametrize("stand_in", [_MD_STAND_INS[0], _MD_STAND_INS[8], _MD_STAND_INS[16]], ids=lambda v: v[:14])
-def test_the_stand_in_filter_is_for_markdown_only(tmp_path: Path, stand_in: str) -> None:
-    """In an env file, a config or a script a stand-in is still reported: it is where
-    the real key will be pasted."""
+@pytest.mark.parametrize("stand_in", [_MD_STAND_INS[8], _MD_STAND_INS[10], _MD_STAND_INS[15]], ids=lambda v: v[:14])
+def test_the_placeholder_word_filter_is_for_markdown_only(tmp_path: Path, stand_in: str) -> None:
+    """In an env file, a config or a script a key with a placeholder word or a run of
+    `x` in only part of it is still reported: it is where the real key will be pasted,
+    and filler in part of a value says nothing about the rest. A key that is filler
+    throughout is skipped there too (the next section)."""
     (tmp_path / "deploy.sh").write_text(f"export SERVICE={stand_in}\n", encoding="utf-8")
 
     assert [f.rule_id for f in scan(tmp_path)[0]] != []
 
 
-def test_the_scanner_source_holds_the_documented_example_without_reporting_it(tmp_path: Path) -> None:
-    """CI's self-scan reads secret_exposure.py, where the stand-in filter does not apply,
-    so a whole IAM User Guide access key ID in it was a CRITICAL AAK-SECRET-003 finding
-    that failed the self-scan. It is written as two adjacent literals; the set must still
-    hold the whole value."""
+def test_the_scanner_source_holds_the_documented_examples_without_reporting_them(tmp_path: Path) -> None:
+    """CI's self-scan reads secret_exposure.py. Before the documented examples were
+    skipped in every file, a whole IAM User Guide access key ID in it was a CRITICAL
+    AAK-SECRET-003 finding that failed the self-scan. The key IDs stay written as two
+    adjacent literals, so another secret scanner does not read them either; the set must
+    still hold the whole values: the IAM User Guide's pair and the AWS CLI User Guide's
+    second profile."""
     shutil.copy(secret_exposure.__file__, tmp_path / "secret_exposure.py")
 
     critical = [f.rule_id for f in run_scan(project_root=tmp_path).findings if f.severity == Severity.CRITICAL]
@@ -766,7 +777,131 @@ def test_the_scanner_source_holds_the_documented_example_without_reporting_it(tm
     assert secret_exposure._DOCUMENTED_EXAMPLES == {
         "AK" + "IA" + "IOSFODNN7" + "EXAMPLE",
         "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + "EXAMPLEKEY",
+        "AK" + "IA" + "I44QH8DHB" + "EXAMPLE",
+        "je7MtGbClwBF/2Zp9Utk/h3yCo8nvb" + "EXAMPLEKEY",
     }
+
+
+# ---------------------------------------------------------------------------
+# A key that is filler throughout is skipped in every file
+#
+# Test files hold stand-ins where a key goes: `ghp_` and 36 `x`, `sk-` and a body that
+# counts up (`abc123def456...`), AWS's documented example pair. In 0.7.16 the prefix rules
+# skipped them in Markdown alone, so a test file holding one was a CRITICAL that failed
+# the build. A body that repeats one short unit, or counts up in runs of letters and
+# digits, is filler wherever it sits; so is a documented example. Only the whole body
+# counts: a real key with filler in part of it, or with filler written straight after
+# it, is still reported.
+# ---------------------------------------------------------------------------
+
+_FILLER_KEYS = [
+    ("AAK-SECRET-008", "gh" + "p_" + "x" * 36),
+    ("AAK-SECRET-008", "gh" + "p_" + "0" * 36),
+    ("AAK-SECRET-008", "github" + "_pat_" + "ab" * 11 + "_" + ("ab" * 30)[:59]),
+    ("AAK-SECRET-008", "gl" + "pat-" + "test" * 6),
+    ("AAK-SECRET-002", "sk-" + "abc123def456ghi789jkl012mno345pqr678"),
+    ("AAK-SECRET-002", "sk-" + "xyz123def456ghi789jkl012mno345"),
+    ("AAK-SECRET-002", "sk-" + "proj-" + "abc" * 10),
+    ("AAK-SECRET-002", "sk-" + "1234567890" * 3),
+    ("AAK-SECRET-002", "sk-" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+    ("AAK-SECRET-001", "sk-" + "ant-" + "api03-" + "yza890bcd123efg456"),
+    ("AAK-SECRET-001", "sk-" + "ant-" + "api03-" + "Ab" * 20),
+    ("AAK-SECRET-003", "AK" + "IA" + "A" * 16),
+    ("AAK-SECRET-003", "AK" + "IA" + "1234567890123456"),
+    ("AAK-SECRET-003", "AK" + "IA" + "IOSFODNN7" + "EXAMPLE"),
+    ("AAK-SECRET-003", "AK" + "IA" + "I44QH8DHB" + "EXAMPLE"),
+    ("AAK-SECRET-003", "aws_secret_access_key = " + "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + "EXAMPLEKEY"),
+    ("AAK-SECRET-003", "aws_secret_access_key = " + "je7MtGbClwBF/2Zp9Utk/h3yCo8nvb" + "EXAMPLEKEY"),
+    ("AAK-SECRET-003", "aws_secret_access_key = " + "x" * 40),
+]
+
+
+@pytest.mark.parametrize("name", ["src/auth.test.ts", "pkg/token_test.go", ".env", "deploy.sh", "settings.yml"])
+@pytest.mark.parametrize(("rule_id", "key"), _FILLER_KEYS, ids=[f"{r}-{k[:9]}" for r, k in _FILLER_KEYS])
+def test_a_filler_key_is_not_reported_in_any_file(tmp_path: Path, name: str, rule_id: str, key: str) -> None:
+    path = tmp_path / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"SERVICE={key}\n", encoding="utf-8")
+
+    assert [f.rule_id for f in scan(tmp_path)[0] if f.rule_id == rule_id] == []
+
+
+@pytest.mark.parametrize("name", ["src/auth.test.ts", "pkg/token_test.go", ".env"])
+@pytest.mark.parametrize(("rule_id", "key"), _MD_KEYS, ids=[f"{r}-{k[:7]}" for r, k in _MD_KEYS])
+def test_a_realistic_key_is_still_reported_beside_the_filler_test(
+    tmp_path: Path, name: str, rule_id: str, key: str
+) -> None:
+    path = tmp_path / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"SERVICE={key}\n", encoding="utf-8")
+
+    assert len(_hits(scan(tmp_path)[0], rule_id)) == 1
+
+
+_NOT_FILLER = [
+    # Filler in only part of the body.
+    ("AAK-SECRET-008", "gh" + "p_" + "xxxx" + _varied(32)),
+    ("AAK-SECRET-008", "gh" + "p_" + _varied(32) + "0000"),
+    ("AAK-SECRET-002", "sk-" + "abc123def456" + _varied(24)),
+    ("AAK-SECRET-003", "AK" + "IA" + "IOSFODNN7" + "EXAMPLX"),
+    # A real key with filler written straight after it, which the pattern reads as one value.
+    ("AAK-SECRET-002", "sk-" + "proj-" + _varied(40) + "x" * 20),
+    ("AAK-SECRET-002", "sk-" + _varied(40) + "abc123def456"),
+    # A unit of five characters repeats past the bound; four is skipped (_FILLER_KEYS, `test`).
+    ("AAK-SECRET-008", "gl" + "pat-" + "qwert" * 5),
+    # A count that breaks once: the last digit skips.
+    ("AAK-SECRET-002", "sk-" + "abc123def456ghi789jkl012mno345pqr679"),
+    # A run of one letter or digit before the last run does not count up.
+    ("AAK-SECRET-002", "sk-" + "a1b2c3d4e5f6g7h8i9j0k1"),
+    # A body that counts down.
+    ("AAK-SECRET-002", "sk-" + "zyxwvutsrqponmlkjihgfedcba"),
+    # The documented secret with one character changed.
+    ("AAK-SECRET-003", "aws_secret_access_key = " + "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + "EXAMPLEKEX"),
+    # Counting runs split by characters that are neither letters nor digits.
+    ("AAK-SECRET-003", "aws_secret_access_key = " + "abcdefghij/klmnopqrst+uvwxyzabcd/efghijkl"),
+]
+
+
+@pytest.mark.parametrize(("rule_id", "key"), _NOT_FILLER, ids=[f"{r}-{k[-9:]}" for r, k in _NOT_FILLER])
+def test_a_key_that_is_not_filler_throughout_is_reported(tmp_path: Path, rule_id: str, key: str) -> None:
+    (tmp_path / "token_test.go").write_text(f'const token = "{key}"\n', encoding="utf-8")
+
+    assert len(_hits(scan(tmp_path)[0], rule_id)) == 1
+
+
+def test_a_longer_repeated_word_is_reported() -> None:
+    """The unit bound: a word of up to four characters repeated is filler, and the
+    repo's own `FIXTURE` fixtures (seven) stay reported keys."""
+    assert secret_exposure._FILLER_UNIT == 4
+    assert secret_exposure._is_filler("gl" + "pat-" + "test" * 6)
+    assert not secret_exposure._is_filler("gl" + "pat-" + "qwert" * 5)
+    assert not secret_exposure._is_filler("gh" + "p_" + ("FIXTURE" * 6)[:36])
+    # A body shorter than two units does not repeat one.
+    assert not secret_exposure._is_filler("sk-" + "ant-" + "api03-" + "qz")
+
+
+def test_secret_004_skips_a_counting_value_and_the_documented_secrets(tmp_path: Path) -> None:
+    """Both clear the 4.5-bit bar. The bare shape reads `KEY="value";` with its quotes and
+    the `;`, which the filler test reads past, so neither shape reports them."""
+    counting = "sk-" + "abc123def456ghi789jkl012mno345pqr678"
+    (tmp_path / "config.test.ts").write_text(
+        f'const config = {{ apiKey: "{counting}" }};\n'
+        f'const OPENAI_API_KEY = "{counting}";\n'
+        'const awsSecretAccessKey = "' + "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + 'EXAMPLEKEY";\n'
+        "aws_secret_key=" + "je7MtGbClwBF/2Zp9Utk/h3yCo8nvb" + "EXAMPLEKEY\n",
+        encoding="utf-8",
+    )
+    assert _shannon_entropy(counting) > 4.5
+
+    assert _hits(scan(tmp_path)[0], "AAK-SECRET-004") == []
+
+
+def test_secret_004_still_reports_a_high_entropy_value_beside_the_filler_test(tmp_path: Path) -> None:
+    (tmp_path / "config.test.ts").write_text(
+        'const config = { apiKey: "aB3dE5fG7hI9jK1lM3nO5pQ7rS9tU1vW3xY5zA7b" };\n', encoding="utf-8"
+    )
+
+    assert len(_hits(scan(tmp_path)[0], "AAK-SECRET-004")) == 1
 
 
 def test_secret_004_does_not_read_markdown(tmp_path: Path) -> None:

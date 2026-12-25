@@ -42,7 +42,9 @@ def _openai(tag: str = "Q") -> str:
 
 
 def _github(tag: str = "T") -> str:
-    return "ghp_" + (tag + "3st") * 9
+    # A unit of eight repeated: one of four or fewer (`T3st` nine times) is filler,
+    # which the scanner skips as a stand-in.
+    return "ghp_" + ((tag + "3stOnly") * 5)[:36]
 
 
 def _gitlab(tag: str = "T") -> str:
@@ -59,7 +61,7 @@ def _openai_family(family: str, tag: str = "P") -> str:
 
 
 def _github_fine_grained(tag: str = "F") -> str:
-    return "github_pat_" + tag * 22 + "_" + tag.lower() * 59
+    return "github_pat_" + ((tag + "ineGrain") * 3)[:22] + "_" + ((tag.lower() + "inegrained") * 6)[:59]
 
 
 def _aws() -> str:

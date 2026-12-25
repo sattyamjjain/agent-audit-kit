@@ -130,7 +130,8 @@ def test_two_spellings_of_one_root_are_resolved_before_giving_up(tmp_path: Path)
 def _ghp() -> str:
     # Built at run time, as tests/test_verification.py does, so no token-shaped
     # literal sits in the repository.
-    return "ghp_" + ("T" + "3st") * 9
+    # A unit of eight repeated: one of four or fewer is filler the scanner skips.
+    return "ghp_" + (("T" + "3stOnly") * 5)[:36]
 
 
 # The items the bug report names: an MCP config holding a token (written by

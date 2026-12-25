@@ -199,7 +199,8 @@ CASES: list[Case] = [
     Case("hook-009 redirect from a source file", "AAK-HOOK-009", hook_injection, _hooks("wc -l < main.py"), True),
     Case("hook-009 the project's own tool", "AAK-HOOK-009", hook_injection, _hooks("ruff check main.py"), False),
     # ---- AAK-SECRET-003 ----------------------------------------------------
-    Case("secret-003 access key in a file", "AAK-SECRET-003", secret_exposure, {"settings.yml": "key: AKIAABCDEFGHIJKLMNOP\n"}, True),
+    # A key ID that counts up (AKIA then ABCD...) is filler the rule skips; this one is not.
+    Case("secret-003 access key in a file", "AAK-SECRET-003", secret_exposure, {"settings.yml": "key: AKIA" "FIXTUREXFIXTUREX\n"}, True),
     Case("secret-003 key removed", "AAK-SECRET-003", secret_exposure, {"settings.yml": "key: ${AWS_ACCESS_KEY_ID}\n"}, False),
     # ---- AAK-SUPPLY-002: the ranges the text quotes -------------------------
     Case("supply-002 axios 1.14.1", "AAK-SUPPLY-002", supply_chain, _npm_lock("axios", "1.14.1"), True),

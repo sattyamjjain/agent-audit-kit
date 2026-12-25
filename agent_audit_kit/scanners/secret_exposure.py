@@ -154,19 +154,76 @@ SCANNABLE_EXTENSIONS = frozenset({
 # What documentation writes where a key goes: REPLACE, YOUR, EXAMPLE, PLACEHOLDER,
 # CHANGEME or a run of four `x`, in any case.
 _PLACEHOLDER_WORDS = re.compile(r"replace|your|example|placeholder|changeme|x{4}", re.IGNORECASE)
-# The full example values a provider documents for the keys these rules read: the
-# access key ID and secret access key in the AWS IAM User Guide ("Manage access keys
-# for IAM users"). They hold EXAMPLE as well; listing them says where they come from.
+# The full example values a provider documents for the keys these rules read, skipped
+# in every file. They hold EXAMPLE as well; listing them says where they come from.
 # Anthropic, OpenAI, GitHub and GitLab document a prefix, never a whole value.
 _DOCUMENTED_EXAMPLES = frozenset({
-    # Two adjacent literals, one value: CI's self-scan reads this file, where the
-    # stand-in filter does not apply, and would report the whole example as a key.
+    # Two adjacent literals, one value, so a secret scanner reading this file does not
+    # take the access key IDs for keys.
+    #
+    # The pair in the AWS IAM User Guide ("Manage access keys for IAM users") and in the
+    # AWS CLI User Guide's `[default]` profile ("Configuration and credential file
+    # settings in the AWS CLI").
     "AKIA" "IOSFODNN7EXAMPLE",
     "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+    # The AWS CLI User Guide's second profile, `[user1]`, on the same page; the IAM User
+    # Guide also uses the key ID ("How an IAM administrator can manage IAM user access keys").
+    "AKIA" "I44QH8DHBEXAMPLE",
+    "je7MtGbClwBF/2Zp9Utk/h3yCo8nvbEXAMPLEKEY",
 })
 _KEY_PREFIX = re.compile(
     r"sk-ant-(?:api|admin)\d\d-|sk-ant-|sk-(?:proj|svcacct|admin)-|sk-|github_pat_|ghp_|glpat-|AKIA"
 )
+# The longest unit a filler body repeats (`_is_filler`): `x`, `0`, `ab`, `abc`, `test`.
+# A longer repeated word (`FIXTUREFIXTURE...`, which AAK's own fixtures use) is reported.
+_FILLER_UNIT = 4
+_COUNTED = re.compile(r"[a-z0-9]*")
+_COUNTED_RUN = re.compile(r"[a-z]+|[0-9]+")
+_NEXT = str.maketrans("abcdefghijklmnopqrstuvwxyz0123456789", "bcdefghijklmnopqrstuvwxyza1234567890")
+
+
+def _counts_up(body: str) -> bool:
+    """Whether a lower-case body is runs of letters and runs of digits that each count
+    up one at a time (`abc123def456`, `xyz123def456`, `1234567890`; `z` goes on to `a`
+    and `9` to `0`), every run but the last at least two long.
+
+    One regex pass cuts the runs, each run is compared with its successor string in one
+    C-level step, and the first run that breaks the count ends the test, so a real key
+    stops within a few characters and a counting body costs one pass over it.
+    """
+    if not _COUNTED.fullmatch(body):
+        return False
+    previous = ""
+    for match in _COUNTED_RUN.finditer(body):
+        run = match.group()
+        if previous and len(previous) < 2:
+            return False
+        if run[1:] != run[:-1].translate(_NEXT):
+            return False
+        previous = run
+    return True
+
+
+def _is_filler(value: str) -> bool:
+    """Whether a key-shaped value's whole secret part is filler, which no provider
+    issues: a documented example (`_DOCUMENTED_EXAMPLES`), or a body after the provider's
+    prefix (case and `-`/`_` separators ignored) that repeats one unit of up to
+    `_FILLER_UNIT` characters at least twice (`xxxx`, `0000`, `abab`, `abcabc`) or counts
+    up (`_counts_up`).
+
+    The whole body must be filler, never a part of it: a real key that happens to hold
+    `xxxx` or `abc123` is still reported, and so is a real key with filler written
+    straight after it, which the key patterns read as one longer value. A provider's key
+    is random: of a million random keys in each shape these rules read (the shortest
+    bodies they accept among them), none was filler (25 Dec 2026).
+    """
+    if value in _DOCUMENTED_EXAMPLES:
+        return True
+    prefix = _KEY_PREFIX.match(value)
+    body = (value[prefix.end():] if prefix else value).lower().replace("-", "").replace("_", "")
+    if any(len(body) >= 2 * unit and body[unit:] == body[:-unit] for unit in range(1, _FILLER_UNIT + 1)):
+        return True
+    return _counts_up(body)
 
 
 def _is_placeholder(value: str) -> bool:
@@ -364,8 +421,10 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
     docs = suffix == ".md"
 
     def stand_in(value: str) -> bool:
-        """A documentation stand-in in Markdown, which the prefix rules skip."""
-        return docs and _is_placeholder(value)
+        """A stand-in the prefix rules skip: a value whose whole secret part is filler,
+        in any file, and in Markdown a documentation stand-in as well (a placeholder
+        word or a run of `x` anywhere in it), where that looser test was measured."""
+        return _is_filler(value) or (docs and _is_placeholder(value))
 
     # AAK-SECRET-001: Anthropic API key
     for match in ANTHROPIC_KEY.finditer(content):
@@ -449,7 +508,10 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
             if value.lower() in ("true", "false", "null", "none", "undefined"):
                 continue
             entropy = _shannon_entropy(value)
-            if entropy > 4.5:
+            # A counting body (`abc123def456...`) and a documented example clear the
+            # entropy bar. The bare shape keeps a value's quotes and a closing `;` or `,`
+            # (`KEY = "...";`), which the filler test reads past.
+            if entropy > 4.5 and not _is_filler(value.strip("\"'`;,")):
                 findings.append(_make_finding(
                     "AAK-SECRET-004", rel_path,
                     f"{key} = (high entropy value, Shannon entropy: {entropy:.2f})",

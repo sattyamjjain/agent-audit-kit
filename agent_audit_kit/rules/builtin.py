@@ -2941,6 +2941,18 @@ _r(
     ),
 )
 
+# What the prefix rules (AAK-SECRET-001, -002, -003 and -008) skip as a stand-in, in
+# `secret_exposure._is_filler` (every file) and `_is_placeholder` (Markdown).
+_FILLER_SKIPPED = (
+    " A key whose whole secret part is filler is skipped in every file: after the prefix, with case and "
+    "`-`/`_` ignored, it repeats one unit of up to four characters (`xxxx...`, `0000...`, `abcabc...`), "
+    "or it counts up in runs of letters and of digits, each run but the last two or more long "
+    "(`abc123def456...`, `1234567890...`). A key that repeats a longer unit (`FIXTUREFIXTURE...`) is "
+    "reported, and so is a key with filler in only part of it."
+    " In Markdown, a key with REPLACE, YOUR, EXAMPLE, PLACEHOLDER or CHANGEME, or a run of four `x`, "
+    "anywhere in it is skipped too."
+)
+
 # ---------------------------------------------------------------------------
 # API Key & Secret Exposure (11 rules)
 # ---------------------------------------------------------------------------
@@ -2960,13 +2972,12 @@ _r(
     limitations=(
         "Looks for `sk-ant-` followed by 20 or more key characters in files whose "
         "extension is on a fixed list (`.json`, `.yml`, `.toml`, `.py`, `.ts`, `.sh` "
-        "and similar, plus `.env` files, Dockerfiles and Markdown). In Markdown, a key "
-        "shaped like a documentation stand-in (one repeated character after the prefix, a "
-        "run of `x`, or REPLACE, YOUR, EXAMPLE, PLACEHOLDER or CHANGEME in it) is skipped. "
+        "and similar, plus `.env` files, Dockerfiles and Markdown). "
         "A key in any other kind of "
         "file is not reported: one pasted into a Jupyter notebook (`.ipynb`) is "
         "missed, although the same content in a `.json` file is found."
-        " A file over 1,000,000 bytes is not read."
+        + _FILLER_SKIPPED
+        + " A file over 1,000,000 bytes is not read."
     ),
 )
 
@@ -2990,9 +3001,9 @@ _r(
         "A legacy key directly after a letter, digit or `-` (`build-sk-...`), and a "
         "family key directly after a letter or digit, is not read: that look-behind "
         "keeps a word ending in `sk` (`desk-abcdefghijklmnopqrstuvwxyz`) from reading "
-        "as a key. "
-        "In Markdown, a key shaped like a documentation stand-in (one repeated character after the prefix, a run of `x`, or REPLACE, YOUR, EXAMPLE, PLACEHOLDER or CHANGEME in it) is skipped."
-        " A file over 1,000,000 bytes is not read."
+        "as a key."
+        + _FILLER_SKIPPED
+        + " A file over 1,000,000 bytes is not read."
     ),
 )
 
@@ -3014,10 +3025,11 @@ _r(
         "lower-case assignment `aws_secret_access_key = <40 characters>`. The same "
         "secret as the upper-case environment variable, `AWS_SECRET_ACCESS_KEY=<40 "
         "characters>`, is not reported, so a file that holds the secret without its "
-        "key ID is missed. In Markdown, a key shaped like a documentation stand-in (one "
-        "repeated character after the prefix, a run of `x`, REPLACE, YOUR, EXAMPLE, "
-        "PLACEHOLDER or CHANGEME in it, or the AWS IAM User Guide's example key) is skipped."
-        " A file over 1,000,000 bytes is not read."
+        "key ID is missed. The two example key pairs AWS publishes (the IAM User Guide's, "
+        "and the second profile in the AWS CLI User Guide's credentials file) are skipped in "
+        "every file."
+        + _FILLER_SKIPPED
+        + " A file over 1,000,000 bytes is not read."
     ),
 )
 
@@ -3041,7 +3053,10 @@ _r(
         "secret, such as the output of `openssl rand -hex 32`, tops out at 4 bits per "
         "character and is never reported. An unquoted YAML value (`SECRET_KEY: value` in a "
         "compose file) is not read, and neither is Markdown: read, they gave 23% and at most "
-        "56% precision on 1,527 YAML and 1,909 Markdown files from public MCP repositories."
+        "56% precision on 1,527 YAML and 1,909 Markdown files from public MCP repositories. "
+        "A value that clears the bar but is filler throughout (its quotes and a closing `;` or `,` "
+        "aside) is not reported: one that counts up in runs of letters and of digits "
+        "(`sk-abc123def456...`), or one of the example keys AWS publishes, as AAK-SECRET-003 skips them."
         " A file over 1,000,000 bytes is not read."
     ),
 )
@@ -3227,8 +3242,9 @@ _r(
         "Reads GitHub personal access tokens (`ghp_` classic, `github_pat_` "
         "fine-grained) and GitLab `glpat-` tokens. GitHub's other token types are not "
         "reported: OAuth (`gho_`), GitHub App user (`ghu_`) and installation (`ghs_`), "
-        "and refresh (`ghr_`) tokens. " + "In Markdown, a key shaped like a documentation stand-in (one repeated character after the prefix, a run of `x`, or REPLACE, YOUR, EXAMPLE, PLACEHOLDER or CHANGEME in it) is skipped."
-        " A file over 1,000,000 bytes is not read."
+        "and refresh (`ghr_`) tokens."
+        + _FILLER_SKIPPED
+        + " A file over 1,000,000 bytes is not read."
     ),
 )
 
