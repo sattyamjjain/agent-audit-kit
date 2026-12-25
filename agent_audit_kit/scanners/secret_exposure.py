@@ -30,7 +30,12 @@ from agent_audit_kit.scanners._helpers import (
     server_field_offsets,
     strip_jsonc,
 )
-from agent_audit_kit.scanners._mcp_dialects import bare_reference, parse as parse_mcp_config, server_maps
+from agent_audit_kit.scanners._mcp_dialects import (
+    bare_reference,
+    parse as parse_mcp_config,
+    reference_fallback,
+    server_maps,
+)
 
 # API key patterns
 ANTHROPIC_KEY = re.compile(r"sk-ant-[a-zA-Z0-9_-]{20,}")
@@ -227,6 +232,53 @@ def _is_filler(value: str) -> bool:
     if any(len(body) >= 2 * unit and body[unit:] == body[:-unit] for unit in range(1, _FILLER_UNIT + 1)):
         return True
     return _counts_up(body)
+
+
+#: The shortest fallback read as a key: AAK-SECRET-004's floor for a high-entropy value.
+FALLBACK_KEY_MIN = 16
+# One token of the characters keys are written in: no space, `:` or `<`, so a URL, a
+# `host:port`, a sentence and a `<your-key>` are not one.
+_ONE_WORD_RE = re.compile(r"[A-Za-z0-9_+/=.~-]+")
+_HAS_LETTER_RE = re.compile(r"[A-Za-z]")
+_HAS_DIGIT_RE = re.compile(r"[0-9]")
+_PATH_START_RE = re.compile(r"~?/|\.\.?/")
+# AAK-MCP-003's demo markers (`mcp_config._DEMO_MARKERS`), which mark a dummy under 40
+# characters; `tests/test_secret_exposure.py` holds the two tuples equal.
+_FALLBACK_DUMMY_MARKERS = ("test", "demo", "password", "1234", "abcd")
+
+
+def fallback_evidence(server_name: str, key: str) -> str:
+    """The evidence AAK-SECRET-007 and AAK-MCP-003 give a key written as a fallback;
+    the same text from both, so the engine stands AAK-SECRET-007 down on it."""
+    return f"Server '{server_name}' env.{key} = (hardcoded fallback key)"
+
+
+def key_fallback(value: str) -> tuple[str, str] | None:
+    """`(NAME, default)` when `value` is wholly one `${NAME:-default}` whose default
+    reads as a real key, else None.
+
+    The default is in the file whether or not the client expands it (Claude Code and
+    Gemini CLI use it whenever NAME is unset), so AAK-SECRET-007 and AAK-MCP-003 read
+    it as a literal, at a higher bar than a literal: a stand-in is far more common in a
+    fallback (`${KEY:-changeme}`, `${PW:-xxx}`, `${MEILI_KEY:-masterKey}`). It is read
+    as a key when it is at least `FALLBACK_KEY_MIN` characters of one token of key
+    characters, holds a letter and a digit, does not start as a path, is not filler or
+    a placeholder (`_is_filler`, `_is_placeholder`: the tests the prefix rules skip a
+    stand-in by) and, under 40 characters, holds none of AAK-MCP-003's demo markers.
+    """
+    found = reference_fallback(value)
+    if found is None:
+        return None
+    default = found[1]
+    if len(default) < FALLBACK_KEY_MIN or not _ONE_WORD_RE.fullmatch(default):
+        return None
+    if not (_HAS_LETTER_RE.search(default) and _HAS_DIGIT_RE.search(default)) or _PATH_START_RE.match(default):
+        return None
+    if _is_filler(default) or _is_placeholder(default):
+        return None
+    if len(default) < 40 and any(marker in default.lower() for marker in _FALLBACK_DUMMY_MARKERS):
+        return None
+    return found
 
 
 def _is_placeholder(value: str) -> bool:
@@ -538,7 +590,12 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
                 continue
             for key, value in env.items():
                 if MCP_ENV_SECRET_KEYS.search(key) and isinstance(value, str):
-                    if not re.match(r"^\$\{.+\}$", value) and value and not bare_reference(value, dialect):
+                    if key_fallback(value) is not None:
+                        # A `${NAME:-default}` whose default reads as a key: the key is in the file.
+                        unplaced.append((_make_finding(
+                            "AAK-SECRET-007", rel_path, fallback_evidence(server_name, key),
+                        ), server_name, key, value))
+                    elif not re.match(r"^\$\{.+\}$", value) and value and not bare_reference(value, dialect):
                         unplaced.append((_make_finding(
                             "AAK-SECRET-007", rel_path,
                             f"Server '{server_name}' env.{key} = (hardcoded value)",

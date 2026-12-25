@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "svc": {
+      "command": "node",
+      "args": [
+        "svc-server.js"
+      ],
+      "env": {
+        "SVC_TOKEN": "${SVC_TOKEN:-Kq7v9mP2xL4nRwT}",
+        "SVC_SECRET": "${SVC_SECRET:-kQvmPxLnRwZbTdYhJsWc}"
+      }
+    }
+  }
+}

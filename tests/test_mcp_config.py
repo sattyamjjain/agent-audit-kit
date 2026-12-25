@@ -942,3 +942,84 @@ def test_a_field_written_over_two_lines_keeps_the_line_it_had(tmp_path: Path) ->
             f'      "env": {{\n        "API_KEY":\n          "{_TOKEN_SHAPED}"\n      }}\n    }}\n  }}\n}}\n')
     (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
     assert _lines_by_rule(scan(tmp_path)[0]) == {"AAK-MCP-003": [("one", 7)], "AAK-MCP-005": [("one", 5)]}
+
+
+# ---------------------------------------------------------------------------
+# AAK-MCP-003 reads a key written as a `${NAME:-default}` fallback
+#
+# Claude Code and Gemini CLI use the default whenever NAME is unset, and it is in the
+# file whichever client reads it. The default is judged by `_could_be_credential`, as a
+# literal is, and must also read as a key (`secret_exposure.key_fallback`).
+# ---------------------------------------------------------------------------
+
+_KEY_IN_FALLBACK = ("Zq7Wm2Rt5Yp8Kd3N" * 2)[:24]
+
+
+def _fallback(default: str, name: str = "SVC_TOKEN") -> str:
+    return "${" + name + ":-" + default + "}"
+
+
+@pytest.mark.parametrize("rel", [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", "gemini-extension.json"])
+def test_mcp_003_reports_a_key_written_as_a_fallback(tmp_path: Path, rel: str) -> None:
+    assert _mcp_003_in(tmp_path, rel, _fallback(_KEY_IN_FALLBACK)) == [rel]
+
+
+def test_mcp_003_and_secret_007_give_a_fallback_key_the_same_evidence(tmp_path: Path) -> None:
+    """The engine stands AAK-SECRET-007 down on the literal AAK-MCP-003 reports in the
+    same file by the whole evidence, so the two must say the same."""
+    from agent_audit_kit.scanners import secret_exposure
+
+    _mcp_003_in(tmp_path, ".cursor/mcp.json", _fallback(_KEY_IN_FALLBACK))
+    found = {f.rule_id: f.evidence for f in scan(tmp_path)[0] + secret_exposure.scan(tmp_path)[0]
+             if f.rule_id in ("AAK-MCP-003", "AAK-SECRET-007")}
+    assert found == dict.fromkeys(("AAK-MCP-003", "AAK-SECRET-007"),
+                                  "Server 'svc' env.SVC_TOKEN = (hardcoded fallback key)")
+
+
+@pytest.mark.parametrize("default", [
+    "", "changeme", "xxx", "masterKey", "Kq7v9mP2xL4nRwT", "kQvmPxLnRwZbTdYhJsWc",
+    "abc123abc123abc123", "REPLACE_WITH_KEY_0193847", "<your-service-token-01>", "{{SVC_TOKEN_9}}x" * 2,
+    "test-" + _KEY_IN_FALLBACK, "/etc/keys/" + _KEY_IN_FALLBACK,
+])
+def test_mcp_003_skips_a_fallback_that_is_not_read_as_a_key(tmp_path: Path, default: str) -> None:
+    assert _mcp_003_in(tmp_path, ".mcp.json", _fallback(default)) == []
+
+
+@pytest.mark.parametrize("value", [_fallback(_KEY_IN_FALLBACK) + "-live", "pre-" + _fallback(_KEY_IN_FALLBACK)])
+def test_mcp_003_reads_only_a_whole_value_fallback(tmp_path: Path, value: str) -> None:
+    """Text beside the reference makes the value one that holds a reference, which
+    AAK-MCP-003 takes for a setting, as it did before it read fallbacks."""
+    assert _mcp_003_in(tmp_path, ".mcp.json", value) == []
+
+
+def test_mcp_003_reads_a_fallback_under_a_setting_name_as_it_reads_a_literal(tmp_path: Path) -> None:
+    """A name ending in `_ID` is a setting to AAK-MCP-003, whatever its value."""
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {"s": {"command": "node", "env": {
+        "SERVICE_KEY_ID": _fallback(_KEY_IN_FALLBACK, "SERVICE_KEY_ID"),
+        "SERVICE_KEY": _fallback(_KEY_IN_FALLBACK, "SERVICE_KEY"),
+    }}}}), encoding="utf-8")
+
+    assert [f.evidence for f in scan(tmp_path)[0] if f.rule_id == "AAK-MCP-003"] == [
+        "Server 's' env.SERVICE_KEY = (hardcoded fallback key)"]
+
+
+def test_a_compose_fallback_is_left_to_the_compose_rules(tmp_path: Path) -> None:
+    """AAK-DB-DEFAULT-CRED-001 and AAK-AUTH-PLACEHOLDER-KEY-001 read a compose
+    service's `${VAR:-x}`; neither MCP rule reads a compose file, so one value is never
+    reported by both kinds of rule."""
+    from agent_audit_kit.engine import run_scan
+
+    (tmp_path / "docker-compose.yml").write_text(
+        "services:\n  db:\n    image: postgres:16\n    ports:\n      - \"5432:5432\"\n"
+        "    environment:\n      POSTGRES_PASSWORD: ${PG_PASSWORD:-postgres}\n"
+        f"      API_KEY: {_fallback(_KEY_IN_FALLBACK, 'API_KEY')}\n"
+        "      SECRET_KEY: ${SECRET_KEY:-replace-me}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "compose.json").write_text(json.dumps({"services": {"db": {
+        "image": "postgres:16", "environment": {"API_KEY": _fallback(_KEY_IN_FALLBACK, "API_KEY")}}}}),
+        encoding="utf-8")
+
+    rules = sorted({f.rule_id for f in run_scan(tmp_path).findings})
+    assert "AAK-DB-DEFAULT-CRED-001" in rules and "AAK-AUTH-PLACEHOLDER-KEY-001" in rules
+    assert not {"AAK-MCP-003", "AAK-SECRET-007"} & set(rules)

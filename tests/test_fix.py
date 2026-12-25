@@ -1364,6 +1364,43 @@ class TestFixSecretEnvRef:
         assert _fix_secret_env_ref(path, tmp_path, dry_run=False) is None
         assert path.read_text() == text
 
+    _KEY = ("Zq7Wm2Rt5Yp8Kd3N" * 2)[:24]
+
+    def test_a_key_in_a_fallback_loses_the_fallback(self, tmp_path: Path) -> None:
+        """The reference keeps the variable it names, which need not be the JSON key;
+        a fallback the rule does not report (`changeme`, or under a name it does not
+        read) is left as it is."""
+        path = tmp_path / "mcp.json"
+        path.write_text(json.dumps({
+            "mcpServers": {"a": {"env": {"API_KEY": "${MY_TOKEN:-" + self._KEY + "}",
+                                         "OTHER_KEY": "${OTHER_KEY:-changeme}",
+                                         "WORKSPACE": "${WORKSPACE:-" + self._KEY + "}"}}},
+            "servers": {"b": {"env": {"API_KEY": "${MY_TOKEN:-" + self._KEY + "}"}}},
+        }))
+        action = _fix_secret_env_ref(path, tmp_path, dry_run=False)
+        assert action is not None and action.applied
+        assert json.loads(path.read_text()) == {
+            "mcpServers": {"a": {"env": {"API_KEY": "${MY_TOKEN}", "OTHER_KEY": "${OTHER_KEY:-changeme}",
+                                         "WORKSPACE": "${WORKSPACE:-" + self._KEY + "}"}}},
+            "servers": {"b": {"env": {"API_KEY": "${env:MY_TOKEN}"}}},
+        }
+        from agent_audit_kit.scanners.secret_exposure import scan as secret_scan
+        assert not [f for f in secret_scan(tmp_path)[0] if f.rule_id == "AAK-SECRET-007"]
+
+    def test_run_for_mcp_003_it_drops_only_the_fallbacks_mcp_003_reports(self, tmp_path: Path) -> None:
+        """A name ending in `_ID` is a setting to AAK-MCP-003, so its fallback stays."""
+        path = tmp_path / ".mcp.json"
+        path.write_text(json.dumps({"mcpServers": {"a": {"env": {
+            "SERVICE_KEY": "${SERVICE_KEY:-" + self._KEY + "}",
+            "SERVICE_KEY_ID": "${SERVICE_KEY_ID:-" + self._KEY + "}",
+        }}}}))
+        assert _fix_secret_env_ref(path, tmp_path, dry_run=False, rule_id="AAK-MCP-003") is not None
+        assert json.loads(path.read_text())["mcpServers"]["a"]["env"] == {
+            "SERVICE_KEY": "${SERVICE_KEY}", "SERVICE_KEY_ID": "${SERVICE_KEY_ID:-" + self._KEY + "}",
+        }
+        from agent_audit_kit.scanners.mcp_config import scan as mcp_scan
+        assert not [f for f in mcp_scan(tmp_path)[0] if f.rule_id == "AAK-MCP-003"]
+
 
 # ---------------------------------------------------------------------------
 # A dry run lists what a real run does (#1060)

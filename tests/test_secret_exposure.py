@@ -1879,3 +1879,99 @@ def test_aak_fix_rewrites_a_literal_both_rules_report_once(tmp_path: Path, monke
     }
     assert _secret_rows(tmp_path) == []
     assert _secret_rows(tmp_path) == []
+
+
+# ---------------------------------------------------------------------------
+# AAK-SECRET-007 reads a key written as a `${NAME:-default}` fallback
+#
+# Claude Code and Gemini CLI use the default whenever NAME is unset, and every other
+# client passes the text on as written, so a key in the default is in the file. The
+# rule took any `${...}` for a reference. A default is read as a key only at a higher
+# bar than a literal (`key_fallback`), since a stand-in is far more common there.
+# ---------------------------------------------------------------------------
+
+_FALLBACK_KEY = _varied(24)
+_FALLBACK_EVIDENCE = "Server 'svc' env.SVC_TOKEN = (hardcoded fallback key)"
+
+
+def _fallback(default: str, name: str = "SVC_TOKEN") -> str:
+    return "${" + name + ":-" + default + "}"
+
+
+def _secret_007_evidence(root: Path) -> list[tuple[str, str]]:
+    return [(f.file_path, f.evidence) for f in scan(root)[0] if f.rule_id == "AAK-SECRET-007"]
+
+
+@pytest.mark.parametrize("rel", ["claude_desktop_config.json", ".cursor/mcp.json", ".vscode/mcp.json",
+                                 "gemini-extension.json", ".gemini/settings.json"])
+def test_secret_007_reports_a_key_written_as_a_fallback(tmp_path: Path, rel: str) -> None:
+    _env_literal_config(tmp_path, rel, _fallback(_FALLBACK_KEY))
+
+    assert _secret_007_evidence(tmp_path) == [(rel, _FALLBACK_EVIDENCE)]
+
+
+@pytest.mark.parametrize("value", [
+    _fallback(""), _fallback("changeme"), _fallback("xxx"), _fallback("masterKey"),
+    _fallback("Kq7v9mP2xL4nRwT"),                    # 15 characters: under the floor
+    _fallback("kQvmPxLnRwZbTdYhJsWc"),               # letters alone
+    _fallback("40817356029174835102"),               # digits alone
+    _fallback("abc123abc123abc123"),                 # filler: counts up
+    _fallback("REPLACE_WITH_KEY_0193847"),           # a placeholder word
+    _fallback("AKIA" "IOSFODNN7EXAMPLE"),            # a documented example
+    _fallback("test-" + _varied(20)),                # a demo marker under 40 characters
+    _fallback("/etc/keys/" + _varied(16)),           # a path
+    _fallback("https://keys.example.invalid/" + _varied(16)),  # a URL: `:` is not a key character
+    _fallback(_varied(8) + " " + _varied(12)),       # two words
+    "${A}" + _fallback(_FALLBACK_KEY),               # beside another reference
+    "${SVC_TOKEN-" + _FALLBACK_KEY + "}",            # another modifier
+    "${SVC_TOKEN:=" + _FALLBACK_KEY + "}",
+])
+def test_secret_007_skips_a_fallback_that_is_not_read_as_a_key(tmp_path: Path, value: str) -> None:
+    _env_literal_config(tmp_path, "claude_desktop_config.json", value)
+
+    assert _secret_007_evidence(tmp_path) == []
+
+
+def test_secret_007_reads_text_after_a_fallback_as_a_literal(tmp_path: Path) -> None:
+    """Only a whole value is a fallback: with text after it, the value is the literal it
+    was before this rule read fallbacks."""
+    _env_literal_config(tmp_path, "claude_desktop_config.json", _fallback(_FALLBACK_KEY) + "-live")
+
+    assert _secret_007_evidence(tmp_path) == [
+        ("claude_desktop_config.json", "Server 'svc' env.SVC_TOKEN = (hardcoded value)")]
+
+
+def test_secret_007_places_each_fallback_key_on_its_own_servers_line(tmp_path: Path) -> None:
+    """A fallback key is placed as a literal is: two servers with the same variable
+    each take the line of their own `env` entry, not the first one's."""
+    value = _fallback(_FALLBACK_KEY)
+    text = json.dumps({"mcpServers": {name: {"command": "node", "env": {"SVC_TOKEN": value}}
+                                      for name in ("one", "two")}}, indent=2)
+    (tmp_path / ".cursor").mkdir()
+    (tmp_path / ".cursor" / "mcp.json").write_text(text, encoding="utf-8")
+    lines = [i for i, line in enumerate(text.splitlines(), 1) if '"SVC_TOKEN"' in line]
+
+    found = sorted((f.evidence, f.line_number) for f in scan(tmp_path)[0] if f.rule_id == "AAK-SECRET-007")
+    assert found == [("Server 'one' env.SVC_TOKEN = (hardcoded fallback key)", lines[0]),
+                     ("Server 'two' env.SVC_TOKEN = (hardcoded fallback key)", lines[1])]
+
+
+@pytest.mark.parametrize(("default", "key"), [
+    (_varied(secret_exposure.FALLBACK_KEY_MIN - 1), False),
+    (_varied(secret_exposure.FALLBACK_KEY_MIN), True),
+    ("test" + _varied(35), False),                   # 39 characters with a demo marker
+    ("test" + _varied(36), True),                    # 40: the marker no longer marks a dummy
+])
+def test_the_fallback_key_bars_sit_at_their_stated_edges(default: str, key: bool) -> None:
+    assert (secret_exposure.key_fallback(_fallback(default)) is not None) is key
+
+
+def test_a_fallback_key_comes_back_with_the_variable_it_reads() -> None:
+    assert secret_exposure.key_fallback(_fallback(_FALLBACK_KEY, "MY_TOKEN")) == ("MY_TOKEN", _FALLBACK_KEY)
+    assert secret_exposure.key_fallback(_FALLBACK_KEY) is None
+
+
+def test_the_fallback_dummy_markers_are_mcp_003s() -> None:
+    from agent_audit_kit.scanners import mcp_config
+
+    assert secret_exposure._FALLBACK_DUMMY_MARKERS == mcp_config._DEMO_MARKERS
