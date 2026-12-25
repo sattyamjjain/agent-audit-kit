@@ -28,16 +28,25 @@ given a tool argument.
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 import re
 from pathlib import Path
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners import _taint
 from agent_audit_kit.scanners._helpers import in_skip_dir, make_finding, read_text_refusing, refuse
 from agent_audit_kit.scanners._taint import _rust
 
 FALLBACK_TAG = "[pattern match: install agent-audit-kit[taint] for data-flow analysis]"
 UNRECOGNISED_TAG = "[pattern match: no tool registration the data-flow check recognises]"
+
+# AAK-TAINT-001 says a tool's input reaches a shell. A pattern finding shows a
+# command built from a `format!` string in an rmcp file, not where the string's
+# values come from, so it reports one level below the data-flow arm's CRITICAL,
+# as the TypeScript arm's pattern findings do.
+_SHELL_RULE = "AAK-TAINT-001"
+_PATTERN_SHELL_SEVERITY = Severity.HIGH
 
 # ---- Dangerous sink patterns mapped to AAK-TAINT rules ----
 #
@@ -96,19 +105,28 @@ def _flow_evidence(flow: _taint.Flow, lines: list[str]) -> str:
 
 def _patterns(source: str, rel_path: str, tag: str) -> list[Finding]:
     findings: list[Finding] = []
+    # One lowered AAK-TAINT-001 finding per file, copied for each line (see
+    # typescript_pattern_scan's `_PatternShellFindings`).
+    lowered: Finding | None = None
     for line_no, line in enumerate(source.splitlines(), 1):
         # Skip comment-only lines
         stripped = line.lstrip()
         if stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
             continue
         for pattern, rule_id, description in _DANGEROUS_SINKS:
-            if pattern.search(line):
-                findings.append(make_finding(
-                    rule_id,
-                    rel_path,
-                    f"{description} (line {line_no}): {line.strip()[:120]} {tag}",
-                    line_no,
-                ))
+            if not pattern.search(line):
+                continue
+            evidence = f"{description} (line {line_no}): {line.strip()[:120]} {tag}"
+            if rule_id == _SHELL_RULE:
+                if lowered is None:
+                    lowered = dataclasses.replace(make_finding(rule_id, rel_path, ""), severity=_PATTERN_SHELL_SEVERITY)
+                finding = copy.copy(lowered)
+                finding.evidence = evidence
+                finding.line_number = line_no
+                finding.related_locations = []
+                findings.append(finding)
+            else:
+                findings.append(make_finding(rule_id, rel_path, evidence, line_no))
     return findings
 
 

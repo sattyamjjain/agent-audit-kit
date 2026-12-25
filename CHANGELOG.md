@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- An AAK-TAINT-001 finding from a pattern match is HIGH, where it was CRITICAL. A pattern shows that a file which looks like an MCP server starts a process, not that a tool's input reaches it, so only a data-flow finding is CRITICAL now. This covers TypeScript and JavaScript, with or without the `taint` extra, and Rust. The TypeScript and JavaScript patterns also no longer report a `child_process` call whose command and arguments are all written out as strings. On 16 vendors' MCP server repositories the rule's 43 CRITICAL findings on main, all from patterns, become 34 HIGH.
 - AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
 
 ### Fixed

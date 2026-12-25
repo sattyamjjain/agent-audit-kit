@@ -148,6 +148,10 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
 
 - With the grammar installed, data-flow findings replace the regex findings for the same sink
   ([why](../decisions/2026-12-06-data-flow-replaces-regex-for-same-sink.md)).
+- An AAK-TAINT-001 pattern finding (TypeScript, JavaScript or Rust, with or without the grammar) is HIGH, and
+  a data-flow one CRITICAL. The TypeScript and JavaScript pattern arm skips a `child_process` call whose command
+  and arguments are written out in full (`spawnSync("docker", ["info"])`)
+  ([why](../decisions/2026-12-25-taint-001-pattern-findings-report-high.md)).
 - New-language arms do not gate a build until their precision is measured
   ([why](../decisions/2026-12-06-precision-bars-before-a-held-rule-gates.md)). The TypeScript and Rust data-flow
   arms gate, because they replaced regex arms that already gated

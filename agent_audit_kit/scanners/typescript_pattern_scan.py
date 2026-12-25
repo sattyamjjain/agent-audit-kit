@@ -26,12 +26,14 @@ For the Python taint analyzer, see `scanners/taint_analysis.py`.
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners import _taint
 from agent_audit_kit.scanners._helpers import kept_dirs, make_finding, read_text_refusing, refuse
 from agent_audit_kit.scanners._taint import _ts as _ts_flow
@@ -283,7 +285,7 @@ _CP_DESTRUCTURE_RE = re.compile(
 )
 _CP_MEMBER_RE = re.compile(
     rf"(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{_CP_LOAD_P}"
-    r"\s*\??\.\s*(?:exec|execSync|spawn|spawnSync)\b"
+    r"\s*\??\.\s*(exec|execSync|spawn|spawnSync)\b"
 )
 # One item of such a list, matched stripped (`exec`, `spawn: run`,
 # `execSync as sh`): with a `\s*` at either end as well as around the separator,
@@ -297,13 +299,13 @@ _THIS_CALL_RE = re.compile(r"\bthis\s*\.\s*([A-Za-z_$][\w$]*)\s*\??\.\s*([A-Za-z
 # module in parentheses, `(await import('child_process')).exec(...)`.
 _CP_REQUIRE_CALL_RE = re.compile(
     rf"(?:\brequire\s*\(\s*{_CP_MODULE}\s*\)|\(\s*{_CP_LOAD}\s*\))"
-    r"\s*\??\.\s*(?:exec|execSync|spawn|spawnSync)\s*\("
+    r"\s*\??\.\s*(exec|execSync|spawn|spawnSync)\s*\("
 )
 # A call split across two lines at its dot: the receiver ends one line and
 # `.exec(cmd)` starts the next (the layout formatters give a long chain), or
 # `cp.` ends one and `exec(cmd)` starts the next.
-_LEADING_DOT_CALL_RE = re.compile(r"\s*\??\.\s*(?:exec|execSync|spawn|spawnSync)\s*\(")
-_LEADING_CALL_RE = re.compile(r"\s*(?:exec|execSync|spawn|spawnSync)\s*\(")
+_LEADING_DOT_CALL_RE = re.compile(r"\s*\??\.\s*(exec|execSync|spawn|spawnSync)\s*\(")
+_LEADING_CALL_RE = re.compile(r"\s*(exec|execSync|spawn|spawnSync)\s*\(")
 _TRAILING_RECEIVER_RE = re.compile(
     rf"(?:(?<![\w$.])([A-Za-z_$][\w$]*)|\bthis\s*\.\s*([A-Za-z_$][\w$]*)"
     rf"|\brequire\s*\(\s*{_CP_MODULE}\s*\))\Z"
@@ -325,53 +327,62 @@ class _ChildProcessSink:
     Each call's names are looked up in a set. They used to be joined into one
     alternation that every position of every line tried in turn, so 10,000
     bound names took 37 times as long as 1,000.
+
+    `names` maps each name bound to a method to the method, so a call under a
+    renamed import (`const { spawnSync: run }`) is read as the method it is.
     """
 
-    def __init__(self, receivers: frozenset[str], names: frozenset[str], this_receivers: frozenset[str]) -> None:
+    def __init__(self, receivers: frozenset[str], names: dict[str, str], this_receivers: frozenset[str]) -> None:
         self.receivers = receivers
         self.names = names
         self.this_receivers = this_receivers
 
-    def search(self, line: str) -> bool:
-        if _CP_REQUIRE_CALL_RE.search(line):
-            return True
+    def calls(self, line: str) -> list[tuple[int, str]]:
+        """Each call on `line`, in order: the offset just past its `(` and its method."""
+        found = [(m.end(), m.group(1)) for m in _CP_REQUIRE_CALL_RE.finditer(line)]
         for m in _CALL_RE.finditer(line):
             name, method = m.group(1), m.group(2)
             if method is None:
                 if name in self.names:
-                    return True
+                    found.append((m.end(), self.names[name]))
             elif method in _CP_METHODS and name in self.receivers:
-                return True
+                found.append((m.end(), method))
         if self.this_receivers:
             for m in _THIS_CALL_RE.finditer(line):
                 if m.group(2) in _CP_METHODS and m.group(1) in self.this_receivers:
-                    return True
-        return False
+                    found.append((m.end(), m.group(2)))
+        return sorted(set(found))
 
-    def continues(self, before: str, line: str) -> bool:
-        """Whether `line` finishes a call the code line `before` began on a receiver:
-        `cp` then `.exec(cmd)`, or `cp.` then `exec(cmd)`."""
+    def continued(self, before: str, line: str) -> tuple[int, str] | None:
+        """The call `line` finishes, which the code line `before` began on a
+        receiver (`cp` then `.exec(cmd)`, or `cp.` then `exec(cmd)`): the offset
+        just past its `(` and its method, or None."""
         tail = before.rstrip()
         if tail.endswith("."):
-            if not _LEADING_CALL_RE.match(line):
-                return False
+            call = _LEADING_CALL_RE.match(line)
+            if call is None:
+                return None
             tail = tail[:-1].rstrip("?").rstrip()
-        elif not _LEADING_DOT_CALL_RE.match(line):
-            return False
+        else:
+            call = _LEADING_DOT_CALL_RE.match(line)
+            if call is None:
+                return None
         m = _TRAILING_RECEIVER_RE.search(tail)
         if m is None:
-            return False
+            return None
         if m.group(1) is not None:
-            return m.group(1) in self.receivers
-        if m.group(2) is not None:
-            return m.group(2) in self.this_receivers
-        return True
+            bound = m.group(1) in self.receivers
+        elif m.group(2) is not None:
+            bound = m.group(2) in self.this_receivers
+        else:
+            bound = True
+        return (call.end(), call.group(1)) if bound else None
 
 
 def _child_process_sink(source: str) -> _ChildProcessSink:
     """The names `source` binds to child_process, and to its exec and spawn calls."""
     receivers = {"child_process"}
-    names: set[str] = set()
+    names: dict[str, str] = {}
 
     def take(body: str) -> None:
         for item in body.split(","):
@@ -380,7 +391,7 @@ def _child_process_sink(source: str) -> _ChildProcessSink:
                 continue
             name, alias = parts.group(1), parts.group(2)
             if name in _CP_METHODS:
-                names.add(alias or name)
+                names[alias or name] = name
             elif name == "default" and alias:
                 receivers.add(alias)
 
@@ -388,12 +399,159 @@ def _child_process_sink(source: str) -> _ChildProcessSink:
         receivers.add(next(g for g in m.groups() if g is not None))
     for m in _CP_NAMED_RE.finditer(source):
         take(next(g for g in m.groups() if g is not None))
-    names.update(m.group(1) for m in _CP_MEMBER_RE.finditer(source))
+    names.update((m.group(1), m.group(2)) for m in _CP_MEMBER_RE.finditer(source))
     for m in _CP_DESTRUCTURE_RE.finditer(source):
         if m.group(2) in receivers:
             take(m.group(1))
     this_receivers = frozenset(m.group(1) for m in _CP_THIS_ALIAS_RE.finditer(source))
-    return _ChildProcessSink(frozenset(receivers), frozenset(names), this_receivers)
+    return _ChildProcessSink(frozenset(receivers), names, this_receivers)
+
+
+# ---- AAK-TAINT-001: a call that runs a command written out in full ----
+#
+# The pattern arm traces nothing, so it cannot say a tool's input reaches the
+# call. What it can see is a call that leaves the input no way in: one whose
+# command is a string the file writes out and, for `spawn` and `spawnSync`, whose
+# argument list is absent or an array of such strings. On sixteen vendors' MCP
+# server repositories every one of its 43 findings was in a file that read as an
+# MCP server only because it called Node's own `http` or `net` `createServer`,
+# and most ran a fixed command: `spawnSync("docker", ["info"])`,
+# `execSync("pnpm build", { cwd })`. Those are not reported now.
+#
+# A string is written out when it is quoted on one line or is a template literal
+# with no `${...}`; `process.execPath`, the running Node binary, is a fixed
+# program too. Options are not read (`{ cwd }`, `{ shell: true }`), so a fixed
+# program fed the caller's text on stdin (`execSync("sh", { input: command })`)
+# is missed, as the Python arm's stdin case is. Anything else, a name, a spread,
+# a `+` or a call, reads as a value the call does not fix, and the call is
+# reported.
+_BLANK_RE = re.compile(r"\s*")
+_LINE_COMMENT_RE = re.compile(r"[^\n]*")
+_BLOCK_COMMENT_END_RE = re.compile(r"\*/")
+# A quoted string's body on one line, and a template literal's up to its end or
+# its first `${`. Each alternative starts on characters no other one does, so
+# the engine never has two ways to read a character.
+_QUOTED_BODY_RE = {
+    '"': re.compile(r'(?:[^"\\\n]|\\[^\n])*'),
+    "'": re.compile(r"(?:[^'\\\n]|\\[^\n])*"),
+}
+_TEMPLATE_BODY_RE = re.compile(r"(?:[^`\\$]|\\[\s\S]|\$(?!\{))*")
+_EXEC_PATH_RE = re.compile(r"process\s*\.\s*execPath")
+# The methods whose second argument is options or a callback, never argv.
+_COMMAND_STRING_METHODS = frozenset({"exec", "execSync"})
+
+
+def _run_end(pattern: re.Pattern[str], source: str, i: int) -> int:
+    """Where a run of `pattern`, which may be empty, ends from `i`."""
+    run = pattern.match(source, i)
+    return i if run is None else run.end()
+
+
+def _skip_blank(source: str, i: int) -> int:
+    """`i` moved past blanks and comments; the end of `source` for an unclosed `/*`."""
+    while True:
+        i = _run_end(_BLANK_RE, source, i)
+        if source.startswith("//", i):
+            i = _run_end(_LINE_COMMENT_RE, source, i)
+        elif source.startswith("/*", i):
+            end = _BLOCK_COMMENT_END_RE.search(source, i + 2)
+            if end is None:
+                return len(source)
+            i = end.end()
+        else:
+            return i
+
+
+def _string_end(source: str, i: int) -> tuple[bool, int]:
+    """Whether a string is written out at `i`, and where reading it stopped."""
+    quote = source[i:i + 1]
+    if quote in _QUOTED_BODY_RE:
+        end = _run_end(_QUOTED_BODY_RE[quote], source, i + 1)
+    elif quote == "`":
+        end = _run_end(_TEMPLATE_BODY_RE, source, i + 1)
+    else:
+        return False, i
+    if source.startswith(quote, end):
+        return True, end + 1
+    return False, end
+
+
+def _fixed_call(source: str, start: int, method: str) -> tuple[bool, int]:
+    """Whether the call whose arguments begin at `start` runs a command written
+    out in full, and where reading its arguments stopped.
+
+    Reading stops at the first token that settles it, so it never goes past the
+    command, and for `spawn` and `spawnSync` the argument list, and the token
+    after them.
+    """
+    i = _skip_blank(source, start)
+    program = _EXEC_PATH_RE.match(source, i)
+    if program is not None:
+        i = program.end()
+    else:
+        written, i = _string_end(source, i)
+        if not written:
+            return False, i
+    i = _skip_blank(source, i)
+    if source.startswith(")", i):
+        return True, i + 1
+    if not source.startswith(",", i):
+        return False, i
+    if method in _COMMAND_STRING_METHODS:
+        return True, i + 1
+    i = _skip_blank(source, i + 1)
+    if source.startswith((")", "{"), i):
+        return True, i + 1
+    if not source.startswith("[", i):
+        return False, i
+    i += 1
+    while True:
+        i = _skip_blank(source, i)
+        if source.startswith("]", i):
+            break
+        written, i = _string_end(source, i)
+        if not written:
+            return False, i
+        i = _skip_blank(source, i)
+        if source.startswith(",", i):
+            i += 1
+        elif not source.startswith("]", i):
+            return False, i
+    i = _skip_blank(source, i + 1)
+    return source.startswith((",", ")"), i), i + 1
+
+
+class _FixedCalls:
+    """Which child_process calls in one file run a command written out in full.
+
+    Calls are judged in the order they appear, and a call whose arguments begin
+    where an earlier call's reading already went (one written inside an earlier
+    call's string, which the line patterns cannot tell from code) is reported
+    as before, unread. No character is read for two calls, so a file of calls
+    each nested in the last's arguments costs what one reading of it costs.
+    """
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+        self.starts: list[int] = []
+        offset = 0
+        for chunk in source.splitlines(keepends=True):
+            self.starts.append(offset)
+            offset += len(chunk)
+        self.read_to = 0
+
+    def all_fixed(self, line_no: int, calls: list[tuple[int, str]]) -> bool:
+        """Whether every call on line `line_no` (1-based) is fixed. The first that
+        is not settles the line, and the calls after it are not read."""
+        base = self.starts[line_no - 1]
+        for offset, method in calls:
+            start = base + offset
+            if start < self.read_to:
+                return False
+            fixed, self.read_to = _fixed_call(self.source, start, method)
+            if not fixed:
+                return False
+        return True
 
 
 def _is_bundle(name: str, source: str) -> bool:
@@ -433,6 +591,38 @@ def _is_bundle(name: str, source: str) -> bool:
 # What a pattern-arm finding says about the arm that did not run.
 _FALLBACK_TAG = "[pattern match: install agent-audit-kit[taint] for data-flow analysis]"
 _UNRECOGNISED_TAG = "[pattern match: no tool registration the data-flow check recognises]"
+
+# AAK-TAINT-001 says a tool's input reaches a shell. The pattern arm shows only
+# that a file which looks like an MCP server starts a process with a value the
+# call does not fix, so its finding reports one level below the data-flow arm's
+# CRITICAL: still a finding to read, no longer one that fails a default build.
+_PATTERN_SHELL_SEVERITY = Severity.HIGH
+
+
+class _PatternShellFindings:
+    """One file's AAK-TAINT-001 pattern findings, at `_PATTERN_SHELL_SEVERITY`.
+
+    The severity is lowered once per file, on one finding, and each line's
+    finding is a shallow copy of it given its own evidence, line and related
+    locations; the evidence is masked as it is set. Built per line and then
+    lowered, each finding was constructed twice, and a file of 27,500 such calls
+    took 13% longer to scan than it did at CRITICAL: 3.80 s of CPU time against
+    3.36 s. As copies it takes 3.57 s.
+    """
+
+    def __init__(self, rel_path: str) -> None:
+        self.rel_path = rel_path
+        self.lowered: Finding | None = None
+
+    def at(self, evidence: str, line_no: int) -> Finding:
+        if self.lowered is None:
+            finding = make_finding(_SUPERSEDED_RULE, self.rel_path, "")
+            self.lowered = dataclasses.replace(finding, severity=_PATTERN_SHELL_SEVERITY)
+        finding = copy.copy(self.lowered)
+        finding.evidence = evidence
+        finding.line_number = line_no
+        finding.related_locations = []
+        return finding
 
 
 def _flows(source: str, rel_path: str, path: Path | None) -> list[_taint.Flow] | None:
@@ -535,30 +725,38 @@ def _scan_file(
     tag = _UNRECOGNISED_TAG if _taint.available() else _FALLBACK_TAG
 
     cp_sink = _child_process_sink(source)
-    sinks: list[tuple[re.Pattern[str] | _ChildProcessSink, str, str]] = [
-        (cp_sink if rule_id == "AAK-TAINT-001" else pattern, rule_id, description)
-        for pattern, rule_id, description in _DANGEROUS_SINKS
-        if not (is_js and rule_id in _TS_ONLY_RULES)
-    ]
-    # Lines that finish a child_process call the code line before them began.
-    continued: set[int] = set()
+    fixed = _FixedCalls(source)
+    shell_findings = _PatternShellFindings(rel_path)
+    # The call each line finishes that the code line before it began. That line
+    # is kept with its trailing blanks cut once: cut again for each line after it,
+    # one line of 160,000 trailing blanks and as many blank lines took 10 s.
+    continued: dict[int, tuple[int, str]] = {}
     before = ""
     for line_no, line in code:
-        if before and cp_sink.continues(before, line):
-            continued.add(line_no)
+        call = cp_sink.continued(before, line) if before else None
+        if call is not None:
+            continued[line_no] = call
         if line.strip():
-            before = line
+            before = line.rstrip()
     for line_no, line in code:
-        for pattern, rule_id, description in sinks:
-            if rule_id == _SUPERSEDED_RULE and line_no in owned:
+        for pattern, rule_id, description in _DANGEROUS_SINKS:
+            if is_js and rule_id in _TS_ONLY_RULES:
                 continue
-            if pattern.search(line) or (pattern is cp_sink and line_no in continued):
-                findings.append(make_finding(
-                    rule_id,
-                    rel_path,
-                    f"{description} (line {line_no}): {line.strip()[:120]} {tag}",
-                    line_no,
-                ))
+            if rule_id == _SUPERSEDED_RULE:
+                if line_no in owned:
+                    continue
+                calls = cp_sink.calls(line)
+                if line_no in continued:
+                    calls = sorted({continued[line_no], *calls})
+                if not calls or fixed.all_fixed(line_no, calls):
+                    continue
+            elif not pattern.search(line):
+                continue
+            evidence = f"{description} (line {line_no}): {line.strip()[:120]} {tag}"
+            if rule_id == _SUPERSEDED_RULE:
+                findings.append(shell_findings.at(evidence, line_no))
+            else:
+                findings.append(make_finding(rule_id, rel_path, evidence, line_no))
 
     return findings
 

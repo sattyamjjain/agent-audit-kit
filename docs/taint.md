@@ -37,7 +37,12 @@ more, the Go and Rust grammars 2.5 MB more, and the Ruby and PHP grammars
 Without it, the TypeScript and JavaScript arms fall back to sink patterns:
 every `eval(`, `child_process.exec(` or interpolated `.query(` in a file that
 looks like an MCP server is reported, whether or not a tool argument reaches
-it. Each finding says which arm ran, and so does the scan (below).
+it. A `child_process` call that runs a command written out in full
+(`spawnSync("docker", ["info"])`, `execSync("pnpm build", { cwd })`) leaves a
+tool argument no way in and is not reported, and an AAK-TAINT-001 pattern
+finding is HIGH, not the rule's CRITICAL, because it cannot show that a tool
+argument reaches the call. Each finding says which arm ran, and so does the
+scan (below).
 
 ## Sources: what counts as a tool argument
 
@@ -222,7 +227,8 @@ block is a sink: it says nothing about where a tool's input goes. A file the
 engine does not decide (no grammar, or no handler it recognises) gets the sink
 patterns it had before: `Command::new` or `.arg` given a `format!` string, and a
 `sql!`, `query!` or `query_as!` macro given one or a concatenation, on the
-call's own line.
+call's own line. An AAK-TAINT-001 pattern finding there is HIGH, as in
+TypeScript.
 
 ## Java, Kotlin and C#: scope and fallback
 
@@ -429,7 +435,9 @@ NOTE when such files exist but the grammar is missing.
 ## Gating
 
 AAK-TAINT-001 to -005 gate builds as they did before the engine: their ids are
-not new. The TypeScript arm of AAK-TAINT-004 and the Rust arms of AAK-TAINT-003
+not new. An AAK-TAINT-001 pattern finding, in TypeScript, JavaScript or Rust,
+reports HIGH, so it fails a build run with `--fail-on high` and not one at the
+default `--fail-on critical`; a data-flow finding stays CRITICAL. The TypeScript arm of AAK-TAINT-004 and the Rust arms of AAK-TAINT-003
 and -004 are the parts new to a rule; the Rust arm replaces the Rust patterns
 on the same ids, as the TypeScript arm did.
 
