@@ -38,8 +38,10 @@ Without it, the TypeScript and JavaScript arms fall back to sink patterns:
 every `eval(`, `child_process.exec(` or interpolated `.query(` in a file that
 looks like an MCP server is reported, whether or not a tool argument reaches
 it. A `child_process` call that runs a command written out in full
-(`spawnSync("docker", ["info"])`, `execSync("pnpm build", { cwd })`) leaves a
-tool argument no way in and is not reported, and an AAK-TAINT-001 pattern
+(`spawnSync("docker", ["info"])`, `execSync("pnpm build", { cwd })`), or a
+path built from the module's own location by `path`, `url` or `new URL`
+(`spawnSync(process.execPath, [join(__dirname, "cli.js")])`), leaves a tool
+argument no way in and is not reported, and an AAK-TAINT-001 pattern
 finding is HIGH, not the rule's CRITICAL, because it cannot show that a tool
 argument reaches the call. Each finding says which arm ran, and so does the
 scan (below).
@@ -54,7 +56,7 @@ same file defines (`.bind(this)` included).
 |---|---|---|
 | MCP TypeScript SDK | `server.registerTool(name, config, handler)` | the handler's first parameter, when `config` declares an `inputSchema` |
 | MCP TypeScript SDK | `server.tool(name, [description], schema, [annotations], handler)` | the handler's first parameter, when a schema sits before it |
-| MCP TypeScript SDK, low level | `server.setRequestHandler(CallToolRequestSchema, handler)` | `request.params.arguments` only, not the tool name |
+| MCP TypeScript SDK, low level | `server.setRequestHandler(CallToolRequestSchema, handler)`, or SDK 2.x's `server.setRequestHandler("tools/call", handler)` | `request.params.arguments` only, not the tool name |
 | MCP TypeScript SDK, resources | `server.registerResource(name, new ResourceTemplate(...), meta, handler)`, `server.resource(name, template, handler)` | the handler's second parameter, the template's variables |
 | FastMCP | `server.addTool({ execute })` | `execute`'s first parameter |
 | Vercel AI SDK | `tool({ execute })`, `tool` imported from `ai` | `execute`'s first parameter |
@@ -397,13 +399,18 @@ A file with no registration the engine recognises (its handlers registered in
 another file, or through a wrapper of the project's own) is read by the
 pattern arm instead, and its findings say so.
 
-The pattern arm takes a TypeScript file for an MCP server when it names
-`McpServer` (in any case) or `@tool`, or names `createServer` beside an import
-of the SDK's server modules, a registered tool (`server.tool(`,
+The pattern arm takes a TypeScript file for an MCP server when it names the
+class `McpServer` (spelled so, or `MCPServer`) or `@tool`, or names
+`createServer`, or `McpServer` in another case, beside an import of the SDK's
+server modules (1.x's `@modelcontextprotocol/sdk/server/...`, or 2.x's
+`@modelcontextprotocol/server`, its HTTP middleware `@modelcontextprotocol/node`,
+`/express`, `/hono` and `/fastify`, or `@modelcontextprotocol/server-legacy`), a
+registered tool (`server.tool(`,
 `server.registerTool(`) or a `CallToolRequestSchema` handler. `createServer`
-alone is Node's `http.createServer` and `net.createServer` too, and on 16
-vendors' MCP server repositories every file it let in alone was a test, a
-script or a CLI, none a server. A JavaScript file needs one of those three
+alone is Node's `http.createServer` and `net.createServer` too, and `mcpServer`
+alone any variable or property: on 16 vendors' MCP server repositories every
+file either word let in alone was a test, a script, a CLI or a module that
+registers no tool, none a server. A JavaScript file needs one of those three
 markers.
 
 ## Caps

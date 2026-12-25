@@ -346,6 +346,16 @@ def test_node_create_server_alone_does_not_make_a_typescript_server(tmp_path: Pa
     'server.tool("calc", {}, async () => ({}));',
     'server.registerTool("calc", { inputSchema }, async () => ({}));',
     "server.setRequestHandler(CallToolRequestSchema, async (request) => ({}));",
+    # SDK 2.x's server package, whose root and subpaths replace `sdk/server/...`.
+    'import { Server } from "@modelcontextprotocol/server";',
+    "import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';",
+    'const { Server } = require("@modelcontextprotocol/server");',
+    'const sdk = await import("@modelcontextprotocol/server");',
+    # Its HTTP middleware and its frozen copy of 1.x's SSE transport and OAuth
+    # helpers, which 1.x kept under `sdk/server/` too.
+    'import { toNodeHandler } from "@modelcontextprotocol/node";',
+    'import { createMcpExpressApp } from "@modelcontextprotocol/express";',
+    "import { SSEServerTransport } from '@modelcontextprotocol/server-legacy/sse';",
 ])
 def test_create_server_beside_an_mcp_marker_is_still_a_typescript_server(tmp_path: Path, marker: str) -> None:
     (tmp_path / "server.ts").write_text(
@@ -356,12 +366,83 @@ def test_create_server_beside_an_mcp_marker_is_still_a_typescript_server(tmp_pat
 
 @pytest.mark.parametrize("text", [
     'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";',
-    "const mcpServer = buildServer();",
+    'const server = new McpServer({ name: "calc", version: "1.0.0" });',
+    "export function registerTools(server: McpServer) {}",
+    'import { MCPServer } from "mcp-framework";',
     "@tool()\nexport class Calc {}",
+    "@Tool()\nexport class Calc {}",
 ])
 def test_mcp_server_or_tool_alone_still_makes_a_typescript_server(tmp_path: Path, text: str) -> None:
     (tmp_path / "server.ts").write_text(text + "\neval(code);\n", encoding="utf-8")
     assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-002"]
+
+
+# `McpServer` was matched in any case, so a variable or property named
+# `mcpServer` made a file a server. On the 16 vendors' repositories 42 files were
+# in scope through such a spelling alone, none registering a tool, and they held
+# one pattern finding, in a script that writes a README. The class spellings
+# `McpServer` and `MCPServer` still count alone; any other case counts beside one
+# of the JavaScript gate's markers, as `createServer` does.
+
+@pytest.mark.parametrize("text", [
+    "const mcpServer = buildServer();",
+    "mcpServer: { registerTool: () => ({}) } as never,",
+    "const MCPSERVER_PORT = 8080;",
+])
+def test_mcp_server_in_another_case_alone_does_not_make_a_typescript_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.ts").write_text(text + "\neval(code);\n", encoding="utf-8")
+    assert scan(tmp_path)[0] == []
+
+
+@pytest.mark.parametrize("marker", [
+    'import { Server } from "@modelcontextprotocol/sdk/server/index.js";',
+    'import { Server } from "@modelcontextprotocol/server";',
+    'server.tool("calc", {}, async () => ({}));',
+    "server.setRequestHandler(CallToolRequestSchema, async (request) => ({}));",
+])
+def test_mcp_server_in_another_case_beside_a_marker_is_a_typescript_server(tmp_path: Path, marker: str) -> None:
+    (tmp_path / "server.ts").write_text(
+        marker + "\nconst mcpServer = new Server();\neval(code);\n", encoding="utf-8"
+    )
+    assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-002"]
+
+
+@pytest.mark.parametrize("text", [
+    'import { McpServer } from "@modelcontextprotocol/server";',
+    "import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';",
+    'const { McpServer } = require("@modelcontextprotocol/server");',
+    "const sdk = await import(`@modelcontextprotocol/server`);",
+    'import { toNodeHandler } from "@modelcontextprotocol/node";',
+    'const { createMcpExpressApp } = require("@modelcontextprotocol/express");',
+    "import { createMcpHonoApp } from '@modelcontextprotocol/hono';",
+    'const fastify = await import("@modelcontextprotocol/fastify");',
+    'import { SSEServerTransport } from "@modelcontextprotocol/server-legacy/sse";',
+    "import { mcpAuthRouter } from '@modelcontextprotocol/server-legacy/auth';",
+    'import legacy from "@modelcontextprotocol/server-legacy";',
+])
+def test_sdk_2_server_package_makes_a_javascript_file_a_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.mjs").write_text(text + "\nfs.writeFileSync(path, text);\n", encoding="utf-8")
+    assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-003"]
+
+
+@pytest.mark.parametrize("text", [
+    # A test mocking the transport names the module but imports nothing from it.
+    'vi.mock("@modelcontextprotocol/server/stdio", () => ({}));',
+    'const candidate = join(dir, "node_modules/@modelcontextprotocol/server");',
+    'import { Client } from "@modelcontextprotocol/client";',
+    'import x from "@modelcontextprotocol/server-filesystem";',
+    'import x from "@modelcontextprotocol/serverless";',
+    'import x from "@modelcontextprotocol/server-legacyx";',
+    'import x from "@modelcontextprotocol/node-utils";',
+    'import x from "@modelcontextprotocol/expressive";',
+    'import x from "@modelcontextprotocol/inspector";',
+    # A package list names the middleware without importing it.
+    "const versions = { '@modelcontextprotocol/node': SDK_VERSION };",
+    'vi.mock("@modelcontextprotocol/express", () => ({}));',
+])
+def test_naming_the_sdk_2_server_package_otherwise_is_not_a_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.mjs").write_text(text + "\nfs.writeFileSync(path, text);\n", encoding="utf-8")
+    assert scan(tmp_path)[0] == []
 
 
 def test_the_sdk_markers_without_create_server_stay_out_of_a_typescript_scan(tmp_path: Path) -> None:
@@ -374,12 +455,22 @@ def test_the_sdk_markers_without_create_server_stay_out_of_a_typescript_scan(tmp
     assert scan(tmp_path)[0] == []
 
 
-@pytest.mark.parametrize("rule", ["AAK-TAINT-001", "AAK-TAINT-002", "AAK-TAINT-003", "AAK-TAINT-005"])
-def test_a_create_server_factory_on_the_sdk_is_pattern_matched(rule: str) -> None:
-    """The limitation fixture: a `createServer` factory on the SDK's `Server` fires."""
+_GATE_FIXTURES = [
+    (rule, name)
+    for rule in ("AAK-TAINT-001", "AAK-TAINT-002", "AAK-TAINT-003", "AAK-TAINT-005")
+    for name in ("create_server_factory.ts", "v2_create_server_factory.ts", "v2_mcp_server.mjs")
+    if not (rule == "AAK-TAINT-002" and name.endswith(".mjs"))
+]
+
+
+@pytest.mark.parametrize(("rule", "name"), _GATE_FIXTURES)
+def test_a_server_the_gate_names_is_pattern_matched(rule: str, name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The limitation fixtures, without the grammar: a `createServer` factory on
+    the SDK's `Server` (1.x and 2.x) and a 2.x `McpServer` in JavaScript fire."""
+    monkeypatch.setattr(_ts, "parser", lambda dialect: None)
     root = Path(__file__).parent / "fixtures" / "limitations" / rule / "positive_fallback"
     findings, _ = scan(root)
-    assert any(f.rule_id == rule and f.file_path == "create_server_factory.ts" for f in findings)
+    assert any(f.rule_id == rule and f.file_path == name for f in findings)
 
 
 @pytest.mark.parametrize("name", [
@@ -836,6 +927,114 @@ def test_taint_001_reports_a_call_with_a_value_it_does_not_fix_at_high(tmp_path:
     assert hits[0].evidence.endswith("[pattern match: install agent-audit-kit[taint] for data-flow analysis]")
 
 
+# A path built from the module's own location, or from strings, by `new URL` or
+# by a function of `path` or `url` the file imports, bound in the ways the file
+# binds child_process: a build smoke test's `spawnSync(process.execPath,
+# [fileURLToPath(new URL(...)), "version"])` was reported.
+_PATH_IMPORTS = (
+    'import path, { join, dirname as dir, posix } from "node:path";\n'
+    'import * as p from "path";\n'
+    'import { fileURLToPath } from "node:url";\n'
+    'const nodePath = require("node:path");\n'
+)
+_CONSTANT_PATHS = {
+    "the module's URL": (
+        'spawnSync(process.execPath, [fileURLToPath(new URL("../dist/cli.cjs", import.meta.url)), "version"],'
+        ' { encoding: "utf8" });'
+    ),
+    "a path joined to the module's directory": 'spawn(join(__dirname, "bin", "tool"), ["--help"]);',
+    "the default import's function": 'spawn(path.join(__dirname, "x"));',
+    "a namespace import's function": 'spawn(p.resolve(import.meta.dirname, "x"));',
+    "path.posix": 'spawn(path.posix.join("a", "b"));',
+    "an imported posix object": 'spawn(posix.normalize("a/../b"));',
+    "a required module": 'spawn(nodePath.join(__filename, ".."));',
+    "a renamed import": "spawn(dir(__filename), [import.meta.filename]);",
+    "nested four deep": 'spawn(join(join(join(join("a")))));',
+    "three deep, from the module's URL": 'spawn(join(dir(fileURLToPath(import.meta.url)), "bin"));',
+    "a path run by exec": 'execSync(join(__dirname, "build.sh"), { stdio: "inherit" });',
+    "over several lines": 'spawnSync(\n  process.execPath,\n  [\n    join(\n      __dirname, // the CLI\n      "cli.js",\n    ),\n  ],\n);',
+    "no arguments": "spawn(join());",
+}
+_NOT_CONSTANT_PATHS = {
+    "a tool argument beside a constant path": 'spawnSync(process.execPath, [join(__dirname, "cli.js"), command]);',
+    "a path joined to a name": "spawn(join(__dirname, command));",
+    "an array's join": 'exec(args.join(" "));',
+    "a function the file does not import": 'spawn(resolve("a"));',
+    "a method of a name not bound to path": 'spawn(other.join("a"));',
+    "a URL made from a name": "spawn(fileURLToPath(new URL(command, import.meta.url)));",
+    "nested five deep": 'spawn(join(join(join(join(join("a"))))));',
+    "another property of import.meta": 'spawn(import.meta.resolve("x"));',
+    "the working directory": "spawn(process.cwd());",
+    "an object path does not export": 'spawn(path.other.join("a"));',
+}
+
+
+@pytest.mark.parametrize("case", sorted(_CONSTANT_PATHS))
+@pytest.mark.parametrize("ext", ["ts", "js"])
+def test_taint_001_does_not_report_a_path_built_from_constants(tmp_path: Path, case: str, ext: str) -> None:
+    code = _MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + _CONSTANT_PATHS[case] + "\n"
+    (tmp_path / f"server.{ext}").write_text(code, encoding="utf-8")
+    assert [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == []
+
+
+@pytest.mark.parametrize("case", sorted(_NOT_CONSTANT_PATHS))
+@pytest.mark.parametrize("ext", ["ts", "js"])
+def test_taint_001_reports_a_path_built_from_anything_else(tmp_path: Path, case: str, ext: str) -> None:
+    code = _MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + _NOT_CONSTANT_PATHS[case] + "\n"
+    (tmp_path / f"server.{ext}").write_text(code, encoding="utf-8")
+    hits = [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    assert [(f.line_number, f.severity) for f in hits] == [(7, Severity.HIGH)], case
+
+
+def test_a_path_function_is_counted_only_when_the_file_imports_it(tmp_path: Path) -> None:
+    """With no import of `path` or `url`, the same calls are reported."""
+    calls = 'spawn(join(__dirname, "x"));\nspawn(path.join("a"));\nspawn(fileURLToPath(new URL("a", import.meta.url)));\n'
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + calls, encoding="utf-8")
+    assert [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == [3, 4, 5]
+
+
+@pytest.mark.parametrize("depth", [typescript_pattern_scan._PATH_CALL_DEPTH, typescript_pattern_scan._PATH_CALL_DEPTH + 1])
+def test_path_calls_nest_at_most_to_the_depth_bound(tmp_path: Path, depth: int) -> None:
+    """`_PATH_CALL_DEPTH` calls in one value are read; one more is reported."""
+    assert typescript_pattern_scan._PATH_CALL_DEPTH == 4
+    value = "join(" * depth + '"a"' + ")" * depth
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + f"spawn({value});\n", encoding="utf-8")
+    hits = [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    assert hits == ([] if depth == typescript_pattern_scan._PATH_CALL_DEPTH else [7])
+
+
+def test_the_path_names_are_read_once_and_only_for_a_call_given_a_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A file reads the names it binds to `path` and `url` once a call's argument
+    is a call, and then only once."""
+    reads: list[object] = []
+    real = typescript_pattern_scan._bound_names
+
+    def counting(source: str, patterns: object, *rest: object) -> object:
+        if patterns is typescript_pattern_scan._PATH_BINDINGS:
+            reads.append(source)
+        return real(source, patterns, *rest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(typescript_pattern_scan, "_bound_names", counting)
+    for name, calls, reported, expected in (
+        ("strings", 'spawn("make", ["all"]);\nexec(command);\n', [8], 0),
+        ("paths", 'spawn(join("a"));\nspawn(join("b"), [join("c")]);\nexec(command);\n', [9], 1),
+    ):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + calls, encoding="utf-8")
+        reads.clear()
+        assert [f.line_number for f in scan(root)[0] if f.rule_id == "AAK-TAINT-001"] == reported
+        assert len(reads) == expected, name
+
+
+def test_the_path_names_read_each_binding_form() -> None:
+    receivers, names = typescript_pattern_scan._PathNames(_PATH_IMPORTS).get()
+    assert receivers == frozenset({"path", "p", "posix", "nodePath"})
+    assert names == {"join": "join", "dir": "dirname", "fileURLToPath": "fileURLToPath"}
+
+
 def test_a_call_after_a_written_out_one_over_several_lines_is_read_on_its_own(tmp_path: Path) -> None:
     """Reading a call's arguments across lines never swallows the next call."""
     code = 'spawnSync("docker", [\n  "info",\n]); exec(command);\nexec("ls", () => {\n  exec(command);\n});\n'
@@ -861,8 +1060,10 @@ def test_a_call_inside_an_earlier_calls_reading_is_reported_unread(
     reads: list[tuple[int, int]] = []
     real = typescript_pattern_scan._fixed_call
 
-    def recording(source: str, start: int, method: str) -> tuple[bool, int]:
-        fixed, stop = real(source, start, method)
+    def recording(
+        source: str, start: int, method: str, paths: typescript_pattern_scan._PathNames
+    ) -> tuple[bool, int]:
+        fixed, stop = real(source, start, method, paths)
         reads.append((start, stop))
         return fixed, stop
 

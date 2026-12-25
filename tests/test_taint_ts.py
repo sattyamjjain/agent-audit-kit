@@ -175,6 +175,42 @@ def test_the_low_level_handler_reads_only_the_arguments(tmp_path: Path) -> None:
 
 
 @requires_grammar
+@pytest.mark.parametrize("method", ['"tools/call"', "'tools/call'", "`tools/call`"])
+def test_sdk_2s_tools_call_handler_reads_only_the_arguments(tmp_path: Path, method: str) -> None:
+    """SDK 2.x names the request by its method string where 1.x named its schema."""
+    text = (
+        'import { exec } from "node:child_process";\n'
+        f"server.setRequestHandler({method}, async (request, ctx) => {{\n"
+        "  exec(request.params.name);\n"
+        "  const { command } = request.params.arguments;\n"
+        "  exec(command);\n"
+        "});\n"
+    )
+    assert _rules(_write(tmp_path, "server.ts", text)) == [("AAK-TAINT-001", 5)]
+
+
+@requires_grammar
+@pytest.mark.parametrize(
+    "registration",
+    [
+        'server.setRequestHandler("tools/list", async (request) => { exec(request.params.arguments.c); });',
+        'server.setRequestHandler(`tools/${kind}`, async (request) => { exec(request.params.arguments.c); });',
+        'server.setRequestHandler("tools/call", { params: P }, async (request) => { exec(request.params.arguments.c); });',
+        'client.setRequestHandler("tools/calls", async (request) => { exec(request.params.arguments.c); });',
+    ],
+)
+def test_another_request_handler_is_no_tool_call_handler(tmp_path: Path, registration: str) -> None:
+    """Another method, a method the code builds, and the three-argument form
+    (a custom method's schema) register no handler the engine reads, beside a
+    tools/call handler that makes the file one the engine decides."""
+    text = (
+        'import { exec } from "node:child_process";\n'
+        'server.setRequestHandler("tools/call", async () => ({ content: [] }));\n' + registration + "\n"
+    )
+    assert _rules(_write(tmp_path, "server.ts", text)) == []
+
+
+@requires_grammar
 def test_a_handler_named_by_reference_is_read(tmp_path: Path) -> None:
     text = _MCP_HEAD + (
         "async function run({ command }: { command: string }) {\n  exec(command);\n  return { content: [] };\n}\n"
