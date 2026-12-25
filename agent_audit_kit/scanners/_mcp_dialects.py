@@ -234,7 +234,7 @@ class McpFile:
         """Move each finding to the line of its own server's field in a JSON file.
 
         Each item is `(finding, spot)`, the spot as `_helpers.server_field_offsets`
-        keys it: `("command", server, command)` or `("env", server, variable, value)`.
+        keys it, such as `("command", server, command)` or `("arg", server, arg)`.
         `place` gave each the first line naming its key, so two servers launched with
         `npx`, or with an `API_KEY` each, were both reported at the first one's line. A
         finding whose spot the text does not hold (`placed_at`) keeps that line, and a
@@ -243,7 +243,8 @@ class McpFile:
         if not items or not self.text or self.dialect in _YAML or self.dialect == "codex-toml":
             return
         # The file parsed as JSON, so its strings close and `strip_jsonc` cannot raise here.
-        placed_at(self.text, server_field_offsets(strip_jsonc(self.text)), items)
+        wanted = {spot for _finding, spot in items}
+        placed_at(self.text, server_field_offsets(strip_jsonc(self.text), wanted), items)
 
 
 def _yaml_key(key: str) -> str:

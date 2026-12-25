@@ -653,10 +653,10 @@ def _placed_env_literals(content: str, unplaced: list[tuple[Finding, str, str, s
     if not unplaced:
         return []
     # The file parsed, so its strings close and `strip_jsonc` cannot raise here.
-    offsets = server_field_offsets(strip_jsonc(content))
     spots: list[tuple[Finding, tuple[str, ...]]] = [
         (finding, ("env", server, key, value)) for finding, server, key, value in unplaced
     ]
+    offsets = server_field_offsets(strip_jsonc(content), {spot for _finding, spot in spots})
     # Every variable placed by name in one pass over the file, not one search per variable.
     placed(content, [(unplaced[i][0], unplaced[i][2]) for i in placed_at(content, offsets, spots)])
     return [finding for finding, *_ in unplaced]

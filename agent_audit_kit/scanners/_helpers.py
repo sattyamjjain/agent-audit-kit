@@ -805,7 +805,8 @@ def newline_line(text: str, offset: int) -> int:
 # A finding placed by a search for its key (`placed`) takes the first line naming the
 # key, so two servers with an `API_KEY` each, or two launched with `npx`, were both
 # reported at the first one's line, which GitHub code scanning folds into one alert
-# (#792). One pass over the text finds each server's own `env` entries and `command`.
+# (#792). One pass over the text finds each server's own fields: its name, the keys,
+# string values, `args`, `env` entries, `headers` and `command` of its object.
 
 # A JSON string, read whole (a backslash takes the character after it, so no quote or
 # bracket inside one is a token), then, when it is an object's key, the colon after
@@ -832,17 +833,37 @@ def _server_named(keys: list[str | None]) -> str | None:
     return keys[-1]
 
 
-def server_field_offsets(text: str) -> dict[tuple[str, ...], list[int]]:
-    """Where each server's own `env` entries and `command` start in `text`, in file order.
+def _server_of(owners: list[str | None]) -> str | None:
+    """The server a field belongs to when `owners[-1]` is the key of the object or
+    array holding it: the server whose object holds that key, or, inside Zed's older
+    `{"command": {"path", "args", "env"}}`, the server holding that `command`."""
+    return _server_named(owners[:-2] if len(owners) > 2 and owners[-2] == "command" else owners[:-1])
 
-    The keys are `("env", server, variable, value)` for each string variable of a
-    server's `env` (or OpenCode's `environment`), at the variable's name, and
-    `("command", server, command)` for a server's string `command`, the `path` of
-    Zed's older `{"command": {"path", "env"}}` (whose `env` is that server's too)
-    and the first string of OpenCode's argv `command`, at the command: the lines a
-    search of the text for the name and the command gave a lone server. A server is
-    any object, named as `_server_named` names it, so an object elsewhere in the
-    file under a server's name, holding the same field and value, is counted too.
+
+def server_field_offsets(
+    text: str, wanted: AbstractSet[tuple[str, ...]],
+) -> dict[tuple[str, ...], list[int]]:
+    """Where each of the `wanted` spots of a server starts in `text`, in file order.
+
+    A spot is one of:
+
+    - `("server", map, server)`, at the server's own key in the object under `map`;
+    - `("key", server, field)`, at a key of the server's object;
+    - `("value", server, value)`, at a string value of a key of the server's object;
+    - `("command", server, command)`, at a server's string `command`, the `path` of
+      Zed's older `{"command": {"path", "args", "env"}}` (whose `args` and `env` are
+      that server's too) or the first string of OpenCode's argv `command`;
+    - `("arg", server, arg)`, at each string of a server's `args` and the strings
+      after the first of OpenCode's argv `command`;
+    - `("env", server, variable, value)`, at the name of each string variable of a
+      server's `env` (or OpenCode's `environment`);
+    - `("header", server, header)`, at each key of a server's `headers`.
+
+    Those are the lines a search of the text for the field gave a lone server. A
+    server is any object, named as `_server_named` names it, so an object elsewhere in
+    the file under a server's name, holding the same field and value, is counted too.
+    Only the spots asked for are kept, so the index is as large as the findings it
+    places, whatever the size of the file.
 
     One pass over `text`, which is JSON with its comments blanked (`strip_jsonc`):
     a stack holds, per open object or array, the key it is the value of.
@@ -850,38 +871,66 @@ def server_field_offsets(text: str) -> dict[tuple[str, ...], list[int]]:
     found: dict[tuple[str, ...], list[int]] = {}
     owners: list[str | None] = []
     key: str | None = None  # the key whose value is read next
-    argv = False  # the next string in an array is the first of an argv `command`
+    key_at = 0  # where that key starts
+    argv = 0  # strings read so far of an argv `command`, while in one
+
+    def keep(spot: tuple[str, ...], at: int) -> None:
+        if spot in wanted:
+            found.setdefault(spot, []).append(at)
+
     for m in _JSON_PIECE_RE.finditer(text):
         if m.group(1) is None:  # a bracket, which also ends a key whose value was a number
             if m.group() in "[{":
-                argv = m.group() == "[" and key == "command"
+                argv = 1 if m.group() == "[" and key == "command" else 0
+                if m.group() == "{" and key is not None and owners:
+                    server = _server_named([*owners, key])
+                    if server is not None and owners[-1] is not None:
+                        keep(("server", owners[-1], server), key_at)
                 owners.append(key)
             else:
-                argv = False
+                argv = 0
                 owners.pop()
             key = None
             continue
         if m.group(2) is None:  # a string in an array, which no key comes before
-            server = _server_named(owners[:-1]) if argv else None
-            if server is not None:
-                found.setdefault(("command", server, _json_text(m.group(1))), []).append(m.start(1))
-            argv = False
+            item, at = _json_text(m.group(1)), m.start(1)
+            if argv:
+                server = _server_named(owners[:-1])
+                if server is not None:
+                    keep(("command", server, item) if argv == 1 else ("arg", server, item), at)
+                argv += 1
+            elif owners and owners[-1] == "args":
+                server = _server_of(owners)
+                if server is not None:
+                    keep(("arg", server, item), at)
             continue
         name, value = _json_text(m.group(1)), m.group(3)
+        holder = owners[-1] if owners else None  # never the outermost, whose key is None
+        if holder is None:
+            key, key_at = (name, m.start(1)) if value is None else (None, 0)
+            continue
+        server = _server_named(owners)
+        if server is not None:
+            keep(("key", server, name), m.start(1))
+        if holder == "headers":
+            owner = _server_of(owners)
+            if owner is not None:
+                keep(("header", owner, name), m.start(1))
         if value is None:  # an object, an array, a number or a literal follows
-            key = name
+            key, key_at = name, m.start(1)
             continue
         key = None
-        if owners[-1] in _SERVER_ENV_KEYS:  # never the outermost, whose key is None
-            server = _server_named(owners[:-2] if owners[-2] == "command" else owners[:-1])
-            spot: tuple[str, ...] | None = ("env", server, name, _json_text(value)) if server is not None else None
-        elif name == "command" or (name == "path" and owners[-1] == "command"):
-            server = _server_named(owners if name == "command" else owners[:-1])
-            spot = ("command", server, _json_text(value)) if server is not None else None
-        else:
-            continue
-        if spot is not None:
-            found.setdefault(spot, []).append(m.start(1) if spot[0] == "env" else m.start(3))
+        text_value = _json_text(value)
+        if server is not None:
+            keep(("value", server, text_value), m.start(3))
+        if holder in _SERVER_ENV_KEYS:
+            owner = _server_of(owners)
+            if owner is not None:
+                keep(("env", owner, name, text_value), m.start(1))
+        elif name == "command" or (name == "path" and holder == "command"):
+            owner = server if name == "command" else _server_named(owners[:-1])
+            if owner is not None:
+                keep(("command", owner, text_value), m.start(3))
     return found
 
 

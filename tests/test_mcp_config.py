@@ -1023,3 +1023,161 @@ def test_a_compose_fallback_is_left_to_the_compose_rules(tmp_path: Path) -> None
     rules = sorted({f.rule_id for f in run_scan(tmp_path).findings})
     assert "AAK-DB-DEFAULT-CRED-001" in rules and "AAK-AUTH-PLACEHOLDER-KEY-001" in rules
     assert not {"AAK-MCP-003", "AAK-SECRET-007"} & set(rules)
+
+
+# --- The other server rules: each finding on its own server's line -------------------
+#
+# AAK-MCP-006 to -010, AAK-MCP-CONFIG-MALFORMED-001, AAK-OAUTH-011 and
+# AAK-MCP-ATTEST-001 were placed by a search for their key too: the program, the
+# launched spec, `headersHelper`, the URL, the argument, the field, the header, the
+# server's quoted name. Two servers with the same one were both reported at the
+# first one's line. AAK-MCP-001 is left as it was.
+
+_INTERNAL_URL = "http://192.168.1.20:8080/mcp"  # an RFC 1918 address, as above
+# Per rule: a server entry that rule reports, and the text of the line it belongs on.
+_OTHER_RULES: dict[str, tuple[dict[str, Any], str]] = {
+    "AAK-MCP-006": ({"command": "./run-server --stdio"}, '"./run-server --stdio"'),
+    "AAK-MCP-007": ({"command": "npx", "args": ["-y", "some-pkg"]}, '"some-pkg"'),
+    "AAK-MCP-008": ({"url": "https://mcp.example.invalid/mcp", "headersHelper": "./h.sh"}, '"headersHelper"'),
+    "AAK-MCP-009": ({"url": _INTERNAL_URL}, json.dumps(_INTERNAL_URL)),
+    "AAK-MCP-010": ({"command": "/usr/bin/fs-server", "args": ["/"]}, '"/"'),
+    "AAK-MCP-CONFIG-MALFORMED-001": ({"command": "/usr/bin/fs-server", "args": "--flag"}, '"args"'),
+    "AAK-OAUTH-011": ({"url": "https://mcp.example.invalid/mcp", "oauth": {"clientId": "c"},
+                       "headers": {"Authorization": "Bearer ${TOKEN}"}}, '"Authorization"'),
+    "AAK-MCP-ATTEST-001": ({"command": "/usr/bin/fs-server"}, ": {"),
+}
+_TWO = ("one", "two")
+
+
+def _rule_lines(findings: list[Any], rule: str) -> list[tuple[str, int | None]]:
+    return sorted(((f.evidence.split("'")[1], f.line_number) for f in findings if f.rule_id == rule),
+                  key=lambda hit: hit[1] or 0)
+
+
+def _expected_lines(text: str, needle: str, names: tuple[str, ...] = _TWO) -> list[tuple[str, int]]:
+    if needle == ": {":  # the server's own key
+        return [(name, _nth_lines(text, f'"{name}": {{')[0]) for name in names]
+    return list(zip(names, _nth_lines(text, needle)))
+
+
+@pytest.mark.parametrize("rel,map_key", [(".mcp.json", "mcpServers"), (".cursor/mcp.json", "mcpServers"),
+                                         (".vscode/mcp.json", "servers")])
+@pytest.mark.parametrize("rule", sorted(_OTHER_RULES))
+def test_each_other_server_rule_takes_its_own_servers_line(tmp_path: Path, rule: str, rel: str, map_key: str) -> None:
+    entry, needle = _OTHER_RULES[rule]
+    text = json.dumps({map_key: dict.fromkeys(_TWO, entry)}, indent=2)
+    (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / rel).write_text(text, encoding="utf-8")
+    assert _rule_lines(scan(tmp_path)[0], rule) == _expected_lines(text, needle)
+
+
+def test_a_server_named_earlier_in_the_file_is_reported_at_its_own_key(tmp_path: Path) -> None:
+    """AAK-MCP-ATTEST-001 searched for the quoted name, which a VS Code input of the
+    same id holds on an earlier line."""
+    text = json.dumps({"inputs": [{"type": "promptString", "id": name} for name in _TWO],
+                       "servers": dict.fromkeys(_TWO, {"command": "/usr/bin/fs-server"})}, indent=2)
+    (tmp_path / ".vscode").mkdir()
+    (tmp_path / ".vscode" / "mcp.json").write_text(text, encoding="utf-8")
+    assert _rule_lines(scan(tmp_path)[0], "AAK-MCP-ATTEST-001") == _expected_lines(text, ": {")
+
+
+def test_a_project_server_of_the_user_claude_json_is_reported_in_its_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The user-scope server and a project's server of the same name each take their
+    own lines, for every rule placed by its own field."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    entry = {"command": "./run-server", "args": ["/"], "headersHelper": "./h.sh"}
+    text = json.dumps({"mcpServers": {"one": entry}, "projects": {"/work/app": {"mcpServers": {"one": entry}}}},
+                      indent=2)
+    (home / ".claude.json").write_text(text, encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    findings = scan(project, include_user_config=True)[0]
+    names = ("one", "one (project /work/app)")
+    keys = _nth_lines(text, '"one": {')
+    assert {rule: _rule_lines(findings, rule) for rule in
+            ("AAK-MCP-006", "AAK-MCP-008", "AAK-MCP-010", "AAK-MCP-ATTEST-001")} == {
+        "AAK-MCP-006": list(zip(names, _nth_lines(text, '"./run-server"'))),
+        "AAK-MCP-008": list(zip(names, _nth_lines(text, '"headersHelper"'))),
+        "AAK-MCP-010": list(zip(names, _nth_lines(text, '"/"'))),
+        "AAK-MCP-ATTEST-001": list(zip(names, keys)),
+    }
+
+
+def test_a_launch_written_in_the_command_is_reported_at_the_command(tmp_path: Path) -> None:
+    """AAK-MCP-007's spec read from an inline `npx -y pkg` command, not from `args`,
+    takes that server's command line."""
+    text = json.dumps({"mcpServers": dict.fromkeys(_TWO, {"command": "npx -y some-pkg"})}, indent=2)
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    assert _rule_lines(scan(tmp_path)[0], "AAK-MCP-007") == _expected_lines(text, '"npx -y some-pkg"')
+
+
+def test_an_opencode_argv_takes_its_own_servers_lines(tmp_path: Path) -> None:
+    """OpenCode writes the program and its arguments as one argv `command`: the
+    program (-006) is its first string and each argument (-007, -010) a later one."""
+    entry = {"type": "local", "command": ["./run-server", "/"]}
+    fetched = {"type": "local", "command": ["npx", "-y", "some-pkg"]}
+    text = json.dumps({"mcp": {"one": entry, "two": entry, "three": fetched, "four": fetched}}, indent=2)
+    (tmp_path / "opencode.json").write_text(text, encoding="utf-8")
+    findings = scan(tmp_path)[0]
+    assert _rule_lines(findings, "AAK-MCP-006") == list(zip(_TWO, _nth_lines(text, '"./run-server"')))
+    assert _rule_lines(findings, "AAK-MCP-010") == list(zip(_TWO, _nth_lines(text, '"/"')))
+    assert _rule_lines(findings, "AAK-MCP-007") == list(zip(("three", "four"), _nth_lines(text, '"some-pkg"')))
+
+
+def test_zeds_older_command_object_takes_its_own_servers_lines(tmp_path: Path) -> None:
+    """Zed's older `{"command": {"path", "args"}}`: the program is the `path`, and the
+    `args` inside it are the server's."""
+    entry = {"command": {"path": "./run-server", "args": ["/"]}}
+    text = json.dumps({"context_servers": dict.fromkeys(_TWO, entry)}, indent=2)
+    (tmp_path / ".zed").mkdir()
+    (tmp_path / ".zed" / "settings.json").write_text(text, encoding="utf-8")
+    findings = scan(tmp_path)[0]
+    assert _rule_lines(findings, "AAK-MCP-006") == list(zip(_TWO, _nth_lines(text, '"./run-server"')))
+    assert _rule_lines(findings, "AAK-MCP-010") == list(zip(_TWO, _nth_lines(text, '"/"')))
+
+
+def test_mcp_001_keeps_the_first_line_naming_its_url(tmp_path: Path) -> None:
+    """The stated exception: AAK-MCP-001, which another change rewrites, keeps the
+    search for its URL, so two servers at one URL share the first one's line."""
+    url = "https://mcp.example.invalid/mcp"
+    text = json.dumps({"mcpServers": dict.fromkeys(_TWO, {"url": url})}, indent=2)
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    first = _nth_lines(text, json.dumps(url))[0]
+    assert _rule_lines(scan(tmp_path)[0], "AAK-MCP-001") == [("one", first), ("two", first)]
+
+
+def test_a_yaml_config_keeps_the_first_line_for_the_other_rules_too(tmp_path: Path) -> None:
+    """Goose's YAML is placed as before, at the first line naming the key."""
+    text = "extensions:\n" + "".join(
+        f"  {name}:\n    type: stdio\n    name: {name}\n    enabled: true\n    cmd: ./run-server\n"
+        f"    args: [\"/\"]\n" for name in _TWO)
+    (tmp_path / ".config" / "goose").mkdir(parents=True)
+    (tmp_path / ".config" / "goose" / "config.yaml").write_text(text, encoding="utf-8")
+    first = _nth_lines(text, "cmd: ./run-server")[0]
+    assert _rule_lines(scan(tmp_path)[0], "AAK-MCP-006") == [("one", first), ("two", first)]
+
+
+def test_a_url_written_on_the_line_after_its_key_is_reported_at_the_url(tmp_path: Path) -> None:
+    """A string value is found at the value, as a search of the text found it."""
+    text = ('{\n  "mcpServers": {\n    "one": {\n      "url":\n        "' + _INTERNAL_URL + '"\n    }\n  }\n}\n')
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    assert _rule_lines(scan(tmp_path)[0], "AAK-MCP-009") == [("one", 5)]
+
+
+def test_the_field_index_holds_only_the_spots_asked_for() -> None:
+    """One pass over the file, but only the spots a finding needs are kept, so the
+    index of a large config is as small as what it places."""
+    from agent_audit_kit.scanners._helpers import server_field_offsets
+
+    text = json.dumps({"mcpServers": {name: {"command": "./run-server", "args": ["/"], "url": _INTERNAL_URL}
+                                      for name in _TWO}}, indent=2)
+    wanted = {("arg", "two", "/"), ("server", "mcpServers", "one"), ("value", "one", "absent")}
+    assert server_field_offsets(text, wanted) == {
+        ("arg", "two", "/"): [text.index('"/"', text.index('"two"'))],
+        ("server", "mcpServers", "one"): [text.index('"one"')],
+    }
