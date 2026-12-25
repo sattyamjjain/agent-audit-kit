@@ -80,11 +80,18 @@ def badge_markup(slice_n: int, false_positives: int, adjudicated: int) -> str:
         f"{quote(message.replace('-', '--'), safe='')}-"
         f"{_colour(rate)}.svg"
     )
-    alt = (
-        f"Benign-slice false-positive measurement: {slice_n} MCP configs scanned, "
-        f"{false_positives} of {adjudicated} HIGH/CRITICAL findings were false "
-        f"positives ({rate * 100:.1f}%)"
-    )
+    if adjudicated:
+        alt = (
+            f"Benign-slice false-positive measurement: {slice_n} MCP configs scanned, "
+            f"{false_positives} of {adjudicated} HIGH/CRITICAL findings were false "
+            f"positives ({rate * 100:.1f}%)"
+        )
+    else:
+        # A run with no HIGH/CRITICAL finding has no rate; "0 of 0 (0.0%)" would state one.
+        alt = (
+            f"Benign-slice false-positive measurement: {slice_n} MCP configs scanned, "
+            "no HIGH/CRITICAL finding to judge"
+        )
     return (
         # Absolute, because README.md is also the PyPI page, which resolves no
         # repository-relative path (tests/test_readme_contract.py).
@@ -102,9 +109,15 @@ def current_numbers() -> tuple[int, int, int]:
     return int(results["benign_slice_n"]), fps, len(verdicts)
 
 
+def _high_critical_findings() -> int:
+    return int(json.loads(RESULTS.read_text(encoding="utf-8"))["high_critical_findings"])
+
+
 def render(check: bool = False) -> int:
     slice_n, fps, adjudicated = current_numbers()
-    if adjudicated == 0:
+    # No verdicts is a badge only when the run raised nothing to judge; with
+    # findings it means the human verdicts are missing, and the badge waits.
+    if adjudicated == 0 and _high_critical_findings():
         print("adjudication.json records no verdicts - nothing to render", file=sys.stderr)
         return 1
 

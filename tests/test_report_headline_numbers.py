@@ -154,8 +154,8 @@ def _prevalence_expected(data: dict) -> dict[str, float]:
     out["grade-ab-n"] = float(grades["A"] + grades["B"])
     out["grade-df-n"] = float(grades["D"] + grades["F"])
     out["grade-df-pct"] = share(grades["D"] + grades["F"])
-    for severity in ("critical", "high", "medium", "low"):
-        out[f"findings-{severity}"] = float(data["severity_totals"][severity])
+    for severity in ("critical", "high", "medium", "low", "info"):
+        out[f"findings-{severity}"] = float(data["severity_totals"].get(severity, 0))
     out["high-pct"] = float(data["configs_with_high_pct"])
     return out
 
@@ -652,7 +652,8 @@ def test_whats_changed_table_adds_up() -> None:
 # v2.0 scans the whole 2026-07-26 registry, both figures fall below half, and the
 # claims say "more than 2 in 5". Since v1.9 the no-auth claims say what
 # AAK-MCP-001 reads (no credential or recognised auth header in the config), not
-# that the server has no auth.
+# that the server has no auth. v2.1 reports AAK-MCP-001 at info, so the critical
+# share falls to 0.1% and its "more than 2 in 5" claim is retired below.
 _SHARE_CLAIMS = (
     ("research/state-of-mcp-2026/REPORT.md",
      "more than 2 in 5 public MCP configs declare no credential or recognised auth "
@@ -661,16 +662,15 @@ _SHARE_CLAIMS = (
     ("research/state-of-mcp-2026/PREVALENCE.md",
      "More than 2 in 5 declare no credential or recognised auth header for a remote server",
      "noauth-pct", 40),
-    ("research/state-of-mcp-2026/PREVALENCE.md",
-     "more than 2 in 5 ship a critical-severity flaw", "critical-pct", 40),
 )
 
 # Claims the corpus no longer supports. A surface that still makes one quotes the
-# 40-page slice, not the registry.
+# 40-page slice, not the registry, or a critical share from before v2.1.
 _RETIRED_CLAIMS = (
     "more than half of public MCP configs",
     "More than 1 in 2",
     "more than half ship a critical",
+    "more than 2 in 5 ship a critical",
     "the largest snapshot we know of",
     "up from 710 on 2026-07-19",
 )

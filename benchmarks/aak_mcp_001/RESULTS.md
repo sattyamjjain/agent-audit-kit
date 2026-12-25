@@ -16,6 +16,12 @@
 > v1.10's figures. Report v2.0 replaced that half with the whole registry of
 > 2026-07-26, where the headline is lower, so these figures describe the old corpus
 > and are not the report's current ones.
+>
+> **Severity.** From report v2.1 `AAK-MCP-001` is INFO from the config alone, and
+> CRITICAL only when `aak scan --live` lists the server without sending a credential.
+> Steps 0 and 1 read every hit at CRITICAL, the severity reports v1.0 to v2.0
+> published, so their scenarios still describe the critical headline those versions
+> stated.
 
 ## Status: Steps 2 and 3 pending
 
@@ -25,8 +31,8 @@ does establish is factual: what the published numbers are made of, what the
 hits' URLs say, and what the servers behind them answered when asked, without a
 credential, to start an MCP session.
 
-`AAK-MCP-001` fires CRITICAL on every URL server whose config carries no
-recognized auth header. A hosted server that follows the MCP authorization
+Until report v2.1, `AAK-MCP-001` fired CRITICAL on every URL server whose config
+carries no recognized auth header. A hosted server that follows the MCP authorization
 specification puts no credential in the config: the client gets HTTP 401 with a
 `WWW-Authenticate` challenge and runs OAuth at connect time. Its correct config
 fires too. The question is how much of the State of MCP report's headline that

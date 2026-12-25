@@ -7,11 +7,11 @@ with score-calibration detail in
 **Nothing here auto-posts.** Copy, sanity-check the links, post one surface at a
 time, reply to comments.
 
-**Canonical numbers (from `results.json`, report version 2.0 — do not round):**
-18,146 distinct configs · 41.1% (7,449) with a critical finding · median grade A
-(top 10% A) · top critical misconfig = a config that declares **no credential or
-recognised auth header** for a remote server (`AAK-MCP-001`, critical, 40.9%; it
-reads the config alone) · 40.9% (7,426) declare no credential for a remote server · 45.1% (8,190)
+**Canonical numbers (from `results.json`, report version 2.1 — do not round):**
+18,146 distinct configs · 0.1% (24) with a critical finding · median grade A
+(top 10% A) · headline = a config that declares **no credential or recognised auth
+header** for a remote server (`AAK-MCP-001`, info severity from report version 2.1,
+where it was critical, 40.9%; it reads the config alone) · 40.9% (7,426) declare no credential for a remote server · 45.1% (8,190)
 `npx`/`uvx` fetch-and-execute, the most common finding of any severity · 3.6% (652) launch a package with no pinned
 version · 47.8% (8,679) trip OWASP MCP07 (insufficient authentication &
 authorization). Static, offline, deterministic.
@@ -38,12 +38,12 @@ server in the official MCP Registry as of 26 July 2026, and scanned each one off
 deterministically: no cloud, no LLM, same input gives the same result.
 
 Headline: 40.9% (7,426 of 18,146) declare no credential or recognised auth header
-for a remote server. That's the most common critical finding. The scan reads the
-config alone, so a server that runs OAuth when the client connects counts too:
-when I probed the 1,311 hits behind the report's first version (an earlier,
-smaller corpus), 514 turned an unauthenticated client away and 448 let it in.
-Those 448 line up with Knostic's separate finding that 119 of 119 exposed
-servers they probed allowed unauthenticated tool-listing. 41.1% carry at least one
+for a remote server. The scan reads the config alone, so a server that runs OAuth
+when the client connects counts too, which is why the scanner reports it at info
+severity. When I probed the 1,311 hits behind the report's first version (an
+earlier, smaller corpus), 514 turned an unauthenticated client away and 448 let it
+in. Those 448 line up with Knostic's separate finding that 119 of 119 exposed
+servers they probed allowed unauthenticated tool-listing. 0.1% carry at least one
 critical finding overall; the median config grades an A. The most common finding
 is more boring and fixable: 45.1% fetch and run a package through npx/uvx at
 launch, and 3.6% launch a package with no pinned version.
@@ -86,17 +86,17 @@ Registry as of 26 July 2026, with an offline, deterministic static analyzer and
 aggregated the results.
 
 Headline: 40.9% (7,426 of 18,146) declare no credential or recognised auth header
-for a remote server (critical severity, the most common critical finding). That is
-read from the config alone: a server that runs OAuth when the client connects has
-no credential there either, and a live probe of the report's first-version hits,
-from an earlier and smaller corpus, found 514 of 1,311 turning an unauthenticated
-client away. 41.1% carry at least one critical finding; median grade A. Mapped to
+for a remote server, reported at info severity. That is read from the config
+alone: a server that runs OAuth when the client connects has no credential there
+either, and a live probe of the report's first-version hits, from an earlier and
+smaller corpus, found 514 of 1,311 turning an unauthenticated client away. 0.1%
+carry at least one critical finding; median grade A. Mapped to
 the OWASP MCP Top 10, 47.8% trip MCP07 (insufficient authentication &
 authorization). Other common issues: npx/uvx fetch-and-execute at launch (45.1%,
 the most common finding of any severity), a package launched with no pinned version
 (3.6%), secret inlined in the config env block (0.2%). An earlier version of the
 report said 50.6%: its registry fetch stopped after 40 pages, and version 2.0
-corrects that.
+corrected that.
 
 Method and raw aggregate (results.json) are committed; there's an exact
 reproduce command (`make report`, offline + byte-deterministic). The scanner is
@@ -124,8 +124,7 @@ Sharing real-world prevalence data that may be useful evidence for the MCP Top
 deterministic; method + raw results committed and reproducible). Mapped to the
 current list: 47.8% of configs trip MCP07 (insufficient authentication &
 authorization), and 40.9% declare no credential or recognised auth header for a
-remote server (critical, the most common critical finding). That reads the config
-alone; when I probed the 1,311 hits behind the report's first version, from an
+remote server. That reads the config alone; when I probed the 1,311 hits behind the report's first version, from an
 earlier and smaller corpus, 448 accepted an unauthenticated client, which is the
 part Knostic's 119-of-119 unauthenticated-tool-listing finding corroborates from
 the deployment side. 47.2% trip MCP04, the supply-chain risk (45.1% fetch and run

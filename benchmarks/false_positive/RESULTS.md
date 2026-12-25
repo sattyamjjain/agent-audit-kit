@@ -1,7 +1,7 @@
 # Benign-slice HIGH/CRITICAL false-positive rate — AgentAuditKit
 
 > Generated from `benchmarks/false_positive/run.py` over a benign slice derived
-> by `corpus.py`. Run date **2026-12-07**. Offline, deterministic, no LLM.
+> by `corpus.py`. Run date **2026-12-25**. Offline, deterministic, no LLM.
 > Reproduce: `make fp` (or `python benchmarks/false_positive/run.py`).
 > The slice itself is committed as [`benign-slice.json`](benign-slice.json), so
 > which servers were measured is checkable without running anything.
@@ -9,17 +9,20 @@
 ## Headline
 
 On a **535-config benign slice** of public MCP servers, AgentAuditKit produces
-**1 HIGH/CRITICAL finding** (0.2% of the slice). Hand-adjudicated: **0 false
-positives, 1 true positive**.
+**0 HIGH/CRITICAL findings** (0.0% of the slice). There is nothing to
+adjudicate, so this run states **no false-positive rate**. Zero findings shows the
+scanner is quiet on the slice and says nothing about its precision.
 
-**Benign-slice HIGH/CRITICAL false-positive rate = 0 / 1 = 0.0%** (Wilson 95%
-CI **[0.0%, 79.3%]**).
-
-The interval is wide because the denominator is 1, and it is quoted rather than
-buried: a 0.0% point estimate on a single adjudicated finding is not evidence
-that the scanner is never wrong. What the run does establish is narrower and
-still worth having — across 535 curated benign configs the scanner raised
-exactly one high-severity finding, and that finding was correct.
+**The 2026-12-25 run changes one rule's severity; the slice and its 1,044 findings
+are the same.**
+`AAK-MCP-001` reports a remote server whose config declares no credential or
+recognised auth header at INFO from the config alone, and at CRITICAL only when
+`aak scan --live` lists the server without sending a credential. A server that
+follows the MCP authorization specification declares no credential either, so
+the config cannot tell it from an open one. The benchmark makes no network call,
+so the slice's one HIGH/CRITICAL finding, an `AAK-MCP-001` finding hand-judged a
+true positive on 2026-09-03, is INFO now and outside this benchmark's scope (see
+the scope limitation). Every earlier run and its rate is in the History table.
 
 **The 2026-10-15 run changes the harness, not the slice or the result.** For
 State of MCP report v1.1 each config is scanned as `.mcp.json`, the name every
@@ -32,7 +35,8 @@ the same finding with the same verdict. Only lower severities moved: see the
 findings profile. The slice has held 535 servers since 2026-12-07, when the
 CVE-2026-144950 pin took one out (see the History table).
 
-**The 2026-09-03 run, which set this rate, changed no rule.** The 2026-08-24
+**The 2026-09-03 run, which set the rate this page stated until 2026-12-25,
+changed no rule.** The 2026-08-24
 measurement left 2 false positives and 1 ambiguous verdict, and all three were
 corpus-attributable: root cause B below. Regenerating the manifest from the same cached 2026-07-26
 registry snapshot clears all three. 3 of 1,641 configs change, 0 `auth_mode`s
@@ -51,27 +55,21 @@ number described a slice that no longer existed. There is now a drift guard
 
 ### How to read the badge
 
-The README badge reads `benign-slice 535 MCP configs · HIGH/CRIT FP 0/1`. The two
-numbers answer different questions and both are needed:
+The README badge reads `benign-slice 535 MCP configs · 0 HIGH/CRIT findings, 0
+false`. The two parts answer different questions and both are needed:
 
 - **535** is how many benign MCP server configs were scanned. This is the sample
   size of the *measurement*, and "MCP" is its scope: see the last limitation.
-- **0/1** is how many of the HIGH/CRITICAL findings raised on those 535 configs
-  were wrong. The denominator is small because the scanner is quiet on benign
-  input — 1 high-severity finding across 535 configs — not because little was
-  tested.
+- **0 HIGH/CRIT findings, 0 false** is how many HIGH/CRITICAL findings those 535
+  configs raised, and how many of them were wrong. With none raised there is no
+  rate to state, only the count.
 
-The ratio is back to `0/1`, and that string has been wrong on this badge before,
-so it is worth being explicit about what is different. The 2026-07-22 badge read
-`0/1 (n=1)`, which reads as "one thing was tested." It was not: 368 configs were
-tested and exactly one high-severity finding came out of them. The label now
-carries the slice size, so the badge says `benign-slice 535 MCP configs` next to
-`HIGH/CRIT FP 0/1` and the sample size is not recoverable only by opening this
-file. The failure that badge had was presentational; the number was right.
-
-At this scale the absolute count is the more informative figure, which is why
-the badge carries both. One adjudicated finding is a thin denominator, and the
-Wilson interval above is the honest width that goes with it.
+Until 2026-12-25 the badge read `1 HIGH/CRIT finding, 0 false`. The 2026-07-22
+badge read `0/1 (n=1)`, which reads as "one thing was tested." It was not: 368
+configs were tested and exactly one high-severity finding came out of them. The
+label carries the slice size, so the sample size is not recoverable only by
+opening this file, and the counts replace a fraction that read as a rate measured
+on a sample of one.
 
 ## Method
 
@@ -137,10 +135,11 @@ drifts from a fresh derivation.
 
 | Severity | Findings |
 |----------|---------:|
-| critical | 1 |
+| critical | 0 |
 | high | 0 |
 | medium | 674 |
 | low | 369 |
+| info | 1 |
 
 ### Noisiest rules overall (all severities)
 
@@ -153,9 +152,10 @@ drifts from a fresh derivation.
 | `AAK-MCP-006` | MEDIUM | 4 | Advisory-posture. |
 | `AAK-TRANSPORT-003` | MEDIUM | 4 | Deprecated SSE transport (`"type": "sse"`, or `/sse` in the URL). |
 | `AAK-AIACT50-001` | MEDIUM | 1 | EU AI Act Art. 50 transparency evidence; the pack reads `.mcp.json` only. |
-| `AAK-MCP-001` | **CRITICAL** | 1 | The only HIGH/CRITICAL rule that fired — adjudicated below. |
+| `AAK-MCP-001` | INFO | 1 | INFO from the config alone since 2026-12-25; until then CRITICAL, the only HIGH/CRITICAL rule that fired, and adjudicated below. |
 
-On 2026-11-29 eight configs that launch a container image by tag (or untagged) gained
+On 2026-12-25 `AAK-MCP-001` became INFO from the config alone, so the slice's one
+CRITICAL finding is INFO and none is HIGH or CRITICAL; the total stays 1,044. On 2026-11-29 eight configs that launch a container image by tag (or untagged) gained
 `AAK-SUPPLY-001` (MEDIUM), 1,038 → 1,046; HIGH/CRITICAL did not move. On 2026-12-07
 the slice lost `ai.synchronex/mcp-proxy`: the CVE-2026-144950 pin names PyPI `mcp-proxy`,
 and predicate (4) excludes a server named after any pinned package, even another project
@@ -175,8 +175,9 @@ discovery.
 
 The MEDIUM count is inflated by one advisory rule (`AAK-MCP-ATTEST-001`) that
 fires on every config by design; it is not an exploitable misconfiguration.
-Only `AAK-MCP-001` produced HIGH/CRITICAL findings, so it is the whole of the FP
-surface here — as it was in both previous runs.
+Until 2026-12-25 only `AAK-MCP-001` produced HIGH/CRITICAL findings here, so it was
+the whole of the FP surface; at INFO it is outside it, and no rule produces a
+HIGH/CRITICAL finding on the slice.
 
 ## Adjudication (single rater, 2026-09-03)
 
@@ -186,7 +187,10 @@ Full table in [`triage.md`](triage.md). Summary:
 |--:|------|--------|:------:|--------|
 | 1 | `AAK-MCP-001` | `ai.spala/public-mcp` | TP | Only header is `Accept`; genuinely no auth (server named `public-mcp`). |
 
-One finding, one verdict. The three entries that made up the 2026-08-24
+One finding, one verdict. That finding is INFO from the 2026-12-25 run, which
+this benchmark does not adjudicate, so the verdict no longer counts toward a rate;
+it stays here and in [`triage.md`](triage.md) as the record of the runs it
+judged. The three entries that made up the 2026-08-24
 denominator are gone from the numerator *and* the denominator, because the
 configs they fired on no longer misrepresent their servers:
 
@@ -272,12 +276,10 @@ rate, and neither does this page.
 - **Single rater, no inter-rater agreement.** All verdicts are the maintainer's.
   There is no second independent adjudicator, so no agreement statistic is
   reported.
-- **Small adjudication denominator → wide interval.** 1 HIGH/CRITICAL finding
-  across 535 configs, adjudicated 0 / 1 false positives, gives a Wilson 95% CI of
-  [0.0%, 79.3%] on the FP rate. The point estimate (0.0%) should not be read as
-  precise; the interval is the honest summary. The *slice* is large; the number
-  of high-severity findings it provokes is small, and that is what bounds the
-  precision of this rate.
+- **No adjudication denominator.** The *slice* is large, but from 2026-12-25 it
+  provokes no HIGH/CRITICAL finding, so this run states a count and no
+  false-positive rate. Until then it provoked one, adjudicated a true positive,
+  and a single finding leaves the rate's interval wide (see History).
 - **Config-level + conversion fidelity.** Registry servers are converted to
   `.mcp.json` shape from their `remotes`/`packages` metadata, one remote per
   server: the **first remote that declares headers**, or the first remote when
@@ -320,3 +322,4 @@ rate, and neither does this page.
 | 2026-10-15 | 536 | 1 | 0 / 1 | 0.0% | Report v1.1 harness: scanned as `.mcp.json`, package configs launch their stated version. The HIGH/CRITICAL finding and its verdict are unchanged; total findings 1,158 → 1,038, all below HIGH. |
 | 2026-11-29 | 536 | 1 | 0 / 1 | 0.0% | `docker`/`podman run` images without an `@sha256` digest are `AAK-SUPPLY-001` (MEDIUM): 8 configs, total findings 1,038 → 1,046. The HIGH/CRITICAL finding and its verdict are unchanged. |
 | 2026-12-07 | 535 | 1 | 0 / 1 | 0.0% | The CVE-2026-144950 pin names PyPI `mcp-proxy`, and predicate (4) drops a server named after a pinned package, so `ai.synchronex/mcp-proxy`, another project, left the slice with its two MEDIUM findings (1,046 → 1,044). **No rule changed what it reports on the slice.** The HIGH/CRITICAL finding and its verdict are unchanged. |
+| 2026-12-25 | 535 | 0 | 0 / 0 | n/a | `AAK-MCP-001` is INFO from the config alone and CRITICAL only when `aak scan --live` lists the server without sending a credential, so the slice's one CRITICAL finding is INFO: HIGH/CRITICAL 1 → 0, nothing to adjudicate, no rate. Total findings stay 1,044. The 2026-09-03 verdict judged that finding and no longer counts. |

@@ -80,7 +80,7 @@ def test_other_cells_are_unchanged(cell: str) -> None:
 
 
 def test_planted_formulas_in_evidence_and_path_are_neutralised() -> None:
-    finding = make_finding("AAK-MCP-001", "=cmd|'/C calc'!A0", "=HYPERLINK(\"http://x\",\"y\")", 3)
+    finding = make_finding("AAK-TRANSPORT-001", "=cmd|'/C calc'!A0", "=HYPERLINK(\"http://x\",\"y\")", 3)
     text = csv_report.format_results(ScanResult(findings=[finding]))
     [row] = _rows(text)
     assert row["evidence"] == "'=HYPERLINK(\"http://x\",\"y\")"
@@ -112,7 +112,7 @@ def test_the_fingerprint_is_sarifs_primary_location_line_hash(tmp_path: Path) ->
 
 def test_suppressed_findings_follow_with_what_accepted_them() -> None:
     open_finding = make_finding("AAK-MCP-005", ".mcp.json", "npx x", 4)
-    waived = make_finding("AAK-MCP-001", ".mcp.json", "x", 2)
+    waived = make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2)
     waived.suppression = Suppression(
         "waiver", "accepted", "lab server", ".agent-audit-kit.yml waivers[0]", owner="bob", expires="2027-03-01",
     )
@@ -122,7 +122,7 @@ def test_suppressed_findings_follow_with_what_accepted_them() -> None:
     )
     rows = _rows(csv_report.format_results(ScanResult(findings=[open_finding, expired], suppressed=[waived])))
     assert [(r["rule_id"], r["suppressed"]) for r in rows] == [
-        ("AAK-SECRET-004", "false"), ("AAK-MCP-005", "false"), ("AAK-MCP-001", "true"),
+        ("AAK-SECRET-004", "false"), ("AAK-MCP-005", "false"), ("AAK-TRANSPORT-001", "true"),
     ]
     assert rows[2]["suppression_reason"] == "waived by bob until 2027-03-01: lab server"
     assert rows[2]["suppression_expires"] == "2027-03-01"
@@ -132,16 +132,16 @@ def test_suppressed_findings_follow_with_what_accepted_them() -> None:
 
 def test_the_severity_floor_applies_but_run_records_stay() -> None:
     findings = [
-        make_finding("AAK-MCP-001", ".mcp.json", "x", 2),
+        make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2),
         make_finding("AAK-MCP-005", ".mcp.json", "y", 3),
         make_finding("AAK-INTERNAL-SCANNER-FAIL", "<scanner>", "scanner='x' error=E: boom"),
     ]
     rows = _rows(csv_report.format_results(ScanResult(findings=findings), Severity.HIGH))
-    assert [r["rule_id"] for r in rows] == ["AAK-MCP-001", "AAK-INTERNAL-SCANNER-FAIL"]
+    assert [r["rule_id"] for r in rows] == ["AAK-TRANSPORT-001", "AAK-INTERNAL-SCANNER-FAIL"]
 
 
 def test_original_severity_is_read_when_a_finding_carries_one() -> None:
-    finding = make_finding("AAK-MCP-001", ".mcp.json", "x", 2)
+    finding = make_finding("AAK-TRANSPORT-001", ".mcp.json", "x", 2)
     [row] = _rows(csv_report.format_results(ScanResult(findings=[finding])))
     assert row["original_severity"] == ""
     object.__setattr__(finding, "original_severity", Severity.HIGH)

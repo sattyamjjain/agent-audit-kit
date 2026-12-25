@@ -155,7 +155,8 @@ def test_by_default_the_reports_hide_the_findings_and_say_how_many(
     others = sorted((f.rule_id, f.line_number) for f in base.findings if f.rule_id != ATTEST)
     assert attest == 3 and others
 
-    _, out, _ = _invoke(str(root), "--format", "json", "--fail-on", "none")
+    # `--severity info`: AAK-MCP-001 is INFO from the config alone, below the default floor.
+    _, out, _ = _invoke(str(root), "--format", "json", "--fail-on", "none", "--severity", "info")
     doc = json.loads(out)
     assert doc["summary"]["advisoryHidden"] == attest
     assert doc["summary"]["total"] == len(others)

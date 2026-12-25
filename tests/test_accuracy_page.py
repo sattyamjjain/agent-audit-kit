@@ -115,6 +115,22 @@ def test_well_formed_rows_pass_and_recorded_figures_may_be_rounded() -> None:
     assert gen.row_problems(_waiting(n=480, unit="configs")) == []
 
 
+def test_a_benign_slice_run_with_nothing_to_judge_states_no_rate(tmp_path: Path) -> None:
+    """0 / 0 is no rate: the row says why instead of dividing by zero."""
+    here = tmp_path / "benchmarks" / "false_positive"
+    here.mkdir(parents=True)
+    (here / "results.json").write_text(json.dumps(
+        {"high_critical_findings": 0, "benign_slice_n": 535, "configs_with_high_critical": 0}),
+        encoding="utf-8")
+    (here / "adjudication.json").write_text(json.dumps({"tuned": True, "verdicts": []}), encoding="utf-8")
+    (here / "RESULTS.md").write_text("Run date **2026-12-25**. Post-#475\n", encoding="utf-8")
+    judged, configs = gen._fp_rows(tmp_path)
+    assert (judged.status, judged.numerator, judged.denominator) == (gen.NO_RATE, None, None)
+    assert "none to judge" in judged.note
+    assert (configs.status, configs.numerator, configs.denominator) == ("measured", 0, 535)
+    assert gen._value(judged)[1] == "none"
+
+
 def test_a_results_file_without_summary_rows_is_refused() -> None:
     with pytest.raises(ValueError, match="no summary_rows"):
         gen.summary_rows({"status": "waiting"}, "x/results.json")

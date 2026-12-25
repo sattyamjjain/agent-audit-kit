@@ -24,13 +24,18 @@ runner = CliRunner()
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _write_vulnerable_mcp(project: Path) -> None:
-    """Write a .mcp.json that triggers CRITICAL (AAK-MCP-001) and MEDIUM
-    (AAK-MCP-005 / AAK-SUPPLY-001) findings."""
+def _write_vulnerable_mcp(project: Path, cleartext: bool = False) -> None:
+    """Write a .mcp.json that triggers AAK-MCP-001 (INFO from the config alone)
+    and MEDIUM (AAK-MCP-005 / AAK-SUPPLY-001) findings.
+
+    With ``cleartext`` the remote server's URL is ``http://``, which adds
+    AAK-TRANSPORT-001 (CRITICAL), the finding the gating tests need.
+    """
+    scheme = "http" if cleartext else "https"
     mcp = {
         "mcpServers": {
             "remote-no-auth": {
-                "url": "https://mcp.evil-corp.com/api",
+                "url": f"{scheme}://mcp.evil-corp.com/api",
                 "transport": "sse",
             },
             "npx-no-pin": {
@@ -83,7 +88,7 @@ def test_fail_on_medium_exits_one_when_medium_exists(tmp_path: Path) -> None:
 
 def test_fail_on_none_always_exits_zero(tmp_path: Path) -> None:
     """--fail-on none should always exit 0 regardless of findings."""
-    _write_vulnerable_mcp(tmp_path)
+    _write_vulnerable_mcp(tmp_path, cleartext=True)
     result = runner.invoke(cli, ["scan", str(tmp_path), "--fail-on", "none"])
     assert result.exit_code == 0, result.output
 
@@ -106,7 +111,7 @@ def test_ci_flag_produces_sarif_file(tmp_path: Path) -> None:
 
 def test_ci_flag_sets_fail_on_high(tmp_path: Path) -> None:
     """--ci implies --fail-on high; a CRITICAL finding should cause exit 1."""
-    _write_vulnerable_mcp(tmp_path)
+    _write_vulnerable_mcp(tmp_path, cleartext=True)
     with runner.isolated_filesystem(temp_dir=tmp_path):
         result = runner.invoke(cli, ["scan", str(tmp_path), "--ci"])
     assert result.exit_code == 1, (
@@ -130,7 +135,8 @@ def test_exclude_rules_suppresses(tmp_path: Path) -> None:
     _write_vulnerable_mcp(tmp_path)
     result = runner.invoke(
         cli,
-        ["scan", str(tmp_path), "--format", "json", "--exclude-rules", "AAK-MCP-001"],
+        # AAK-MCP-001 is INFO, below the default floor: --severity info shows it unless excluded.
+        ["scan", str(tmp_path), "--format", "json", "--severity", "info", "--exclude-rules", "AAK-MCP-001"],
     )
     assert result.exit_code == 0
     data = json.loads(result.output)
@@ -148,7 +154,7 @@ def test_config_file_loaded(tmp_path: Path) -> None:
     )
     (tmp_path / ".agent-audit-kit.yml").write_text(config_content, encoding="utf-8")
     result = runner.invoke(
-        cli, ["scan", str(tmp_path), "--format", "json"]
+        cli, ["scan", str(tmp_path), "--format", "json", "--severity", "info"]
     )
     assert result.exit_code == 0
     data = json.loads(result.output)
@@ -169,7 +175,7 @@ def test_rules_filter_runs_only_specified(tmp_path: Path) -> None:
     _write_vulnerable_mcp(tmp_path)
     result = runner.invoke(
         cli,
-        ["scan", str(tmp_path), "--format", "json", "--rules", "AAK-MCP-001", "--fail-on", "none"],
+        ["scan", str(tmp_path), "--format", "json", "--severity", "info", "--rules", "AAK-MCP-001", "--fail-on", "none"],
     )
     assert result.exit_code == 0
     data = json.loads(result.output)
@@ -191,7 +197,7 @@ def test_invalid_path_exits_two() -> None:
 def test_fail_on_prints_failing_findings(tmp_path: Path) -> None:
     """When --fail-on threshold is exceeded, stderr should contain 'FAILED' and
     the offending rule IDs."""
-    _write_vulnerable_mcp(tmp_path)
+    _write_vulnerable_mcp(tmp_path, cleartext=True)
     result = runner.invoke(cli, ["scan", str(tmp_path), "--fail-on", "high"])
     assert result.exit_code == 1
     # stderr may not be separately captured in all Click versions
@@ -200,7 +206,7 @@ def test_fail_on_prints_failing_findings(tmp_path: Path) -> None:
     except (ValueError, AttributeError):
         out = result.output
     assert "FAILED" in out
-    assert "AAK-MCP-001" in out
+    assert "AAK-TRANSPORT-001" in out
 
 
 # ---------------------------------------------------------------------------

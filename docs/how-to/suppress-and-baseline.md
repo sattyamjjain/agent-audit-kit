@@ -74,7 +74,7 @@ How findings are matched:
   the baseline over the same file keeps the reason of every entry still found.
 
 ```json
-{"ruleId": "AAK-MCP-001", "path": "01-no-auth-remote/.mcp.json", "fingerprint": "...", "count": 1, "severity": "critical", "line": 4, "title": "...", "reason": "internal network only; SEC-142"}
+{"ruleId": "AAK-MCP-009", "path": "01-no-auth-remote/.mcp.json", "fingerprint": "...", "count": 1, "severity": "high", "line": 7, "title": "...", "reason": "internal network only; SEC-142"}
 ```
 - `--baseline` also takes a SARIF report from an earlier `aak scan --format
   sarif` run, as long as it was not written with `--fingerprint-strategy

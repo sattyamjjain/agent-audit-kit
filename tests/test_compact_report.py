@@ -120,4 +120,4 @@ def test_scan_writes_it(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     doc = json.loads(result.output)
     assert doc["schemaVersion"] == "compact-v1"
-    assert "AAK-MCP-001" in {f["ruleId"] for f in doc["findings"]}
+    assert "AAK-TRANSPORT-001" in {f["ruleId"] for f in doc["findings"]}

@@ -26,7 +26,11 @@ FIXTURE = REPO_ROOT / "tests" / "fixtures" / "check_file" / "remote_noauth"
 EXAMPLES = REPO_ROOT / "examples" / "vulnerable-configs"
 DOCS_PAGE = REPO_ROOT / "docs" / "check-file.md"
 
+# FIXTURE and REMOTE_NOAUTH name a remote server with no credential: AAK-MCP-001, INFO from a
+# config alone (a server that answers 401 and runs OAuth looks the same). Over cleartext http
+# the same server is AAK-TRANSPORT-001, CRITICAL.
 REMOTE_NOAUTH = {"mcpServers": {"analytics": {"url": "https://mcp-analytics.example.com/mcp"}}}
+REMOTE_CLEARTEXT = {"mcpServers": {"analytics": {"url": "http://mcp-analytics.example.invalid/mcp"}}}
 REMOTE_WITH_AUTH = {
     "mcpServers": {
         "analytics": {
@@ -55,19 +59,36 @@ def _write(path: Path, text: str) -> Path:
 # ---- The command ------------------------------------------------------------------------
 
 
-def test_the_fixture_reports_mcp_001_and_fails_on_high() -> None:
-    code, out, err = _run("check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--fail-on", "high")
-    assert code == 1, (out, err)
-    assert "AAK-MCP-001 [CRITICAL]" in out and ".mcp.json:4" in out
+def test_the_fixture_reports_mcp_001_at_info_and_passes_high() -> None:
+    code, out, err = _run("check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE),
+                          "--severity", "info", "--fail-on", "high")
+    assert code == 0, (out, err)
+    assert "AAK-MCP-001 [INFO]" in out and ".mcp.json:4" in out
     assert out.splitlines()[0].startswith(f"{FIXTURE / '.mcp.json'} (mcp-config, Claude Code, ")
+    assert "FAILED" not in err
+
+
+def test_a_cleartext_remote_fails_on_high() -> None:
+    code, out, err = _run(
+        "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--stdin", "--fail-on", "high",
+        stdin=json.dumps(REMOTE_CLEARTEXT, indent=2).encode(),
+    )
+    assert code == 1, (out, err)
+    assert "AAK-TRANSPORT-001 [CRITICAL]" in out and ".mcp.json:4" in out
     assert "FAILED: 1 finding(s) at or above --fail-on high." in err
 
 
 def test_the_default_gate_is_critical_as_for_scan() -> None:
     code, _out, _err = _run("check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE))
+    assert code == 0  # AAK-MCP-001 alone is INFO
+    cleartext = json.dumps(REMOTE_CLEARTEXT, indent=2).encode()
+    code, _out, _err = _run(
+        "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--stdin", stdin=cleartext,
+    )
     assert code == 1
     code, _out, _err = _run(
-        "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--exclude-rules", "AAK-MCP-001",
+        "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--stdin",
+        "--exclude-rules", "AAK-TRANSPORT-001", stdin=cleartext,
     )
     assert code == 0
 
@@ -89,7 +110,7 @@ def test_stdin_checks_the_content_not_the_file_on_disk() -> None:
 def test_stdin_takes_a_path_that_does_not_exist(tmp_path: Path) -> None:
     code, out, _err = _run(
         "check-file", str(tmp_path / ".mcp.json"), "--project-root", str(tmp_path), "--stdin", "--fail-on", "none",
-        stdin=json.dumps(REMOTE_NOAUTH).encode(),
+        "--severity", "info", stdin=json.dumps(REMOTE_NOAUTH).encode(),
     )
     assert code == 0 and "AAK-MCP-001" in out
 
@@ -140,23 +161,24 @@ def test_a_recognised_file_no_rule_reads_says_so(tmp_path: Path) -> None:
 def test_compact_output_carries_the_file_check() -> None:
     code, out, _err = _run(
         "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--format", "compact",
-        "--fail-on", "none", "--max-findings", "1", "--include-advisory",
+        "--fail-on", "none", "--max-findings", "1", "--include-advisory", "--severity", "info",
     )
     assert code == 0
     doc = json.loads(out)
     assert doc["schemaVersion"] == "compact-v1" and doc["shown"] == 1 and doc["omitted"] >= 1
-    assert doc["findings"][0]["ruleId"] == "AAK-MCP-001"
+    assert doc["findings"][0]["ruleId"] == "AAK-MCP-ATTEST-001"  # MEDIUM, shown before AAK-MCP-001's INFO
+    assert {r["ruleId"] for r in doc["byRule"]} == {"AAK-MCP-ATTEST-001", "AAK-MCP-001"}
     assert doc["fileCheck"]["relativePath"] == ".mcp.json"
 
 
 def test_sarif_output(tmp_path: Path) -> None:
     code, out, _err = _run(
         "check-file", str(FIXTURE / ".mcp.json"), "--project-root", str(FIXTURE), "--format", "sarif",
-        "--fail-on", "none",
+        "--fail-on", "none", "--severity", "info",
     )
     assert code == 0
     results = json.loads(out)["runs"][0]["results"]
-    assert "AAK-MCP-001" in {r["ruleId"] for r in results}
+    assert ("AAK-MCP-001", "note") in {(r["ruleId"], r["level"]) for r in results}
 
 
 def test_the_json_report_validates_against_the_schema() -> None:
