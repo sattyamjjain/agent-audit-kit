@@ -29,7 +29,12 @@ Two detection arms (both emit ``AAK-LLM-SQL-RCE-001``):
   (b) **Privilege** — a DB connection string / role that grants the dangerous
       primitives above (superuser connection account, or a literal
       ``FROM PROGRAM`` / ``xp_cmdshell`` / ``GRANT ... FILE`` in the source),
-      inside a file that also carries LLM / agent context.
+      inside a file that also carries LLM / agent context. It reads the code
+      and its string literals, never its comments, and passes over a construct
+      a sentence names rather than writes: a tool description telling the
+      model "Never ... (e.g. ``COPY ... FROM PROGRAM``)" is the opposite of a
+      privileged role, and a code comment saying "Grant all available access"
+      is English, not SQL.
 
 FP guards: a parameterised query (LLM value only in the params tuple), a
 validated / allow-listed flow (``sqlglot`` / ``sqlparse`` / explicit SELECT
@@ -43,10 +48,13 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
+    blank_js_comments,
+    blank_py_comments,
     in_skip_dir,
     make_finding,
     parse_python,
@@ -95,16 +103,57 @@ _VALIDATION_RE = re.compile(
 )
 
 # --- Arm (b): dangerous DB privileges / RCE primitives ----------------------
-_DANGEROUS_SQL_RE = re.compile(
-    r"COPY\b[^;]*?\bFROM\s+PROGRAM"
-    r"|COPY\b[^;]*?\bTO\s+PROGRAM"
-    r"|pg_execute_server_program|pg_read_server_files|pg_write_server_files"
+#: The tokens arm (b) reads, in one pass over the file. A `COPY` and its
+#: `FROM PROGRAM` / `TO PROGRAM` clause, and an `ALTER USER|ROLE` and its
+#: `SUPERUSER`, are two tokens the reader joins (the nearest opener since the
+#: last `;`, each opener used once), not one pattern with a lazy `[^;]*?`
+#: between them. That span re-read the rest of the file from every `COPY` with
+#: no `;` after it, so 56 KB of `COPY x ` took 6 s and the time grew with the
+#: square of the file; it also ran from a file's first `COPY` to any later
+#: `PROGRAM`, and its `SUPERUSER` matched `NOSUPERUSER`, which takes the
+#: attribute away. `GRANT` counts only in SQL's shape, `GRANT ALL [PRIVILEGES]`,
+#: `GRANT FILE` or `GRANT SUPERUSER` followed by `ON` or `TO`: "Grant all access"
+#: in a CLI's help text is English. `LOAD_FILE(` must start a word, so
+#: `upload_file(` is not MySQL's `LOAD_FILE()`.
+#: A word starts after a non-word character or after a `\n`, `\t` or `\r`
+#: escape, since SQL in a string literal is often split that way
+#: (`"SELECT 1;\nCOPY t ..."`), and words are apart by whitespace or those
+#: escapes.
+_W = r"(?:(?<!\w)|(?<=\\[nrt]))"
+_SP = r"(?:\s|\\[nrt])+"
+_PRIV_TOKEN_RE = re.compile(
+    r"(?P<end>;)"
+    r"|(?P<copy>" + _W + r"COPY\b)"
+    r"|(?P<program>" + _W + r"(?:FROM|TO)" + _SP + r"PROGRAM\b)"
+    r"|(?P<alter>" + _W + r"ALTER" + _SP + r"(?:USER|ROLE)\b)"
+    r"|(?P<superuser>(?:" + _W + r"WITH" + _SP + r")?" + _W + r"SUPERUSER\b)"
+    r"|(?P<single>pg_execute_server_program|pg_read_server_files|pg_write_server_files"
     r"|xp_cmdshell|sp_OACreate"
-    r"|INTO\s+OUTFILE|INTO\s+DUMPFILE|LOAD_FILE\s*\(|LOAD\s+DATA\s+INFILE"
-    r"|GRANT\s+(?:ALL|FILE|SUPERUSER)\b"
-    r"|ALTER\s+(?:USER|ROLE)\b[^;]*?SUPERUSER|WITH\s+SUPERUSER",
+    r"|INTO" + _SP + r"OUTFILE|INTO" + _SP + r"DUMPFILE"
+    r"|" + _W + r"LOAD_FILE\s*\(|LOAD" + _SP + r"DATA" + _SP + r"INFILE"
+    r"|" + _W + r"GRANT" + _SP + r"(?:ALL(?:" + _SP + r"PRIVILEGES)?|FILE|SUPERUSER)" + _SP + r"(?:ON|TO)\b)",
     re.IGNORECASE,
 )
+#: A cheap screen before a file's comments are blanked: every token of a
+#: candidate holds one of these words.
+_PRIV_SCREEN_RE = re.compile(
+    r"PROGRAM|SUPERUSER|_server_|xp_cmdshell|sp_OACreate|OUTFILE|DUMPFILE|LOAD_FILE|INFILE|GRANT",
+    re.IGNORECASE,
+)
+#: A construct named in prose rather than written as SQL: a sentence that
+#: forbids it ("Never read server-side files or run OS commands via SQL (e.g.
+#: `COPY ... FROM PROGRAM`)" is a tool description telling the model not to).
+#: Bare `not` and `no` are left out: both are SQL keywords.
+_FORBIDS_RE = re.compile(
+    r"\b(?:never|cannot|avoid(?:s|ing)?|forbid(?:s|den)?|prohibit(?:s|ed)?|disallow(?:s|ed)?"
+    r"|(?:do|does|did|must|should|shall|may|can|will)\s+not"
+    r"|(?:do|does|did|must|should|ca|wo)n['\u2019]t)\b",
+    re.IGNORECASE,
+)
+_ABBREVIATION_RE = re.compile(r"\b(?:e\.g|i\.e|etc|cf|vs)\.", re.IGNORECASE)
+_SENTENCE_END_RE = re.compile(r"[.!?;](?=\s)")
+#: How far before a construct its sentence is read for a negation.
+_NEAR = 160
 # A connection URI authenticating as a known superuser account.
 _SUPERUSER_CONN_RE = re.compile(
     r"(?:postgres(?:ql)?|mysql|mariadb|mssql|sqlserver|jdbc:[a-z]+)://"
@@ -273,13 +322,69 @@ def _arm_a_ts(text: str) -> int | None:
 # ---------------------------------------------------------------------------
 
 
-def _arm_b(text: str) -> tuple[int, str] | None:
+def _privilege_spans(code: str) -> Iterator[tuple[int, int]]:
+    """``(start, end)`` of each dangerous construct in ``code``, in order."""
+    copy_at: int | None = None
+    alter_at: int | None = None
+    for m in _PRIV_TOKEN_RE.finditer(code):
+        kind = m.lastgroup
+        if kind == "end":
+            copy_at = alter_at = None
+        elif kind == "copy":
+            copy_at = m.start()
+        elif kind == "alter":
+            alter_at = m.start()
+        elif kind == "program":
+            if copy_at is not None:
+                yield copy_at, m.end()
+                copy_at = None
+        elif kind == "superuser":
+            if alter_at is not None:
+                yield alter_at, m.end()
+                alter_at = None
+            elif m.group()[:4].upper() == "WITH":
+                yield m.start(), m.end()
+        else:
+            yield m.start(), m.end()
+
+
+def _named_not_written(code: str, start: int, end: int) -> bool:
+    """True when the construct at ``code[start:end]`` is named, not written as SQL.
+
+    Two shapes: a `...` placeholder inside it (`COPY ... FROM PROGRAM`, which no
+    database parses), and a negation earlier in its sentence, at most `_NEAR`
+    characters back ("Never ... (e.g. `COPY ... FROM PROGRAM`)", "do not use
+    `xp_cmdshell`"). The negation is not tied to a verb: "if the file cannot be
+    read, run COPY ..." reads as forbidden too, which the limitation states.
+    """
+    span = code[start:end]
+    if "..." in span or "\u2026" in span:
+        return True
+    prefix = _ABBREVIATION_RE.sub(" ", code[max(0, start - _NEAR):start])
+    return bool(_FORBIDS_RE.search(_SENTENCE_END_RE.split(prefix)[-1]))
+
+
+def _shown(span: str) -> str:
+    """A construct for the evidence: whitespace runs as one space, the middle of
+    a long one cut."""
+    shown = " ".join(span.split())
+    return shown if len(shown) <= 120 else shown[:56] + " ... " + shown[-56:]
+
+
+def _arm_b(text: str, python: bool) -> tuple[int, str] | None:
+    """``(line, construct)`` of the first dangerous construct written as code or
+    in a string, outside comments and prose, in a file with agent context."""
     if not _AGENT_CTX_RE.search(text):
         return None
-    for rx in (_DANGEROUS_SQL_RE, _SUPERUSER_CONN_RE):
-        m = rx.search(text)
-        if m:
-            return _line_of(text, m.start()), m.group(0).strip()
+    if not (_PRIV_SCREEN_RE.search(text) or _SUPERUSER_CONN_RE.search(text)):
+        return None
+    code = blank_py_comments(text) if python else blank_js_comments(text)
+    for start, end in _privilege_spans(code):
+        if not _named_not_written(code, start, end):
+            return _line_of(code, start), _shown(code[start:end])
+    for m in _SUPERUSER_CONN_RE.finditer(code):
+        if not _named_not_written(code, m.start(), m.end()):
+            return _line_of(code, m.start()), m.group(0).strip()
     return None
 
 
@@ -325,7 +430,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 flow_line = _arm_a_python(text, path)
         else:
             flow_line = _arm_a_ts(text)
-        priv = _arm_b(text)
+        priv = _arm_b(text, path.suffix in _PY_SUFFIXES)
 
         if flow_line is None and priv is None:
             continue

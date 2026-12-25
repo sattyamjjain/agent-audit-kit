@@ -2528,6 +2528,42 @@ def _py_string_end(src: str, start: int, quote: str, end: int) -> int:
         start = m.end()
 
 
+_PY_COMMENT_OR_QUOTE_RE = re.compile(r"#|'''|\"\"\"|'|\"")
+_PY_LINE_END_RE = re.compile(r"[\r\n]")
+
+
+def blank_py_comments(text: str) -> str:
+    """Blank Python `#` comments with spaces, leaving every string literal intact.
+
+    The Python twin of `blank_js_comments`: a `#` inside a string, `'#'` or a
+    URL fragment, is text, and a quote inside a comment opens nothing. Strings
+    end where `_py_string_end` says, so a backslash escapes the next character,
+    raw or not, and a one-line string ends at its line break. The prefix of a
+    string (`r`, `b`, `f`) changes nothing about where it ends. A 3.12 f-string
+    that nests its own quote (`f"{d["k"]}"`) is read as two strings, which can
+    misplace a comment on that line. Comments become spaces and line breaks
+    stay, so offsets and line numbers match the source; it is linear, since each
+    search resumes where the last one stopped.
+    """
+    pieces: list[str] = []
+    kept = at = 0
+    n = len(text)
+    while True:
+        m = _PY_COMMENT_OR_QUOTE_RE.search(text, at)
+        if m is None:
+            break
+        if m.group() == "#":
+            line_end = _PY_LINE_END_RE.search(text, m.start())
+            stop = line_end.start() if line_end is not None else n
+            pieces.append(text[kept:m.start()])
+            pieces.append(" " * (stop - m.start()))
+            kept = at = stop
+        else:
+            at = _py_string_end(text, m.end(), m.group(), n)
+    pieces.append(text[kept:])
+    return "".join(pieces)
+
+
 def _fstring_depth(src: str, start: int, end: int) -> int:
     """A number no smaller than how deep the replacement fields of the f-string
     body `src[start:end]` nest, nested f-strings included: two levels for each

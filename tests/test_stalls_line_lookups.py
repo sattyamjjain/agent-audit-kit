@@ -51,6 +51,7 @@ from agent_audit_kit.scanners import (
     mcp_sampling_capability,
     mcp_server_results,
     llm_call_shapes,
+    llm_sql_rce,
     mcp_tool_names,
     ruby_php_swift_sinks,
     websocket_server,
@@ -3922,6 +3923,21 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "git-many-repositories": (git_config.scan, lambda k: {
         **{f"r{i}/.git/config": "[core]\n\tfsmonitor = run-me\n" for i in range(k)},
         **{f"r{i}/.gitattributes": "* filter=x\n" for i in range(k)}}, 60, True),
+    # AAK-LLM-SQL-RCE-001's privilege arm. A `COPY` and its PROGRAM clause, and an `ALTER
+    # ROLE` and its SUPERUSER, were one pattern with a lazy `[^;]*?` between them, which
+    # re-read the rest of the file from every opener with no `;` after it (56 KB of
+    # openers took 6 s); the reader now joins two tokens in one pass. Each construct a sentence
+    # names is judged in a window of its own, and comments are blanked in one pass.
+    "sql-rce-copy-words": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = '" + "COPY x " * k + "'\n;\nPROGRAM = 1\n"}, 1_000, False),
+    "sql-rce-alter-words": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = '" + "ALTER ROLE x " * k + "'\n;\nSUPERUSER = 1\n"}, 1_000, False),
+    "sql-rce-forbidden-constructs": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = '" + "Never use xp_cmdshell. " * k + "'\n"}, 1_000, False),
+    "sql-rce-placeholder-copies": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = '" + "Use COPY ... FROM PROGRAM. " * k + "'\n"}, 1_000, False),
+    # One opener before many clauses: each opener is joined once, so the spans are apart.
+    "sql-rce-one-copy-many-programs": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = 'Never COPY x " + ("FROM PROGRAM" + " " * 60) * k + "'\n"}, 1_000, False),
+    "sql-rce-one-alter-many-superusers": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = 'Never ALTER ROLE x " + ("SUPERUSER" + " " * 64) * k + "'\n"}, 1_000, False),
+    "sql-rce-py-comments": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\n" + ("x = '#'  # COPY y TO " + "PROGRAM 'z'\n") * k}, 1_000, False),
+    "sql-rce-ts-comments": (llm_sql_rce.scan, lambda k: {"agent.ts": "// agent\n" + ("const x = '//'; // COPY y TO " + "PROGRAM 'z'\n") * k}, 1_000, False),
+    "sql-rce-py-unclosed-strings": (llm_sql_rce.scan, lambda k: {"agent.py": "# LLM agent\nQ = 1  # PROGRAM\n" + "'''\\'" * (4 * k)}, 1_000, False),
 }
 
 
