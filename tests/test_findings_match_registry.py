@@ -158,6 +158,15 @@ SEVERITY_OVERRIDE_MODULES = {
         "(the `scoped-instructions` family) until benchmarks/false_positive/instruction_files/RESULTS.md "
         "publishes their precision there (rules.gating.MEASURING)"
     ),
+    "typescript_pattern_scan.py": (
+        "AAK-TAINT-001 is HIGH, below the registry's CRITICAL, from the pattern arm (no grammar, or "
+        "a file whose tool registrations the data-flow arm does not recognise), which shows a process "
+        "started with a value the call does not fix but not that a tool's input reaches it"
+    ),
+    "rust_pattern_scan.py": (
+        "AAK-TAINT-001 is HIGH, below the registry's CRITICAL, from the pattern arm, which shows a "
+        "command built from a `format!` string but not that a tool's input reaches it"
+    ),
     "mcp_gateway_deploy.py": (
         "AAK-MCP-GATEWAY-DEPLOY-001 is HIGH for a gateway port published beyond loopback, and MEDIUM "
         "for a gateway whose version no file states and for signature checks turned off, and HIGH "
@@ -198,6 +207,7 @@ SEVERITY_OVERRIDE_RULES = {
     "AAK-MCP-DB-LOGIN-AUTH-001": {Severity.CRITICAL},
     "AAK-PG-HBA-NOPASS-001": {Severity.HIGH, Severity.MEDIUM},
     "AAK-MCP-AIDB-CVE-2026-141488-001": {Severity.MEDIUM},
+    "AAK-TAINT-001": {Severity.HIGH},
     "AAK-AGENT-001": {Severity.INFO},
     "AAK-AGENT-002": {Severity.INFO},
     "AAK-AGENT-003": {Severity.INFO},

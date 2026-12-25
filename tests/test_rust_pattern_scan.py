@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 
 from agent_audit_kit.engine import run_scan
+from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.gating import gates_build
 from agent_audit_kit.scanners import _taint, rust_pattern_scan
@@ -297,10 +298,13 @@ def test_each_sink_shape_is_reported_on_its_line(tmp_path: Path, line: str, rule
 
 
 def test_a_finding_carries_the_registry_fields_and_its_line(tmp_path: Path, no_grammar: None) -> None:
+    """All but its severity: a pattern finding shows no data flow, so it is HIGH."""
     root = _project(tmp_path, '        let out = Command::new(format!("{}", cmd)).output();\n')
     (finding,), files = scan(root)
     rule = RULES[SHELL_RULE]
-    assert (finding.severity, finding.category, finding.title) == (rule.severity, rule.category, rule.title)
+    assert rule.severity is Severity.CRITICAL
+    assert (finding.severity, finding.category, finding.title) == (Severity.HIGH, rule.category, rule.title)
+    assert "Command::new(format!" in finding.evidence
     assert finding.file_path == "src/server.rs" and files == {"src/server.rs"}
     assert f"(line {_BODY_LINE})" in finding.evidence
 

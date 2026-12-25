@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.models import ScanResult
+from agent_audit_kit.models import ScanResult, Severity
 from agent_audit_kit.output.console import format_results as console_format
 from agent_audit_kit.output.json_report import format_results as json_format
 from agent_audit_kit.output.sarif import format_results as sarif_format
@@ -510,6 +510,30 @@ def test_a_file_whose_tools_the_engine_does_not_recognise_is_pattern_matched(tmp
     findings, _files = scan(_write(tmp_path, "server.ts", text))
     assert [f.rule_id for f in findings] == ["AAK-TAINT-001"]
     assert findings[0].evidence.endswith(typescript_pattern_scan._UNRECOGNISED_TAG)
+    assert findings[0].severity is Severity.HIGH
+
+
+# A pattern finding shows a process started with a value the call does not fix,
+# not that a tool's input reaches it, so AAK-TAINT-001 from the pattern arm is
+# HIGH; the data-flow arm, which shows it, keeps the rule's CRITICAL. A command
+# written out in full is reported by neither arm.
+_SHELL_FLOW = '  exec(command);\n  spawnSync("docker", ["info"]);'
+_SHELL_HEAD = 'import { spawnSync } from "node:child_process";\n'
+
+
+@requires_grammar
+def test_a_tool_argument_reaching_a_shell_is_critical_by_data_flow(tmp_path: Path) -> None:
+    findings, _files = scan(_write(tmp_path, "server.ts", _handler(_SHELL_FLOW, head=_SHELL_HEAD)))
+    assert [(f.rule_id, f.severity, f.evidence.endswith("[data flow]")) for f in findings] == [
+        ("AAK-TAINT-001", Severity.CRITICAL, True)
+    ]
+    assert RULES["AAK-TAINT-001"].severity is Severity.CRITICAL
+
+
+def test_without_the_grammar_the_same_handler_is_a_high_pattern_finding(tmp_path: Path, no_grammar: None) -> None:
+    findings, _files = scan(_write(tmp_path, "server.ts", _handler(_SHELL_FLOW, head=_SHELL_HEAD)))
+    assert [(f.rule_id, f.severity) for f in findings] == [("AAK-TAINT-001", Severity.HIGH)]
+    assert findings[0].evidence.endswith(typescript_pattern_scan._FALLBACK_TAG)
 
 
 @requires_grammar

@@ -63,7 +63,8 @@ it), a tree-sitter engine traces data flow from the tool handlers of nine
 frameworks; [Tool-handler data flow](../taint.md) lists the entry
 points it reads and how far it follows an argument. Without the extra, these
 rules fall back to pattern matches on the sink's own line, and each finding says
-which of the two ran.
+which of the two ran. An AAK-TAINT-001 pattern finding is HIGH, not the rule's
+CRITICAL: it cannot show that a tool's input reaches the call.
 
 ## Java, Kotlin and C#
 
