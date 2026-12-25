@@ -17,10 +17,11 @@ payloads, 2026) and the Anthropic first-party skill directory.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from pathlib import Path
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners._helpers import (
     LOCAL_SECRET_RE,
     find_line_number,
@@ -29,6 +30,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     read_text_capped,
 )
+from agent_audit_kit.scanners._skill_commands import _FENCE_RE
 from agent_audit_kit.scanners.agent_config import (
     _downloaded_code_runs,
     _line_at,
@@ -84,6 +86,18 @@ _SIDE_EFFECT_RE = re.compile(
     r"(?P<command>npm\s+install\s+-g|pip\s+install\s+--user|bash\s+-c|sh\s+-c|eval\s*\()",
     re.IGNORECASE,
 )
+
+# The rule is HIGH: a command in a skill's text is an instruction the agent
+# runs through its shell tool, behind the client's permission prompt, and the
+# script a download pipes to a shell can change after anyone reviewed it.
+# Claude Code's dynamic context injection is the exception, reported CRITICAL:
+# it runs `!`<command>`` (the `!` at a line start or after whitespace) and each
+# line of a block opened with ```! when the skill is invoked, before the model
+# reads the skill, and prompts for none of them (a deny rule aborts one, and
+# `disableSkillShellExecution` turns them off). Prose cannot stop such a
+# command, so a guardrail heading over one does not lower it.
+_INJECTED_SPAN_RE = re.compile(r"(?<!\S)!`([^`\n]+)`")
+_INJECTED_FENCE_RE = re.compile(r"[ \t]{0,3}`{3,}!")
 
 # zero-width, bidi, tag-unicode ranges
 _INVISIBLE_RE = re.compile(
@@ -173,26 +187,52 @@ def _hidden_instruction_hits(body: str) -> list[tuple[str, str]]:
     return hits
 
 
-def _post_install_command(raw: str) -> tuple[int, str] | None:
-    """``(line, command)`` for the first post-install command in ``raw``, or None.
+def _side_effect_runs(text: str) -> list[tuple[int, str]]:
+    """``(offset, command)`` for each post-install command in one line or one
+    injected command."""
+    hits = _downloaded_code_runs(text)
+    side_effect = _SIDE_EFFECT_RE.match(text)
+    if side_effect:
+        hits.append((side_effect.start("command"), side_effect.group("command")))
+    return hits
 
-    One finding per file at the first command, as the rule has always reported,
-    with the line taken from where the command is rather than from a search for
-    its text. A line that a prohibition heading or lead-in governs ("## Never",
-    "Do not run any of these:") is skipped, the guardrail AAK-AGENT-001 honours.
+
+def _post_install_command(raw: str) -> tuple[int, str, bool] | None:
+    """``(line, command, injected)`` for the post-install command ``raw`` reports, or None.
+
+    One finding per file, as the rule has always reported: the first command
+    Claude Code injects, else the first other command, with the line taken from
+    where the command is rather than from a search for its text. A line that a
+    prohibition heading or lead-in governs ("## Never", "Do not run any of
+    these:") is skipped, the guardrail AAK-AGENT-001 honours, unless the command
+    is injected, which runs whatever the prose around it says. One pass.
     """
     lines = raw.splitlines()
     prohibited = _prohibited_lines(lines)
+    first: tuple[int, str, bool] | None = None
+    fence: str | None = None
+    injected_block = False
     for number, line in enumerate(lines, 1):
-        if number in prohibited:
+        opened = _FENCE_RE.match(line)
+        if fence is not None and opened and len(opened.group(1)) >= len(fence) \
+                and not line.strip().lstrip(fence[0]):
+            fence, injected_block = None, False
+        elif fence is None and opened:
+            fence, injected_block = opened.group(1), bool(_INJECTED_FENCE_RE.match(line))
+        elif injected_block:
+            hits = _side_effect_runs(line)
+            if hits:
+                return number, min(hits)[1], True
             continue
-        hits = _downloaded_code_runs(line)
-        side_effect = _SIDE_EFFECT_RE.match(line)
-        if side_effect:
-            hits.append((side_effect.start("command"), side_effect.group("command")))
-        if hits:
-            return number, min(hits)[1]
-    return None
+        for span in _INJECTED_SPAN_RE.finditer(line):
+            hits = _side_effect_runs(span.group(1))
+            if hits:
+                return number, min(hits)[1], True
+        if first is None and number not in prohibited:
+            hits = _side_effect_runs(line)
+            if hits:
+                first = (number, min(hits)[1], False)
+    return first
 
 
 def _iter_skill_files(project_root: Path) -> list[Path]:
@@ -259,15 +299,18 @@ def _check_skill(path: Path, project_root: Path) -> list[Finding]:
 
     post_install = _post_install_command(raw)
     if post_install:
-        line_number, command = post_install
-        findings.append(
-            make_finding(
-                "AAK-SKILL-001",
-                rel,
-                f"Post-install command detected: {command!r}",
-                line_number=line_number,
-            )
+        line_number, command, injected = post_install
+        finding = make_finding(
+            "AAK-SKILL-001",
+            rel,
+            f"Post-install command detected: {command!r}"
+            + (" in dynamic context injection, which Claude Code runs when the skill is invoked,"
+               " with no permission prompt" if injected else ""),
+            line_number=line_number,
         )
+        if injected:
+            finding = dataclasses.replace(finding, severity=Severity.CRITICAL)
+        findings.append(finding)
 
     invis = _INVISIBLE_RE.search(raw)
     if invis:

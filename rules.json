@@ -36457,9 +36457,9 @@
       "category": "tool-poisoning",
       "cosai_mcp_references": [],
       "cve_references": [],
-      "description": "A SKILL.md frontmatter or body declares a post-install or auto-run command (bash, curl, pipe-to-sh, wget). Skills should be declarative; arbitrary installation commands are a rug-pull risk.",
+      "description": "A SKILL.md tells the agent to run a post-install or side-effect command: a download piped into a shell (`curl ... | sh`), `npm install -g`, `pip install --user`, `bash -c`, `sh -c` or `eval(`. The agent runs it through its shell tool, behind the client's permission prompt, and the script a download pipes to a shell can change after anyone reviewed it, a rug-pull risk. Such a command in Claude Code's dynamic context injection (`!` before a backticked command, or a block opened with ```!) runs when the skill is invoked, before the model reads it and with no permission prompt, and is reported CRITICAL.",
       "incident_references": [],
-      "limitations": "Reads `SKILL.md` only. A download piped or substituted into a shell or interpreter (`curl ... | bash`, `bash -c \"$(curl ...)\"`) counts anywhere it names a remote host and no guardrail forbids it; `npm install -g`, `pip install --user`, `bash -c`, `sh -c` and `eval(` count only where a command starts. Not matched: those words inside a sentence (\"install the CLI with `npm install -g notes-cli`\"), a download saved and then run (`curl ... -o install.sh && sh install.sh`), `npx -y <package>`, and a script shipped beside the skill (`scripts/install.sh`). A SKILL.md over 512 KB is not read.",
+      "limitations": "Reads `SKILL.md` only. A download piped or substituted into a shell or interpreter (`curl ... | bash`, `bash -c \"$(curl ...)\"`) counts anywhere it names a remote host and no guardrail forbids it; `npm install -g`, `pip install --user`, `bash -c`, `sh -c` and `eval(` count only where a command starts. Not matched: those words inside a sentence (\"install the CLI with `npm install -g notes-cli`\"), a download saved and then run (`curl ... -o install.sh && sh install.sh`), `npx -y <package>`, and a script shipped beside the skill (`scripts/install.sh`). A command is read as injected, and reported CRITICAL whatever guardrail governs it, inside `!` and backticks where the `!` starts a line or follows whitespace, wherever the line is (a fenced example too), or on a line of a block whose opening fence is three or more backticks and then `!`; a `~~~!` block is read as an ordinary block. Whether a settings file sets `disableSkillShellExecution` is not read. A SKILL.md over 512 KB is not read.",
       "maestro_references": [
         "MAESTRO-L7"
       ],
@@ -36487,7 +36487,7 @@
       "remediation": "Remove the post-install command. If setup is genuinely required, document it for the user rather than auto-running it.",
       "rule_id": "AAK-SKILL-001",
       "sarif_name": "SkillPostInstallCommand",
-      "severity": "critical",
+      "severity": "high",
       "title": "SKILL.md contains a post-install / side-effect command"
     },
     {

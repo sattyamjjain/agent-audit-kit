@@ -9731,10 +9731,16 @@ _r(
 _r(
     "AAK-SKILL-001",
     "SKILL.md contains a post-install / side-effect command",
-    "A SKILL.md frontmatter or body declares a post-install or auto-run "
-    "command (bash, curl, pipe-to-sh, wget). Skills should be declarative; "
-    "arbitrary installation commands are a rug-pull risk.",
-    Severity.CRITICAL,
+    "A SKILL.md tells the agent to run a post-install or side-effect command: "
+    "a download piped into a shell (`curl ... | sh`), `npm install -g`, `pip "
+    "install --user`, `bash -c`, `sh -c` or `eval(`. The agent runs it through "
+    "its shell tool, behind the client's permission prompt, and the script a "
+    "download pipes to a shell can change after anyone reviewed it, a rug-pull "
+    "risk. Such a command in Claude Code's dynamic context injection (`!` "
+    "before a backticked command, or a block opened with ```!) runs when the "
+    "skill is invoked, before the model reads it and with no permission "
+    "prompt, and is reported CRITICAL.",
+    Severity.HIGH,
     Category.TOOL_POISONING,
     "Remove the post-install command. If setup is genuinely required, "
     "document it for the user rather than auto-running it.",
@@ -9750,7 +9756,13 @@ _r(
         "command starts. Not matched: those words inside a sentence (\"install the "
         "CLI with `npm install -g notes-cli`\"), a download saved and then run "
         "(`curl ... -o install.sh && sh install.sh`), `npx -y <package>`, and a "
-        "script shipped beside the skill (`scripts/install.sh`)."
+        "script shipped beside the skill (`scripts/install.sh`). A command is "
+        "read as injected, and reported CRITICAL whatever guardrail governs it, "
+        "inside `!` and backticks where the `!` starts a line or follows "
+        "whitespace, wherever the line is (a fenced example too), or on a line of "
+        "a block whose opening fence is three or more backticks and then `!`; a "
+        "`~~~!` block is read as an ordinary block. Whether a settings file sets "
+        "`disableSkillShellExecution` is not read."
         " A SKILL.md over 512 KB is not read."
     ),
 )

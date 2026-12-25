@@ -61,6 +61,10 @@ SEVERITY_OVERRIDE_MODULES = {
         "AAK-IDE-TASK-001 escalates HIGH -> CRITICAL when the auto-run command "
         "is a shell, interpreter or network fetch"
     ),
+    "skill_poisoning.py": (
+        "AAK-SKILL-001 is CRITICAL for a command in Claude Code's dynamic context injection, "
+        "which runs when the skill is invoked with no permission prompt"
+    ),
     "runtime_advisories.py": (
         "AAK-RUNTIME-ADV-001 and -003 take the severity of the advisory that "
         "decided them; a KEV entry is CRITICAL, the registry's level; -004 is "
@@ -168,6 +172,7 @@ SEVERITY_OVERRIDE_MODULES = {
 SEVERITY_OVERRIDE_RULES = {
     "AAK-GIT-CONFIG-EXEC-001": {Severity.CRITICAL},
     "AAK-IDE-TASK-001": {Severity.CRITICAL},
+    "AAK-SKILL-001": {Severity.CRITICAL},
     "AAK-RUNTIME-ADV-001": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-003": {Severity.HIGH, Severity.MEDIUM, Severity.LOW},
     "AAK-RUNTIME-ADV-004": {Severity.HIGH, Severity.MEDIUM},

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- AAK-SKILL-001 (a SKILL.md that tells the agent to run an install or side-effect command, such as `curl ... | sh`) is now HIGH, where it was CRITICAL. The agent runs such a command through its shell tool, behind the client's permission prompt; on 16 vendor MCP server repositories all 13 of its CRITICAL findings were install steps for a published CLI. It still fails `--fail-on high` and the GitHub Action's default gate, but no longer the CLI's default `--fail-on critical` on its own. A command in Claude Code's dynamic context injection (`!` before a backticked command, or a block opened with three backticks and `!`) runs when the skill is invoked, with no permission prompt, so it stays CRITICAL and is reported before any other command in the file. On MaliciousSkillBench's held-out split the records flagged at CRITICAL fall from 51 to 37 of 839 malicious and from 38 to 17 of 545 benign; at HIGH or above nothing moves.
 - AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
 
 ### Fixed
