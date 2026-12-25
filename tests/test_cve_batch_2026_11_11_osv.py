@@ -20,6 +20,7 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import known_vulns, mcp_cve_pins_2026_07
+from _feed_parts import advisories
 
 FIXTURES = Path(__file__).parent / "fixtures"
 OSV = FIXTURES / "osv"
@@ -62,8 +63,8 @@ def _cache(*idents: str) -> None:
 def _feed_hits(root: Path, *excluded: str) -> dict[str, Severity]:
     """The advisory ids AAK-KNOWN-VULN-001 reports for `root` after the engine's passes,
     with the `excluded` rules filtered out first."""
-    return {i: f.severity for f in run_scan(root, exclude_rules=list(excluded)).findings if f.rule_id == KNOWN
-            for i in (*FEED_ONLY, OC_3X84, SDK_F897, PR_26MH) if i in f.evidence}
+    return {i: level for f in run_scan(root, exclude_rules=list(excluded)).findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for i in (*FEED_ONLY, OC_3X84, SDK_F897, PR_26MH) if i in text}
 
 
 def _ids(root: Path) -> set[str]:
@@ -108,9 +109,10 @@ FEED_CASES = [
 def test_the_record_reaches_the_advisory_feed_rule(ident: str, fixture: str, severity: Severity,
                                                    cve: str | None) -> None:
     _cache(*FEED_ONLY)
-    found = [f for f in run_scan(CVES / fixture / "vulnerable").findings if f.rule_id == KNOWN and ident in f.evidence]
-    assert len(found) == 1 and found[0].severity is severity
-    assert cve is None or cve in found[0].evidence
+    found = [(text, level) for f in run_scan(CVES / fixture / "vulnerable").findings if f.rule_id == KNOWN
+             for text, level in advisories(f) if ident in text]
+    assert len(found) == 1 and found[0][1] is severity
+    assert cve is None or cve in found[0][0]
     assert ident not in _feed_hits(CVES / fixture / "negative")
 
 

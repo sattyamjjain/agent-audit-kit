@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Severity | The advisory's: CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM below that; CRITICAL whatever its score when CISA's KEV catalog lists it; INFO for a range |
+| Severity | The highest of the advisories it names, each CRITICAL from CVSS 9.0, HIGH from 7.0, MEDIUM below that, and CRITICAL whatever its score when CISA's KEV catalog lists it; INFO for a range |
 | Category | `SUPPLY_CHAIN` |
 | Shipped | v0.6.29 |
 | Scanner | `agent_audit_kit/scanners/known_vulns.py` |
@@ -67,6 +67,11 @@ MCP config's launch: one that pins no release (no version, a tag or a range) is
 
 The finding names the advisory, its CVE ids, its score, the release and the
 release that fixes it; a sample is under [Related advisories](#related-advisories).
+When several advisories list the same release, one finding names them all, each
+with its fix, and ends with the lowest release at or above every fix that no
+advisory in the feed lists, or says that no single release fixes them all and
+which advisory names no fix. A locked release with 21 advisories is one finding,
+not 21 (see [How a release matches](#how-a-release-matches)).
 When the fix is on a date line npm has since deprecated, the finding says so, for the
 packages `agent_audit_kit/data/date_line_packages.json` names: the four npm reference
 servers went back to SemVer at 1.0.0 in October 2026, so 2025.7.1, the fix an older
@@ -240,14 +245,19 @@ a vendor and product, not a package.
 - A PYSEC record and its GHSA twin are one advisory, reported once under the
   GHSA id with both ids named. Two GHSA records are never merged, even when a
   PYSEC record names both.
-- One finding per file, package and advisory, at the first entry that resolves
-  an affected release. A lockfile is read for its first 64 distinct releases of a
-  package.
+- One finding per release and place: each affected release a lockfile resolves,
+  at its first entry (a lockfile that holds two releases of a package gets two
+  findings), a declaration, an installed dist-info or a cached copy. It names
+  every advisory that lists the release and carries the highest severity among
+  them. A lockfile is read for its first 64 distinct releases of a package.
+  Through 0.7.16 the rule filed one finding per file, package and advisory, so one
+  locked release with many advisories printed one block for each.
 
 ## Severity
 
-The severity is the advisory's, not the rule's: CRITICAL from a CVSS 3.x base
-score of 9.0, HIGH from 7.0, MEDIUM below that. The score is computed from the
+The severity is the advisories', not the rule's: the highest among those the
+finding names, each CRITICAL from a CVSS 3.x base score of 9.0, HIGH from 7.0,
+MEDIUM below that. The score is computed from the
 record's CVSS 3.x vector. Without one, GitHub's label decides (CRITICAL and HIGH
 as they are, MODERATE and LOW as MEDIUM), and a record with neither is MEDIUM.
 A CVSS 4.0 vector is not scored. An NVD entry is scored as [Sources](#sources)
@@ -303,7 +313,8 @@ of 18 Nov 2026.
 
 ## How to fix
 
-Upgrade to the release the finding names as fixed on that line, re-lock, and
+Upgrade to the release the finding names as fixed on that line (for a finding
+naming several advisories, the release it names as fixing them all), re-lock, and
 rebuild the environment or image. For a manifest range, raise its lower bound
 past the fix. Where the advisory lists no fixed release, remove or replace the
 package, or keep the component the advisory names unreachable until one ships.

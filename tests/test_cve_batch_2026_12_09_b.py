@@ -38,6 +38,7 @@ from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import container_image_pins
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07 as pins
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -115,7 +116,8 @@ def _flyto(root: Path, version: str) -> list[Finding]:
 
 
 def _feed(findings: list[Finding]) -> dict[str, Severity]:
-    return {cve: f.severity for f in findings if f.rule_id == KNOWN for cve in evidence_cves(f.evidence)}
+    return {cve: level for f in findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for cve in evidence_cves(text)}
 
 
 def _osv(ident: str, alias: str, introduced: str, fixed: str, severity: str, score: float) -> dict[str, Any]:

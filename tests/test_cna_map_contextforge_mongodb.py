@@ -27,6 +27,7 @@ from agent_audit_kit import advisory_feed, nvd_feed
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.scanners.known_vulns import RULE as KNOWN
 from agent_audit_kit.scanners.known_vulns import evidence_ids
+from _feed_parts import advisories
 
 NVD_CNA = Path(__file__).parent / "fixtures" / "nvd_cna"
 GATEWAY = "mcp-contextforge-gateway"
@@ -96,8 +97,8 @@ def _known(tmp_path: Path, name: str, text: str) -> dict[str, str]:
     root = tmp_path / "project"
     root.mkdir(exist_ok=True)
     (root / name).write_text(text, encoding="utf-8")
-    return {i: f.severity.value for f in run_scan(project_root=root).findings if f.rule_id == KNOWN
-            for i in evidence_ids(f.evidence)}
+    return {i: level.value for f in run_scan(project_root=root).findings if f.rule_id == KNOWN
+            for text, level in advisories(f) for i in evidence_ids(text)}
 
 
 @pytest.mark.parametrize(("version", "named"), [

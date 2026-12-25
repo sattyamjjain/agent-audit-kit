@@ -42,6 +42,7 @@ from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07
 from agent_audit_kit.scanners import runtime_advisories as ra
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -168,9 +169,10 @@ def _feed(findings: list[Finding], rule_id: str = KNOWN) -> dict[str, Severity]:
     for f in findings:
         if f.rule_id != rule_id:
             continue
-        for ident in (*evidence_cves(f.evidence), *(i for i in (CONVEX_CORS, CONVEX_REBIND) if i in f.evidence)):
-            if ident in RECORDS:
-                named[ident] = f.severity
+        for text, level in advisories(f):
+            for ident in (*evidence_cves(text), *(i for i in (CONVEX_CORS, CONVEX_REBIND) if i in text)):
+                if ident in RECORDS:
+                    named[ident] = level
     return named
 
 
@@ -450,8 +452,8 @@ def test_the_bundled_feed(tmp_path: Path, kind: str, name: str, version: str, na
 def test_the_bundled_feed_holds_the_two_circleci_advisories_osv_published_late(
         tmp_path: Path, version: str, named: dict[str, Severity]) -> None:
     root = _package_json(tmp_path, "@circleci/mcp-server-circleci", version)
-    found = {cve: f.severity for f in run_scan(root, rules=[KNOWN]).findings for cve in evidence_cves(f.evidence)
-             if cve in ("CVE-2026-95857", "CVE-2026-95858")}
+    found = {cve: level for f in run_scan(root, rules=[KNOWN]).findings for text, level in advisories(f)
+             for cve in evidence_cves(text) if cve in ("CVE-2026-95857", "CVE-2026-95858")}
     assert found == named
     shipped = json.loads((PACKAGE_DIR / "data" / "advisories.json").read_text(encoding="utf-8"))
     assert {e["id"] for e in shipped["entries"]} >= {"GHSA-xv5j-cwgj-22r4", "GHSA-4pxc-9x5p-39fc"}

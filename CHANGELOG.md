@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `aak update` maps IBM's records for ContextForge to `mcp-contextforge-gateway`, and MongoDB's to `mongodb-mcp-server`. IBM published 11 ContextForge records on 23 December 2026 that name no package, so 0.7.16 reports none of them. A scan now reports 1.1.1 for all 11 and 1.1.2 for four.
-- The bundled advisory feed reads n8n's own security advisories. n8n published seven on 23 December 2026 with no CVE id, five of them rated high, and `n8n` 2.50.18 had no advisory finding on 0.7.16. It has eight now, seven of them from those advisories.
+- The bundled advisory feed reads n8n's own security advisories. n8n published seven on 23 December 2026 with no CVE id, five of them rated high, and `n8n` 2.50.18 had no advisory finding on 0.7.16. It has one now, naming eight advisories, seven of them n8n's own.
 
 ### Changed
 
+- AAK-KNOWN-VULN-001 and -003 file one finding per release in one place, where they filed one per advisory. On 16 MCP server repositories one locked release printed 21 findings, all on one line, and the entry beside it 20 more. The finding now names every advisory that lists the release, with CISA's KEV listing where there is one, at the highest severity among them, and the lowest release that fixes them all, or the advisory that has no fix. A lockfile that resolves two affected releases of a package gets a finding at each. A version pin that reports one of the advisories still takes that advisory out of the finding.
 - AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001 (IBM ContextForge MCP Gateway from 0.8.0 below 1.1.3) is now HIGH, where it was MEDIUM, and also names CVE-2026-128880. IBM's record describes the same flaw and scores it 8.1, where VulnCheck's scored it 5.4. With IBM's records now in the advisory feed, `mcp-contextforge-gateway` 1.0.0 to 1.1.2 would otherwise report the flaw twice. The rule's `ghcr.io/ibm/mcp-context-forge` tags below v1.1.3 are HIGH too.
 
 ### Fixed

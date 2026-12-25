@@ -37,6 +37,7 @@ from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import jvm_mcp_sdk_pins as jvm
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_cves
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -111,9 +112,10 @@ def _feed(findings: list[Finding]) -> dict[str, Severity]:
     named: dict[str, Severity] = {}
     for f in findings:
         if f.rule_id == KNOWN:
-            for cve in evidence_cves(f.evidence):
-                if cve in RECORDS:
-                    named[cve] = f.severity
+            for text, level in advisories(f):
+                for cve in evidence_cves(text):
+                    if cve in RECORDS:
+                        named[cve] = level
     return named
 
 

@@ -28,6 +28,7 @@ from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners import mcp_cve_pins_2026_07
 from agent_audit_kit.scanners._helpers import PLACEHOLDER_SECRET_WORDS
 from agent_audit_kit.scanners.known_vulns import evidence_ids
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -144,8 +145,9 @@ def _known(root: Path) -> dict[str, str]:
     for f in run_scan(project_root=root).findings:
         if f.rule_id != KNOWN:
             continue
-        for ident in evidence_ids(f.evidence):
-            named[ident] = f.severity.value
+        for text, level in advisories(f):
+            for ident in evidence_ids(text):
+                named[ident] = level.value
     return named
 
 

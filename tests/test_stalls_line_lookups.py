@@ -2904,6 +2904,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # them per advisory, and every pinned or ranged declaration is judged once.
     "known-vulns-lockfile-releases": (known_vulns.scan, lambda k: {"uv.lock": "".join(
         f'[[package]]\nname = "vllm"\nversion = "0.{i}.0"\n' for i in range(k))}, 1_500, False),
+    # One finding per affected release, naming every advisory that lists it (25 Dec 2026):
+    # anyio has two advisories in the frozen feed, so each of the 64 releases read is a
+    # grouped finding whose fix walk reads the feed a bounded number of times.
+    "known-vulns-lockfile-releases-two-advisories": (known_vulns.scan, lambda k: {"uv.lock": "".join(
+        f'[[package]]\nname = "anyio"\nversion = "1.{i}.0"\n' for i in range(k))}, 1_500, False),
     "known-vulns-pinned-declarations": (known_vulns.scan, lambda k: {"requirements.txt": "".join(
         f"vllm==0.31.{i}\n" for i in range(k))}, 1_000, True),
     "known-vulns-ranges": (known_vulns.scan, lambda k: {"requirements.txt": "".join(

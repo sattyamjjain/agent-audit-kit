@@ -65,7 +65,8 @@ and the advisory feed holds an advisory whose affected releases it admits.
 | `dnx Microsoft.SemanticKernel.Core@1.70.0 --yes`, or `--version 1.70.0` | [AAK-KNOWN-VULN-001](AAK-KNOWN-VULN-001.md): one release |
 | `dnx Microsoft.SemanticKernel.Core@[2.0,3.0) --yes` | MEDIUM: a NuGet range is not read, so it counts as any release |
 
-One finding per launch and advisory: two servers that launch one package are two
+One finding per launch, naming every advisory whose affected releases it admits,
+at the highest level among them: two servers that launch one package are two
 launches. A `dnx` launch with no version is judged even where a local tool
 manifest (`.config/dotnet-tools.json`) pins the package, which dnx would then
 run; the manifest is not read, and neither is the NuGet packages folder dnx
@@ -93,10 +94,10 @@ the release to pin, so the scan stands both down on a launch this rule reports
 at or above their severity. The evidence opens with the same
 `Server '<name>' arg: <spec>` head the other two print; a launch outside a
 top-level `mcpServers` or `servers` map has no such head, and there the other
-findings stay. Where a version pin reports every CVE id of the advisory on the
-same line of the same file at or above this finding's severity, as the MCPHub
-version pin does for an unpinned `@samanhappy/mcphub`, only the pin's finding is
-kept.
+findings stay. Where a version pin reports every CVE id of an advisory on the
+same line of the same file at or above the level this finding carries for it, as
+the MCPHub version pin does for an unpinned `@samanhappy/mcphub`, the advisory
+leaves this finding, and only the pin's finding is kept once none is left.
 
 ## Checking the launcher cache
 
@@ -123,8 +124,8 @@ advisory lists is reported at the advisory's severity, with evidence such as
 
 ## How to fix
 
-Pin the launch to a release outside the advisory's range, the fix the finding
-names or later (`npx -y @bytebase/dbhub@0.22.6`, `uvx vllm==0.32.0`), and restart
+Pin the launch to a release outside the range of every advisory the finding
+names, the fix it names or later (`npx -y @bytebase/dbhub@0.22.6`, `uvx vllm==0.32.0`), and restart
 the server. Then run `aak scan --include-user-config` to check whether npx or uv
 already cached an affected release, and clear that cache entry if so. Where the
 advisory names no fixed release, stop launching the package or keep the flawed

@@ -23,6 +23,7 @@ from agent_audit_kit import advisory_feed, nvd_feed
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners.known_vulns import evidence_ids
+from _feed_parts import advisories
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
@@ -77,8 +78,9 @@ def _known(root: Path) -> dict[str, str]:
     """Each id AAK-KNOWN-VULN-001 names in a scan of `root`, with its level."""
     named: dict[str, str] = {}
     for f in run_scan(project_root=root, rules=[KNOWN]).findings:
-        for ident in evidence_ids(f.evidence):
-            named[ident] = f.severity.value
+        for text, level in advisories(f):
+            for ident in evidence_ids(text):
+                named[ident] = level.value
     return named
 
 
