@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """AAK-MCP-001 measurement, Steps 0 and 1: offline, deterministic, no LLM.
 
-``AAK-MCP-001`` fires CRITICAL on every URL server whose config carries no
-recognized auth header. It is also the State of MCP report's headline: in report
+``AAK-MCP-001`` fired CRITICAL on every URL server whose config carries no
+recognized auth header until report v2.1, which made it INFO from the config
+alone; this module still reads each hit at CRITICAL (see ``scan_corpus``). It
+is also the State of MCP report's headline: in report
 v1.0, 1,201 of 2,303 configs, all of them among the 1,213 (52.7%) that carry a
 critical finding. A hosted server that follows the MCP authorization specification puts
 no credential in the config at all, because the client runs OAuth at connect
@@ -277,8 +279,14 @@ def scan_corpus(corpus: Path, manifest: Path | None) -> list[dict[str, Any]]:
             "source": src,
             "content_key": key,
             "rule_ids": sorted({f.rule_id for f in result.findings}),
+            # AAK-MCP-001 is INFO from the config alone since report v2.1, and
+            # CRITICAL only when `aak scan --live` lists the server with no
+            # credential sent. This study measures the critical headline reports
+            # v1.0 to v2.0 published, so it reads each hit at CRITICAL, the
+            # severity the rule had then.
             "critical_rules": sorted(
-                {f.rule_id for f in result.findings if f.severity.value == "critical"}
+                {f.rule_id for f in result.findings
+                 if f.severity.value == "critical" or f.rule_id == RULE}
             ),
             "hits": [
                 {

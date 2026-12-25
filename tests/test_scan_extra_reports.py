@@ -102,7 +102,7 @@ def test_the_junit_failures_follow_the_runs_fail_on(tmp_path: Path) -> None:
     suite = ET.fromstring(report.read_bytes()).find("testsuite")
     assert suite is not None and int(suite.get("failures") or 0) > 0
     failing = {c.get("classname") for c in suite.iter("testcase") if c.find("failure") is not None}
-    assert "AAK-MCP-001" in failing
+    assert "AAK-TRANSPORT-001" in failing
 
 
 @pytest.mark.parametrize(

@@ -10,21 +10,22 @@
   "duplicates_removed": 86,
   "unparseable_removed": 1,
   "grade_distribution": {
-    "A": 10278,
-    "B": 7233,
-    "C": 503,
-    "D": 49,
-    "F": 83
+    "A": 17610,
+    "B": 353,
+    "C": 75,
+    "D": 46,
+    "F": 62
   },
-  "configs_with_critical": 7449,
-  "configs_with_critical_pct": 41.1,
-  "configs_with_high": 175,
+  "configs_with_critical": 24,
+  "configs_with_critical_pct": 0.1,
+  "configs_with_high": 176,
   "configs_with_high_pct": 1.0,
   "severity_totals": {
-    "critical": 7556,
-    "high": 276,
+    "critical": 34,
+    "high": 277,
     "medium": 29746,
-    "low": 1222
+    "low": 1222,
+    "info": 7522
   },
   "transport_distribution": {
     "stdio": 9836,
@@ -62,7 +63,7 @@
       "pct": 0.0
     },
     "AAK-COMPOSE": {
-      "configs": 1,
+      "configs": 2,
       "pct": 0.0
     },
     "AAK-POISON": {
@@ -96,7 +97,7 @@
       "pct": 0.0
     },
     "composition": {
-      "configs": 1,
+      "configs": 2,
       "pct": 0.0
     },
     "tool-poisoning": {
@@ -185,7 +186,7 @@
     {
       "rule_id": "AAK-MCP-001",
       "title": "Remote MCP server without authentication",
-      "severity": "critical",
+      "severity": "info",
       "configs": 7426,
       "config_pct": 40.9
     },
@@ -347,6 +348,10 @@
       "configs": 3,
       "pct": 0.0
     },
+    "AAK-COMPOSE-001": {
+      "configs": 2,
+      "pct": 0.0
+    },
     "AAK-MCP-DBHUB-CVE-2026-142225-001": {
       "configs": 2,
       "pct": 0.0
@@ -373,10 +378,6 @@
     },
     "AAK-TRANSPORT-002": {
       "configs": 2,
-      "pct": 0.0
-    },
-    "AAK-COMPOSE-001": {
-      "configs": 1,
       "pct": 0.0
     },
     "AAK-MCP-010": {

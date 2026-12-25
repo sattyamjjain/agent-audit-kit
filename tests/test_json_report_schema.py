@@ -187,11 +187,11 @@ def test_schema_enums_are_the_model_enums() -> None:
 
 
 def test_help_uri_is_null_for_an_id_the_registry_does_not_hold() -> None:
-    known = make_finding("AAK-MCP-001", ".mcp.json", "e", 1)
-    unknown = make_finding("AAK-MCP-001", ".mcp.json", "e", 1)
+    known = make_finding("AAK-TRANSPORT-001", ".mcp.json", "e", 1)
+    unknown = make_finding("AAK-TRANSPORT-001", ".mcp.json", "e", 1)
     unknown.rule_id = "AAK-NOT-A-REGISTERED-RULE"
     doc = json.loads(format_results(ScanResult(findings=[known, unknown])))
-    assert doc["findings"][0]["helpUri"] == "https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-MCP-001/"
+    assert doc["findings"][0]["helpUri"] == "https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-TRANSPORT-001/"
     assert doc["findings"][1]["helpUri"] is None
     _validate(doc)
 

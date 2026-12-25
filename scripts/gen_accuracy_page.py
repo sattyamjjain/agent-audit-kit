@@ -256,9 +256,14 @@ def _fp_rows(root: Path) -> list[Row]:
                   n=results["benign_slice_n"], unit="configs", status="measured", held_out=False,
                   tuned=tuned, note="")
     false_positives = sum(1 for v in verdicts if v.get("verdict") == "false_positive")
+    judged = Row(metric="HIGH/CRITICAL findings judged false positive (hand verdicts)",
+                 numerator=false_positives, denominator=len(verdicts), **common)
+    if not verdicts:
+        # A run that raised no HIGH/CRITICAL finding has nothing to judge: 0 / 0 is no rate.
+        judged = judged._replace(numerator=None, denominator=None, status=NO_RATE,
+                                 note="the slice raised no HIGH/CRITICAL finding, so there is none to judge")
     return [
-        Row(metric="HIGH/CRITICAL findings judged false positive (hand verdicts)",
-            numerator=false_positives, denominator=len(verdicts), **common),
+        judged,
         Row(metric="configs with a HIGH/CRITICAL finding",
             numerator=results["configs_with_high_critical"], denominator=results["benign_slice_n"], **common),
     ]

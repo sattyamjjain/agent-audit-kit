@@ -44,7 +44,7 @@ a header that isn't one, and both talk plain `http://`.
 
 ## 2. Scan it
 
-<!-- tutorial-step exit=1 shows=AAK-MCP-001,AAK-TRANSPORT-001,AAK-MCP-009,AAK-TRANSPORT-003 -->
+<!-- tutorial-step exit=1 shows=AAK-TRANSPORT-001,AAK-MCP-009,AAK-TRANSPORT-003 -->
 ```bash
 aak scan .
 ```
@@ -57,21 +57,28 @@ what you want in CI.
 The report groups findings by severity. The first one looks like this:
 
 ```text
-⛔ CRITICAL (4 findings)
+⛔ CRITICAL (2 findings)
 
   .mcp.json
-  AAK-MCP-001 Remote MCP server without authentication
+  AAK-TRANSPORT-001 MCP server uses a cleartext transport (http:// or ws://)
     Location: .mcp.json:4
-    Evidence: Server 'analytics' URL: http://mcp-analytics.example.com/v1/sse — no authentication headers
-    Fix: Add OAuth 2.1 bearer token or API key header authentication (reference the secret via an env var, do not hardcode it in the config).
-    Docs: https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-MCP-001/
+    Evidence: Server 'analytics' URL: http://mcp-analytics.example.com/v1/sse — cleartext http:// (use https://)
+    Fix: Use `https://` for remote HTTP/SSE/Streamable-HTTP servers and `wss://` for remote WebSocket servers.
+    Docs: https://sattyamjjain.github.io/agent-audit-kit/docs/rules/AAK-TRANSPORT-001/
 ```
 
 Each finding gives the rule id and title, the file and line, the evidence it matched,
-the fix, and the rule's page. Here you get four CRITICALs: `AAK-MCP-001` (no
-authentication) and `AAK-TRANSPORT-001` (cleartext `http://`), once per server.
-Below them sit a HIGH, `AAK-MCP-009`, for the private `192.168.1.50` address, and a
-MEDIUM, `AAK-TRANSPORT-003`, for the deprecated SSE transport.
+the fix, and the rule's page. Here you get two CRITICALs, `AAK-TRANSPORT-001`
+(cleartext `http://`), once per server. Below them sit a HIGH, `AAK-MCP-009`, for
+the private `192.168.1.50` address, and a MEDIUM, `AAK-TRANSPORT-003`, for the
+deprecated SSE transport.
+
+The summary also counts two INFO findings, which `aak scan . --severity info` lists:
+`AAK-MCP-001`, once per server, because neither entry declares a credential. A
+server that follows the MCP authorization spec declares none either and runs OAuth
+when the client connects, so the config alone cannot tell the two apart.
+`aak scan --live` contacts the servers and raises the finding to CRITICAL for one
+that lists its tools to a client sending no credential.
 
 ## 4. Ask what a rule means
 

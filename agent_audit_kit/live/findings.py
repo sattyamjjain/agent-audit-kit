@@ -23,18 +23,25 @@ server, and its evidence starts `[live <method> over <transport>, protocol
 <version>]`. A finding the static scan already makes (same rule, file and
 evidence once that prefix is taken off) is dropped by `drop_static_duplicates`,
 so a tool both written in the config and listed live is reported once.
+
+One static finding changes instead: AAK-MCP-001, INFO from the config alone, is
+raised to CRITICAL for each server listed with no credential sent
+(`raise_anonymous_no_auth`), keeping its file, line and fingerprint.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
+from agent_audit_kit.redaction import redact_evidence
 from agent_audit_kit.scanners import mcp_fhi, mcp_tool_names, mcp_tool_schema, toxic_flow
 from agent_audit_kit.scanners._helpers import make_finding
+from agent_audit_kit.scanners.mcp_config import no_auth_evidence
 from agent_audit_kit.scanners.tool_poisoning import check_server_instructions, check_server_texts, check_server_tools
 
 if TYPE_CHECKING:
@@ -139,6 +146,47 @@ def cross_server_findings(
             finding.evidence = "[live tools/list] " + (finding.evidence or "")
             found.append(finding)
     return found
+
+
+NO_AUTH_RULE_ID = "AAK-MCP-001"
+
+
+def raise_anonymous_no_auth(static: Sequence[Finding], outcomes: Iterable[Outcome]) -> tuple[list[Finding], int]:
+    """`static` with AAK-MCP-001 raised to CRITICAL where `--live` got in with no credential.
+
+    AAK-MCP-001 reports a remote server whose config entry declares no
+    credential, at INFO: a server that follows the MCP authorization spec has
+    none in the config either, and answers an anonymous client with 401. A
+    server `--live` listed with no credential sent (`Outcome.anonymous`) let an
+    anonymous client in, so the finding for each declaration of it (same file,
+    server name and URL, matched by `mcp_config.no_auth_evidence`) becomes
+    CRITICAL, its evidence prefixed with the method that answered and the
+    number of tools listed. The finding keeps its file, line and title, so its
+    fingerprints, its baseline key and its code-scanning alert stay the same.
+
+    Returns:
+        The findings, in order, and how many were raised.
+    """
+    leads: dict[tuple[str, str], str] = {}
+    for outcome in outcomes:
+        if not outcome.anonymous:
+            continue
+        method = "server/discover" if outcome.modern else "initialize"
+        lead = (prefix(method, outcome.plan.transport, outcome.version)
+                + f"listed with no credential sent ({len(outcome.tools)} tools): ")
+        for declared in outcome.plan.declared:
+            key = (declared.config, redact_evidence(no_auth_evidence(declared.name, declared.server)))
+            leads.setdefault(key, lead)
+    raised = 0
+    found: list[Finding] = []
+    for finding in static:
+        opening = leads.get((finding.file_path, finding.evidence or "")) if finding.rule_id == NO_AUTH_RULE_ID else None
+        if opening is None or finding.severity is Severity.CRITICAL:
+            found.append(finding)
+            continue
+        found.append(dataclasses.replace(finding, severity=Severity.CRITICAL, evidence=opening + (finding.evidence or "")))
+        raised += 1
+    return found, raised
 
 
 def unprefixed(evidence: str) -> str:

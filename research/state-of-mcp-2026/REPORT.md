@@ -13,22 +13,30 @@ that v2.0 replaced: 514 (39.2%) pointed at a server that turned an
 unauthenticated client away and 448 (34.2%) at one that accepted it, and
 424 of the 458 refusing endpoints sent a `Bearer` challenge. The
 [AAK-MCP-001 measurement](../../benchmarks/aak_mcp_001/RESULTS.md) has the rest of
-what the servers answered.
+what the servers answered. Because the config cannot tell such a server from
+an open one, the rule reports at info severity from version 2.1, where it was
+critical; `aak scan --live` raises it to critical for a server it lists without
+sending a credential.
 
-**Report version 2.0** · **Published 2026-08-17, revised 2026-10-15, 2026-10-28, 2026-11-10, 2026-11-26, 2026-11-29, 2026-12-03, 2026-12-06, 2026-12-07, 2026-12-11, 2026-12-21 and 2026-12-25** · **Scan date 2026-07-26** · **Corpus:** <!-- report:corpus -->18,146<!-- /report --> distinct public MCP server configs · **Tool:** AgentAuditKit (offline, deterministic) · **Licence:** Apache-2.0 (same as the tool)
+**Report version 2.1** · **Published 2026-08-17, revised 2026-10-15, 2026-10-28, 2026-11-10, 2026-11-26, 2026-11-29, 2026-12-03, 2026-12-06, 2026-12-07, 2026-12-11, 2026-12-21 and 2026-12-25** · **Scan date 2026-07-26** · **Corpus:** <!-- report:corpus -->18,146<!-- /report --> distinct public MCP server configs · **Tool:** AgentAuditKit (offline, deterministic) · **Licence:** Apache-2.0 (same as the tool)
 
 > **Stable identity.** Cite this document as *The State of MCP Security, 2026*,
-> version 2.0. The version changes when a number in it changes or when the
+> version 2.1. The version changes when a number in it changes or when the
 > description of one is corrected; re-running the pipeline on the same committed
-> corpus reproduces this exact file, so version 2.0 always refers to these numbers.
-> Version 2.0 supersedes version 1.10 (2026-12-21) and corrects every version
-> before it. Versions 1.0 to 1.10 called their registry half the official MCP
+> corpus reproduces this exact file, so version 2.1 always refers to these numbers.
+> Version 2.1 supersedes version 2.0 (2026-12-25): the corpus, the harness and the
+> feed snapshot are the same, and `AAK-MCP-001` reports at info severity from the
+> config alone, so the configs with a critical finding fall from 7,449 (41.1%) to
+> <!-- report:critical-n -->24<!-- /report --> (<!-- report:critical-pct -->0.1<!-- /report -->%), the configs graded A rise from 10,278 to
+> <!-- report:grade-a -->17,610<!-- /report -->, and the headline figure does not move (see
+> [What changed in v2.1](#what-changed-in-v21)). Version 2.0 had superseded
+> version 1.10 (2026-12-21) and corrected every version before it. Versions 1.0 to 1.10 called their registry half the official MCP
 > Registry's latest-version servers, but the fetch stopped at a 40-page cap and
 > read only the registry's first 1,641 servers in name order, from `ac.` to
 > `com.clauxel.`. Those names run well above the rest of the registry on the
-> headline rule, so the headline overstated it. Version 2.0 scans the whole
+> headline rule, so the headline overstated it. Version 2.0 scanned the whole
 > registry as it stood on the same date, rebuilt from a complete walk, and the
-> headline falls below half (see the erratum under
+> headline fell below half (see the erratum under
 > [What changed in v2.0](#what-changed-in-v20)). Version 1.10 had superseded
 > version 1.9 (2026-12-11): the corpus and the harness are
 > the same, and two rule fixes took one critical finding off one config and six
@@ -60,7 +68,7 @@ what the servers answered.
 > reach in six configs, 1.2 had superseded 1.1 (2026-10-15) after a rule added in
 > 0.6.28 found a critical flaw in one more config, and 1.1 had superseded 1.0
 > (2026-08-17) after corrected rules and a corrected scan harness moved the figures.
-> [What changed in v2.0](#what-changed-in-v20) holds the table of every number that
+> [What changed in v2.1](#what-changed-in-v21) holds the table of every number that
 > moved since v1.0, and why. See [How to cite this report](#how-to-cite-this-report).
 
 We statically scanned **<!-- report:corpus -->18,146<!-- /report --> distinct public Model Context Protocol server
@@ -89,8 +97,8 @@ including what a config-only corpus cannot measure, is in [Method](#method) and
 
 | Finding | Rule | Share of corpus |
 |---------|------|----------------:|
-| Remote MCP server with **no credential or recognised auth header** in the config | `AAK-MCP-001` (critical) | **<!-- report:noauth-pct -->40.9<!-- /report -->%**, <!-- report:noauth-n -->7,426<!-- /report --> of <!-- report:corpus -->18,146<!-- /report --> |
-| Carries at least one **critical** finding | — | <!-- report:critical-pct -->41.1<!-- /report -->% (<!-- report:critical-n -->7,449<!-- /report -->) |
+| Remote MCP server with **no credential or recognised auth header** in the config | `AAK-MCP-001` (info) | **<!-- report:noauth-pct -->40.9<!-- /report -->%**, <!-- report:noauth-n -->7,426<!-- /report --> of <!-- report:corpus -->18,146<!-- /report --> |
+| Carries at least one **critical** finding | — | <!-- report:critical-pct -->0.1<!-- /report -->% (<!-- report:critical-n -->24<!-- /report -->) |
 | Fetches and executes a package at launch via `npx`/`uvx` (supply-chain surface) | `AAK-MCP-005` (medium) | <!-- report:mcp005-pct -->45.1<!-- /report -->% (<!-- report:mcp005-n -->8,190<!-- /report -->) |
 | OAuth surface with **no RFC 9728** Protected-Resource-Metadata discovery | `AAK-OAUTH-008` (low) | <!-- report:oauth008-pct -->6.7<!-- /report -->% (<!-- report:oauth008-n -->1,221<!-- /report -->) |
 | Launches a package with **no pinned version** | `AAK-SUPPLY-001` (medium) | <!-- report:supply001-pct -->3.6<!-- /report -->% (<!-- report:supply001-n -->652<!-- /report -->) |
@@ -227,17 +235,19 @@ not a complete walk.
 
 | Grade | Configs | Share |
 |:-----:|--------:|------:|
-| A | <!-- report:grade-a -->10,278<!-- /report --> | <!-- report:grade-a-pct -->56.6<!-- /report -->% |
-| B | <!-- report:grade-b -->7,233<!-- /report --> | <!-- report:grade-b-pct -->39.9<!-- /report -->% |
-| C | <!-- report:grade-c -->503<!-- /report --> | <!-- report:grade-c-pct -->2.8<!-- /report -->% |
-| D | <!-- report:grade-d -->49<!-- /report --> | <!-- report:grade-d-pct -->0.3<!-- /report -->% |
-| F | <!-- report:grade-f -->83<!-- /report --> | <!-- report:grade-f-pct -->0.5<!-- /report -->% |
+| A | <!-- report:grade-a -->17,610<!-- /report --> | <!-- report:grade-a-pct -->97.0<!-- /report -->% |
+| B | <!-- report:grade-b -->353<!-- /report --> | <!-- report:grade-b-pct -->1.9<!-- /report -->% |
+| C | <!-- report:grade-c -->75<!-- /report --> | <!-- report:grade-c-pct -->0.4<!-- /report -->% |
+| D | <!-- report:grade-d -->46<!-- /report --> | <!-- report:grade-d-pct -->0.3<!-- /report -->% |
+| F | <!-- report:grade-f -->62<!-- /report --> | <!-- report:grade-f-pct -->0.3<!-- /report -->% |
 
-n = <!-- report:corpus -->18,146<!-- /report -->. The median config scores **<!-- report:median-grade -->A<!-- /report -->**. **<!-- report:critical-n -->7,449<!-- /report --> (<!-- report:critical-pct -->41.1<!-- /report -->%)** carry at least one
-critical-severity finding, almost all of them from `AAK-MCP-001`. The most common
-critical posture is *a remote server with no credential or recognised auth header
-in the config*. The most common finding of any severity is a package fetched and
-run at launch through `npx` or `uvx` (`AAK-MCP-005`, medium).
+n = <!-- report:corpus -->18,146<!-- /report -->. The median config scores **<!-- report:median-grade -->A<!-- /report -->**. **<!-- report:critical-n -->24<!-- /report --> (<!-- report:critical-pct -->0.1<!-- /report -->%)** carry at least one
+critical-severity finding. `AAK-MCP-001`, *a remote server with no credential or
+recognised auth header in the config*, reports at info severity from the config
+alone and costs a config no points; through version 2.0 it was critical and
+accounted for almost every critical finding. The most common finding of any
+severity is a package fetched and run at launch through `npx` or `uvx`
+(`AAK-MCP-005`, medium).
 
 ## Why this matters now — and the two wedges
 
@@ -310,12 +320,78 @@ notification.
   over, so a server whose real config differs from that shape is measured on the
   shape.
 - **Auth posture is inferred from declared config**, not a live probe — a server
-  could enforce auth the config doesn't declare (and vice-versa). The separate
+  could enforce auth the config doesn't declare (and vice-versa), which is why
+  `AAK-MCP-001` reports at info severity here. The separate
   2026-10-11 probe of v1.0's hits, summed up under the headline, shows how often a
   server turned an unauthenticated client away.
 - **"Benign" is not claimed.** This measures declared posture, not exploitability;
   see the [benign-slice false-positive rate](../../benchmarks/false_positive/RESULTS.md)
   for how precise the high-severity findings are.
+
+## What changed in v2.1
+
+Version 2.1 rescans the corpus of version 2.0 with the same harness and feed
+snapshot. One rule changed:
+
+- **(xxiv)** `AAK-MCP-001` reports a remote server whose config declares no
+  credential or recognised auth header at info severity, where it was critical. A
+  server that follows the MCP authorization specification declares none either and
+  runs OAuth when the client connects, so the config alone cannot tell it from an
+  open server. The rule is critical only when `aak scan --live` lists the server in
+  the same run without sending a credential. This report makes no network call, so
+  all 7,522 of its `AAK-MCP-001` findings are info, and the
+  <!-- report:noauth-n -->7,426<!-- /report --> configs they fall on, the headline,
+  are the same. An info finding costs a config no points: 7,425 configs lose their
+  only critical finding, and 7,332 more grade A. An info `AAK-MCP-001` finding also
+  no longer stands down a composition finding the way a critical one did, so one
+  config keeps an `AAK-COMPOSE-001` finding (high) that version 2.0 left out.
+
+Figures that moved: configs with a critical finding, 7,449 (41.1%) to
+<!-- report:critical-n -->24<!-- /report --> (<!-- report:critical-pct -->0.1<!-- /report -->%);
+critical findings, 7,556 to <!-- report:findings-critical -->34<!-- /report -->; configs
+with a high finding, 175 to <!-- report:high-n -->176<!-- /report -->; high findings, 276
+to <!-- report:findings-high -->277<!-- /report -->; every grade; and the configs with a
+composition finding in [PREVALENCE.md](PREVALENCE.md), 1 to 2. The median and top-decile
+grades, the medium and low counts, every rule's config count but `AAK-COMPOSE-001`'s,
+every other category and the OWASP MCP tally are version 2.0's: the tally and the
+categories count a config by the findings it has, at any severity.
+
+Every figure since v1.0, and the step that moved it; steps (0) to (viii) are
+[v1.1's](#what-changed-in-v11), (ix) is [v1.2's](#what-changed-in-v12), (x) is
+[v1.3's](#what-changed-in-v13), (xi) and (xii) are [v1.4's](#what-changed-in-v14),
+(xiii) is [v1.5's](#what-changed-in-v15), (xiv) to (xvi) are
+[v1.6's](#what-changed-in-v16), (xvii) to (xx) are
+[v1.8's](#what-changed-in-v18), (xxi) and (xxii) are
+[v1.10's](#what-changed-in-v110), (xxiii) is [v2.0's](#what-changed-in-v20) and (xxiv)
+is v2.1's. v1.7 and v1.9 moved no
+figure ([What changed in v1.7](#what-changed-in-v17), [v1.9](#what-changed-in-v19)).
+Every share moves at (xxiii), because the denominator does; a row records a step
+only where its count moved:
+
+| Figure | v1.0 | v1.1 | v1.2 | v1.3 | v1.4 | v1.5 | v1.6 | v1.7 | v1.8 | v1.9 | v1.10 | v2.0 | v2.1 | What moved it |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
+| Configs that declare no credential or recognised auth header for a remote server (`AAK-MCP-001`) | 1,201 (52.1%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 7,426 (40.9%) | <!-- report:noauth-n -->7,426<!-- /report --> (<!-- report:noauth-pct -->40.9<!-- /report -->%) | (ii) -34 · (iii) -1 · (xxiii) +6,260 |
+| Configs with a critical finding | 1,213 (52.7%) | 1,184 (51.4%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 7,449 (41.1%) | <!-- report:critical-n -->24<!-- /report --> (<!-- report:critical-pct -->0.1<!-- /report -->%) | (ii) -34 · (iii) -1 · (v) +6 · (ix) +1 · (xvi) +1 · (xxiii) +6,263 · (xxiv) -7,425 |
+| Configs with a high finding | 165 (7.2%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 113 (4.9%) | 113 (4.9%) | 113 (4.9%) | 113 (4.9%) | 112 (4.9%) | 175 (1%) | <!-- report:high-n -->176<!-- /report --> (<!-- report:high-pct -->1<!-- /report -->%) | (ii) -37 · (iv) -36 · (v) +18 · (xiv) +3 · (xxii) -1 · (xxiii) +63 · (xxiv) +1 |
+| Configs launching a package with no pinned version (`AAK-SUPPLY-001`) | 0 (0.0%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 652 (3.6%) | <!-- report:supply001-n -->652<!-- /report --> (<!-- report:supply001-pct -->3.6<!-- /report -->%) | (v) +444 · (vi) -160 · (xiii) +12 · (xxiii) +356 |
+| Configs with an env secret, `AAK-MCP-003` | 70 (3.0%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 27 (1.2%) | 31 (0.2%) | <!-- report:mcp003-n -->31<!-- /report --> (<!-- report:mcp003-pct -->0.2<!-- /report -->%) | (iv) -40 · (xxii) -3 · (xxiii) +4 |
+| Configs with an env secret, `AAK-SECRET-007` | 70 (3.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | <!-- report:secret007-n -->0<!-- /report --> (<!-- report:secret007-pct -->0.0<!-- /report -->%) | (v) -70 |
+| Configs with an internal-network URL (`AAK-MCP-009`) | 44 (1.9%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.0%) | <!-- report:mcp009-n -->3<!-- /report --> (<!-- report:mcp009-pct -->0.0<!-- /report -->%) | (ii) -41 |
+| Configs with a relative-path command (`AAK-MCP-006`) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 167 (7.3%) | 167 (7.3%) | 167 (7.3%) | 560 (3.1%) | <!-- report:mcp006-n -->560<!-- /report --> (<!-- report:mcp006-pct -->3.1<!-- /report -->%) | (xvii) -7 · (xix) -5 · (xxiii) +393 |
+| Configs declaring SSE (`AAK-TRANSPORT-003`) | 36 (1.6%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 477 (2.6%) | <!-- report:transport003-n -->477<!-- /report --> (<!-- report:transport003-pct -->2.6<!-- /report -->%) | (viii) +11 · (xxiii) +430 |
+| Grade A | 637 (27.7%) | 789 (34.3%) | 788 (34.2%) | 787 (34.2%) | 788 (34.2%) | 788 (34.2%) | 788 (34.2%) | 788 (34.2%) | 790 (34.3%) | 790 (34.3%) | 790 (34.3%) | 10,278 (56.6%) | <!-- report:grade-a -->17,610<!-- /report --> (<!-- report:grade-a-pct -->97.0<!-- /report -->%) | (0) -1 · (ii) +21 · (iv) +2 · (v) -28 · (vi) +160 · (viii) -2 · (ix) -1 · (x) -1 · (xi) +1 · (xvii) +1 · (xviii) +1 · (xxiii) +9,488 · (xxiv) +7,332 |
+| Grade B | 1,421 (61.7%) | 1,279 (55.5%) | 1,280 (55.6%) | 1,281 (55.6%) | 1,280 (55.6%) | 1,280 (55.6%) | 1,279 (55.5%) | 1,279 (55.5%) | 1,282 (55.7%) | 1,282 (55.7%) | 1,283 (55.7%) | 7,233 (39.9%) | <!-- report:grade-b -->353<!-- /report --> (<!-- report:grade-b-pct -->1.9<!-- /report -->%) | (ii) +5 · (iii) +1 · (iv) +10 · (v) +8 · (vi) -160 · (viii) -6 · (ix) +1 · (x) +1 · (xi) -1 · (xvi) -1 · (xvii) -1 · (xviii) +4 · (xxii) +1 · (xxiii) +5,950 · (xxiv) -6,880 |
+| Grade C | 111 (4.8%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 95 (4.1%) | 96 (4.2%) | 96 (4.2%) | 102 (4.4%) | 102 (4.4%) | 101 (4.4%) | 503 (2.8%) | <!-- report:grade-c -->75<!-- /report --> (<!-- report:grade-c-pct -->0.4<!-- /report -->%) | (ii) -13 · (iv) -10 · (viii) +8 · (xiii) -1 · (xvi) +1 · (xviii) +6 · (xxii) -1 · (xxiii) +402 · (xxiv) -428 |
+| Grade D | 49 (2.1%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 45 (2.0%) | 45 (2.0%) | 46 (2.0%) | 49 (0.3%) | <!-- report:grade-d -->46<!-- /report --> (<!-- report:grade-d-pct -->0.3<!-- /report -->%) | (ii) -8 · (v) +11 · (xiii) +1 · (xvii) +1 · (xviii) -9 · (xxii) +1 · (xxiii) +3 · (xxiv) -3 |
+| Grade F | 85 (3.7%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 84 (3.6%) | 84 (3.6%) | 83 (3.6%) | 83 (0.5%) | <!-- report:grade-f -->62<!-- /report --> (<!-- report:grade-f-pct -->0.3<!-- /report -->%) | (0) +1 · (ii) -5 · (iii) -1 · (iv) -2 · (v) +9 · (xvii) -1 · (xviii) -2 · (xxii) -1 · (xxiv) -21 |
+| Critical findings | 1,335 | 1,292 | 1,293 | 1,293 | 1,293 | 1,293 | 1,294 | 1,294 | 1,294 | 1,294 | 1,293 | 7,556 | <!-- report:findings-critical -->34<!-- /report --> | (ii) -46 · (iii) -3 · (v) +6 · (ix) +1 · (xvi) +1 · (xxi) -1 · (xxiii) +6,263 · (xxiv) -7,522 |
+| High findings | 319 | 208 | 208 | 208 | 208 | 208 | 211 | 211 | 211 | 211 | 205 | 276 | <!-- report:findings-high -->277<!-- /report --> | (ii) -49 · (iv) -85 · (v) +23 · (xiv) +3 · (xxii) -6 · (xxiii) +71 · (xxiv) +1 |
+| Medium findings | 4,432 | 4,930 | 4,930 | 4,936 | 4,935 | 4,954 | 4,957 | 4,957 | 4,941 | 4,941 | 4,941 | 29,746 | <!-- report:findings-medium -->29,746<!-- /report --> | (v) +645 · (vi) -160 · (viii) +13 · (x) +6 · (xii) -1 · (xiii) +19 · (xv) +1 · (xvi) +2 · (xvii) -11 · (xix) -6 · (xx) +1 · (xxiii) +24,805 |
+| Low findings | 1,224 | 652 | 652 | 652 | 650 | 650 | 650 | 650 | 424 | 424 | 424 | 1,222 | <!-- report:findings-low -->1,222<!-- /report --> | (v) -572 · (xi) -2 · (xvii) -4 · (xviii) -222 · (xxiii) +798 |
+| Configs with a secret-exposure finding | 70 (3.0%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.0%) | <!-- report:cat-secret-n -->4<!-- /report --> (<!-- report:cat-secret-pct -->0.0<!-- /report -->%) | (v) -66 |
+| Configs with a transport-security finding | 42 (1.8%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 504 (2.8%) | <!-- report:cat-transport-n -->504<!-- /report --> (<!-- report:cat-transport-pct -->2.8<!-- /report -->%) | (viii) +11 · (xxiii) +451 |
+| Configs with a supply-chain finding | 0 (0.0%) | 287 (12.5%) | 288 (12.5%) | 288 (12.5%) | 288 (12.5%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 691 (3.8%) | <!-- report:cat-supply-chain-n -->691<!-- /report --> (<!-- report:cat-supply-chain-pct -->3.8<!-- /report -->%) | (v) +447 · (vi) -160 · (ix) +1 · (xiii) +12 · (xxiii) +391 |
+| Configs with a legal-compliance finding | 0 (0.0%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 36 (0.2%) | <!-- report:cat-legal-n -->36<!-- /report --> (<!-- report:cat-legal-pct -->0.2<!-- /report -->%) | (v) +8 · (xxiii) +28 |
 
 ## What changed in v2.0
 
@@ -338,7 +414,7 @@ the whole registry of that date gives 41.8% and 40.9%.
 - **(xxiii)** Version 2.0 scans the whole registry as it stood at 2026-07-26T10:38Z,
   the time of the original fetch. It is rebuilt from a complete walk on 2026-12-25,
   each server at the newest version it had published by then, if it was active
-  then: <!-- report:corpus-registry -->17,482<!-- /report --> registry configs where v1.10 had 1,639. The crawl half, the
+  then: 17,482 registry configs where v1.10 had 1,639. The crawl half, the
   harness, the feed snapshot and the agent-audit-kit code are v1.10's, and its 664
   configs give the figures they gave. The rebuild misses servers deleted from the
   registry since: 45 of the 1,641 the original fetch read (see
@@ -347,15 +423,15 @@ the whole registry of that date gives 41.8% and 40.9%.
 What the larger corpus changes beyond the headline:
 
 - The configs with a critical finding fall from 51.5% to
-  <!-- report:critical-pct -->41.1<!-- /report -->%, so both "more than half" claims
+  41.1%, so both "more than half" claims
   are withdrawn. The report and PREVALENCE.md say "more than 2 in 5".
 - `AAK-MCP-005`, a package fetched and run at launch through `npx` or `uvx`, is now
-  the most common finding, at <!-- report:mcp005-pct -->45.1<!-- /report -->% against
-  `AAK-MCP-001`'s <!-- report:noauth-pct -->40.9<!-- /report -->%. It is medium
+  the most common finding, at 45.1% against
+  `AAK-MCP-001`'s 40.9%. It is medium
   severity, so `AAK-MCP-001` stays the most common critical finding.
-- Remote configs fall from 71.6% to <!-- report:remote-pct -->49.6<!-- /report -->%, and
+- Remote configs fall from 71.6% to 49.6%, and
   stdio server entries now outnumber streamable-HTTP ones.
-- The median config grades <!-- report:median-grade -->A<!-- /report -->, where it
+- The median config grades A, where it
   graded B.
 - The comparison of "the registry grew 2.3× in a week" and the claim that the
   corpus is "the largest snapshot we know of" are withdrawn.
@@ -368,41 +444,8 @@ The benign-slice false-positive benchmark and the `AAK-MCP-001` probe read the 4
 slice too. Their figures are measurements of that slice and keep it, as
 `corpus/registry-slice-2026-07-26.json`, with this caveat now on their pages.
 
-Every figure since v1.0, and the step that moved it; steps (0) to (viii) are
-[v1.1's](#what-changed-in-v11), (ix) is [v1.2's](#what-changed-in-v12), (x) is
-[v1.3's](#what-changed-in-v13), (xi) and (xii) are [v1.4's](#what-changed-in-v14),
-(xiii) is [v1.5's](#what-changed-in-v15), (xiv) to (xvi) are
-[v1.6's](#what-changed-in-v16), (xvii) to (xx) are
-[v1.8's](#what-changed-in-v18), (xxi) and (xxii) are
-[v1.10's](#what-changed-in-v110) and (xxiii) is v2.0's. v1.7 and v1.9 moved no
-figure ([What changed in v1.7](#what-changed-in-v17), [v1.9](#what-changed-in-v19)).
-Every share moves at (xxiii), because the denominator does; a row records a step
-only where its count moved:
-
-| Figure | v1.0 | v1.1 | v1.2 | v1.3 | v1.4 | v1.5 | v1.6 | v1.7 | v1.8 | v1.9 | v1.10 | v2.0 | What moved it |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
-| Configs that declare no credential or recognised auth header for a remote server (`AAK-MCP-001`) | 1,201 (52.1%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | 1,166 (50.6%) | <!-- report:noauth-n -->7,426<!-- /report --> (<!-- report:noauth-pct -->40.9<!-- /report -->%) | (ii) -34 · (iii) -1 · (xxiii) +6,260 |
-| Configs with a critical finding | 1,213 (52.7%) | 1,184 (51.4%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,185 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | 1,186 (51.5%) | <!-- report:critical-n -->7,449<!-- /report --> (<!-- report:critical-pct -->41.1<!-- /report -->%) | (ii) -34 · (iii) -1 · (v) +6 · (ix) +1 · (xvi) +1 · (xxiii) +6,263 |
-| Configs with a high finding | 165 (7.2%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 110 (4.8%) | 113 (4.9%) | 113 (4.9%) | 113 (4.9%) | 113 (4.9%) | 112 (4.9%) | <!-- report:high-n -->175<!-- /report --> (<!-- report:high-pct -->1<!-- /report -->%) | (ii) -37 · (iv) -36 · (v) +18 · (xiv) +3 · (xxii) -1 · (xxiii) +63 |
-| Configs launching a package with no pinned version (`AAK-SUPPLY-001`) | 0 (0.0%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 284 (12.3%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | 296 (12.9%) | <!-- report:supply001-n -->652<!-- /report --> (<!-- report:supply001-pct -->3.6<!-- /report -->%) | (v) +444 · (vi) -160 · (xiii) +12 · (xxiii) +356 |
-| Configs with an env secret, `AAK-MCP-003` | 70 (3.0%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 30 (1.3%) | 27 (1.2%) | <!-- report:mcp003-n -->31<!-- /report --> (<!-- report:mcp003-pct -->0.2<!-- /report -->%) | (iv) -40 · (xxii) -3 · (xxiii) +4 |
-| Configs with an env secret, `AAK-SECRET-007` | 70 (3.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | <!-- report:secret007-n -->0<!-- /report --> (<!-- report:secret007-pct -->0.0<!-- /report -->%) | (v) -70 |
-| Configs with an internal-network URL (`AAK-MCP-009`) | 44 (1.9%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | 3 (0.1%) | <!-- report:mcp009-n -->3<!-- /report --> (<!-- report:mcp009-pct -->0.0<!-- /report -->%) | (ii) -41 |
-| Configs with a relative-path command (`AAK-MCP-006`) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 179 (7.8%) | 167 (7.3%) | 167 (7.3%) | 167 (7.3%) | <!-- report:mcp006-n -->560<!-- /report --> (<!-- report:mcp006-pct -->3.1<!-- /report -->%) | (xvii) -7 · (xix) -5 · (xxiii) +393 |
-| Configs declaring SSE (`AAK-TRANSPORT-003`) | 36 (1.6%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | 47 (2.0%) | <!-- report:transport003-n -->477<!-- /report --> (<!-- report:transport003-pct -->2.6<!-- /report -->%) | (viii) +11 · (xxiii) +430 |
-| Grade A | 637 (27.7%) | 789 (34.3%) | 788 (34.2%) | 787 (34.2%) | 788 (34.2%) | 788 (34.2%) | 788 (34.2%) | 788 (34.2%) | 790 (34.3%) | 790 (34.3%) | 790 (34.3%) | <!-- report:grade-a -->10,278<!-- /report --> (<!-- report:grade-a-pct -->56.6<!-- /report -->%) | (0) -1 · (ii) +21 · (iv) +2 · (v) -28 · (vi) +160 · (viii) -2 · (ix) -1 · (x) -1 · (xi) +1 · (xvii) +1 · (xviii) +1 · (xxiii) +9,488 |
-| Grade B | 1,421 (61.7%) | 1,279 (55.5%) | 1,280 (55.6%) | 1,281 (55.6%) | 1,280 (55.6%) | 1,280 (55.6%) | 1,279 (55.5%) | 1,279 (55.5%) | 1,282 (55.7%) | 1,282 (55.7%) | 1,283 (55.7%) | <!-- report:grade-b -->7,233<!-- /report --> (<!-- report:grade-b-pct -->39.9<!-- /report -->%) | (ii) +5 · (iii) +1 · (iv) +10 · (v) +8 · (vi) -160 · (viii) -6 · (ix) +1 · (x) +1 · (xi) -1 · (xvi) -1 · (xvii) -1 · (xviii) +4 · (xxii) +1 · (xxiii) +5,950 |
-| Grade C | 111 (4.8%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 96 (4.2%) | 95 (4.1%) | 96 (4.2%) | 96 (4.2%) | 102 (4.4%) | 102 (4.4%) | 101 (4.4%) | <!-- report:grade-c -->503<!-- /report --> (<!-- report:grade-c-pct -->2.8<!-- /report -->%) | (ii) -13 · (iv) -10 · (viii) +8 · (xiii) -1 · (xvi) +1 · (xviii) +6 · (xxii) -1 · (xxiii) +402 |
-| Grade D | 49 (2.1%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 52 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 45 (2.0%) | 45 (2.0%) | 46 (2.0%) | <!-- report:grade-d -->49<!-- /report --> (<!-- report:grade-d-pct -->0.3<!-- /report -->%) | (ii) -8 · (v) +11 · (xiii) +1 · (xvii) +1 · (xviii) -9 · (xxii) +1 · (xxiii) +3 |
-| Grade F | 85 (3.7%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 87 (3.8%) | 84 (3.6%) | 84 (3.6%) | 83 (3.6%) | <!-- report:grade-f -->83<!-- /report --> (<!-- report:grade-f-pct -->0.5<!-- /report -->%) | (0) +1 · (ii) -5 · (iii) -1 · (iv) -2 · (v) +9 · (xvii) -1 · (xviii) -2 · (xxii) -1 |
-| Critical findings | 1,335 | 1,292 | 1,293 | 1,293 | 1,293 | 1,293 | 1,294 | 1,294 | 1,294 | 1,294 | 1,293 | <!-- report:findings-critical -->7,556<!-- /report --> | (ii) -46 · (iii) -3 · (v) +6 · (ix) +1 · (xvi) +1 · (xxi) -1 · (xxiii) +6,263 |
-| High findings | 319 | 208 | 208 | 208 | 208 | 208 | 211 | 211 | 211 | 211 | 205 | <!-- report:findings-high -->276<!-- /report --> | (ii) -49 · (iv) -85 · (v) +23 · (xiv) +3 · (xxii) -6 · (xxiii) +71 |
-| Medium findings | 4,432 | 4,930 | 4,930 | 4,936 | 4,935 | 4,954 | 4,957 | 4,957 | 4,941 | 4,941 | 4,941 | <!-- report:findings-medium -->29,746<!-- /report --> | (v) +645 · (vi) -160 · (viii) +13 · (x) +6 · (xii) -1 · (xiii) +19 · (xv) +1 · (xvi) +2 · (xvii) -11 · (xix) -6 · (xx) +1 · (xxiii) +24,805 |
-| Low findings | 1,224 | 652 | 652 | 652 | 650 | 650 | 650 | 650 | 424 | 424 | 424 | <!-- report:findings-low -->1,222<!-- /report --> | (v) -572 · (xi) -2 · (xvii) -4 · (xviii) -222 · (xxiii) +798 |
-| Configs with a secret-exposure finding | 70 (3.0%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | 4 (0.2%) | <!-- report:cat-secret-n -->4<!-- /report --> (<!-- report:cat-secret-pct -->0.0<!-- /report -->%) | (v) -66 |
-| Configs with a transport-security finding | 42 (1.8%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | 53 (2.3%) | <!-- report:cat-transport-n -->504<!-- /report --> (<!-- report:cat-transport-pct -->2.8<!-- /report -->%) | (viii) +11 · (xxiii) +451 |
-| Configs with a supply-chain finding | 0 (0.0%) | 287 (12.5%) | 288 (12.5%) | 288 (12.5%) | 288 (12.5%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | 300 (13.0%) | <!-- report:cat-supply-chain-n -->691<!-- /report --> (<!-- report:cat-supply-chain-pct -->3.8<!-- /report -->%) | (v) +447 · (vi) -160 · (ix) +1 · (xiii) +12 · (xxiii) +391 |
-| Configs with a legal-compliance finding | 0 (0.0%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | 8 (0.3%) | <!-- report:cat-legal-n -->36<!-- /report --> (<!-- report:cat-legal-pct -->0.2<!-- /report -->%) | (v) +8 · (xxiii) +28 |
+The table of every figure since v1.0, and the step that moved it, is under
+[What changed in v2.1](#what-changed-in-v21).
 
 ## What changed in v1.10
 
@@ -741,17 +784,17 @@ own `MCPnn` labels, which named different risks from OWASP's list; #971 remapped
 every rule to the risk OWASP names (step i). Under OWASP's ids, with the advisory
 rules left out (step vii), the most common risk is MCP07, Insufficient
 Authentication & Authorization, at <!-- report:owasp-mcp07-pct -->47.8<!-- /report -->% (<!-- report:owasp-mcp07-n -->8,679<!-- /report -->). v1.0's table put its own
-MCP07 label at 99.8%. The full v2.0 table is in [PREVALENCE.md](PREVALENCE.md).
+MCP07 label at 99.8%. The full v2.1 table is in [PREVALENCE.md](PREVALENCE.md).
 
 ## How to cite this report
 
 Cite the report, not the repository, when you are citing a number from it — the
-repository moves and the report does not. Version 2.0 refers to the 2026-07-26 scan
+repository moves and the report does not. Version 2.1 refers to the 2026-07-26 scan
 of <!-- report:corpus -->18,146<!-- /report --> configs described above.
 
 **Plain text**
 
-> Jain, S. (2026). *The State of MCP Security, 2026* (Version 2.0). AgentAuditKit.
+> Jain, S. (2026). *The State of MCP Security, 2026* (Version 2.1). AgentAuditKit.
 > https://github.com/sattyamjjain/agent-audit-kit/blob/main/research/state-of-mcp-2026/REPORT.md
 
 **BibTeX**
@@ -764,7 +807,7 @@ of <!-- report:corpus -->18,146<!-- /report --> configs described above.
   year        = {2026},
   month       = {12},
   type        = {Technical Report},
-  number      = {Version 2.0},
+  number      = {Version 2.1},
   url         = {https://github.com/sattyamjjain/agent-audit-kit/blob/main/research/state-of-mcp-2026/REPORT.md},
   note        = {Corpus: 18,146 distinct public MCP server configurations as of 2026-07-26, the MCP Registry half rebuilt from a complete walk on 2026-12-25. Offline, deterministic scan; reproducible with \texttt{make report}.}
 }
@@ -776,6 +819,6 @@ identity, so the two cannot disagree about the report version.
 
 **Citing a specific number.** Every figure above carries its numerator and
 denominator; quote both. For example: "<!-- report:rfc9728-n -->0<!-- /report --> of <!-- report:corpus -->18,146<!-- /report --> public MCP configs referenced
-RFC 9728 Protected Resource Metadata discovery (Jain 2026, v1.10)." If you need the
+RFC 9728 Protected Resource Metadata discovery (Jain 2026, v2.1)." If you need the
 raw data, `results.json` beside this file is the machine-readable output, and
 `corpus/registry-manifest.json` records per-server provenance.

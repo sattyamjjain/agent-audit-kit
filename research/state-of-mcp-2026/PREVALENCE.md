@@ -1,6 +1,6 @@
 # State of MCP Security 2026 — Prevalence & Score Calibration
 
-## We scanned <!-- report:corpus -->18,146<!-- /report --> distinct public MCP server configs with an offline static scanner. More than 2 in 5 declare no credential or recognised auth header for a remote server, more than 2 in 5 ship a critical-severity flaw, the median config scores a **<!-- report:median-grade -->A<!-- /report -->**, and the top 10% score an **<!-- report:top-decile-grade -->A<!-- /report -->**.
+## We scanned <!-- report:corpus -->18,146<!-- /report --> distinct public MCP server configs with an offline static scanner. More than 2 in 5 declare no credential or recognised auth header for a remote server, <!-- report:critical-pct -->0.1<!-- /report -->% ship a critical-severity flaw, the median config scores a **<!-- report:median-grade -->A<!-- /report -->**, and the top 10% score an **<!-- report:top-decile-grade -->A<!-- /report -->**.
 
 > **Reproducible data report** (empirical companion to the
 > [State-of-MCP-Security report](REPORT.md), issue #23). Every "measured" number
@@ -9,7 +9,7 @@
 > deterministic, Apache-2.0; the exact ruleset is the committed
 > [`rules.json`](../../rules.json) bundle at this repo's HEAD) over a
 > content-deduplicated corpus of public MCP configs, and is the figure of report
-> version 2.0. Raw aggregate: [`results.json`](results.json). External figures are
+> version 2.1. Raw aggregate: [`results.json`](results.json). External figures are
 > attributed to their sources, not measured by us.
 >
 > **On the corpus.** Two provenance-tracked sources, a GitHub Code Search crawl of
@@ -24,12 +24,13 @@
 ## Three headline numbers
 
 1. **<!-- report:noauth-pct -->40.9<!-- /report -->% (<!-- report:noauth-n -->7,426<!-- /report -->/<!-- report:corpus -->18,146<!-- /report -->) of public MCP configs declare no credential or recognised
-   auth header for a remote server** — a *critical*-severity posture (`AAK-MCP-001`)
-   and the most common critical finding in the corpus. One medium finding is more
+   auth header for a remote server**, the posture `AAK-MCP-001` reports, at info
+   severity from report v2.1, where it was critical. One medium finding is more
    common: a package fetched and run at launch through `npx` or `uvx`
    (`AAK-MCP-005`). The rule reads the config
    alone, and a server that runs OAuth when the client connects has no credential
-   there either. On 2026-10-11 we probed the 1,311 hits behind report v1.0's
+   there either, so `AAK-MCP-001` is critical only when `aak scan --live` lists the
+   server without sending a credential. On 2026-10-11 we probed the 1,311 hits behind report v1.0's
    headline, in the corpus whose registry half was the 40-page slice that report
    v2.0 replaced: 514 (39.2%) pointed at a server that turned an unauthenticated client
    away and 448 (34.2%) at one that accepted it, and 424 of the 458 refusing
@@ -37,13 +38,13 @@
    ([AAK-MCP-001 measurement](../../benchmarks/aak_mcp_001/RESULTS.md)). The
    servers that accepted it are the part Knostic's 119-of-119 unauthenticated
    tool-listing finding corroborates from the deployment side.
-2. **<!-- report:critical-pct -->41.1<!-- /report -->% (<!-- report:critical-n -->7,449<!-- /report -->/<!-- report:corpus -->18,146<!-- /report -->) contain at least one critical-severity finding** — driven
-   almost entirely by that one rule, `AAK-MCP-001`.
+2. **<!-- report:critical-pct -->0.1<!-- /report -->% (<!-- report:critical-n -->24<!-- /report -->/<!-- report:corpus -->18,146<!-- /report -->) contain at least one critical-severity finding.** Until report v2.1
+   `AAK-MCP-001` was critical and drove almost all of them: 7,449 configs (41.1%)
+   in v2.0.
 3. **The median public MCP config scores a <!-- report:median-grade -->A<!-- /report -->; the top 10% score an <!-- report:top-decile-grade -->A<!-- /report -->.**
    (This is the empirical score-calibration anchor issue #23 asked for. The
    roadmap *guessed* "median C-, top 10% B+" — the real distribution skews higher,
-   because most configs carry no critical finding, and nearly every one that does
-   carries just the one.)
+   because almost no config carries a critical or high finding.)
 
 ---
 
@@ -51,31 +52,31 @@
 
 | Grade | Configs | Share | Cumulative |
 |:-----:|--------:|------:|-----------:|
-| **A** | <!-- report:grade-a -->10,278<!-- /report --> | <!-- report:grade-a-pct -->56.6<!-- /report -->% | <!-- report:grade-a-cum -->56.6<!-- /report -->% |
-| **B** | <!-- report:grade-b -->7,233<!-- /report --> | <!-- report:grade-b-pct -->39.9<!-- /report -->% | <!-- report:grade-b-cum -->96.5<!-- /report -->% |
-| **C** | <!-- report:grade-c -->503<!-- /report --> | <!-- report:grade-c-pct -->2.8<!-- /report -->% | <!-- report:grade-c-cum -->99.3<!-- /report -->% |
-| **D** | <!-- report:grade-d -->49<!-- /report --> | <!-- report:grade-d-pct -->0.3<!-- /report -->% | <!-- report:grade-d-cum -->99.5<!-- /report -->% |
-| **F** | <!-- report:grade-f -->83<!-- /report --> | <!-- report:grade-f-pct -->0.5<!-- /report -->% | 100% |
+| **A** | <!-- report:grade-a -->17,610<!-- /report --> | <!-- report:grade-a-pct -->97.0<!-- /report -->% | <!-- report:grade-a-cum -->97.0<!-- /report -->% |
+| **B** | <!-- report:grade-b -->353<!-- /report --> | <!-- report:grade-b-pct -->1.9<!-- /report -->% | <!-- report:grade-b-cum -->99.0<!-- /report -->% |
+| **C** | <!-- report:grade-c -->75<!-- /report --> | <!-- report:grade-c-pct -->0.4<!-- /report -->% | <!-- report:grade-c-cum -->99.4<!-- /report -->% |
+| **D** | <!-- report:grade-d -->46<!-- /report --> | <!-- report:grade-d-pct -->0.3<!-- /report -->% | <!-- report:grade-d-cum -->99.7<!-- /report -->% |
+| **F** | <!-- report:grade-f -->62<!-- /report --> | <!-- report:grade-f-pct -->0.3<!-- /report -->% | 100% |
 
 - **Median grade: <!-- report:median-grade -->A<!-- /report -->**, the grade of config <!-- report:median-rank -->9,073<!-- /report --> of <!-- report:corpus -->18,146<!-- /report --> ranked best
-  first (cumulative A = <!-- report:grade-a -->10,278<!-- /report -->, A+B = <!-- report:grade-ab-n -->17,511<!-- /report -->).
-- **Top 10% (the best <!-- report:top-decile-n -->1,814<!-- /report --> configs): none below <!-- report:top-decile-grade -->A<!-- /report -->** (A alone holds <!-- report:grade-a -->10,278<!-- /report -->).
-- **<!-- report:grade-df-pct -->0.7<!-- /report -->% (<!-- report:grade-df-n -->132<!-- /report -->) land at D or F.**
+  first (cumulative A = <!-- report:grade-a -->17,610<!-- /report -->, A+B = <!-- report:grade-ab-n -->17,963<!-- /report -->).
+- **Top 10% (the best <!-- report:top-decile-n -->1,814<!-- /report --> configs): none below <!-- report:top-decile-grade -->A<!-- /report -->** (A alone holds <!-- report:grade-a -->17,610<!-- /report -->).
+- **<!-- report:grade-df-pct -->0.6<!-- /report -->% (<!-- report:grade-df-n -->108<!-- /report -->) land at D or F.**
 
 The grade is AAK's penalty-based score (start at 100; deduct 20/CRITICAL,
 10/HIGH, 5/MEDIUM, 2/LOW), identical to `aak score`. **Calibration takeaway for
-#23:** the current penalties produce a sane spread — a clear A/B mode with a small
-D/F tail — and the median lands at <!-- report:median-grade -->A<!-- /report -->, not the "C-" the roadmap assumed. What moved
-the story since the earlier crawl-only corpus is not the penalty weights but the
-corpus: adding the MCP Registry surfaced how many configs declare no credential or
-recognised auth header for a remote server. No penalty re-weighting is done in this report (that's a follow-up).
+#23:** on config files alone the scale has an A mode, with <!-- report:grade-a-pct -->97.0<!-- /report -->% of configs at A and
+a small D/F tail, and the median lands at <!-- report:median-grade -->A<!-- /report -->, not the "C-" the roadmap assumed. The
+corpus moved the story, and from report v2.1 so did `AAK-MCP-001`'s severity: at
+critical it cost each config that declares no credential or recognised auth header
+for a remote server 20 points, and at info it costs none. No penalty re-weighting is done in this report (that's a follow-up).
 
 ---
 
 ## Severity + category prevalence
 
-**All findings:** <!-- report:findings-critical -->7,556<!-- /report --> critical · <!-- report:findings-high -->276<!-- /report --> high · <!-- report:findings-medium -->29,746<!-- /report --> medium · <!-- report:findings-low -->1,222<!-- /report --> low.
-**Per-config:** <!-- report:critical-pct -->41.1<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->1<!-- /report -->% have ≥1 high.
+**All findings:** <!-- report:findings-critical -->34<!-- /report --> critical · <!-- report:findings-high -->277<!-- /report --> high · <!-- report:findings-medium -->29,746<!-- /report --> medium · <!-- report:findings-low -->1,222<!-- /report --> low · <!-- report:findings-info -->7,522<!-- /report --> info.
+**Per-config:** <!-- report:critical-pct -->0.1<!-- /report -->% have ≥1 critical; <!-- report:high-pct -->1<!-- /report -->% have ≥1 high.
 
 <!-- report:category-table -->
 
@@ -86,7 +87,7 @@ recognised auth header for a remote server. No penalty re-weighting is done in t
 | Transport Security | 504 | 2.8% |
 | Legal Compliance | 36 | 0.2% |
 | Secret Exposure | 4 | 0.0% |
-| Composition | 1 | 0.0% |
+| Composition | 2 | 0.0% |
 | Tool Poisoning | 1 | 0.0% |
 
 <!-- /report -->
@@ -124,7 +125,7 @@ for the ids, in a different order, so the two do not compare row for row.
 | # | Rule | Finding | Severity | Configs | Share |
 |--:|---|---|:---:|--:|--:|
 | 1 | `AAK-MCP-005` | MCP server uses npx/uvx to fetch and execute remote packages | MEDIUM | 8,190 | 45.1% |
-| 2 | `AAK-MCP-001` | Remote MCP server without authentication | **CRITICAL** | 7,426 | 40.9% |
+| 2 | `AAK-MCP-001` | Remote MCP server without authentication | INFO | 7,426 | 40.9% |
 | 3 | `AAK-OAUTH-008` | MCP OAuth surface with no RFC 9728 Protected Resource Metadata discovery | LOW | 1,221 | 6.7% |
 | 4 | `AAK-SUPPLY-001` | MCP server package not pinned to exact version | MEDIUM | 652 | 3.6% |
 | 5 | `AAK-MCP-006` | MCP server command uses relative path | MEDIUM | 560 | 3.1% |
@@ -136,7 +137,7 @@ for the ids, in a different order, so the two do not compare row for row.
 
 <!-- /report -->
 
-Each Finding is the rule's registry title. Row 1's title says "without
+Each Finding is the rule's registry title. Row 2's title says "without
 authentication", but what `AAK-MCP-001` counts is a config that declares no
 credential or recognised auth header for a remote server (see the first headline
 number for what the servers answered).

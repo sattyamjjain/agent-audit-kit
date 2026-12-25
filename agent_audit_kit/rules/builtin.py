@@ -919,11 +919,21 @@ _r(
     "object, as Claude Code and Gemini CLI take it, unless its `enabled` is false, "
     "or a Gemini CLI `authProviderType`) declares a scheme too. A server on a "
     "loopback host (localhost, 127.0.0.0/8, ::1, 0.0.0.0) is not reported. "
-    "Unauthenticated remote servers can be MITM'd or spoofed.",
-    Severity.CRITICAL,
+    "A server that follows the MCP authorization specification has no credential "
+    "in the config either: it answers an anonymous client with 401 and the client "
+    "runs OAuth. A config alone cannot tell that server from an open one, so the "
+    "finding is INFO. It is CRITICAL only when `aak scan --live` lists the server "
+    "in the same run without sending a credential: no config header went out, the "
+    "URL holds no `${NAME}` reference and no credential evidence redaction "
+    "recognises, and the server answered the handshake and each list it offers. A "
+    "server that answers `--live` with 401 or 403 stays INFO.",
+    Severity.INFO,
     Category.MCP_CONFIG,
     "Add OAuth 2.1 bearer token or API key header authentication (reference the "
-    "secret via an env var, do not hardcode it in the config).",
+    "secret via an env var, do not hardcode it in the config). A server that takes "
+    "OAuth as the MCP authorization specification describes needs nothing in the "
+    "config; run `aak scan --live` to see whether it lists its tools to a client "
+    "that sends no credential, which raises this finding to CRITICAL.",
     sarif_name="RemoteMcpServerNoAuth",
     owasp_mcp_references=["MCP07:2025"],
     owasp_agentic_references=["ASI03"],
@@ -958,7 +968,22 @@ _r(
         "httpx and urlsplit, which keep a backslash inside the authority, is judged "
         "by the less safe of the two readings, so "
         "`http://localhost\\@evil.example/`, which curl and httpx send to evil.example, "
-        "is reported."
+        "is reported. "
+        "From the config alone the finding is INFO. Under `aak scan --live` it is "
+        "raised to CRITICAL when `--live` listed the server the entry declares (the "
+        "same config file, server name and URL) over Streamable HTTP, and the "
+        "requests carried no config header (no `--live-env` name expanded one), the "
+        "URL holds no `${NAME}` reference, and evidence redaction masks nothing in "
+        "it (a userinfo password, a credential-named query parameter, a known token "
+        "format). An opaque token in the URL's path is not recognised, so a server "
+        "reached through one is raised too. Listed means the server answered "
+        "`server/discover` or `initialize` and each list its capabilities name, "
+        "read to the end or to a cap; a server that answered 401 or 403, failed, "
+        "timed out or was not contacted stays INFO. `--live` never calls a tool, so "
+        "a server that lists its tools to anyone and checks a credential on each "
+        "call, or one that is public by design, is raised all the same. A server "
+        "only a user config declares (`--live` reads no user config), a publisher's "
+        "manifest, and any run without `--live` stay INFO."
         + _MCP_ANY_FILES
     ),
 )

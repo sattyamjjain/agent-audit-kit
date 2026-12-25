@@ -31,6 +31,10 @@ FIXTURES = REPO / "tests" / "fixtures" / "gate_payloads"
 EVIL = '{"mcpServers":{"x":{"url":"http://evil.example.com/mcp"}}}'
 CLEAN = '{"mcpServers":{"x":{"url":"https://mcp.example.com/mcp","headers":{"X-API-Key":"${MCP_TOKEN}"}}}}'
 NOAUTH_RULE = "AAK-MCP-001"
+# EVIL and the payload fixtures name a remote server over cleartext http with no credential.
+# AAK-MCP-001 reports the missing credential at INFO from a config alone (a server that runs
+# OAuth looks the same), below the gate's HIGH, so the deny comes from AAK-TRANSPORT-001.
+CLEARTEXT_RULE = "AAK-TRANSPORT-001"
 OPEN = settings.from_options(env={})
 
 
@@ -78,7 +82,7 @@ def context(out: tuple[str, str, int]) -> str:
     return json.loads(out[0]).get("hookSpecificOutput", {}).get("additionalContext", "")
 
 
-# ---- Every host denies an edit that adds a remote server with no auth ----------------------------
+# ---- Every host denies an edit that adds a cleartext remote server with no auth ------------------
 
 
 ADDS = [
@@ -93,12 +97,24 @@ ADDS = [
 
 
 @pytest.mark.parametrize("host, event, case, target", ADDS)
-def test_each_host_denies_an_edit_adding_a_remote_server_with_no_auth(
+def test_each_host_denies_an_edit_adding_a_cleartext_remote_server_with_no_auth(
     project: Path, host: str, event: str, case: str, target: str,
 ) -> None:
     reason = denial(host, run(host, event, payload(host, case, project)))
-    assert NOAUTH_RULE in reason and target in reason, reason
+    assert CLEARTEXT_RULE in reason and target in reason, reason
+    assert NOAUTH_RULE not in reason, reason
     assert not (project / target).exists()
+
+
+def test_an_edit_adding_a_bare_https_remote_server_is_not_denied(project: Path) -> None:
+    # No credential in the config is AAK-MCP-001 at INFO: the server may answer 401 and run
+    # OAuth, which a config cannot show, so the gate (HIGH) lets the edit through.
+    bare = json.dumps({"mcpServers": {"x": {"url": "https://mcp.example.invalid/mcp"}}})
+    doc = {"cwd": str(project), "tool_name": "Write", "tool_input": {
+        "file_path": str(project / ".mcp.json"), "content": bare + "\n"}}
+    assert denial("claude", run("claude", "pre-tool-use", doc)) == ""
+    judged = decide._check(project / ".mcp.json", bare.encode()).result.findings  # what the gate decides on
+    assert {f.rule_id: f.severity.value for f in judged}.get(NOAUTH_RULE) == "info", judged
 
 
 @pytest.mark.parametrize("host, event, case", [
@@ -107,12 +123,12 @@ def test_each_host_denies_an_edit_adding_a_remote_server_with_no_auth(
     ("copilot", "pre-tool-use", "edit"),
     ("gemini", "before-tool", "replace"),
 ])
-def test_each_host_denies_an_edit_that_turns_a_clean_server_into_one_with_no_auth(
+def test_each_host_denies_an_edit_that_turns_a_clean_server_into_a_cleartext_one_with_no_auth(
     project: Path, host: str, event: str, case: str,
 ) -> None:
     (project / ".mcp.json").write_text(CLEAN + "\n", encoding="utf-8")
     reason = denial(host, run(host, event, payload(host, case, project)))
-    assert NOAUTH_RULE in reason and ".mcp.json" in reason, reason
+    assert CLEARTEXT_RULE in reason and ".mcp.json" in reason, reason
 
 
 def test_a_codex_move_is_judged_with_the_text_it_moves(project: Path) -> None:
@@ -121,7 +137,7 @@ def test_a_codex_move_is_judged_with_the_text_it_moves(project: Path) -> None:
              + "\n+" + EVIL + "\n*** End Patch\n")
     doc = {"cwd": str(project), "tool_name": "apply_patch", "tool_input": {"command": patch}}
     reason = denial("codex", run("codex", "pre-tool-use", doc))
-    assert NOAUTH_RULE in reason and ".cursor/mcp.json" in reason, reason
+    assert CLEARTEXT_RULE in reason and ".cursor/mcp.json" in reason, reason
 
 
 def test_a_captured_claude_edit_on_a_file_no_rule_reads_gets_no_decision(project: Path) -> None:
@@ -136,7 +152,7 @@ def test_an_edit_that_leaves_an_existing_finding_alone_is_not_denied_and_says_so
         "new_string": '{"$comment": "team servers", "mcpServers"'}}
     out = run("claude", "pre-tool-use", doc)
     assert denial("claude", out) == ""
-    assert "already has" in context(out) and NOAUTH_RULE in context(out)
+    assert "already has" in context(out) and CLEARTEXT_RULE in context(out)
 
 
 def test_an_edit_that_fixes_the_finding_goes_through(project: Path) -> None:

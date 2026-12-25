@@ -48,8 +48,8 @@ the number is an upper bound.
 
 The sum counts findings. It does not weigh them by what they put at risk:
 
-- One CRITICAL leaves 80, a B. A project with an unauthenticated remote MCP server
-  can still show a B badge. Gate a build with `--fail-on`, which looks at each
+- One CRITICAL leaves 80, a B. A project with a remote MCP server on cleartext
+  `http://` can still show a B badge. Gate a build with `--fail-on`, which looks at each
   finding's severity, and use the grade as a trend.
 - Ten LOWs cost as much as one CRITICAL.
 - A project in which the scan read no agent configuration scores 100, and the scan

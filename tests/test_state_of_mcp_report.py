@@ -310,8 +310,11 @@ _SUPERSEDED_LITERALS = (
 #   - README readiness link: the dated 2026-07-18 748-config point-in-time scan.
 #   - README test count: a generated number, not a corpus figure. At 3,664 tests
 #     `\b664\b` matched the digits after its thousands comma.
+#   - PREVALENCE grade-C cumulative share: a generated marker. Report v2.1 puts it at
+#     99.4%, which is also the 664 corpus's MCP07 rate.
 _SUPERSEDED_ALLOWLIST = (
     ("research/state-of-mcp-2026/PREVALENCE.md", "corpus-provenance"),
+    ("research/state-of-mcp-2026/PREVALENCE.md", "<!-- report:grade-c-cum -->"),
     ("README.md", "748-config readiness scan"),
     ("README.md", "<!-- test-count:total -->"),
 )

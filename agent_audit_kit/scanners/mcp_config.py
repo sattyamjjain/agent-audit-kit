@@ -496,6 +496,16 @@ _find_line_number = find_line_number
 _make_finding = make_finding
 
 
+def no_auth_evidence(server_name: str, server_cfg: dict[str, Any]) -> str:
+    """AAK-MCP-001's evidence for one server entry, as `_check_server` writes it.
+
+    `aak scan --live` builds the same text for each server it listed with no
+    credential sent and raises the static finding whose evidence matches
+    (`live.findings.raise_anonymous_no_auth`), so the two must never differ.
+    """
+    return f"Server '{server_name}' URL: {_as_str(server_cfg.get('url', ''))} — no authentication headers"
+
+
 def _check_server(
     server_name: str, server_cfg: dict[str, Any], file_path: str, dialect: str | None = None
 ) -> list[tuple[Finding, str]]:
@@ -533,11 +543,14 @@ def _check_server(
     # false, or Gemini CLI's `authProviderType`) declares a scheme too: it tells the
     # client the server takes OAuth, which the client runs when it connects. A fixed
     # credential header beside one is AAK-OAUTH-011's (ruling of 2026-12-20).
+    # The finding is INFO (the registry's level): a server that follows the MCP
+    # authorization spec has no credential in the config either. `aak scan --live`
+    # raises it to CRITICAL for a server it listed with no credential sent
+    # (`live.findings.raise_anonymous_no_auth`), matched by this evidence.
     if url and not is_loopback_url(url):
         if not _server_declares_auth(server_cfg.get("headers", {})) and not _sets_up_oauth(server_cfg):
             findings.append((_make_finding(
-                "AAK-MCP-001", file_path,
-                f"Server '{server_name}' URL: {url} — no authentication headers",
+                "AAK-MCP-001", file_path, no_auth_evidence(server_name, server_cfg),
             ), url))
 
     # AAK-MCP-002: Shell expansion in command. A VS Code variable is removed

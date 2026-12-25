@@ -75,9 +75,12 @@ def _project(tmp_path: Path, name: str, text: str) -> Path:
     return project
 
 
-def _write_remote_without_auth(project: Path) -> None:
-    """A .mcp.json that fires AAK-MCP-001 (CRITICAL), a rule that does gate."""
-    mcp = {"mcpServers": {"remote-no-auth": {"url": "https://mcp.example.com/api", "transport": "sse"}}}
+def _write_cleartext_remote(project: Path) -> None:
+    """A .mcp.json that fires AAK-TRANSPORT-001 (CRITICAL), a rule that does gate.
+
+    Its AAK-MCP-001 is INFO from the config alone, so it fails no `--ci` run.
+    """
+    mcp = {"mcpServers": {"remote-no-auth": {"url": "http://mcp.example.com/api", "transport": "sse"}}}
     (project / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
 
 
@@ -255,13 +258,14 @@ def test_001_and_003_report_without_failing_ci(tmp_path: Path) -> None:
 
 def test_a_gating_high_finding_still_fails_ci(tmp_path: Path) -> None:
     project = _project(tmp_path, "CLAUDE.md", _LINE_006)
-    _write_remote_without_auth(project)
+    _write_cleartext_remote(project)
     code, output, _ = _ci(project, tmp_path)
     assert code == 1, output
     assert "Reported, not gating: 1 finding(s)" in output
     assert re.search(r"FAILED: \d+ finding\(s\) exceed --fail-on high", output)
     failed_block = output.split("FAILED:", 1)[1]
-    assert "AAK-MCP-001" in failed_block
+    assert "AAK-TRANSPORT-001" in failed_block
+    assert "AAK-MCP-001" not in failed_block
     assert "AAK-AGENT-006" not in failed_block
 
 

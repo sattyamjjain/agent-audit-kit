@@ -45,7 +45,8 @@ def _write_policy(path: Path, **body: Any) -> Path:
 
 
 def _project(tmp_path: Path, config: dict[str, Any] | None = None) -> Path:
-    """The no-auth example (AAK-MCP-001 CRITICAL, among others), with a config."""
+    """The no-auth example, with a config: AAK-TRANSPORT-001 (CRITICAL) and AAK-MCP-009
+    (HIGH) among others, and AAK-MCP-001 at INFO, which `--severity info` shows."""
     root = tmp_path / "project"
     shutil.copytree(EXAMPLE, root)
     if config is not None:
@@ -364,7 +365,7 @@ def test_a_locked_rule_survives_exclusion(tmp_path: Path, split_runner: CliRunne
     root = _project(tmp_path, {"exclude-rules": ["AAK-MCP-001"]} if how == "repo" else None)
     flags = ["--exclude-rules", "AAK-MCP-001"] if how == "cli" else []
     result = _scan(split_runner, str(root), "--org-policy", str(policy), "--format", "json", "--fail-on", "none",
-                   *flags)
+                   "--severity", "info", *flags)
     assert "AAK-MCP-001" in {f["ruleId"] for f in _json(result)["findings"]}
     assert "not excluded: locked" in result.stderr
 
@@ -374,7 +375,7 @@ def test_a_locked_rule_survives_a_rule_list_a_waiver_and_a_comment(tmp_path: Pat
     waiver = {"rule": "AAK-MCP-001", "reason": "lab", "owner": "a@example.com", "expires": "2099-01-01"}
     root = _project(tmp_path, {"waivers": [waiver]})
     result = _scan(split_runner, str(root), "--org-policy", str(policy), "--format", "json", "--fail-on", "none",
-                   "--rules", "AAK-TRANSPORT-001")
+                   "--severity", "info", "--rules", "AAK-TRANSPORT-001")
     report = _json(result)
     assert "AAK-MCP-001" in {f["ruleId"] for f in report["findings"]}
     assert report["summary"]["suppressed"] == 0
@@ -387,7 +388,8 @@ def test_waivers_are_bounded(tmp_path: Path, split_runner: CliRunner) -> None:
         {"rule": "AAK-MCP-001", "reason": "lab", "owner": "a@example.com", "expires": "2099-01-01"},
         {"rule": "AAK-TRANSPORT-001", "reason": "lab", "owner": "a@example.com", "expires": "2099-01-01"},
     ]})
-    result = _scan(split_runner, str(root), "--org-policy", str(policy), "--format", "json", "--fail-on", "none")
+    result = _scan(split_runner, str(root), "--org-policy", str(policy), "--format", "json", "--fail-on", "none",
+                   "--severity", "info")
     report = _json(result)
     assert "max-days 30" in result.stderr and "named in forbid-rules" in result.stderr
     assert {f["ruleId"] for f in report["suppressedFindings"]} == {"AAK-MCP-001"}
@@ -424,14 +426,16 @@ def test_allow_scanner_failure_can_be_forbidden(tmp_path: Path, split_runner: Cl
 
 def test_the_done_when_scenario(tmp_path: Path, split_runner: CliRunner) -> None:
     """AAK_ORG_POLICY set, the repository's config asks for `fail-on: none` and
-    excludes AAK-MCP-001: the scan still exits 1 on AAK-MCP-001, and says why twice."""
-    policy = _floor_policy(tmp_path, **{"fail-on": "high", "locked-rules": ["AAK-MCP-001"]})
-    root = _project(tmp_path, {"fail-on": "none", "exclude-rules": ["AAK-MCP-001"]})
+    excludes AAK-TRANSPORT-001: the scan still exits 1 on AAK-TRANSPORT-001, and says
+    why twice. (AAK-MCP-001, the rule this scenario first named, is INFO from the
+    config alone, so it fails no build at the policy's `fail-on: high`.)"""
+    policy = _floor_policy(tmp_path, **{"fail-on": "high", "locked-rules": ["AAK-TRANSPORT-001"]})
+    root = _project(tmp_path, {"fail-on": "none", "exclude-rules": ["AAK-TRANSPORT-001"]})
     result = _scan(split_runner, str(root), env={"AAK_ORG_POLICY": str(policy)})
     assert result.exit_code == 1
-    assert "AAK-MCP-001 [CRITICAL]" in result.stderr
+    assert "AAK-TRANSPORT-001 [CRITICAL]" in result.stderr
     assert "fail-on none in .agent-audit-kit.yml raised to high" in result.stderr
-    assert "exclude-rules AAK-MCP-001 in .agent-audit-kit.yml not excluded: locked" in result.stderr
+    assert "exclude-rules AAK-TRANSPORT-001 in .agent-audit-kit.yml not excluded: locked" in result.stderr
 
 
 # --- The hash a CI file pins --------------------------------------------------------------
@@ -443,7 +447,7 @@ def test_require_policy_sha256(tmp_path: Path, split_runner: CliRunner) -> None:
     root = _project(tmp_path)
     ok = _scan(split_runner, str(root), "--org-policy", str(policy), "--require-policy-sha256", digest.upper(),
                "--fail-on", "none")
-    assert ok.exit_code == 1  # the floor raised the gate, and AAK-MCP-001 is CRITICAL
+    assert ok.exit_code == 1  # the floor raised the gate, and AAK-TRANSPORT-001 is CRITICAL
     wrong = _scan(split_runner, str(root), "--org-policy", str(policy), "--require-policy-sha256", "0" * 64)
     assert wrong.exit_code == 2 and "does not match the policy in force" in wrong.stderr
     none = _scan(split_runner, str(root), "--require-policy-sha256", digest, env={"AAK_ORG_POLICY": ""})
@@ -459,27 +463,27 @@ def _levels(result: Any) -> dict[str, tuple[str, str | None]]:
 
 def test_a_repository_may_only_raise_under_a_policy(tmp_path: Path, split_runner: CliRunner) -> None:
     policy = _write_policy(tmp_path / "policy.yml")
-    root = _project(tmp_path, {"severity-overrides": {"AAK-MCP-001": "info", "AAK-TRANSPORT-003": "critical"}})
+    root = _project(tmp_path, {"severity-overrides": {"AAK-TRANSPORT-001": "info", "AAK-TRANSPORT-003": "critical"}})
     result = _scan(split_runner, str(root), "--org-policy", str(policy), "--format", "json", "--fail-on", "none",
                    "--severity", "info")
     levels = _levels(result)
-    assert levels["AAK-MCP-001"] == ("critical", None)
+    assert levels["AAK-TRANSPORT-001"] == ("critical", None)
     assert levels["AAK-TRANSPORT-003"] == ("critical", "medium")
     assert "would lower critical" in result.stderr
 
 
 def test_the_policy_can_let_a_repository_lower(tmp_path: Path, split_runner: CliRunner) -> None:
     policy = _floor_policy(tmp_path, **{"repo-may-lower-severity": True})
-    root = _project(tmp_path, {"severity-overrides": {"AAK-MCP-001": "info"}})
+    root = _project(tmp_path, {"severity-overrides": {"AAK-TRANSPORT-001": "info"}})
     result = _scan(split_runner, str(root), "--org-policy", str(policy), "--format", "json", "--fail-on", "none",
                    "--severity", "info")
-    assert _levels(result)["AAK-MCP-001"] == ("info", "critical")
+    assert _levels(result)["AAK-TRANSPORT-001"] == ("info", "critical")
 
 
 def test_without_a_policy_a_repository_override_applies_as_written(tmp_path: Path, split_runner: CliRunner) -> None:
     root = _project(tmp_path, {"severity-overrides": {"AAK-MCP-*": "low"}})
     result = _scan(split_runner, str(root), "--format", "json", "--fail-on", "none", env={"AAK_ORG_POLICY": ""})
-    assert _levels(result)["AAK-MCP-001"] == ("low", "critical")
+    assert _levels(result)["AAK-MCP-009"] == ("low", "high")
     assert "policy" not in _json(result)
 
 
@@ -507,9 +511,10 @@ def test_an_incomplete_runs_finding_keeps_its_severity() -> None:
 
 def test_an_exact_id_beats_a_prefix_and_a_longer_prefix_a_shorter() -> None:
     findings: list[Finding] = [make_finding("AAK-MCP-001", ".mcp.json", "x"), make_finding("AAK-MCP-005", ".mcp.json", "x")]
-    apply_severity_overrides(findings, {"AAK-*": "low", "AAK-MCP-*": "medium", "AAK-MCP-001": "info"}, {},
+    # AAK-MCP-001 is INFO in the registry, so the exact id sets a level none of the others gives.
+    apply_severity_overrides(findings, {"AAK-*": "low", "AAK-MCP-*": "medium", "AAK-MCP-001": "high"}, {},
                              repo_may_lower=False)
-    assert [f.severity for f in findings] == [Severity.INFO, Severity.MEDIUM]
+    assert [f.severity for f in findings] == [Severity.HIGH, Severity.MEDIUM]
 
 
 # --- Provenance and a refused file --------------------------------------------------------

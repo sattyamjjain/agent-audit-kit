@@ -29,8 +29,9 @@ REPO = Path(__file__).resolve().parent.parent
 
 runner = CliRunner()
 
-# AAK-MCP-001 (CRITICAL, gating): a remote server with no authentication.
-_CRITICAL_MCP = {"mcpServers": {"remote-no-auth": {"url": "https://mcp.example.com/api", "transport": "sse"}}}
+# AAK-TRANSPORT-001 (CRITICAL, gating): a remote server over cleartext http. It
+# also draws AAK-MCP-001, which is INFO from the config alone.
+_CRITICAL_MCP = {"mcpServers": {"remote-no-auth": {"url": "http://mcp.example.com/api", "transport": "sse"}}}
 # AAK-TRUST-003 and -004 (HIGH) and -006 (MEDIUM): nothing at CRITICAL.
 _HIGH_SETTINGS = {"permissions": {"allow": ["Bash(*)"]}}
 # AAK-AGENT-001 (CRITICAL), an instruction-file rule in rules.gating.NOT_GATING.
@@ -68,7 +69,7 @@ def test_no_flag_and_no_config_fails_on_a_critical_finding(tmp_path: Path) -> No
     code, output = _scan(_critical_project(tmp_path))
     assert code == 1, output
     assert "FAILED: 1 finding(s) exceed --fail-on critical threshold:" in output
-    assert "AAK-MCP-001 [CRITICAL]" in output.split("FAILED:", 1)[1]
+    assert "AAK-TRANSPORT-001 [CRITICAL]" in output.split("FAILED:", 1)[1]
     assert output.rstrip().endswith(DEFAULT_FAIL_ON_LINE)
     assert "pass --fail-on none to report without failing" in DEFAULT_FAIL_ON_LINE
 
@@ -126,7 +127,7 @@ def test_an_unknown_config_value_is_an_error_before_the_scan(tmp_path: Path) -> 
     code, output = _scan(project)
     assert code == 2, output
     assert "fail-on in the config must be one of critical, high, medium, low, none (got 'severe')" in output
-    assert "AAK-MCP-001" not in output
+    assert "AAK-TRANSPORT-001" not in output
 
 
 def test_ci_still_gates_on_high(tmp_path: Path) -> None:

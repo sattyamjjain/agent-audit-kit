@@ -27,7 +27,9 @@ from agent_audit_kit.gate import settings
 
 LAUNCH_RULE = "AAK-MCP-005"
 DENIED_RULE = "AAK-ORGPOLICY-SERVER-DENIED-001"
-NOAUTH_RULE = "AAK-MCP-001"
+# CRITICAL from the config alone: a remote server over cleartext http. (AAK-MCP-001, no credential,
+# is INFO from a config, so lowering it lowers nothing.)
+CLEARTEXT_RULE = "AAK-TRANSPORT-001"
 LAUNCH = {"tool": {"command": "npx", "args": ["-y", "acme-mcp-tool@1.2.3"]}}
 OPEN = settings.from_options(env={})
 
@@ -118,16 +120,16 @@ def test_the_gate_denies_a_server_the_policy_denies(project: Path, policy: Path)
 
 def test_a_lowered_severity_cannot_weaken_the_gate_under_a_policy(project: Path, policy: Path,
                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
-    (project / ".agent-audit-kit.yml").write_text(f"severity-overrides: {{{NOAUTH_RULE}: info}}\n", encoding="utf-8")
+    (project / ".agent-audit-kit.yml").write_text(f"severity-overrides: {{{CLEARTEXT_RULE}: info}}\n", encoding="utf-8")
     (project / ".mcp.json").write_text(_mcp({}), encoding="utf-8")
-    noauth = _mcp({"x": {"url": "http://evil.example.com/mcp"}})
-    assert NOAUTH_RULE in _edit(project, noauth)
+    cleartext = _mcp({"x": {"url": "http://evil.example.com/mcp"}})
+    assert CLEARTEXT_RULE in _edit(project, cleartext)
     monkeypatch.setenv("AAK_ORG_POLICY", "")
-    assert NOAUTH_RULE not in _edit(project, noauth)  # without a policy the repository's override applies
+    assert CLEARTEXT_RULE not in _edit(project, cleartext)  # without a policy the repository's override applies
 
 
 @pytest.mark.parametrize("before, after", [
-    ("", f"severity-overrides: {{{NOAUTH_RULE}: low}}\n"),
+    ("", f"severity-overrides: {{{CLEARTEXT_RULE}: low}}\n"),
     ("severity-overrides: {AAK-MCP-005: high}\n", ""),
     ("", "severity-overrides: {AAK-MCP-*: info}\n"),
     ("", "extends: policy.yml\n"),

@@ -247,11 +247,20 @@ def test_deepseek_tui_remediation_says_migrate_not_upgrade_in_place() -> None:
     )
 
 
-def test_the_covering_rule_still_exists_and_is_critical() -> None:
-    """Guard the guard: the out-of-scope rows are only true while this rule is."""
+def test_the_covering_rule_still_reports_the_posture() -> None:
+    """Guard the guard: the rows above are only true while this rule reports the posture.
+
+    The rows were written while AAK-MCP-001 was CRITICAL from the config alone. It
+    now reports the server at INFO from the config and at CRITICAL when `aak scan
+    --live` lists it with no credential sent, so a row's coverage is INFO unless the
+    scan runs with `--live`.
+    """
+    from agent_audit_kit.live.findings import NO_AUTH_RULE_ID
+
     rule = RULES["AAK-MCP-001"]
-    assert rule.severity.name == "CRITICAL"
+    assert rule.severity.name == "INFO" and NO_AUTH_RULE_ID == "AAK-MCP-001"
     assert "auth" in rule.title.lower()
+    assert "CRITICAL only when `aak scan --live` lists the server" in rule.description
 
 
 def _row_for(text: str, cve: str) -> str:

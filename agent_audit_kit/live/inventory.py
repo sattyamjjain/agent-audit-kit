@@ -281,6 +281,11 @@ def http_headers(server: dict[str, Any], allowed: Sequence[str], environ: Mappin
     return sent, left_out
 
 
+def has_reference(value: str) -> bool:
+    """Whether `value` holds a `${NAME}` (or `${NAME:-default}`) reference."""
+    return _REFERENCE_RE.search(value) is not None
+
+
 def url_references(url: str, allowed: Sequence[str], environ: Mapping[str, str] | None = None) -> str | None:
     """The URL with its `${NAME}` references expanded, or None when one is not named by `--live-env`."""
     expanded, _names = _expand(url, frozenset(allowed), os.environ if environ is None else environ)

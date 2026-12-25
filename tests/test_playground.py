@@ -180,10 +180,10 @@ def test_no_connection_is_opened_and_the_fetch_variable_comes_back(monkeypatch: 
     monkeypatch.setattr(socket, "create_connection", refuse)
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
 
-    report = run_snippet(".mcp.json", '{"mcpServers": {"r": {"type": "http", "url": "https://mcp.example.com/mcp"}}}')
+    report = run_snippet(".mcp.json", '{"mcpServers": {"r": {"type": "http", "url": "http://mcp.example.invalid/mcp"}}}')
 
     assert calls == []
-    assert "AAK-MCP-001" in {f["ruleId"] for f in report["findings"]}
+    assert "AAK-TRANSPORT-001" in {f["ruleId"] for f in report["findings"]}
     assert os.environ["AAK_FETCH_SERVER_CARD_URL"] == "https://card.example.com"
 
 
