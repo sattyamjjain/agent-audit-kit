@@ -133,8 +133,15 @@ _PY_EXTS = (".py",)
 
 _SEMVER_RE = re.compile(r"[^\d]*(\d+)\.(\d+)(?:\.(\d+))?")
 
+# `streamable_http` is a module name the client and the server share: the
+# client's, `mcp.client.streamable_http`, connects to a server and listens on
+# nothing. Through 0.7.16 a test or tool that imported it was read as a server
+# and reported. The client module imported by its bare name (`from mcp.client
+# import streamable_http`) is still read as the server's: its later
+# `streamable_http.` references look the same.
 _PY_STREAMABLE_RE = re.compile(
-    r"\b(StreamableHTTPSessionManager|streamable_http|StreamableHTTPServerTransport|SseServerTransport)\b"
+    r"\b(StreamableHTTPSessionManager|(?<!client\.)streamable_http"
+    r"|StreamableHTTPServerTransport|SseServerTransport)\b"
 )
 # Building the transport directly never goes through FastMCP's loopback auto-enable.
 _PY_DIRECT_RE = re.compile(r"\b(?:StreamableHTTPSessionManager|StreamableHTTPServerTransport|SseServerTransport)\s*\(")
@@ -179,8 +186,10 @@ _PY_FASTMCP_NET_RE = re.compile(
     re.VERBOSE | re.IGNORECASE,
 )
 
+# The same for the TypeScript SDK's module: `.../sdk/client/streamableHttp.js`
+# holds the client transport, `.../sdk/server/streamableHttp.js` the server's.
 _TS_STREAMABLE_RE = re.compile(
-    r"\b(StreamableHTTPServerTransport|StreamableHTTPTransport|streamableHttp)\b"
+    r"\b(StreamableHTTPServerTransport|StreamableHTTPTransport|(?<!client/)streamableHttp)\b"
 )
 
 _HOST_ALLOWLIST_RE = re.compile(
