@@ -402,8 +402,10 @@ pattern arm instead, and its findings say so.
 The pattern arm takes a TypeScript file for an MCP server when it names the
 class `McpServer` (spelled so, or `MCPServer`) or `@tool`, or names
 `createServer`, or `McpServer` in another case, beside an import of the SDK's
-server modules (1.x's `@modelcontextprotocol/sdk/server/...` or 2.x's
-`@modelcontextprotocol/server`), a registered tool (`server.tool(`,
+server modules (1.x's `@modelcontextprotocol/sdk/server/...`, or 2.x's
+`@modelcontextprotocol/server`, its HTTP middleware `@modelcontextprotocol/node`,
+`/express`, `/hono` and `/fastify`, or `@modelcontextprotocol/server-legacy`), a
+registered tool (`server.tool(`,
 `server.registerTool(`) or a `CallToolRequestSchema` handler. `createServer`
 alone is Node's `http.createServer` and `net.createServer` too, and `mcpServer`
 alone any variable or property: on 16 vendors' MCP server repositories every

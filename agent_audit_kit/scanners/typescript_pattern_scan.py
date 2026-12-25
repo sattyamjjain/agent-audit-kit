@@ -228,9 +228,15 @@ def _composes_shell_command(line: str, window: str) -> bool:
 # `@modelcontextprotocol/server` (its root and subpaths such as `/stdio`), and
 # an import of it counts as one of 1.x's `sdk/server/...` does. Until it did, a
 # 2.x server registering tools on a variable not named `server`, or handling
-# `'tools/call'` by its method string, was not read. A sibling package
-# (`server-legacy`, `server-filesystem`) and the name outside an import
-# (`vi.mock(...)`, a path in a string) do not count. On the 16 vendors'
+# `'tools/call'` by its method string, was not read. 1.x kept its HTTP
+# transport, its Express helpers and its OAuth helpers under `sdk/server/` as
+# well, and 2.x moved them to `@modelcontextprotocol/node`, `/express`, `/hono`
+# and `/fastify`, and to `@modelcontextprotocol/server-legacy` (a frozen copy
+# of 1.x's SSE transport and OAuth helpers), so an import of one of those counts
+# too. Another package (`server-filesystem`, `client`) and the name outside an
+# import (`vi.mock(...)`, a path in a string, a key in an object) do not. The
+# middleware and legacy packages, imported by 17 files of the 18 repositories
+# below, put none in scope that was not already. On the 16 vendors'
 # repositories that measured the TypeScript gate it put 2 files back in scope
 # (a `createServer` entry point and its test) and no finding; on two more MCP
 # framework repositories, 12 files, JavaScript and TypeScript, and one
@@ -246,7 +252,8 @@ def _composes_shell_command(line: str, window: str) -> bool:
 # five through that registration and one through `server.tool`.
 _JS_MCP_SERVER_RE = re.compile(
     r"""(?:\bfrom\s*|\b(?:require|import)\s*\(\s*)[`'"][^`'"\n]*@modelcontextprotocol/"""
-    r"""(?:sdk/(?:dist/(?:cjs|esm)/)?server\b|server(?=[/`'"]))"""
+    r"""(?:sdk/(?:dist/(?:cjs|esm)/)?server\b"""
+    r"""|(?:server(?:-legacy)?|node|express|hono|fastify)(?=[/`'"]))"""
     r"|\bserver\s*\.\s*(?:tool|registerTool)\s*\("
     r"|setRequestHandler\s*\(\s*CallToolRequestSchema"
 )

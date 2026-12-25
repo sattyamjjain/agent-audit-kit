@@ -351,6 +351,11 @@ def test_node_create_server_alone_does_not_make_a_typescript_server(tmp_path: Pa
     "import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';",
     'const { Server } = require("@modelcontextprotocol/server");',
     'const sdk = await import("@modelcontextprotocol/server");',
+    # Its HTTP middleware and its frozen copy of 1.x's SSE transport and OAuth
+    # helpers, which 1.x kept under `sdk/server/` too.
+    'import { toNodeHandler } from "@modelcontextprotocol/node";',
+    'import { createMcpExpressApp } from "@modelcontextprotocol/express";',
+    "import { SSEServerTransport } from '@modelcontextprotocol/server-legacy/sse';",
 ])
 def test_create_server_beside_an_mcp_marker_is_still_a_typescript_server(tmp_path: Path, marker: str) -> None:
     (tmp_path / "server.ts").write_text(
@@ -407,6 +412,13 @@ def test_mcp_server_in_another_case_beside_a_marker_is_a_typescript_server(tmp_p
     "import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';",
     'const { McpServer } = require("@modelcontextprotocol/server");',
     "const sdk = await import(`@modelcontextprotocol/server`);",
+    'import { toNodeHandler } from "@modelcontextprotocol/node";',
+    'const { createMcpExpressApp } = require("@modelcontextprotocol/express");',
+    "import { createMcpHonoApp } from '@modelcontextprotocol/hono';",
+    'const fastify = await import("@modelcontextprotocol/fastify");',
+    'import { SSEServerTransport } from "@modelcontextprotocol/server-legacy/sse";',
+    "import { mcpAuthRouter } from '@modelcontextprotocol/server-legacy/auth';",
+    'import legacy from "@modelcontextprotocol/server-legacy";',
 ])
 def test_sdk_2_server_package_makes_a_javascript_file_a_server(tmp_path: Path, text: str) -> None:
     (tmp_path / "server.mjs").write_text(text + "\nfs.writeFileSync(path, text);\n", encoding="utf-8")
@@ -420,6 +432,13 @@ def test_sdk_2_server_package_makes_a_javascript_file_a_server(tmp_path: Path, t
     'import { Client } from "@modelcontextprotocol/client";',
     'import x from "@modelcontextprotocol/server-filesystem";',
     'import x from "@modelcontextprotocol/serverless";',
+    'import x from "@modelcontextprotocol/server-legacyx";',
+    'import x from "@modelcontextprotocol/node-utils";',
+    'import x from "@modelcontextprotocol/expressive";',
+    'import x from "@modelcontextprotocol/inspector";',
+    # A package list names the middleware without importing it.
+    "const versions = { '@modelcontextprotocol/node': SDK_VERSION };",
+    'vi.mock("@modelcontextprotocol/express", () => ({}));',
 ])
 def test_naming_the_sdk_2_server_package_otherwise_is_not_a_server(tmp_path: Path, text: str) -> None:
     (tmp_path / "server.mjs").write_text(text + "\nfs.writeFileSync(path, text);\n", encoding="utf-8")

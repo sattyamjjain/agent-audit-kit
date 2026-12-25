@@ -3,7 +3,7 @@ date: 2026-12-25
 decided_by: Claude (session lead), in the 25 Dec adoption-plan order relayed from Sattyam, on the fix agent's measurement
 recorded_by: sattyamjjain
 area: scanners
-status: accepted
+status: superseded-by 2026-12-25-ts-pattern-gate-sdk-2-packages-are-server-modules.md
 source: 25 Dec adoption-plan fix brief for AAK-TAINT-001, follow-up to the TypeScript server-gate PR (ships in the next release only on Sattyam's yes)
 ---
 In the TypeScript and JavaScript pattern arm, an import of SDK 2.x's `@modelcontextprotocol/server`
