@@ -189,6 +189,114 @@ def test_untainted_shapes_stay_silent(label: str, body: str, tmp_path: Path) -> 
     assert RULE not in _scan_source(tmp_path, body), label
 
 
+# --- the names an expression reads -----------------------------------------
+
+# A binding the search must not reach: its value reads a request.
+_DECOY = "const relay = startRelay(async (msg: string) => JSON.parse(msg));\n"
+_LAUNCH = "new StdioClientTransport({{ command: {command}, args: [] }});\n"
+
+
+@requires_grammar
+@pytest.mark.parametrize(
+    ("label", "value", "tainted"),
+    [
+        ("a-word-in-a-string", "join(dir, 'mcp-relay-server')", False),
+        ("a-word-in-a-double-quoted-string", 'join(dir, "relay")', False),
+        ("a-word-in-a-template's-text", "`${dir}/relay`", False),
+        ("a-word-in-a-comment", "join(dir, 'server') /* not relay */", False),
+        ("a-word-in-a-line-comment", "join(dir, 'server') // relay\n", False),
+        ("a-word-in-a-regex", "dir.replace(/relay/, '')", False),
+        ("a-property-of-that-name", "config.relay", False),
+        ("a-property-after-optional-chaining", "config?.relay", False),
+        ("a-property-after-a-line-break", "config\n  .relay", False),
+        ("the-variable-itself", "relay", True),
+        ("the-variable-in-a-template's-code", "`${relay}/bin`", True),
+        ("the-variable-in-a-nested-template", "`${`${relay}`}`", True),
+        ("the-variable-spread", "[...relay].join('')", True),
+        ("the-variable-after-a-string", "'x' + relay", True),
+        ("the-variable-after-a-division", "a / b + relay", True),
+        ("the-variable-after-a-closed-regex", "/x/.test(a) ? relay : b", True),
+    ],
+)
+def test_only_code_names_a_variable(label: str, value: str, tainted: bool) -> None:
+    """A word in a string, a template's text, a regex or a comment, or a property
+    name after a dot, once read as the variable of that name, so the launch
+    reached whatever the file bound to it: `'mcp-relay-'` reached `relay`."""
+    text = _IMPORT + _DECOY + "const dir = '/opt/servers';\n" + _LAUNCH.format(command=value)
+    assert (taint.find_tainted_sink(text) is not None) is tainted, label
+
+
+@requires_grammar
+def test_a_property_named_like_a_tainted_binding_is_not_followed() -> None:
+    """`import.meta.url` reads no `url` the file binds."""
+    text = (_IMPORT + "const url = JSON.parse(raw).endpoint;\n"
+            "const root = dirname(fileURLToPath(import.meta.url));\n"
+            "new StdioClientTransport({ command: 'node', args: [join(root, 'dist', 'index.js')] });\n")
+    assert taint.find_tainted_sink(text) is None
+    assert taint.find_tainted_sink(text.replace("import.meta.url", "url")) is not None
+
+
+@requires_grammar
+@pytest.mark.parametrize(
+    ("label", "body"),
+    [
+        ("a-member-of-a-tainted-base", "const config = req.body;\nnew StdioClientTransport({ command: config.cmd });\n"),
+        ("a-method-call", "class Launcher { build() { return req.body.cmd; } }\n"
+                          "new StdioClientTransport({ command: launcher.build() });\n"),
+        ("a-helper-call", "function pick() { return req.query.bin; }\n"
+                          "new StdioClientTransport({ command: pick() });\n"),
+    ],
+)
+def test_members_and_calls_still_carry_taint(label: str, body: str) -> None:
+    assert taint.find_tainted_sink(_IMPORT + body) is not None, label
+
+
+@requires_grammar
+def test_a_regex_after_a_block_brace_hides_the_names_after_it_on_its_line() -> None:
+    """The limitation: after any `}` a `/` divides, so the quote in `/'/` opens a
+    string that hides the rest of its line."""
+    from agent_audit_kit.rules.builtin import RULES
+
+    hidden = ("const cmd = req.body.command;\n"
+              "const chosen = (() => { if (flag) {} /'/.test(cmd); return cmd; })();\n"
+              "new StdioClientTransport({ command: chosen, args: [] });\n")
+    assert taint.find_tainted_sink(_IMPORT + hidden) is None
+    assert taint.find_tainted_sink(_IMPORT + hidden.replace("{} /'/", "{} /x/")) is not None
+    assert "a quote in such a regex can hide the names after it on its line" in RULES[RULE].limitations
+
+
+@pytest.mark.parametrize(
+    ("text", "calls", "variables"),
+    [
+        ("mkdtemp(join(tmpdir(), 'mcp-relay-'))", ["mkdtemp", "join", "tmpdir"], ["mkdtemp", "join", "tmpdir"]),
+        ("fileURLToPath(import.meta.url)", ["fileURLToPath"], ["fileURLToPath", "import"]),
+        ("obj.build(x) + cfg . cmd + o?.p", ["build"], ["obj", "x", "cfg", "o"]),
+        ("[...head, ... tail]", [], ["head", "tail"]),
+        ("`${a}-x ${`n${b}`} y` + c /* d */ + 'e' // f\n + g", [], ["a", "b", "c", "g"]),
+        ("`${ {k: 1}.k + relay }`", [], ["k", "relay"]),
+        ("0x1f + 1e5 + v1", [], ["v1"]),
+        ("x++ / 2 + y", [], ["x", "y"]),
+        ("a / b / c", [], ["a", "b", "c"]),
+        ("s.replace(/'/g, h) + k", ["replace"], ["s", "h", "k"]),
+        ("(a) / 2 + 'q\\'' + r", [], ["a", "r"]),
+        ("x = (/\n relay)", [], ["x", "relay"]),
+    ],
+)
+def test_the_names_an_expression_reads(text: str, calls: list[str], variables: list[str]) -> None:
+    assert taint._names(text) == (calls, variables)
+
+
+def test_the_code_reader_reads_a_crafted_value_in_linear_time() -> None:
+    small = "[" + "a.b, 'c', `d${e}f`, /g/, h /* i */, " * 2_000 + "]"
+    large = "[" + "a.b, 'c', `d${e}f`, /g/, h /* i */, " * 20_000 + "]"
+    started = time.perf_counter()
+    taint._names(small)
+    small_time = time.perf_counter() - started
+    started = time.perf_counter()
+    assert taint._names(large) == ([], ["a", "e", "h"])
+    assert time.perf_counter() - started < max(1.0, 40 * small_time)
+
+
 # --- the grammar must stay optional ----------------------------------------
 
 
@@ -583,7 +691,10 @@ def _text(node: Any, src: bytes) -> str:
 
 
 class _RecursionModel:
-    """`_ts_stdio_taint._Model` as it was through 0.6.39, with a call budget."""
+    """`_ts_stdio_taint._Model` as it was through 0.6.39, with a call budget, and
+    reading the names an expression's code writes (`_ts_stdio_taint._names`) as
+    the model does since words in strings and comments, and property names,
+    stopped counting as variables."""
 
     def __init__(self, root: Any, src: bytes, calls: int = 50_000) -> None:
         self.assign: dict[str, list[str]] = {}
@@ -626,11 +737,12 @@ class _RecursionModel:
             return False
         if _recursion_is_source(expr):
             return True
-        for call in re.finditer(r"\b([A-Za-z_$][\w$]*)\s*\(", expr):
-            for ret in self.returns.get(call.group(1), []):
+        calls, variables = taint._names(expr)
+        for call in calls:
+            for ret in self.returns.get(call, []):
                 if self.tainted(ret, depth + 1):
                     return True
-        for ident in set(re.findall(r"[A-Za-z_$][\w$]*", expr)):
+        for ident in variables:
             for rhs in self.assign.get(ident, []):
                 if rhs.strip() == ident:
                     continue
@@ -709,7 +821,10 @@ def _program(rng: random.Random) -> str:
         if r < 0.40:
             return rng.choice(_SOURCES)
         if r < 0.47:
-            return rng.choice(['"/usr/bin/x"', "1", "'a'", "x$", "$", "`plain`"])
+            # Bound names in a string, a template's text, a comment and as a
+            # property, none of which reads the binding.
+            return rng.choice(['"/usr/bin/x"', "1", "'a'", "x$", "$", "`plain`", "'v1'", "`v0 ${1}`",
+                               "/* v2 */ 0", "o.v1"])
         if depth > 2:
             return rng.choice(names)
         r = rng.random()
@@ -720,7 +835,7 @@ def _program(rng: random.Random) -> str:
         if r < 0.55:
             return f"{rng.choice(fns)}({expr(depth + 1)})"
         if r < 0.65:
-            return f"{expr(depth + 1)}.{rng.choice(['command', 'x', 'body'])}"
+            return f"{expr(depth + 1)}.{rng.choice(['command', 'x', 'body', 'v0'])}"
         if r < 0.75:
             return "{ k: " + expr(depth + 1) + " }"
         if r < 0.85:
