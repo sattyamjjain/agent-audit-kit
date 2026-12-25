@@ -204,7 +204,7 @@ def test_the_incomplete_message_counts_scanners_and_names_a_refused_file(
     res = CliRunner().invoke(cli, ["scan", str(tmp_path)])
     assert res.exit_code == 1
     assert (
-        f"INCOMPLETE: {len(scanners)} scanner(s) did not finish every file (a crash or a refused file); "
+        f"INCOMPLETE: {len(scanners)} scanner(s) did not finish every file (a crash, a refused file or the time budget); "
         "the rules they own may be missing findings."
     ) in res.output
     assert f"INCOMPLETE SCAN: {len(scanners)} scanner(s) did not finish every file" in res.output

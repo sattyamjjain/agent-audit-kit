@@ -339,6 +339,33 @@ def _scanner_fail_finding(scanner_name: str, exc: BaseException) -> Finding:
     )
 
 
+def _time_budget_finding(scanner_name: str, budget: float | None, *, started: bool) -> Finding:
+    """An INFO finding marking a scanner the time budget stopped (`started`) or kept
+    from starting. The scanner-failure rule, as for a refused file: the rules the
+    scanner owns were not evaluated, which is what that rule records, and it keeps
+    the scan INCOMPLETE through every filter. The evidence starts
+    `scanner='<name>' error=`, the prefix `ScanResult.failed_scanners` reads."""
+    rule = get_rule(SCANNER_FAIL_RULE_ID)
+    what = (
+        "stopped before it finished, so none of its findings are reported" if started
+        else "not run"
+    )
+    return Finding(
+        rule_id=rule.rule_id,
+        title=rule.title,
+        description=rule.description,
+        severity=Severity.INFO,
+        category=Category.AGENT_CONFIG,
+        file_path="<scanner>",
+        line_number=None,
+        evidence=(
+            f"scanner={scanner_name!r} error=TimeBudget: {what}: the scan's time budget of "
+            f"{budget:g} s (--max-scan-time) was spent; the rules it owns were not evaluated"
+        ),
+        remediation=rule.remediation,
+    )
+
+
 def _refused_file_findings(scanner_name: str, refused: dict[str, str], project_root: Path) -> list[Finding]:
     """One INFO finding per file a scanner refused (see
     `scanners._helpers.refuse`), filed against that file.
@@ -441,6 +468,7 @@ def run_scan(
     custom_rules: Sequence[CustomRule] = (),
     org_policy: OrgPolicy | None = None,
     drop: Callable[[Finding], bool] | None = None,
+    time_budget: float | None = None,
 ) -> ScanResult:
     """Run every registered scanner over `project_root` and assemble the result.
 
@@ -477,6 +505,14 @@ def run_scan(
     `ignore_paths` leave theirs out (before the stand-down passes, which then see
     neither): a nested `.agent-audit-kit.yml`'s `exclude-rules` and `ignore-paths`
     below its directory (`commands._policy_scan.drop_filter`).
+
+    `time_budget` is how many seconds the scanners and the custom rules may run
+    (`aak scan --max-scan-time`; None or 0, no limit). Once it is spent no scanner
+    starts, and one still running stops at its next file read
+    (`scanners._helpers.ScanTimeSpent`). Each scanner stopped or not run is one
+    INFO AAK-INTERNAL-SCANNER-FAIL finding, its own findings are left out, and the
+    result is incomplete (`ScanResult.scanner_failures`), as for a scanner that
+    crashed.
     """
     return _scan(
         project_root,
@@ -492,6 +528,7 @@ def run_scan(
         custom_rules=custom_rules,
         org_policy=org_policy,
         drop=drop,
+        time_budget=time_budget,
     )
 
 
@@ -511,6 +548,7 @@ def _scan(
     custom_rules: Sequence[CustomRule] = (),
     org_policy: OrgPolicy | None = None,
     drop: Callable[[Finding], bool] | None = None,
+    time_budget: float | None = None,
 ) -> ScanResult:
     """`run_scan`'s body. `files_read`, when given, is filled with the files each
     module reported reading (POSIX, relative to the root), keyed by module name:
@@ -550,7 +588,7 @@ def _scan(
     # large) costs that file alone: the scanner goes on, and each refusal is
     # reported against its file (see `scanners._helpers.refuse`).
     from agent_audit_kit.scanners import _taint
-    from agent_audit_kit.scanners._helpers import collecting_refusals, sharing_parses
+    from agent_audit_kit.scanners._helpers import ScanTimeSpent, collecting_refusals, scan_deadline, sharing_parses
 
     # `_taint.recording` counts the files that register tools, per language, and
     # how many the data-flow engine decided, for `result.analysis` below.
@@ -564,10 +602,20 @@ def _scan(
         # A new list over the cached one: the mode-keyed and selection caches keep
         # every registration, whichever scope asked first.
         registry = [reg for reg in registry if "surface_scope" in reg.kwargs_keys]
+    # The time budget counts from here: loading the scanners is not theirs to spend.
+    deadline = time.monotonic() + time_budget if time_budget else None
+
+    def spent() -> bool:
+        return deadline is not None and time.monotonic() >= deadline
+
     # Each Python file is parsed once for the whole run, and its tree shared with
     # every scanner that parses the same text (`_helpers.sharing_parses`).
-    with _taint.recording() as candidates, sharing_parses():
+    with _taint.recording() as candidates, sharing_parses(), scan_deadline(deadline):
         for reg in registry:
+            if spent():
+                all_findings.append(_time_budget_finding(reg.name, time_budget, started=False))
+                _log(f"  {reg.name}: not run, the time budget is spent")
+                continue
             _log(f"Scanning {reg.name}...")
             scanner_kwargs: dict[str, Any] = {"project_root": project_root}
             for key in reg.kwargs_keys:
@@ -576,6 +624,10 @@ def _scan(
             try:
                 with collecting_refusals() as refused:
                     findings, files = reg.scan_fn(**scanner_kwargs)
+            except ScanTimeSpent:
+                all_findings.append(_time_budget_finding(reg.name, time_budget, started=True))
+                _log(f"  {reg.name}: stopped, the time budget is spent")
+                continue
             except Exception as exc:  # noqa: BLE001 — intentional broad catch; see docstring
                 _log(f"  {reg.name}: CRASHED ({type(exc).__name__}: {exc})")
                 _log(traceback.format_exc())
@@ -598,15 +650,22 @@ def _scan(
     # Custom rules, after the scanners and run as one: a crash or a file they did not
     # finish is reported as a scanner's is.
     wanted_custom = [r for r in custom_rules if r.rule_id in active_rules] if only_modules is None else []
-    if wanted_custom:
+    if wanted_custom and spent():
+        from agent_audit_kit.custom_rules import evaluate as custom_evaluate
+
+        all_findings.append(_time_budget_finding(custom_evaluate.SCANNER_NAME, time_budget, started=False))
+    elif wanted_custom:
         from agent_audit_kit.custom_rules import evaluate as custom_evaluate
 
         _log(f"Scanning {custom_evaluate.SCANNER_NAME}...")
-        with collecting_refusals() as refused:
+        with collecting_refusals() as refused, scan_deadline(deadline):
             try:
                 custom_run = custom_evaluate.run(
                     project_root, wanted_custom, include_user_config=include_user_config, surface_scope=scope,
                 )
+            except ScanTimeSpent:
+                all_findings.append(_time_budget_finding(custom_evaluate.SCANNER_NAME, time_budget, started=True))
+                refused.clear()
             except Exception as exc:  # noqa: BLE001 — as for a registered scanner
                 _log(traceback.format_exc())
                 all_findings.append(_scanner_fail_finding(custom_evaluate.SCANNER_NAME, exc))

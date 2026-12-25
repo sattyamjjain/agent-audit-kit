@@ -17,6 +17,7 @@ from typing import Any
 from agent_audit_kit.commands._config_keys import (
     CONFIG_KEYS,
     DEFAULT_FAIL_ON,
+    DEFAULT_MAX_SCAN_TIME,
     FAIL_ON_CHOICES,
     SARIF_SUPPRESSED_CHOICES,
     SCAN_FORMATS,
@@ -116,6 +117,7 @@ def _apply_config_defaults(
     baseline: str | None = None,
     sarif_suppressed: str | None = None,
     include_advisory: bool = False,
+    max_scan_time: int | None = None,
     *,
     given: Collection[str] | None = None,
     sources: dict[str, str] | None = None,
@@ -151,7 +153,7 @@ def _apply_config_defaults(
 
     Raises:
         ValueError: The config's `max-feed-age` is not a whole number of days,
-            0 or more, its `format` names no report (`SCAN_FORMATS`), its
+            0 or more, nor its `max-scan-time` one of seconds, its `format` names no report (`SCAN_FORMATS`), its
             `baseline` is not a path, its `sarif-suppressed`
             is not include or omit, or its `fail-on` is not one of
             `FAIL_ON_CHOICES` (`aak scan` prints it and exits 2).
@@ -163,7 +165,7 @@ def _apply_config_defaults(
         "owasp_report": owasp_report, "compliance": compliance, "verify_secrets": verify_secrets,
         "diff_base": diff_base, "llm_scan": llm_scan, "max_feed_age": max_feed_age,
         "fail_on_stale_feed": fail_on_stale_feed, "baseline": baseline, "sarif_suppressed": sarif_suppressed,
-        "include_advisory": include_advisory,
+        "include_advisory": include_advisory, "max_scan_time": max_scan_time,
     }
     merged: dict[str, Any] = {}
     for key in CONFIG_KEYS:
@@ -320,6 +322,18 @@ def _max_feed_age(cli_value: int | None, config: dict[str, Any]) -> int:
     return value
 
 
+def _max_scan_time(cli_value: int | None, config: dict[str, Any]) -> int:
+    """`--max-scan-time`, else the config's `max-scan-time`, else
+    `DEFAULT_MAX_SCAN_TIME`, in seconds; 0 is no limit. The config's value is
+    checked as Click checks the option's."""
+    if cli_value is not None:
+        return cli_value
+    value = config.get("max-scan-time", DEFAULT_MAX_SCAN_TIME)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"max-scan-time in the config must be a whole number of seconds, 0 or more (got {value!r})")
+    return value
+
+
 def _baseline_value(cli_value: str | None, config: dict[str, Any]) -> str | None:
     """`--baseline`, else the config's `baseline`."""
     return cli_value or _config_baseline(config)
@@ -337,6 +351,7 @@ _CHECKED: dict[str, Callable[[Any, dict[str, Any]], Any]] = {
     "output_format": _output_format,
     "fail_on": _fail_on,
     "max_feed_age": _max_feed_age,
+    "max_scan_time": _max_scan_time,
     "sarif_suppressed": _sarif_suppressed,
     "baseline": _baseline_value,
     "fail_on_stale_feed": _stale_feed_gate,

@@ -378,7 +378,7 @@ echo "========================================="
 if [ "${SCAN_EXIT}" -eq 0 ]; then
     echo "  Result: PASSED"
 elif [ "${SCAN_EXIT}" -eq 1 ] && [ "${INCOMPLETE_COUNT}" -gt 0 ]; then
-    echo "  Result: INCOMPLETE (${INCOMPLETE_COUNT} scanner failure(s): a crash or a refused file; see the scan log)"
+    echo "  Result: INCOMPLETE (${INCOMPLETE_COUNT} scanner failure(s): a crash, a refused file or the time budget; see the scan log)"
 elif [ "${SCAN_EXIT}" -eq 1 ]; then
     echo "  Result: FAILED (findings exceed --fail-on ${INPUT_FAIL_ON} threshold)"
 else
@@ -407,7 +407,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
         if [ "${SCAN_EXIT}" -eq 0 ]; then
             echo "**Result: PASSED**"
         elif [ "${SCAN_EXIT}" -eq 1 ] && [ "${INCOMPLETE_COUNT}" -gt 0 ]; then
-            echo "**Result: INCOMPLETE** -- ${INCOMPLETE_COUNT} scanner failure(s), a crash or a refused file, so the rules they own did not run on everything (see the scan log)"
+            echo "**Result: INCOMPLETE** -- ${INCOMPLETE_COUNT} scanner failure(s), a crash, a refused file or the time budget, so the rules they own did not run on everything (see the scan log)"
         elif [ "${SCAN_EXIT}" -eq 1 ]; then
             echo "**Result: FAILED** -- findings exceed \`--fail-on ${INPUT_FAIL_ON}\` threshold"
         else

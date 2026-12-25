@@ -44,6 +44,8 @@ RUN_SCAN_PARAMETERS = (
     ("org_policy", None),
     # Rule ids each nested config excludes, applied before the stand-downs (monorepo configs).
     ("drop", None),
+    # The seconds the scanners may run before the rest are reported INCOMPLETE (`aak scan --max-scan-time`).
+    ("time_budget", None),
 )
 
 #: Fields without a default, in order: the positional part of `Finding(...)`.

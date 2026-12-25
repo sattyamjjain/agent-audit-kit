@@ -46,6 +46,7 @@ __all__ = [
     "ConfigKey",
     "DEFAULT_AFTER_CONFIG",
     "DEFAULT_FAIL_ON",
+    "DEFAULT_MAX_SCAN_TIME",
     "FAIL_ON_CHOICES",
     "KINDS",
     "SARIF_SUPPRESSED_CHOICES",
@@ -78,6 +79,13 @@ FAIL_ON_CHOICES = ["critical", "high", "medium", "low", "none"]
 DEFAULT_FAIL_ON = "critical"
 
 SARIF_SUPPRESSED_CHOICES = ("include", "omit")
+
+# How many seconds `aak scan` lets its scanners run when neither
+# `--max-scan-time` nor the config's `max-scan-time` says (0: no limit). Set well
+# above the slowest scan measured: the largest project in the adoption set, about
+# 2,700 Python files, scanned in PLACEHOLDER on a loaded laptop, so only a project
+# far larger, or a stalled scanner, meets it (`engine.run_scan(time_budget=...)`).
+DEFAULT_MAX_SCAN_TIME = 1800
 SEVERITY_CHOICES: tuple[str, ...] = ("critical", "high", "medium", "low", "info")
 #: `aak scan --format` and the config's `format`: every report `output.FORMATTERS` writes.
 SCAN_FORMATS: tuple[str, ...] = tuple(FORMATTERS)
@@ -188,6 +196,9 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("max-feed-age", "max_feed_age", "int", default=_MAX_FEED_AGE_DAYS, floor=True, since="0.6.37",
               value="whole number of days, 0 or more",
               doc="When the malicious-release and advisory feeds count as stale"),
+    ConfigKey("max-scan-time", "max_scan_time", "int", default=DEFAULT_MAX_SCAN_TIME, since="0.7.17",
+              value="whole number of seconds, 0 or more",
+              doc="Stop the scanners after this many seconds and report the scan INCOMPLETE (0: no limit)"),
     ConfigKey("fail-on-stale-feed", "fail_on_stale_feed", "bool", default=False, floor=True, since="0.6.37",
               value="`true`", doc="Exit 2 after the report when a feed is stale"),
     ConfigKey("waivers", None, "list", floor=True, since=UNRELEASED, value="list of waivers", where="any",
@@ -322,7 +333,7 @@ def given_params(ctx: Any) -> frozenset[str] | None:
 
 #: Keys whose `scan` option declares no default, so the merge can tell a value from
 #: the file apart from the built-in default, which it applies last.
-DEFAULT_AFTER_CONFIG = frozenset({"fail-on", "max-feed-age", "sarif-suppressed"})
+DEFAULT_AFTER_CONFIG = frozenset({"fail-on", "max-feed-age", "max-scan-time", "sarif-suppressed"})
 
 
 def click_default(key: ConfigKey) -> object:

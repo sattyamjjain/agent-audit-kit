@@ -156,6 +156,7 @@ SCAN_OPTION_SECTIONS: dict[str, str] = {
     # Gating and exit code
     "fail_on": "Gating and exit code",
     "allow_scanner_failure": "Gating and exit code",
+    "max_scan_time": "Gating and exit code",
     # Org policy: a platform team's defaults, floor and lists (docs/how-to/org-policy.md).
     "org_policy": "Org policy",
     "require_policy_sha256": "Org policy",

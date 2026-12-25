@@ -299,7 +299,7 @@ def score_cmd(
         click.echo(
             click.style(
                 f"WARNING: {len(result.failed_scanners)} scanner(s) did not finish every "
-                "file during this scan (a crash or a refused file), so this grade is an "
+                "file during this scan (a crash, a refused file or the time budget), so this grade is an "
                 "upper bound, not a measurement.",
                 fg="red",
                 bold=True,
