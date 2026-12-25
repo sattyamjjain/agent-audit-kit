@@ -172,9 +172,9 @@ you fix in the buffer stays hidden; once the fix is saved it is gone for good, a
 you close the file without saving it shows again, since it is still on disk. A finding
 a saved edit moves to another line shows at its new line once the file closes.
 
-Until the extension is listed on the Visual Studio Marketplace and Open VSX, build it
-with `npm install && npx @vscode/vsce package` in `vscode-extension/` and install the
-`.vsix` with **Extensions: Install from VSIX...**.
+Install it from the Visual Studio Marketplace or Open VSX, where its id is
+`sattyamjjain.agent-audit-kit`, or install the `.vsix` each GitHub Release attaches
+with **Extensions: Install from VSIX...**.
 
 ### Zed
 

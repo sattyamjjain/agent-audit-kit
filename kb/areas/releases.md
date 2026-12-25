@@ -256,7 +256,7 @@ list and a local asset-check script runs most of it. Why each part exists:
 
 ## Channels and owner setup
 
-| Channel | State on 12 Dec 2026 |
+| Channel | State on 25 Dec 2026 |
 |---|---|
 | PyPI | Trusted publishing with PEP 740 provenance. The `pypi` environment has no reviewers. |
 | GHCR image | amd64 and arm64, provenance and SBOM attestations from `build-and-attest.yml`. |
@@ -265,14 +265,15 @@ list and a local asset-check script runs most of it. Why each part exists:
 | VS Code Marketplace | Trusted publishing (`vsce --oidc`) only: global PATs were retired on 2026-12-01. Publisher id `sattyamjjain` can never change. The 0.7.3 job's publish steps ran. |
 | Open VSX | Trusted publishing (`ovsx publish --trusted-publishing`), registered on open-vsx.org for `release.yml` and the `vscode-marketplace` environment and selected by the repo variable `OVSX_TRUSTED_PUBLISHING=true`. The variable without a matching registration fails the step red, so the two move together. 0.7.2 was uploaded by hand, 0.7.3 skipped, 0.7.4 published on 13 Dec. Revoke the first-publish token if it is still live (owner). |
 | Plugin mirror | `agent-audit-kit-plugin`, created 10 Dec, a plain repo ([why](../decisions/2026-12-10-plain-tap-bucket-mirror-repos.md)). Has 0.7.2 onward. |
-| Homebrew tap | `homebrew-tap`, which also holds another project's formula. Serves 0.7.2 (backfilled 10 Dec) onward. |
-| Scoop bucket | Plain repo. Serves 0.7.2 onward. |
-| winget | First submission by hand, microsoft/winget-pkgs #502875. Microsoft's installer check could not find the app; the moderator was asked for the log on 13 Dec. `WINGET_TOKEN` comes after it merges; until then the job skips. |
-| aqua | aquaproj/aqua-registry #65977 awaits its maintainers. |
-| mise | Cannot list AAK (no outside PRs, a stars bar). Users can use mise's `github:` backend now, `aqua:` later. |
+| Homebrew tap | `homebrew-tap`, which also holds another project's formula. Serves 0.7.2 (backfilled 10 Dec) onward, except 0.7.5 and 0.7.12, whose `distribution` deployment was rejected. |
+| Scoop bucket | Plain repo. Serves 0.7.2 onward, with the tap's two gaps. |
+| winget | First submission (0.7.2) by hand, microsoft/winget-pkgs #502875. Its validation passed on 17 Dec, and it waits on a moderator's approval. `WINGET_TOKEN` comes after it merges; until then the job skips. |
+| aqua | aquaproj/aqua-registry #65977 merged on 11 Dec: in the standard registry from v4.601.0. A maintainer added a cosign check of the checksums file (#66121), and their bot moves the tested version (0.7.16 in #66954, which installed it on six platforms). `packaging/aqua/registry.yaml` is still the pre-merge draft, without either. |
+| mise | Cannot list AAK (no outside PRs, a stars bar). `docs/install.md` gives the `github:` backend; the `aqua:` backend became possible when the aqua entry merged. Neither has been run. |
 
-- `docs/install.md` still marks Homebrew and Scoop "pending": `docs/RELEASING.md` section 4 marks a channel
-  available only after a real `brew install` or `scoop install`, which nobody has run (open question).
+- `docs/install.md` marks Homebrew and Scoop "published", aqua "listed" and mise "needs no listing", each "not
+  yet verified": `docs/RELEASING.md` section 4 marks a channel available only after a real `brew install` or
+  `scoop install`, which nobody has run (open question).
 - The `distribution` environment has Sattyam as required reviewer with self-review allowed and a `v*` tag
   rule; `vscode-marketplace` has only the tag rule
   ([why](../decisions/2026-12-10-release-environments.md)).

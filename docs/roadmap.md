@@ -465,13 +465,10 @@ measured, their precision there is not: no corpus on hand held such a file.
 
 ### Waiting on an account or a live run
 
-- Homebrew, Scoop, winget, aqua and mise: the release workflow writes the
-  packages; each channel opens once its repository or listing exists.
-- The VS Code Marketplace and Open VSX listings of the editor extension wait on
-  publisher accounts. Each release attaches the `.vsix`.
-- The plugin mirror repository, which the release workflow pushes the plugin to.
-- The MCP Registry listing and the assistant directory submissions, after the
-  first release.
+- Homebrew, Scoop, aqua and mise: an install through each is not yet verified
+  by running `aak --version` ([Install](install.md#package-managers)). winget:
+  the first version is in Microsoft's review.
+- The assistant directory submissions.
 - The MDM scripts have not run in a Jamf, Kandji or Intune tenant.
 - The CI templates for GitLab, Azure Pipelines, Jenkins, Bitbucket, CircleCI and
   Tekton have not run on those services.

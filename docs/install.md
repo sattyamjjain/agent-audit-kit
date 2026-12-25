@@ -114,23 +114,31 @@ What they do carry is SLSA build provenance and a signed checksums file, which
 ## Package managers
 
 These install the standalone binaries above, so they need no Python either.
-None is live yet. Each becomes available with the first release after its
-repository or listing exists, and this table will say so; until then, use the
-archives above.
+This table marks a channel available once `aak --version` has run from an
+install through it; until then, the archives above are the tested route.
 
 | Manager | Install | Status |
 |---|---|---|
-| Homebrew (macOS, Linux) | `brew install sattyamjjain/tap/agent-audit-kit` | pending |
-| Scoop (Windows) | `scoop bucket add sattyamjjain https://github.com/sattyamjjain/scoop-bucket`, then `scoop install sattyamjjain/agent-audit-kit` | pending |
+| Homebrew (macOS, Linux) | `brew install sattyamjjain/tap/agent-audit-kit` | published, not yet verified |
+| Scoop (Windows) | `scoop bucket add sattyamjjain https://github.com/sattyamjjain/scoop-bucket`, then `scoop install sattyamjjain/agent-audit-kit` | published, not yet verified |
 | winget (Windows) | `winget install Sattyamjjain.AgentAuditKit` | pending |
-| aqua | `aqua g -i sattyamjjain/agent-audit-kit` | pending |
-| mise | `mise use github:sattyamjjain/agent-audit-kit` | pending |
+| aqua | `aqua g -i sattyamjjain/agent-audit-kit` | listed, not yet verified |
+| mise | `mise use github:sattyamjjain/agent-audit-kit` | needs no listing, not yet verified |
 
-Each release writes the Homebrew formula, the Scoop manifest and the winget
-manifests from its checksums file, so they name that release's archives and
-their SHA-256, which the manager checks before it unpacks anything. aqua checks
-the checksums file and each archive's build provenance. The macOS Intel and
-Windows arm64 notes above apply to these installs too.
+Published means a release has written the formula to
+`sattyamjjain/homebrew-tap`, or the manifest to `sattyamjjain/scoop-bucket`.
+Listed means aqua's standard registry carries the package, from registry
+v4.601.0 on. winget lists it once Microsoft's moderators approve its first
+version, which is in review. mise's `github:` backend reads the release assets
+directly, so it needs no listing.
+
+The release workflow writes the Homebrew formula, the Scoop manifest and the
+winget manifests from a release's checksums file, so they name that release's
+archives and their SHA-256, which the manager checks before it unpacks anything.
+Those jobs wait for a maintainer's approval, and until a release's is given the
+tap and the bucket keep the previous release. aqua checks the checksums file and
+each archive's build provenance. The macOS Intel and Windows arm64 notes above
+apply to these installs too.
 
 Homebrew keeps the unpacked directory under its `libexec` and links `aak` and
 `agent-audit-kit` into its `bin`. winget adds the unpacked directory to PATH

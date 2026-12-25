@@ -39,7 +39,7 @@ pip install agent-audit-kit
 docker run --rm -v "$PWD":/project ghcr.io/sattyamjjain/agent-audit-kit:0.7.16 scan /project
 ```
 
-`uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python (Homebrew, Scoop, winget, aqua, mise: pending).
+`uvx` runs it once; `pipx` or `pip` installs `aak`; [binaries](https://sattyamjjain.github.io/agent-audit-kit/docs/install/) need no Python (Homebrew, Scoop, aqua: unverified; winget: pending).
 The [browser playground](https://sattyamjjain.github.io/agent-audit-kit/docs/playground/) scans one pasted file.
 `aak rule show <ID>` explains a finding offline, and
 [suppressions](https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/)
