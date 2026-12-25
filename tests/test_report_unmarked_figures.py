@@ -188,6 +188,15 @@ def test_mask_is_length_preserving() -> None:
 # Design point: the prose surfaces are judged differently, on purpose
 # ---------------------------------------------------------------------------
 
+def _oauth008_as_published() -> str:
+    """The AAK-OAUTH-008 share and count results.json holds, written as REPORT.md
+    writes them (``6.7% (1,221)`` at report v2.0). Read from the generator, so a
+    report version that moves the figure does not turn these tests into tests of
+    a stale number."""
+    values = mod.governed_values()
+    return f"{values['oauth008-pct']:g}% ({values['oauth008-n']:,.0f})"
+
+
 def test_report_md_is_generated_since_v1_1(tmp_path, monkeypatch) -> None:
     """REPORT.md left the prose-asserted mode at v1.1. As a source document its
     grade table could say A 637 and F 85 while results.json said 636 and 86,
@@ -197,7 +206,7 @@ def test_report_md_is_generated_since_v1_1(tmp_path, monkeypatch) -> None:
     assert rel in mod.MUST_BE_MARKED and rel not in mod.MUST_AGREE
     (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
     (tmp_path / rel).write_text(
-        "| no RFC 9728 discovery | `AAK-OAUTH-008` (low) | 18.4% (424) |",
+        f"| no RFC 9728 discovery | `AAK-OAUTH-008` (low) | {_oauth008_as_published()} |",
         encoding="utf-8",
     )
     monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
@@ -211,7 +220,8 @@ def test_a_prose_surface_tolerates_an_unmarked_but_correct_figure(tmp_path, monk
     rel = "CITATION.cff"
     assert rel in mod.MUST_AGREE
     (tmp_path / rel).write_text(
-        "  abstract: >-\n    | `AAK-OAUTH-008` | 18.4% (424) |\n", encoding="utf-8"
+        f"  abstract: >-\n    | `AAK-OAUTH-008` | {_oauth008_as_published()} |\n",
+        encoding="utf-8",
     )
     monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
     assert mod.scan_file(rel, must_be_marked=False) == []
