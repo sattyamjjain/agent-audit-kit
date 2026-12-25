@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.example/probe-gateway",
+  "version": "1.0.0",
+  "description": "The package serves streamable HTTP on its --address, 127.0.0.1 unless the user who installs it sets another.",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/example/probe-gateway:1.0.0",
+      "transport": {"type": "streamable-http", "url": "http://{host}:{port}/mcp"},
+      "runtimeArguments": [
+        {"type": "named", "name": "--address", "valueHint": "host", "value": "{host}",
+         "variables": {"host": {"isRequired": true, "default": "127.0.0.1"}}},
+        {"type": "named", "name": "--port", "valueHint": "port", "value": "{port}",
+         "variables": {"port": {"isRequired": true, "default": "8080"}}}
+      ]
+    }
+  ]
+}
