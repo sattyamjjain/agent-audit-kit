@@ -64,6 +64,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     sub_up_to_last,
     read_text_refusing,
+    relative_posix,
 )
 
 # Reuse the generic rule's own predicates so the deferral below tracks it
@@ -330,7 +331,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             if bind == "explicit"
             else "calls .listen(port) with no host, which binds every interface"
         )
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

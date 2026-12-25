@@ -1,13 +1,13 @@
 # Large-repo timing
 
-> Written by `benchmarks/large_repo/run.py --write` from `results.json` on 2026-12-07, AAK 0.6.39. `make large-repo-bench-check` (and `tests/test_large_repo_bench.py`) fail when this page says anything `results.json` does not.
+> Written by `benchmarks/large_repo/run.py --write` from `results.json` on 2026-12-25, AAK 0.7.16. `make large-repo-bench-check` (and `tests/test_large_repo_bench.py`) fail when this page says anything `results.json` does not.
 
 ## Result
 
 | Mode | Files scanned | Wall time, median | Wall time, spread | CPU time, median | Files per second | Peak traced memory | Findings |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `data-flow` | 14,804 | 82.0 s | 82.0 to 82.8 s | 81.9 s | 180.5 | 49.1 MiB | 1,808 |
-| `pattern` | 14,804 | 82.3 s | 82.1 to 82.5 s | 82.1 s | 179.9 | 49.0 MiB | 1,808 |
+| `data-flow` | 14,804 | 56.3 s | 54.9 to 56.7 s | 56.0 s | 263.0 | 110.6 MiB | 1,808 |
+| `pattern` | 14,804 | 55.4 s | 54.5 to 56.0 s | 55.2 s | 267.2 | 110.5 MiB | 1,808 |
 
 Each mode ran 3 times; the spread is the fastest and the slowest run. `data-flow` had the `[taint]` extra's tree-sitter grammars (loaded); `pattern` had tree-sitter made unimportable in the child, the fallback a plain install runs (confirmed).
 
@@ -19,22 +19,22 @@ Each mode ran 3 times; the spread is the fastest and the slowest run. `data-flow
 
 | | |
 | --- | --- |
-| Platform | macOS-27.2.1-arm64-arm-64bit |
+| Platform | macOS-27.3-arm64-arm-64bit |
 | CPU | Apple M4, 10 logical CPUs |
 | Python | 3.12.7 |
-| `uptime` before | `8:26  up 13:39, 7 users, load averages: 1.39 2.44 3.04` |
-| `uptime` after | `8:42  up 13:56, 7 users, load averages: 1.81 1.91 2.26` |
+| `uptime` before | `20:18  up 6 days,  6:32, 5 users, load averages: 2.42 2.16 2.38` |
+| `uptime` after | `20:28  up 6 days,  6:42, 5 users, load averages: 3.39 2.96 2.68` |
 
 Load average (1, 5 and 15 minutes) before and after each timed run:
 
 | Mode | Run | Wall | CPU | Load before | Load after |
 | --- | --- | --- | --- | --- | --- |
-| `data-flow` | 1 | 82.8 s | 82.3 s | 1.39, 2.44, 3.04 | 2.03, 2.42, 2.98 |
-| `data-flow` | 2 | 82.0 s | 81.8 s | 2.03, 2.42, 2.98 | 2.11, 2.33, 2.89 |
-| `data-flow` | 3 | 82.0 s | 81.9 s | 2.11, 2.33, 2.89 | 1.77, 2.16, 2.77 |
-| `pattern` | 1 | 82.5 s | 82.3 s | 2.16, 2.07, 2.56 | 1.86, 1.99, 2.49 |
-| `pattern` | 2 | 82.1 s | 81.8 s | 1.86, 1.99, 2.49 | 1.93, 2.02, 2.45 |
-| `pattern` | 3 | 82.3 s | 82.1 s | 1.93, 2.02, 2.45 | 1.99, 2.02, 2.41 |
+| `data-flow` | 1 | 56.7 s | 56.2 s | 2.42, 2.16, 2.38 | 2.91, 2.34, 2.43 |
+| `data-flow` | 2 | 56.3 s | 56.0 s | 2.91, 2.34, 2.43 | 2.79, 2.40, 2.44 |
+| `data-flow` | 3 | 54.9 s | 54.6 s | 2.81, 2.41, 2.45 | 2.80, 2.48, 2.47 |
+| `pattern` | 1 | 54.5 s | 54.2 s | 2.69, 2.57, 2.51 | 2.40, 2.51, 2.49 |
+| `pattern` | 2 | 56.0 s | 55.7 s | 2.37, 2.51, 2.48 | 2.84, 2.58, 2.51 |
+| `pattern` | 3 | 55.4 s | 55.2 s | 2.84, 2.58, 2.51 | 3.01, 2.68, 2.55 |
 
 ## Method
 

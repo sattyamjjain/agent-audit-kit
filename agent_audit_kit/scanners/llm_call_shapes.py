@@ -21,7 +21,7 @@ from typing import Iterator
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, relative_posix, walk_nodes, walk_tree
 
 RULE_DELIMITER = "AAK-PROMPT-DELIMITER-001"
 RULE_MAX_TOKENS = "AAK-LLM-NO-MAX-TOKENS-001"
@@ -150,7 +150,7 @@ def _max_tokens_finding(func: ast.FunctionDef | ast.AsyncFunctionDef, rel: str) 
 
 def _analyse(tree: ast.Module, rel: str) -> list[Finding]:
     findings: list[Finding] = []
-    for func in ast.walk(tree):
+    for func in walk_nodes(tree):
         if isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
             findings.extend(_delimiter_findings(func, rel))
             if _is_request_handler(func):
@@ -184,7 +184,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             if not name.endswith(".py"):
                 continue
             path = Path(dirpath) / name
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if _is_test_path(rel):
                 continue
             try:

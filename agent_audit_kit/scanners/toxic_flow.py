@@ -37,6 +37,7 @@ from ._helpers import (
     load_yaml,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 from ._mcp_dialects import load as load_mcp_config
 
@@ -97,7 +98,7 @@ def _mcp_tool_origins(project_root: Path) -> tuple[dict[str, str], set[str]]:
         config = load_mcp_config(p)
         if config is None:
             continue
-        cfg = p.relative_to(project_root).as_posix()
+        cfg = relative_posix(p, project_root)
         parsed.add(cfg)
         # VS Code's `servers` map counts too: `.vscode/mcp.json` was on the
         # list while only `mcpServers` was read, so a VS Code project exposed
@@ -157,7 +158,7 @@ def _repo_tool_origins(project_root: Path) -> dict[str, tuple[str, int]]:
             continue
         if "@tool" not in text and "@mcp.tool" not in text and "@server.tool" not in text:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         # Cheap pass: pair @-decorator with the immediately following def.
         lines = text.splitlines()
         for i, line in enumerate(lines):

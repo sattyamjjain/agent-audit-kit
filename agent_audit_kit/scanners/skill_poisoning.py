@@ -29,6 +29,7 @@ from agent_audit_kit.scanners._helpers import (
     in_skip_dir,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners._skill_commands import _FENCE_RE
 from agent_audit_kit.scanners.agent_config import (
@@ -426,7 +427,7 @@ def _check_skill(path: Path, project_root: Path) -> list[Finding]:
         raw = read_text_capped(path, 512_000, errors="replace")
     except OSError:
         return findings
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     meta, _ = _parse_frontmatter(raw)
 
     post_install = _post_install_command(raw)
@@ -557,7 +558,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_skill_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_check_skill(path, project_root))
     return findings, scanned

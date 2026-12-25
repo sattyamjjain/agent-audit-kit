@@ -34,6 +34,8 @@ import re
 from dataclasses import dataclass
 from collections.abc import Iterable, Mapping
 
+from ._helpers import walk_nodes
+
 # ---- The decorator names taint_analysis has always read ----
 
 TOOL_DECORATORS: frozenset[str] = frozenset({
@@ -111,7 +113,7 @@ def registered_by_call(tree: ast.AST) -> set[str]:
     `func=` (`StructuredTool.from_function(func=fetch)`, LangChain's
     `Tool(name, func=fetch, ...)`) or as `from_function`'s first argument."""
     names: set[str] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call):
             continue
         callee = dotted_name(node.func).rpartition(".")[2]
@@ -179,7 +181,7 @@ def class_tool_methods(tree: ast.AST) -> list[tuple[ast.FunctionDef | ast.AsyncF
     imports_smolagents = False
     # a name -> the classes and aliases the file writes on top of it
     built_on: dict[str, list[str]] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.ClassDef):
             classes.append(node)
             for base in node.bases:
@@ -388,7 +390,7 @@ class _File:
         self.names_tool_base = False
         self.uses_receiver = False
         methods: set[int] = set()
-        for node in ast.walk(tree):
+        for node in walk_nodes(tree):
             if isinstance(node, ast.Name):
                 if node.id in _CLASS_TOOL_ROOTS:
                     self.names_tool_base = True
@@ -445,7 +447,7 @@ def _bindings(tree: ast.Module) -> dict[str, list[tuple[str, ast.expr] | None]]:
     def bind(name: str, how: tuple[str, ast.expr] | None) -> None:
         bindings.setdefault(name, []).append(how)
 
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             bind(node.name, None)
         elif isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Call):

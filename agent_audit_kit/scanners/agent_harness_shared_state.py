@@ -40,6 +40,8 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     parse_python,
     read_text_capped,
+    relative_posix,
+    walk_nodes,
 )
 
 
@@ -102,7 +104,7 @@ def _function_has_lock_hint(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     primitive being acquired. Case-insensitive — the variable
     `_LOCK` should match the `_lock` hint."""
     hints_lower = {h.lower() for h in _LOCK_HINTS}
-    for node in ast.walk(fn):
+    for node in walk_nodes(fn):
         if isinstance(node, ast.Name) and node.id.lower() in hints_lower:
             return True
         if isinstance(node, ast.Attribute) and node.attr.lower() in hints_lower:
@@ -117,7 +119,7 @@ def _function_mutations_against(
     """Return (lineno, target_name, evidence) for each call site that
     mutates one of the shared module-level names."""
     hits: list[tuple[int, str, str]] = []
-    for node in ast.walk(fn):
+    for node in walk_nodes(fn):
         # x.method(...) where x is shared and method is mutating
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             if node.func.attr in _MUTATING_METHODS \
@@ -162,12 +164,12 @@ def _scan_python_file(path: Path, rel: str) -> list[Finding]:
 
     # Pass 1: collect every (agent_class, shared_target, line) tuple.
     agent_writes: dict[str, list[tuple[str, int, str]]] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.ClassDef):
             continue
         if not _is_agent_class(node):
             continue
-        for fn in ast.walk(node):
+        for fn in walk_nodes(node):
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             if _function_has_lock_hint(fn):
@@ -205,7 +207,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if in_skip_dir(path, project_root, skip_dirs):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         fires = _scan_python_file(path, rel)
         if fires:
             scanned.add(rel)

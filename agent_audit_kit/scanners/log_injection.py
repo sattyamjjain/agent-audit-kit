@@ -37,6 +37,8 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     parse_python,
     read_text_capped,
+    relative_posix,
+    walk_nodes,
 )
 
 
@@ -211,7 +213,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         return []
 
     findings: list[Finding] = []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     # A function's source is its lines joined with newlines; the file is split
     # once. Each tool function used to split it again, so 6,000 of them took
     # 3.1 s, growing with the square of their number.
@@ -220,7 +222,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     line_starts = [0]
     for line in lines:
         line_starts.append(line_starts[-1] + len(line) + 1)
-    tools = [node for node in ast.walk(tree) if isinstance(node, _FUNCTIONS) and _is_tool_decorated(node)]
+    tools = [node for node in walk_nodes(tree) if isinstance(node, _FUNCTIONS) and _is_tool_decorated(node)]
     own_calls: dict[ast.AST, list[ast.Call]] = {}
     nested: dict[ast.AST, list[ast.FunctionDef | ast.AsyncFunctionDef]] = {}
     for node in tools:
@@ -275,7 +277,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         findings.extend(_check_file(path, project_root))
     return findings, scanned

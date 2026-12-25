@@ -40,7 +40,7 @@ from agent_audit_kit.malicious_feed import canonical_name, version_order
 from agent_audit_kit.models import Finding
 
 from ._dependency_pins import read_text
-from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python
+from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, relative_posix, walk_nodes
 from ._manifest_deps import MAX_LOCKFILE_BYTES
 from ._site_packages import site_entries, site_package_dirs
 from ._versions import interval_spans, intersect, parse_range
@@ -151,7 +151,7 @@ def genui_registrations(tree: ast.Module) -> list[int]:
     """
     classes: set[str] = set()
     modules: set[str] = {_GENUI_MODULE}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.ImportFrom) and node.module == _GENUI_MODULE:
             classes.update(a.asname or a.name for a in node.names if a.name == _GENUI_CLASS)
         elif isinstance(node, ast.ImportFrom) and node.module == "fastmcp.apps":
@@ -168,13 +168,13 @@ def genui_registrations(tree: ast.Module) -> list[int]:
         return isinstance(func, ast.Attribute) and func.attr == _GENUI_CLASS and _dotted(func.value) in modules
 
     bound: set[str] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Assign) and constructs(node.value):
             bound.update(t.id for t in node.targets if isinstance(t, ast.Name))
         elif isinstance(node, ast.AnnAssign) and constructs(node.value) and isinstance(node.target, ast.Name):
             bound.add(node.target.id)
     lines: set[int] = set()
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr == "add_provider"):
             continue
@@ -209,7 +209,7 @@ def _prefab_versions(project_root: Path, tree: _Tree) -> tuple[list[_Seen], list
         text = read_text(path, MAX_LOCKFILE_BYTES)
         if text is None:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         for rows in _lockfile_raw_entries(text, reader, wanted).values():
             seen: set[str] = set()
             for line, version in rows:
@@ -225,13 +225,13 @@ def _prefab_versions(project_root: Path, tree: _Tree) -> tuple[list[_Seen], list
                 metadata = Path(entry.path) / "METADATA"
                 where = metadata if metadata.is_file() else Path(entry.path)
                 at = _version_line(metadata) if where is metadata else None
-                resolved.append(_Seen(where.relative_to(project_root).as_posix(), at, version))
+                resolved.append(_Seen(relative_posix(where, project_root), at, version))
     for path in tree.manifests:
         found = _declared(path)
         if found is None:
             continue
         declarations, line_of = found
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         for declaration in declarations:
             if declaration.ecosystem not in ("py", None) or canonical_name("PyPI", declaration.name) != PACKAGE:
                 continue
@@ -276,7 +276,7 @@ def _genui_findings(project_root: Path, tree: _Tree, scanned: set[str]) -> list[
             parsed = parse_python(text, path)
         except (SyntaxError, ValueError):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         registrations.extend((rel, line) for line in genui_registrations(parsed))
     if not registrations:
@@ -362,7 +362,7 @@ def _runner(path: Path, project_root: Path, cache: dict[Path, _Runner | None]) -
     if text is not None:
         found = _handoffs(text)
         first = (_line(text, found[0][0]), found[0][1]) if found else None
-        result = _Runner(path.relative_to(project_root).as_posix(), first, frozenset(_revoked(text)))
+        result = _Runner(relative_posix(path, project_root), first, frozenset(_revoked(text)))
     cache[path] = result
     return result
 
@@ -398,7 +398,7 @@ def _deno_findings(project_root: Path, tree: _Tree, scanned: set[str]) -> list[F
         text = _source(path)
         if text is None or "deno" not in text.lower():
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         launches = []
         at = 0
         while True:

@@ -56,6 +56,7 @@ from agent_audit_kit.scanners._helpers import (
     kept_dirs,
     make_finding,
     read_text_capped,
+    relative_posix,
     yaml_fields,
 )
 
@@ -365,7 +366,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 text = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
             except OSError:
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             found, gateway = _file_findings(text, path, rel)
             if gateway:
                 scanned.add(rel)

@@ -106,6 +106,7 @@ from ._helpers import (
     read_text_capped,
     refuse,
     refusing_overflow,
+    relative_posix,
     sub_comments,
     walk_tree,
 )
@@ -256,7 +257,7 @@ def _check_python_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         manifest = read_manifest(path)
         if manifest is None:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         if path.suffix == ".txt":
             scanned.add(rel)
         hit = pinned_dependency(manifest, _PY_PIN)
@@ -278,7 +279,7 @@ def _check_package_json_pin(project_root: Path, scanned: set[str]) -> list[Findi
     pkg = project_root / "package.json"
     if not pkg.is_file():
         return findings
-    rel = pkg.relative_to(project_root).as_posix()
+    rel = relative_posix(pkg, project_root)
     scanned.add(rel)
     manifest = read_manifest(pkg)
     if manifest is None:
@@ -344,7 +345,7 @@ def _check_java_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
     findings: list[Finding] = []
     pom = project_root / "pom.xml"
     if pom.is_file():
-        rel = pom.relative_to(project_root).as_posix()
+        rel = relative_posix(pom, project_root)
         scanned.add(rel)
         root = _read_pom(pom)
         if root is not None:
@@ -372,7 +373,7 @@ def _check_java_pin(project_root: Path, scanned: set[str]) -> list[Finding]:
         p = project_root / gradle
         if not p.is_file():
             continue
-        rel = p.relative_to(project_root).as_posix()
+        rel = relative_posix(p, project_root)
         scanned.add(rel)
         try:
             text = read_text_capped(p, MANIFEST_MAX_BYTES, errors="replace")
@@ -681,7 +682,7 @@ def _check_streamable_pattern(project_root: Path, scanned: set[str]) -> list[Fin
         state = _mcp_state(candidate.path, project_root, seen) if candidate.sdk_on_loopback else None
         if state == _MCP_FIXED:
             continue
-        rel = candidate.path.relative_to(project_root).as_posix()
+        rel = relative_posix(candidate.path, project_root)
         scanned.add(rel)
         findings.append(make_finding("AAK-DNS-REBIND-001", rel, _evidence(candidate, state),
                                      line_number=candidate.line))

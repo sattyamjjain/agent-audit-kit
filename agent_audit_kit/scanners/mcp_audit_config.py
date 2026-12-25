@@ -38,6 +38,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_text_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners._mcp_dialects import load
 from agent_audit_kit.scanners.transport_security import _find_mcp_configs
@@ -87,7 +88,7 @@ def _mcp_findings(project_root: Path, scanned: set[str]) -> list[Finding]:
         if config is None or len(config.text) > _MAX_TEXT:
             continue
         rel = (
-            config_path.relative_to(project_root).as_posix()
+            relative_posix(config_path, project_root)
             if config_path.is_relative_to(project_root)
             else str(config_path)
         )

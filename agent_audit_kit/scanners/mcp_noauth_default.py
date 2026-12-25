@@ -43,7 +43,9 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_refusing,
     refusing_overflow,
+    relative_posix,
     unparse,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-MCP-NOAUTH-DEFAULT"
@@ -98,7 +100,7 @@ def _is_emptiness_test(test: ast.AST) -> bool:
 
 
 def _refs_secret(node: ast.AST) -> bool:
-    for sub in ast.walk(node):
+    for sub in walk_nodes(node):
         if isinstance(sub, ast.Name) and _SECRET_NAME_RE.search(sub.id):
             return True
         if isinstance(sub, ast.Attribute) and _SECRET_NAME_RE.search(sub.attr):
@@ -207,7 +209,7 @@ def _callee_stops(func: ast.expr, plain: dict[str, set[int]]) -> bool:
         if any(word in receiver for word in words):
             return True
         if receiver:
-            plain[func.attr].update(id(node) for node in ast.walk(func.value))
+            plain[func.attr].update(id(node) for node in walk_nodes(func.value))
         return False
     if isinstance(func, _ENDS_IN_NO_NAME):
         return False
@@ -230,7 +232,7 @@ def _callee_stops(func: ast.expr, plain: dict[str, set[int]]) -> bool:
     if any(word in receiver for word in _RECEIVER_WORDS[leaf.attr]):
         return True
     if source:
-        plain[leaf.attr].update(id(node) for node in ast.walk(func))
+        plain[leaf.attr].update(id(node) for node in walk_nodes(func))
     return False
 
 
@@ -273,7 +275,7 @@ def _body_is_warn_only(body: list[ast.stmt]) -> bool:
     saw_warn = False
     no_warn: set[int] = set()
     plain: dict[str, set[int]] = {method: set() for method in _RECEIVER_WORDS}
-    for stmt in ast.walk(ast.Module(body=body, type_ignores=[])):
+    for stmt in walk_nodes(ast.Module(body=body, type_ignores=[])):
         if isinstance(stmt, (ast.Raise, ast.Return)):
             return False
         if isinstance(stmt, ast.Call):
@@ -285,7 +287,7 @@ def _body_is_warn_only(body: list[ast.stmt]) -> bool:
             if _WARN_CALL_RE.search(name):
                 saw_warn = True
             elif name:
-                no_warn.update(id(node) for node in ast.walk(stmt.func))
+                no_warn.update(id(node) for node in walk_nodes(stmt.func))
     return saw_warn
 
 
@@ -316,15 +318,15 @@ def _scan_python(text: str, path: Path) -> list[tuple[int, str]]:
     bind_nonloopback = bool(_BIND_NONLOOPBACK_RE.search(text))
 
     # (a) auth function that fails open on empty/unset secret.
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and _AUTH_FN_RE.match(node.name):
-            for inner in ast.walk(node):
+            for inner in walk_nodes(node):
                 if isinstance(inner, ast.If) and _is_emptiness_test(inner.test) and _returns_truthy(inner.body):
                     hits.append((inner.lineno, "fail-open-auth"))
                     break
 
     # (b) placeholder / empty default secret literal.
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         targets: list[ast.expr] = []
         value: ast.AST | None = None
         if isinstance(node, ast.Assign):
@@ -349,7 +351,7 @@ def _scan_python(text: str, path: Path) -> list[tuple[int, str]]:
 
     # (c) warning-only secret gate while bound non-loopback.
     if bind_nonloopback:
-        for node in ast.walk(tree):
+        for node in walk_nodes(tree):
             if isinstance(node, ast.If) and _is_emptiness_test(node.test):
                 if _body_is_warn_only(node.body):
                     hits.append((node.lineno, "warn-only-auth-gate"))
@@ -549,7 +551,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if not hits:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         seen_arms: set[str] = set()
         for line, arm in hits:

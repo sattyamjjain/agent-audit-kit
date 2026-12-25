@@ -45,7 +45,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ._helpers import CONFIG_MAX_BYTES, SOURCE_MAX_BYTES, kept_dirs, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, SOURCE_MAX_BYTES, kept_dirs, read_text_capped, relative_posix, walk_nodes
 from ._http_routes import TEST_FILE_RE
 
 if TYPE_CHECKING:
@@ -120,7 +120,7 @@ def definition_files(
             path = Path(dirpath) / filename
             if path in skip:
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             if TEST_FILE_RE.search(rel) or (language == "js" and _JS_TEST_NAME_RE.search(filename)):
                 continue
             try:
@@ -327,7 +327,7 @@ def py_text(node: ast.expr | None, constants: dict[str, ast.expr]) -> str | None
 
 
 def _imports_mcp(tree: ast.Module) -> bool:
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Import):
             if any(alias.name.split(".")[0] in _PY_MCP_MODULES for alias in node.names):
                 return True
@@ -360,11 +360,11 @@ def _field_owners(tree: ast.Module) -> dict[int, str]:
     def claim(name: str, subtree: ast.AST | None) -> None:
         if subtree is None:
             return
-        for node in ast.walk(subtree):
+        for node in walk_nodes(subtree):
             if isinstance(node, ast.Call) and _is_field(node.func):
                 owners.setdefault(id(node), name)
 
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             args = node.args
             positional = [*args.posonlyargs, *args.args]
@@ -391,7 +391,7 @@ def python_definitions(tree: ast.Module, lines: dict[int, int]) -> list[SourceDe
     owners: dict[int, str] | None = None
     server_file: bool | None = None
     constants: dict[str, ast.expr] | None = None
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call):
             continue
         callee = _callee(node.func)

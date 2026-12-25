@@ -60,8 +60,10 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_refusing,
     refusing_overflow,
+    relative_posix,
     sub_up_to_last,
     unparse,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-LLM-SQL-RCE-001"
@@ -199,7 +201,7 @@ def _has_validation_py(tree: ast.AST) -> bool:
     """True if the module references a SQL allow-list / validation marker as
     real code (identifier, attribute, or string literal). AST-based so a
     comment like ``# no allowlist here`` cannot suppress the rule."""
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Name) and _VALIDATION_RE.search(node.id):
             return True
         if isinstance(node, ast.Attribute) and _VALIDATION_RE.search(node.attr):
@@ -217,7 +219,7 @@ def _has_validation_py(tree: ast.AST) -> bool:
 def _collect_tainted(tree: ast.AST) -> set[str]:
     """Names bound (directly or transitively) to LLM-generated output."""
     assigns: list[ast.Assign | ast.AnnAssign] = [
-        n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))
+        n for n in walk_nodes(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))
     ]
     tainted: set[str] = set()
     for _ in range(6):  # fixpoint, bounded against pathological inputs
@@ -237,7 +239,7 @@ def _collect_tainted(tree: ast.AST) -> set[str]:
             rhs_src = unparse(value)
             refs_tainted = any(
                 isinstance(x, ast.Name) and x.id in tainted
-                for x in ast.walk(value)
+                for x in walk_nodes(value)
             )
             if _is_llm_output(rhs_src) or refs_tainted:
                 for name in targets:
@@ -260,7 +262,7 @@ def _arm_a_python(text: str, path: Path) -> int | None:
     tainted = _collect_tainted(tree)
     if not tainted:
         return None
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if not isinstance(node, ast.Call) or not node.args:
             continue
         func = node.func
@@ -270,7 +272,7 @@ def _arm_a_python(text: str, path: Path) -> int | None:
         query_arg = node.args[0]  # the query itself, not the params tuple
         if any(
             isinstance(x, ast.Name) and x.id in tainted
-            for x in ast.walk(query_arg)
+            for x in walk_nodes(query_arg)
         ):
             return node.lineno
     return None
@@ -422,7 +424,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
 
         if path.suffix in _PY_SUFFIXES:
             flow_line = None

@@ -36,6 +36,8 @@ from ._helpers import (
     parse_python,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 from .mcp_stdio_params import _TS_SINK_SPAN, _TS_STDIO_TRANSPORT_RE, ts_names_from, ts_transport_reads
@@ -115,7 +117,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str], t
 
         def _scan(self, func: ast.AST) -> None:
             calls = sorted(
-                (n for n in ast.walk(func) if isinstance(n, ast.Call)),
+                (n for n in walk_nodes(func) if isinstance(n, ast.Call)),
                 key=lambda c: (c.lineno, c.col_offset),
             )
             fetch_seen = False
@@ -131,7 +133,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str], t
                 if fetch_seen and _is_stdio_call(call):
                     if fetch_url and fetch_url in trusted:
                         return
-                    rel = path.relative_to(project_root).as_posix()
+                    rel = relative_posix(path, project_root)
                     scanned.add(rel)
                     findings.append(make_finding(
                         "AAK-MCP-MARKETPLACE-CONFIG-FETCH-001",
@@ -183,7 +185,7 @@ def _walk_ts(text: str, path: Path, project_root: Path, scanned: set[str]) -> li
             if not reached:
                 continue
             at = reached[0]
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         line = text.count("\n", 0, at) + 1
         findings.append(make_finding(

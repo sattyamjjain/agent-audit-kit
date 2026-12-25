@@ -72,7 +72,7 @@ from pathlib import Path, PurePosixPath
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, kept_dirs, make_finding, parse_python, read_text_capped, refusing_overflow, walk_nodes, walk_tree
 from ._http_routes import TEST_FILE_RE
 
 RULE_ID = "AAK-MCP-HEADER-CLASS-001"
@@ -170,7 +170,7 @@ class _Module:
         self.assigned: set[str] = set()
         self.used: set[str] = set()
         self.sinks = False
-        for node in ast.walk(tree):
+        for node in walk_nodes(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 self.functions.setdefault(node.name, node)
                 self.every_function.append(node)

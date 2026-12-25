@@ -54,8 +54,10 @@ from agent_audit_kit.scanners._helpers import (
     parse_python,
     read_text_refusing,
     refusing_overflow,
+    relative_posix,
     sub_up_to_last,
     unparse,
+    walk_nodes,
 )
 
 _RULE_ID = "AAK-MCP-AUTH-PATHTRAVERSAL-001"
@@ -132,7 +134,7 @@ def _is_token_source_expr(value: ast.AST) -> bool:
 def _collect_tainted(tree: ast.AST, seed: set[str]) -> set[str]:
     """Names bound (directly or transitively) to a token source."""
     tainted = set(seed)
-    assigns = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))]
+    assigns = [n for n in walk_nodes(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))]
     for _ in range(6):
         changed = False
         for node in assigns:
@@ -149,7 +151,7 @@ def _collect_tainted(tree: ast.AST, seed: set[str]) -> set[str]:
             if not targets:
                 continue
             refs_tainted = any(
-                isinstance(x, ast.Name) and x.id in tainted for x in ast.walk(value)
+                isinstance(x, ast.Name) and x.id in tainted for x in walk_nodes(value)
             )
             if _is_token_source_expr(value) or refs_tainted:
                 for name in targets:
@@ -162,7 +164,7 @@ def _collect_tainted(tree: ast.AST, seed: set[str]) -> set[str]:
 
 
 def _expr_uses_tainted(node: ast.AST, tainted: set[str]) -> bool:
-    return any(isinstance(x, ast.Name) and x.id in tainted for x in ast.walk(node))
+    return any(isinstance(x, ast.Name) and x.id in tainted for x in walk_nodes(node))
 
 
 def _builds_path_from_token(node: ast.AST, tainted: set[str]) -> bool:
@@ -180,7 +182,7 @@ def _builds_path_from_token(node: ast.AST, tainted: set[str]) -> bool:
     is judged once, from the top.
     """
     judged: set[int] = set()
-    for sub in ast.walk(node):
+    for sub in walk_nodes(node):
         if isinstance(sub, ast.Call):
             name = _attr_chain(sub.func)
             short = name.split(".")[-1]
@@ -199,7 +201,7 @@ def _builds_path_from_token(node: ast.AST, tainted: set[str]) -> bool:
                     return True
                 if not blob:  # the unparser gave up: judge the ones below on their own
                     continue
-            judged.update(id(below) for below in ast.walk(sub))
+            judged.update(id(below) for below in walk_nodes(sub))
         # f-string containing a tainted name and a path separator
         if isinstance(sub, ast.JoinedStr):
             has_tokq = any(
@@ -225,7 +227,7 @@ def _scan_python(text: str, path: Path) -> int | None:
 
     # Analyse per-function so a token PARAMETER counts as a source and a guard
     # in the same function suppresses.
-    for fn in ast.walk(tree):
+    for fn in walk_nodes(tree):
         if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         # seed: parameters whose name looks like a token/credential
@@ -239,13 +241,13 @@ def _scan_python(text: str, path: Path) -> int | None:
 
         # names bound to a path built from the token
         path_vars: set[str] = set()
-        for node in ast.walk(fn):
+        for node in walk_nodes(fn):
             if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
                 if _builds_path_from_token(node.value, tainted):
                     path_vars.add(node.targets[0].id)
 
         # sink: exists/open/etc reached by a path built from the token
-        for node in ast.walk(fn):
+        for node in walk_nodes(fn):
             if not isinstance(node, ast.Call):
                 continue
             name = _attr_chain(node.func)
@@ -257,7 +259,7 @@ def _scan_python(text: str, path: Path) -> int | None:
             for arg in node.args:
                 if _builds_path_from_token(arg, tainted) or _expr_uses_tainted(arg, tainted & path_vars):
                     reaches = True
-                if any(isinstance(x, ast.Name) and x.id in path_vars for x in ast.walk(arg)):
+                if any(isinstance(x, ast.Name) and x.id in path_vars for x in walk_nodes(arg)):
                     reaches = True
             # Path(...).exists() — receiver built from token, directly or via a
             # path var (`p = Path(dir) / token; p.exists()`).
@@ -400,7 +402,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if line is None:
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

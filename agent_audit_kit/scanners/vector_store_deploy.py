@@ -54,6 +54,7 @@ from agent_audit_kit.scanners._helpers import (
     load_yaml,
     make_finding,
     read_text_capped,
+    relative_posix,
     yaml_fields,
 )
 
@@ -254,7 +255,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
                 continue
             if "services" not in text or image_re.search(text) is None:
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             findings.extend(_compose_findings(text, path, rel))
     findings.sort(key=lambda f: (f.file_path, f.line_number or 0))

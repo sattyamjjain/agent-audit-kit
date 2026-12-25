@@ -30,13 +30,20 @@ import os
 import re
 import shutil
 from collections import Counter
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from unittest import mock
 
 import pytest
 
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.scanners._helpers import SKIP_DIRS, in_skip_dir, kept_dirs
+from agent_audit_kit.scanners._helpers import (
+    SKIP_DIRS,
+    _parts_below,
+    _posix_below,
+    in_skip_dir,
+    kept_dirs,
+    relative_posix,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = REPO / "tests" / "fixtures"
@@ -89,6 +96,83 @@ def test_a_windows_path_with_a_root_and_no_drive_is_not_read_as_relative() -> No
     assert not rooted.is_absolute() and rooted.anchor == "\\"
     assert not in_skip_dir(rooted, _WindowsPath(r"C:\work\app"))
     assert in_skip_dir(_WindowsPath(r"build\server.py"), _WindowsPath(r"C:\work\app"))
+
+
+# A concrete path class the text answer reads: `Path` on POSIX (Windows has no
+# concrete POSIX path, and its own takes the pathlib route).
+PosixPathOrPure = Path if os.name != "nt" else PurePosixPath
+
+
+def _pathlib_parts_below(path: PurePath, root: PurePath) -> tuple[str, ...] | None:
+    """`_parts_below`'s pathlib answer (None where it goes on to resolve)."""
+    try:
+        return path.relative_to(root).parts
+    except ValueError:
+        return None
+
+
+def _spellings() -> list[str]:
+    """Path texts of every shape `_posix_below` reads or hands back: absolute,
+    `//`-anchored and relative; a `.` and `..` part, a space, a part that is a
+    prefix of another (`a` and `ab`), and the bare anchors."""
+    words = ["a", "ab", "b", "..", ".", "a b", "x.y"]
+    found = {"/", "//", ".", ""}
+    for depth in range(1, 4):
+        for i in range(len(words) ** depth):
+            parts, n = [], i
+            for _ in range(depth):
+                parts.append(words[n % len(words)])
+                n //= len(words)
+            tail = "/".join(parts)
+            found.update({tail, "/" + tail, "//" + tail, tail + "/", "/" + tail.replace("/", "//")})
+    return sorted(found)
+
+
+def test_the_text_answer_is_pathlibs_for_every_pair_of_spellings() -> None:
+    """`_posix_below` (behind `in_skip_dir` and `relative_posix`) answers from the
+    two paths' text, without pathlib's walk of every parent. For every pair of
+    spellings, it either gives pathlib's answer or hands the pair back (None)."""
+    spellings = _spellings()
+    decided = 0
+    for cls in (PurePosixPath, PosixPathOrPure):
+        made = [cls(text) for text in spellings]
+        for path in made:
+            for root in made:
+                below = _posix_below(path, root)
+                if below is None:
+                    continue
+                decided += 1
+                assert below == path.relative_to(root).as_posix(), (path, root)
+                assert relative_posix(path, root) == below
+                assert _parts_below(path, root) == _pathlib_parts_below(path, root), (path, root)
+    assert decided > 1000  # the text decides most pairs, not a handful
+
+
+def test_relative_posix_raises_as_pathlib_does_for_a_path_outside_the_root() -> None:
+    for path, root in [("/a/bc", "/a/b"), ("/a", "/a/b"), ("a/b", "/a"), ("//a/b", "/a"), ("/a/b", "//a")]:
+        with pytest.raises(ValueError):
+            PurePosixPath(path).relative_to(PurePosixPath(root))
+        with pytest.raises(ValueError):
+            relative_posix(PurePosixPath(path), PurePosixPath(root))
+
+
+def test_the_text_answer_stands_aside_for_windows_and_mixed_classes() -> None:
+    """A Windows path compares case-insensitively and a mixed pair may too, so the
+    text never decides them: pathlib does, as before."""
+    win = PureWindowsPath(r"C:\Work\App\build\x.py")
+    assert _posix_below(win, PureWindowsPath(r"c:\work\app")) is None
+    assert relative_posix(win, PureWindowsPath(r"c:\work\app")) == "build/x.py"
+    assert in_skip_dir(win, PureWindowsPath(r"c:\work\app"))  # type: ignore[arg-type]
+    assert _posix_below(PurePosixPath("/a/b"), PureWindowsPath("/a")) is None
+    # A POSIX name may hold a backslash, so its text can start with a Windows
+    # root's, which pathlib reads as `/a`: not a parent of `\a/b`.
+    mixed = PurePosixPath("\\a/b"), PureWindowsPath("\\a")
+    assert str(mixed[0]).startswith(str(mixed[1]) + "/")
+    assert _posix_below(*mixed) is None
+    with pytest.raises(ValueError):
+        relative_posix(*mixed)
+    assert _posix_below(PurePosixPath("/"), PurePosixPath("/")) == "."
+    assert _posix_below(PurePosixPath("/a"), PurePosixPath("/")) is None  # a bare anchor: pathlib
 
 
 def test_a_relative_path_is_read_as_relative_to_the_root(tmp_path: Path) -> None:

@@ -53,6 +53,7 @@ from agent_audit_kit.scanners._helpers import (
     loads_json,
     make_finding,
     read_bytes_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners._http_routes import TEST_FILE_RE
 from agent_audit_kit.scanners.llm_call_shapes import _NOT_DEPLOYED
@@ -556,7 +557,7 @@ def _seen(project_root: Path) -> tuple[list[_Seen], set[str]]:
             data = read_bytes_capped(path, _MAX_FILE_BYTES)
         except (FileNotRead, OSError):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         files.add(rel)
         extension = suffix.lstrip(".")
         if b"-----BEGIN " in data and suffix in _PEM_SUFFIXES:

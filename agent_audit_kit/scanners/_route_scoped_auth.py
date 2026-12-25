@@ -53,7 +53,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-from ._helpers import PatternSpans, parse_python, refusing_overflow, walk_tree
+from ._helpers import PatternSpans, parse_python, refusing_overflow, walk_nodes, walk_tree
 from ._http_routes import CodeIndex, find_calls
 from ._listener_routes import (
     _JS_APP_FACTORIES,
@@ -577,7 +577,7 @@ def _before_call(test: ast.expr, name: str, tests: _PathTests) -> tuple[frozense
         return None
     for value in test.values:
         if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == name
-               for n in ast.walk(value)):
+               for n in walk_nodes(value)):
             return None
         guards = tests.required(value, True)
         if guards is not None:
@@ -600,7 +600,7 @@ def _py_middlewares(tree: ast.Module) -> list[_Middleware]:
     registered: set[str] = set()
     classes: list[ast.ClassDef] = []
     found: list[_Middleware] = []
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Call):
             name = _name(node.func)
             if name in ("add_middleware", "Middleware") and node.args:

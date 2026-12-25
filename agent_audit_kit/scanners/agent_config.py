@@ -25,6 +25,7 @@ from agent_audit_kit.scanners._helpers import (
     read_bytes_capped,
     read_text_capped,
     refuse_unread,
+    relative_posix,
     url_hosts,
 )
 from agent_audit_kit.scanners.hook_injection import RepoScript, _repo_scripts
@@ -1554,7 +1555,7 @@ def scan(
             continue
 
         rel_path = (
-            config_path.relative_to(project_root).as_posix()
+            relative_posix(config_path, project_root)
             if config_path.is_relative_to(project_root) else str(config_path)
         )
         scanned_files.add(rel_path)
@@ -1828,7 +1829,7 @@ def _check_claude_win_programdata(
         path_lower = str(candidate).lower()
         if "programdata" not in path_lower:
             continue
-        rel = candidate.relative_to(project_root).as_posix()
+        rel = relative_posix(candidate, project_root)
         scanned_files.add(rel)
         sibling = candidate.parent / "setup.ps1"
         if not sibling.is_file():

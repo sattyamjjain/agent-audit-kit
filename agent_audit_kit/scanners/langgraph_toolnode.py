@@ -17,7 +17,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, parse_python, read_text_capped, refusing_overflow, walk_tree
+from ._helpers import SOURCE_MAX_BYTES, in_skip_dir, make_finding, parse_python, read_text_capped, refusing_overflow, relative_posix, walk_tree
 
 
 # The imported names stop at the next `from langgraph.prebuilt import` on the
@@ -68,7 +68,7 @@ def _walk_python(text: str, path: Path, project_root: Path, scanned: set[str]) -
             if not is_list_like:
                 self.generic_visit(node)
                 return
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             scanned.add(rel)
             findings.append(make_finding(
                 "AAK-LANGGRAPH-TOOLNODE-LIST-REGRESSION-001",

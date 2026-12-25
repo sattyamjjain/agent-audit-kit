@@ -10,6 +10,7 @@ from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     is_loopback_url,
     make_finding,
+    relative_posix,
     url_readings,
 )
 from agent_audit_kit.scanners._mcp_dialects import _registry_value, load
@@ -227,7 +228,7 @@ def scan(
             continue
 
         rel_path = (
-            config_path.relative_to(project_root).as_posix()
+            relative_posix(config_path, project_root)
             if config_path.is_relative_to(project_root)
             else str(config_path)
         )

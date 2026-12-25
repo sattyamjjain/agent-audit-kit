@@ -25,6 +25,8 @@ import re
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 
+from ._helpers import walk_nodes
+
 # Strings, comments and the characters that shape argument lists; in TS/JS also a
 # `/`, which may open a regex literal.
 _TOKEN_RE = re.compile(r"""[()\[\]{},]|//|/\*|["'`]""")
@@ -787,7 +789,7 @@ def py_routes(tree: ast.AST) -> dict[str, list[PyRoute]]:
     pass. A path that is not a string literal is kept as None.
     """
     found: dict[str, list[PyRoute]] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for deco in node.decorator_list:
                 if (

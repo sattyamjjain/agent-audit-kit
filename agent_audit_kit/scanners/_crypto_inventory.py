@@ -104,6 +104,8 @@ from ._helpers import (
     read_bytes_capped,
     read_text_capped,
     refusing_overflow,
+    relative_posix,
+    walk_nodes,
     walk_tree,
 )
 from .secret_exposure import _PEM_HEADER, CERTIFICATE_EXTENSIONS, PEM_KEY_EXTENSIONS, PRIVATE_KEY_FILENAMES
@@ -377,7 +379,7 @@ def _imports(tree: ast.Module) -> tuple[set[str], dict[str, str]]:
     module mapped to that module's last part (`generate_private_key` -> `rsa`)."""
     roots: set[str] = set()
     imported_from: dict[str, str] = {}
-    for node in ast.walk(tree):
+    for node in walk_nodes(tree):
         if isinstance(node, ast.Import):
             roots.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
@@ -710,7 +712,7 @@ def crypto_assets(project_root: Path) -> list[CryptoAsset]:
         dirnames[:] = kept_dirs(dirpath, dirnames, project_root)
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             for asset in _file_assets(path, rel, filename):
                 found[asset] = None
     return sorted(found, key=_sort_key)

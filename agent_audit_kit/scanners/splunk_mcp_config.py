@@ -17,7 +17,7 @@ import yaml
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import CONFIG_MAX_BYTES, find_line_number, in_skip_dir, load_yaml, make_finding, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, find_line_number, in_skip_dir, load_yaml, make_finding, read_text_capped, relative_posix
 
 
 _TOKEN_SOURCETYPE_RE = re.compile(
@@ -91,7 +91,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         suspicious = False
         if path.suffix in (".yaml", ".yml"):
             suspicious = _yaml_routes_token_to_internal(text, path)

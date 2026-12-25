@@ -16,7 +16,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import CONFIG_MAX_BYTES, in_skip_dir, loads_json, make_finding, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, in_skip_dir, loads_json, make_finding, read_text_capped, relative_posix
 
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -61,7 +61,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, CONFIG_MAX_BYTES, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         already_fired: set[str] = set()
         for entry, pat in compiled:
             pid = entry.get("id", "<unknown>")

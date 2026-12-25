@@ -53,7 +53,7 @@ import yaml
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import CONFIG_MAX_BYTES, in_skip_dir, load_yaml, loads_json, make_finding, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, in_skip_dir, load_yaml, loads_json, make_finding, read_text_capped, relative_posix
 
 # --------------------------------------------------------------------------
 # Locale detection
@@ -373,7 +373,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if len(covered) >= 2:
             continue
 
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         declared_sorted = ", ".join(sorted(declared))
         covered_sorted = ", ".join(sorted(covered)) if covered else "none"

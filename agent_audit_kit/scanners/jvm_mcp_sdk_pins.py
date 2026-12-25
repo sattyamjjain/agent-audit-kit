@@ -94,7 +94,7 @@ from pathlib import Path
 from agent_audit_kit.models import Finding
 
 from ._ecosystem_deps import _versions_table
-from ._helpers import in_skip_dir, make_finding, read_text_capped
+from ._helpers import in_skip_dir, make_finding, read_text_capped, relative_posix
 
 _Ver = tuple[int, int, int]
 
@@ -374,7 +374,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             text = read_text_capped(path, _MAX_FILE_BYTES, errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         for pin in _PINS:
             hit = _analyze(text, kind, pin)
             if hit is None:

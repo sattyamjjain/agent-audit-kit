@@ -35,7 +35,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners import _taint
-from agent_audit_kit.scanners._helpers import in_skip_dir, make_finding, read_text_refusing, refuse
+from agent_audit_kit.scanners._helpers import in_skip_dir, make_finding, read_text_refusing, refuse, relative_posix
 from agent_audit_kit.scanners._taint import _rust
 
 FALLBACK_TAG = "[pattern match: install agent-audit-kit[taint] for data-flow analysis]"
@@ -184,7 +184,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         except OSError:
             continue
 
-        rel_path = rs_path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(rs_path, project_root)
         scanned_files.add(rel_path)
 
         findings.extend(_scan_file(source, rel_path, rs_path))

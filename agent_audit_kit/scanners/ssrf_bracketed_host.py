@@ -42,6 +42,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     sub_up_to_last,
     read_text_refusing,
+    relative_posix,
 )
 
 _RULE_ID = "AAK-SSRF-BRACKETED-HOST-001"
@@ -133,7 +134,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if _BRACKET_STRIP_RE.search(text):
             continue
 
-        rel_path = path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(path, project_root)
         scanned_files.add(rel_path)
         findings.append(make_finding(
             _RULE_ID,

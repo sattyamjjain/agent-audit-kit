@@ -36,7 +36,7 @@ from typing import NamedTuple
 
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners import _taint
-from agent_audit_kit.scanners._helpers import kept_dirs, make_finding, read_text_refusing, refuse
+from agent_audit_kit.scanners._helpers import kept_dirs, make_finding, read_text_refusing, refuse, relative_posix
 from agent_audit_kit.scanners._taint import _ts as _ts_flow
 
 # ---- Patterns that indicate an MCP server implementation ----
@@ -1003,7 +1003,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         if ts_path.suffix.lower() in _JS_SUFFIXES and _is_bundle(ts_path.name, source):
             continue
 
-        rel_path = ts_path.relative_to(project_root).as_posix()
+        rel_path = relative_posix(ts_path, project_root)
         scanned_files.add(rel_path)
 
         findings.extend(_scan_file(source, rel_path, ts_path))

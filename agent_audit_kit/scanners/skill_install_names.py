@@ -47,7 +47,7 @@ from agent_audit_kit.malicious_feed import Feed, Release, load_feed
 from agent_audit_kit.models import Finding, Severity
 
 from . import _skill_commands
-from ._helpers import SOURCE_MAX_BYTES, find_line_numbers, make_finding, read_text_capped
+from ._helpers import SOURCE_MAX_BYTES, find_line_numbers, make_finding, read_text_capped, relative_posix
 from ._launchers import _LAUNCHER_WORDS, Launched, _launch_at, basename, npm_spec, nuget_spec, pin_problem, py_spec
 from ._manifest_deps import Declaration
 from .agentic_skills import _Bundle, _bundles
@@ -162,16 +162,16 @@ def _commands(bundle: _Bundle, project_root: Path, scanned: set[str]) -> Iterato
         if text is not None:
             docs.append((bundle.root / name, text))
     def where(path: Path, line: int) -> str:
-        return f"{path.relative_to(bundle.root).as_posix()}:{line} in skill `{bundle.rel}`"
+        return f"{relative_posix(path, bundle.root)}:{line} in skill `{bundle.rel}`"
 
     for path, text in docs:
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         for number, command in markdown_commands(text):
             yield _Command(rel, number, command, where(path, number))
     for _name, (path, data) in sorted(bundle.manifests.items()):
         raw = bundle.body if path == bundle.skill_md else (_read(path) or "")
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         pieces = list(_skill_commands.manifest_commands(data, _starts))
         # One pass over the file places every piece: a search per piece read a manifest

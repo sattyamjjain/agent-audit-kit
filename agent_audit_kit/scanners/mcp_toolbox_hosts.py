@@ -24,7 +24,7 @@ from typing import Any
 from agent_audit_kit.discovery import is_mcp_server_config
 from agent_audit_kit.models import Finding
 
-from ._helpers import CONFIG_MAX_BYTES, iter_mcp_servers, kept_dirs, loads_jsonc, make_finding, read_text_capped
+from ._helpers import CONFIG_MAX_BYTES, iter_mcp_servers, kept_dirs, loads_jsonc, make_finding, read_text_capped, relative_posix
 from ._launchers import basename, invocation_packages, npm_spec
 from ._versions import parse_version
 
@@ -131,7 +131,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             if (lowered not in _CONFIG_NAMES and not lowered.endswith(".mcp.json")
                     and not is_mcp_server_config(path, project_root)):
                 continue
-            rel = path.relative_to(project_root).as_posix()
+            rel = relative_posix(path, project_root)
             found = _config_findings(path, rel)
             if found:
                 scanned.add(rel)

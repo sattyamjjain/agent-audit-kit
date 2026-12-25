@@ -21,6 +21,7 @@ from agent_audit_kit.scanners._helpers import (
     read_text_capped,
     refuse,
     url_readings,
+    relative_posix,
 )
 
 # ---- Known file names and patterns for A2A Agent Cards ----
@@ -686,7 +687,7 @@ def _cards(project_root: Path) -> Iterator[tuple[Path, str, str, dict[str, Any]]
             continue
 
         rel_path = (
-            card_path.relative_to(project_root).as_posix()
+            relative_posix(card_path, project_root)
             if card_path.is_relative_to(project_root)
             else str(card_path)
         )

@@ -34,6 +34,7 @@ from agent_audit_kit.scanners._helpers import (
     make_finding,
     placed,
     read_text_capped,
+    relative_posix,
 )
 from agent_audit_kit.scanners._hook_dialects import is_cline_script
 
@@ -140,7 +141,7 @@ def _check_json_settings(path: Path, project_root: Path) -> list[Finding]:
     if data is None:
         return []
     unplaced: list[tuple[Finding, str]] = []
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     raw = path.read_text(encoding="utf-8", errors="replace")
     for cmd in _walk_hook_commands(data):
         if _INTERPOLATION_RE.search(cmd):
@@ -184,7 +185,7 @@ def _check_hook_script(path: Path, project_root: Path, cline: bool = False) -> l
         text = read_text_capped(path, SOURCE_MAX_BYTES, errors="replace")
     except OSError:
         return findings
-    rel = path.relative_to(project_root).as_posix()
+    rel = relative_posix(path, project_root)
     suffix = _script_kind(text) if cline else path.suffix.lower()
     m_shell = _SHELL_TRUE_RE.search(text)
     if m_shell:
@@ -223,13 +224,13 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     findings: list[Finding] = []
     scanned: set[str] = set()
     for path in _iter_hook_files(project_root):
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
         if path.suffix.lower() == ".json":
             findings.extend(_check_json_settings(path, project_root))
         else:
             findings.extend(_check_hook_script(path, project_root))
     for path in _cline_scripts(project_root):
-        scanned.add(path.relative_to(project_root).as_posix())
+        scanned.add(relative_posix(path, project_root))
         findings.extend(_check_hook_script(path, project_root, cline=True))
     return findings, scanned

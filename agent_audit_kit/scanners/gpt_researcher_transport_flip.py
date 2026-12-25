@@ -22,7 +22,7 @@ from pathlib import Path
 
 from agent_audit_kit.discovery import MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, make_finding, read_text_capped
+from agent_audit_kit.scanners._helpers import CONFIG_MAX_BYTES, make_finding, read_text_capped, relative_posix
 
 
 _GPT_RESEARCHER_HINT_RE = re.compile(
@@ -96,7 +96,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             continue
         if not _GPT_RESEARCHER_HINT_RE.search(text):
             continue
-        rel = path.relative_to(project_root).as_posix()
+        rel = relative_posix(path, project_root)
         scanned.add(rel)
 
         has_safe_transport = _TRANSPORT_SAFE_RE.search(text) is not None
