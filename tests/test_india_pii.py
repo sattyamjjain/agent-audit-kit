@@ -235,3 +235,21 @@ def test_the_uuid_spans_answer_as_a_search_of_every_span_would() -> None:
         for start in range(len(text) + 1):
             for end in range(start + 1, min(len(text), start + 40) + 1):
                 assert spans.overlap(start, end) == any(s < end and e > start for s, e in every), (text, start, end)
+
+
+@pytest.mark.parametrize(
+    ("text", "fires"),
+    [
+        ("aadhaar" + "." * 57 + "234567890124\n", True),  # the cue starts 64 characters before
+        ("aadhaar" + "." * 58 + "234567890124\n", False),  # 65
+        ("234567890124" + "." * 17 + "aadhaar\n", True),  # it ends 24 characters after
+        ("234567890124" + "." * 18 + "aadhaar\n", False),  # 25
+    ],
+)
+def test_a_bare_run_needs_its_cue_within_64_characters_before_or_24_after(
+    tmp_path: Path, text: str, fires: bool
+) -> None:
+    """The window the limitation states, at its edges."""
+    (tmp_path / "kyc.txt").write_text(text, encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert bool([f for f in findings if f.rule_id == "AAK-INDIA-PII-001"]) is fires
