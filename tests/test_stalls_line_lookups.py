@@ -2461,6 +2461,21 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "dialect-zed-objects": (mcp_config.scan, _zed_objects, 200, True),
     "dialect-serverjson-packages": (mcp_config.scan, _serverjson_packages, 100, True),
     "dialect-codex-tables": (mcp_config.scan, _codex_tables, 200, True),
+    # AAK-MCP-002, -003 and -005 moved to their own server's field from one pass over the
+    # file: one command and one variable every server shares, a command two rules report,
+    # a project's servers in `~/.claude.json`, and one server written many times over.
+    "own-fields-one-command": (mcp_config.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "npx", "args": ["-y", f"pkg-{i}@1.0.0"], "env": {"API_KEY": "sk-" + "A1b2" * 12}}
+        for i in range(k)}})}, 420, True),
+    "own-fields-shell-commands": (mcp_config.scan, lambda k: {".mcp.json": _js({"mcpServers": {
+        f"s{i}": {"command": "npx -y pkg | tee log"} for i in range(k)}})}, 1_200, True),
+    "own-fields-projects": (_machine(mcp_config.scan), lambda k: {".claude.json": _js({"projects": {
+        f"/p{i}": {"mcpServers": {"gh": {"command": "npx", "args": ["-y", "pkg@1.0.0"],
+                                         "env": {"GITHUB_TOKEN": "ghp-" + "A1b2" * 10}}}} for i in range(k)}})},
+        300, True),
+    "own-fields-one-server-repeated": (mcp_config.scan, lambda k: {".mcp.json": "{\"mcpServers\": {\n" + ",\n".join(
+        '"s": {"command": "npx", "args": ["-y", "pkg@1.0.0"], "env": {"API_KEY": "sk-A1b2A1b2A1b2A1b2A1b2"}}'
+        for _ in range(k)) + "\n}}\n"}, 800, False),
     # Codex's own settings (AAK-CODEX-001..003), before they were released: each legacy
     # profile is judged once and placed from one pass over the file's keys, a value over
     # several lines is skipped whole, and the agent files beside the config are not read.

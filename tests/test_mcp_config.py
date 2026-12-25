@@ -759,3 +759,151 @@ def test_mcp_007_on_a_subcommand_launch_is_gone_from_a_full_scan(tmp_path: Path)
     hits = [f for f in run_scan(tmp_path).findings if f.rule_id in ("AAK-MCP-007", "AAK-SUPPLY-001")]
     assert [(f.rule_id, f.evidence.split(" (")[0]) for f in hits] == [
         ("AAK-SUPPLY-001", "Server 'u' arg: aak-test-mcp-server")]
+
+
+# --- AAK-MCP-002, -003 and -005: each finding on its own server's line -------------
+#
+# Each was placed by a search for its key, the command or the variable's name, which
+# finds the first line naming it: two servers launched with `npx`, or with an
+# `API_KEY` each, were both reported at the first one's line, which GitHub code
+# scanning folds into one alert (#792).
+
+_FETCHED = "npx"
+_SHELLED = "run.sh | tee log"
+# Four servers: two that AAK-MCP-005 and -003 report, two that AAK-MCP-002 reports.
+_FOUR = (("one", _FETCHED, {"API_KEY": _TOKEN_SHAPED}), ("two", _FETCHED, {"API_KEY": _TOKEN_SHAPED}),
+         ("three", _SHELLED, {}), ("four", _SHELLED, {}))
+
+
+def _server_entry(shape: str, command: str, env: dict[str, str]) -> dict[str, Any]:
+    if shape == "zed-object":  # Zed's older form, the env inside `command`
+        return {"command": {"path": command, "args": ["-y", "pkg"], "env": env}}
+    if shape == "opencode":  # an argv `command` and an `environment`
+        return {"type": "local", "command": [command, "-y", "pkg"], "environment": env}
+    return {"command": command, "args": ["-y", "pkg"], "env": env}
+
+
+_SHAPES_BY_FILE = {
+    ".mcp.json": ("mcpServers", "plain"),
+    ".cursor/mcp.json": ("mcpServers", "plain"),
+    ".vscode/mcp.json": ("servers", "plain"),
+    ".gemini/settings.json": ("mcpServers", "plain"),
+    ".zed/settings.json": ("context_servers", "plain"),
+    ".zed/settings.json (older form)": ("context_servers", "zed-object"),
+    "opencode.json": ("mcp", "opencode"),
+}
+
+
+def _nth_lines(text: str, needle: str) -> list[int]:
+    return [i for i, line in enumerate(text.splitlines(), 1) if needle in line]
+
+
+def _lines_by_rule(findings: list[Any]) -> dict[str, list[tuple[str, int | None]]]:
+    out: dict[str, list[tuple[str, int | None]]] = {}
+    for f in findings:
+        if f.rule_id in ("AAK-MCP-002", "AAK-MCP-003", "AAK-MCP-005"):
+            out.setdefault(f.rule_id, []).append((f.evidence.split("'")[1], f.line_number))
+    return {rule: sorted(hits, key=lambda hit: hit[1] or 0) for rule, hits in out.items()}
+
+
+@pytest.mark.parametrize("label", sorted(_SHAPES_BY_FILE))
+def test_mcp_002_003_005_each_take_their_own_servers_line(tmp_path: Path, label: str) -> None:
+    map_key, shape = _SHAPES_BY_FILE[label]
+    rel = label.split(" ")[0]
+    text = json.dumps({map_key: {name: _server_entry(shape, cmd, env) for name, cmd, env in _FOUR}}, indent=2)
+    (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / rel).write_text(text, encoding="utf-8")
+    commands = _nth_lines(text, json.dumps(_FETCHED))
+    shelled = _nth_lines(text, json.dumps(_SHELLED))
+    assert _lines_by_rule(scan(tmp_path)[0]) == {
+        "AAK-MCP-002": [("three", shelled[0]), ("four", shelled[1])],
+        "AAK-MCP-003": [("one", _nth_lines(text, '"API_KEY"')[0]), ("two", _nth_lines(text, '"API_KEY"')[1])],
+        "AAK-MCP-005": [("one", commands[0]), ("two", commands[1])],
+    }
+
+
+def test_a_server_written_twice_takes_the_line_its_reader_keeps(tmp_path: Path) -> None:
+    """A JSON reader keeps the last of two entries under one name, so the finding
+    takes that one's line, not the first's."""
+    entry = json.dumps({"command": _FETCHED, "args": ["-y", "pkg"], "env": {"API_KEY": _TOKEN_SHAPED}})
+    text = '{\n  "mcpServers": {\n    "one": ' + entry + ',\n    "one": ' + entry + "\n  }\n}\n"
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    assert _lines_by_rule(scan(tmp_path)[0]) == {"AAK-MCP-003": [("one", 4)], "AAK-MCP-005": [("one", 4)]}
+
+
+def test_a_project_server_of_the_user_claude_json_takes_its_own_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The user-scope server and a project's server of the same name are two
+    servers, each reported at its own command and variable."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    one = {"one": _server_entry("plain", _FETCHED, {"API_KEY": _TOKEN_SHAPED})}
+    text = json.dumps({"mcpServers": one, "projects": {"/work/app": {"mcpServers": one}}}, indent=2)
+    (home / ".claude.json").write_text(text, encoding="utf-8")
+    project = tmp_path / "project"
+    project.mkdir()
+    commands, names = _nth_lines(text, json.dumps(_FETCHED)), _nth_lines(text, '"API_KEY"')
+    assert _lines_by_rule(scan(project, include_user_config=True)[0]) == {
+        "AAK-MCP-003": [("one", names[0]), ("one (project /work/app)", names[1])],
+        "AAK-MCP-005": [("one", commands[0]), ("one (project /work/app)", commands[1])],
+    }
+
+
+def test_a_field_only_the_reader_spells_keeps_the_line_it_had(tmp_path: Path) -> None:
+    """An OpenCode `{env:NAME}` in a command is read as `${NAME}`, which the text
+    does not hold: the finding keeps its server's line, as before."""
+    text = json.dumps({"mcp": {"one": {"type": "local", "command": ["{env:TOOL} | tee log"]}}}, indent=2)
+    (tmp_path / "opencode.json").write_text(text, encoding="utf-8")
+    assert _lines_by_rule(scan(tmp_path)[0]) == {"AAK-MCP-002": [("one", _nth_lines(text, '"one"')[0])]}
+
+
+def test_a_command_outside_a_server_is_not_taken_for_its_line(tmp_path: Path) -> None:
+    """A hook's `command`, in an array, names no server, and a variable of an object
+    that is not an `env` is not one, so neither moves a finding."""
+    text = json.dumps({
+        "hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": _FETCHED}]}]},
+        "mcpServers": {"one": _server_entry("plain", _FETCHED, {"API_KEY": _TOKEN_SHAPED})},
+        "one": {"options": {"API_KEY": _TOKEN_SHAPED}},
+    }, indent=2)
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    commands, names = _nth_lines(text, json.dumps(_FETCHED)), _nth_lines(text, '"API_KEY"')
+    assert _lines_by_rule(scan(tmp_path)[0]) == {
+        "AAK-MCP-003": [("one", names[0])], "AAK-MCP-005": [("one", commands[1])]}
+
+
+def test_a_command_two_rules_report_gives_each_rule_its_own_servers_line(tmp_path: Path) -> None:
+    """AAK-MCP-002 and -005 both report a fetched command with a pipe in it; each
+    rule's two findings take their own servers' lines."""
+    command = "npx -y pkg | tee log"
+    text = json.dumps({"mcpServers": {name: {"command": command} for name in ("one", "two")}}, indent=2)
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    lines = _nth_lines(text, json.dumps(command))
+    assert _lines_by_rule(scan(tmp_path)[0]) == {
+        "AAK-MCP-002": [("one", lines[0]), ("two", lines[1])],
+        "AAK-MCP-005": [("one", lines[0]), ("two", lines[1])],
+    }
+
+
+def test_a_yaml_config_keeps_the_first_line_naming_the_key(tmp_path: Path) -> None:
+    """The stated limit: Goose's YAML, like Codex's TOML, is placed as before, at the
+    first line naming the command, since the own-field pass reads JSON. A bracket in a
+    YAML value is not taken for JSON's."""
+    text = "extensions:\n" + "".join(
+        f"  {name}:\n    type: stdio\n    name: {name}\n    description: tools ] {name}\n"
+        f"    enabled: true\n    cmd: npx\n    args: [\"-y\", \"pkg\"]\n" for name in ("one", "two"))
+    (tmp_path / ".config" / "goose").mkdir(parents=True)
+    (tmp_path / ".config" / "goose" / "config.yaml").write_text(text, encoding="utf-8")
+    first = _nth_lines(text, "cmd: npx")[0]
+    assert _lines_by_rule(scan(tmp_path)[0]) == {"AAK-MCP-005": [("one", first), ("two", first)]}
+
+
+def test_a_field_written_over_two_lines_keeps_the_line_it_had(tmp_path: Path) -> None:
+    """A command written on the line after its key is reported at the command, and a
+    variable at its name, as each was when found by a search of the text."""
+    text = ('{\n  "mcpServers": {\n    "one": {\n      "command":\n        "npx",\n'
+            f'      "env": {{\n        "API_KEY":\n          "{_TOKEN_SHAPED}"\n      }}\n    }}\n  }}\n}}\n')
+    (tmp_path / ".mcp.json").write_text(text, encoding="utf-8")
+    assert _lines_by_rule(scan(tmp_path)[0]) == {"AAK-MCP-003": [("one", 7)], "AAK-MCP-005": [("one", 5)]}

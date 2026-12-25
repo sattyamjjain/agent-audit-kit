@@ -683,11 +683,13 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
     """
     findings: list[Finding] = []
     unplaced: list[tuple[Finding, object, str | None]] = []
+    own: list[tuple[Finding, tuple[str, ...]]] = []
     # Once per file: the host-level test reads the whole document, and Claude Code's
     # `~/.claude.json` holds a map per project.
     host_attested = _host_has_attestation(config.data)
     for smap in config.maps:
         servers = smap.servers
+        first = len(unplaced)
         host = smap.role == CLIENT
         # AAK-MCP-004: Excessive server count, per map.
         if host and len(servers) > 10:
@@ -704,6 +706,7 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
                 unplaced.extend((f, key, name) for f, key in _check_server(name, server_cfg, rel_path))
         # AAK-OAUTH-011: per map, since another entry at the same URL can show the OAuth setup.
         unplaced.extend(_check_static_key_with_oauth(servers, rel_path))
+        own.extend(_own_fields(unplaced[first:], servers))
 
         # AAK-MCP-ATTEST-001: Servers admitted without attestation
         # (no signed clearance / well-known URI / pinned trust root).
@@ -711,9 +714,41 @@ def _config_findings(config: McpFile, rel_path: str) -> list[Finding]:
         if host and not host_attested:
             unplaced.extend((f, key, key[1:-1]) for f, key in _check_attestation(None, servers, rel_path))
     # Every finding's line in one pass over the file, not one search of it per finding
-    # or per map: Claude Code's `~/.claude.json` holds a map per project.
+    # or per map: Claude Code's `~/.claude.json` holds a map per project. Then a second
+    # pass moves AAK-MCP-002, -003 and -005 to their own server's field.
     findings.extend(config.place(unplaced))
+    config.place_own_fields(own)
     return findings
+
+
+#: The rules whose finding takes the line of its own server's field
+#: (`McpFile.place_own_fields`): AAK-MCP-002 and -005 the server's command,
+#: AAK-MCP-003 the variable.
+_OWN_FIELD_RULES = {"AAK-MCP-002": "command", "AAK-MCP-003": "env", "AAK-MCP-005": "command"}
+
+
+def _own_fields(
+    items: list[tuple[Finding, object, str | None]], servers: dict[str, Any],
+) -> list[tuple[Finding, tuple[str, ...]]]:
+    """The spot of each `_OWN_FIELD_RULES` finding among one map's `items`, as
+    `_helpers.server_field_offsets` keys it: the command a finding was placed by, or
+    the variable and the value it holds in that server's `env`."""
+    out: list[tuple[Finding, tuple[str, ...]]] = []
+    for finding, key, name in items:
+        field = _OWN_FIELD_RULES.get(finding.rule_id)
+        if field is None or name is None or not isinstance(key, str):
+            continue
+        server = servers.get(name)
+        if not isinstance(server, dict):
+            continue
+        if field == "command":
+            out.append((finding, ("command", name, key)))
+            continue
+        env = server.get("env")
+        value = env.get(key) if isinstance(env, dict) else None
+        if isinstance(value, str):
+            out.append((finding, ("env", name, key, value)))
+    return out
 
 
 def scan(
