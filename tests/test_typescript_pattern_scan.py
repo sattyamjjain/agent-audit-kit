@@ -908,6 +908,114 @@ def test_taint_001_reports_a_call_with_a_value_it_does_not_fix_at_high(tmp_path:
     assert hits[0].evidence.endswith("[pattern match: install agent-audit-kit[taint] for data-flow analysis]")
 
 
+# A path built from the module's own location, or from strings, by `new URL` or
+# by a function of `path` or `url` the file imports, bound in the ways the file
+# binds child_process: a build smoke test's `spawnSync(process.execPath,
+# [fileURLToPath(new URL(...)), "version"])` was reported.
+_PATH_IMPORTS = (
+    'import path, { join, dirname as dir, posix } from "node:path";\n'
+    'import * as p from "path";\n'
+    'import { fileURLToPath } from "node:url";\n'
+    'const nodePath = require("node:path");\n'
+)
+_CONSTANT_PATHS = {
+    "the module's URL": (
+        'spawnSync(process.execPath, [fileURLToPath(new URL("../dist/cli.cjs", import.meta.url)), "version"],'
+        ' { encoding: "utf8" });'
+    ),
+    "a path joined to the module's directory": 'spawn(join(__dirname, "bin", "tool"), ["--help"]);',
+    "the default import's function": 'spawn(path.join(__dirname, "x"));',
+    "a namespace import's function": 'spawn(p.resolve(import.meta.dirname, "x"));',
+    "path.posix": 'spawn(path.posix.join("a", "b"));',
+    "an imported posix object": 'spawn(posix.normalize("a/../b"));',
+    "a required module": 'spawn(nodePath.join(__filename, ".."));',
+    "a renamed import": "spawn(dir(__filename), [import.meta.filename]);",
+    "nested four deep": 'spawn(join(join(join(join("a")))));',
+    "three deep, from the module's URL": 'spawn(join(dir(fileURLToPath(import.meta.url)), "bin"));',
+    "a path run by exec": 'execSync(join(__dirname, "build.sh"), { stdio: "inherit" });',
+    "over several lines": 'spawnSync(\n  process.execPath,\n  [\n    join(\n      __dirname, // the CLI\n      "cli.js",\n    ),\n  ],\n);',
+    "no arguments": "spawn(join());",
+}
+_NOT_CONSTANT_PATHS = {
+    "a tool argument beside a constant path": 'spawnSync(process.execPath, [join(__dirname, "cli.js"), command]);',
+    "a path joined to a name": "spawn(join(__dirname, command));",
+    "an array's join": 'exec(args.join(" "));',
+    "a function the file does not import": 'spawn(resolve("a"));',
+    "a method of a name not bound to path": 'spawn(other.join("a"));',
+    "a URL made from a name": "spawn(fileURLToPath(new URL(command, import.meta.url)));",
+    "nested five deep": 'spawn(join(join(join(join(join("a"))))));',
+    "another property of import.meta": 'spawn(import.meta.resolve("x"));',
+    "the working directory": "spawn(process.cwd());",
+    "an object path does not export": 'spawn(path.other.join("a"));',
+}
+
+
+@pytest.mark.parametrize("case", sorted(_CONSTANT_PATHS))
+@pytest.mark.parametrize("ext", ["ts", "js"])
+def test_taint_001_does_not_report_a_path_built_from_constants(tmp_path: Path, case: str, ext: str) -> None:
+    code = _MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + _CONSTANT_PATHS[case] + "\n"
+    (tmp_path / f"server.{ext}").write_text(code, encoding="utf-8")
+    assert [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == []
+
+
+@pytest.mark.parametrize("case", sorted(_NOT_CONSTANT_PATHS))
+@pytest.mark.parametrize("ext", ["ts", "js"])
+def test_taint_001_reports_a_path_built_from_anything_else(tmp_path: Path, case: str, ext: str) -> None:
+    code = _MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + _NOT_CONSTANT_PATHS[case] + "\n"
+    (tmp_path / f"server.{ext}").write_text(code, encoding="utf-8")
+    hits = [f for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    assert [(f.line_number, f.severity) for f in hits] == [(7, Severity.HIGH)], case
+
+
+def test_a_path_function_is_counted_only_when_the_file_imports_it(tmp_path: Path) -> None:
+    """With no import of `path` or `url`, the same calls are reported."""
+    calls = 'spawn(join(__dirname, "x"));\nspawn(path.join("a"));\nspawn(fileURLToPath(new URL("a", import.meta.url)));\n'
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + calls, encoding="utf-8")
+    assert [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"] == [3, 4, 5]
+
+
+@pytest.mark.parametrize("depth", [typescript_pattern_scan._PATH_CALL_DEPTH, typescript_pattern_scan._PATH_CALL_DEPTH + 1])
+def test_path_calls_nest_at_most_to_the_depth_bound(tmp_path: Path, depth: int) -> None:
+    """`_PATH_CALL_DEPTH` calls in one value are read; one more is reported."""
+    assert typescript_pattern_scan._PATH_CALL_DEPTH == 4
+    value = "join(" * depth + '"a"' + ")" * depth
+    (tmp_path / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + f"spawn({value});\n", encoding="utf-8")
+    hits = [f.line_number for f in scan(tmp_path)[0] if f.rule_id == "AAK-TAINT-001"]
+    assert hits == ([] if depth == typescript_pattern_scan._PATH_CALL_DEPTH else [7])
+
+
+def test_the_path_names_are_read_once_and_only_for_a_call_given_a_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A file reads the names it binds to `path` and `url` once a call's argument
+    is a call, and then only once."""
+    reads: list[object] = []
+    real = typescript_pattern_scan._bound_names
+
+    def counting(source: str, patterns: object, *rest: object) -> object:
+        if patterns is typescript_pattern_scan._PATH_BINDINGS:
+            reads.append(source)
+        return real(source, patterns, *rest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(typescript_pattern_scan, "_bound_names", counting)
+    for name, calls, reported, expected in (
+        ("strings", 'spawn("make", ["all"]);\nexec(command);\n', [8], 0),
+        ("paths", 'spawn(join("a"));\nspawn(join("b"), [join("c")]);\nexec(command);\n', [9], 1),
+    ):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "server.ts").write_text(_MCP_HEAD + _CP_IMPORT + _PATH_IMPORTS + calls, encoding="utf-8")
+        reads.clear()
+        assert [f.line_number for f in scan(root)[0] if f.rule_id == "AAK-TAINT-001"] == reported
+        assert len(reads) == expected, name
+
+
+def test_the_path_names_read_each_binding_form() -> None:
+    receivers, names = typescript_pattern_scan._PathNames(_PATH_IMPORTS).get()
+    assert receivers == frozenset({"path", "p", "posix", "nodePath"})
+    assert names == {"join": "join", "dir": "dirname", "fileURLToPath": "fileURLToPath"}
+
+
 def test_a_call_after_a_written_out_one_over_several_lines_is_read_on_its_own(tmp_path: Path) -> None:
     """Reading a call's arguments across lines never swallows the next call."""
     code = 'spawnSync("docker", [\n  "info",\n]); exec(command);\nexec("ls", () => {\n  exec(command);\n});\n'
@@ -933,8 +1041,10 @@ def test_a_call_inside_an_earlier_calls_reading_is_reported_unread(
     reads: list[tuple[int, int]] = []
     real = typescript_pattern_scan._fixed_call
 
-    def recording(source: str, start: int, method: str) -> tuple[bool, int]:
-        fixed, stop = real(source, start, method)
+    def recording(
+        source: str, start: int, method: str, paths: typescript_pattern_scan._PathNames
+    ) -> tuple[bool, int]:
+        fixed, stop = real(source, start, method, paths)
         reads.append((start, stop))
         return fixed, stop
 

@@ -1109,6 +1109,40 @@ def _ts_pattern_trailing_blanks(k: int) -> dict[str, str]:
     return {"server.ts": _TS_PATTERN_HEAD + "x" + " " * k + "\n" + "\n" * k}
 
 
+# Paths built from constants by `path`, `url` and `new URL`
+# (`typescript_pattern_scan._fixed_value`), and the names a file binds to those
+# modules, read with child_process's binding patterns.
+_TS_PATH_HEAD = _TS_PATTERN_HEAD + 'import { join } from "node:path";\n'
+
+
+def _ts_pattern_constant_paths(k: int) -> dict[str, str]:
+    """`k` calls, each running a path built from the module's directory."""
+    call = 'spawnSync(process.execPath, [join(__dirname, "a", "b"), "version"], { stdio: "inherit" });\n'
+    return {"server.ts": _TS_PATH_HEAD + call * k}
+
+
+def _ts_pattern_path_aliases(k: int) -> dict[str, str]:
+    """`k` names bound to `path`, each called on a constant: the names are read once."""
+    binds = "".join(f'const p{i} = require("node:path");\n' for i in range(k))
+    return {"server.ts": _TS_PATTERN_HEAD + binds + "".join(f'spawn(p{i}.join(__dirname, "x"));\n' for i in range(k))}
+
+
+def _ts_pattern_long_path_call(k: int) -> dict[str, str]:
+    """One path call given `k` strings."""
+    return {"server.ts": _TS_PATH_HEAD + "spawn(join(" + '"a", ' * k + '"b"));\n'}
+
+
+def _ts_pattern_nested_paths(k: int) -> dict[str, str]:
+    """`k` calls, each nesting fifty path calls: read four deep, then reported."""
+    return {"server.ts": _TS_PATH_HEAD + ("spawn(" + "join(" * 50 + '"a"' + ")" * 50 + ");\n") * k}
+
+
+def _ts_pattern_path_then_blanks(k: int) -> dict[str, str]:
+    """A `.then(function` on `path` and `k` blanks, behind a call that reads the
+    file's path names: the shape that took child_process's pattern 177 s."""
+    return {"server.ts": _TS_PATH_HEAD + 'spawn(join("a"));\n' + "import('node:path').then(function" + " " * k + "!\n"}
+
+
 # Java, Kotlin and C# data flow (`scanners/_taint/_clike.py`, `_jvm.py`, `_csharp.py`)
 # and their pattern arm (`_taint/_patterns.py`).
 _JAVA_HEAD = "import org.springframework.ai.tool.annotation.Tool;\nclass T {\n"
@@ -3756,6 +3790,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-pattern-template-calls": (typescript_pattern_scan.scan, _ts_pattern_template_calls, 1_000, True),
     "ts-pattern-comment-calls": (typescript_pattern_scan.scan, _ts_pattern_comment_calls, 1_000, True),
     "ts-pattern-trailing-blanks": (typescript_pattern_scan.scan, _ts_pattern_trailing_blanks, 40_000, False),
+    "ts-pattern-constant-paths": (typescript_pattern_scan.scan, _ts_pattern_constant_paths, 1_000, False),
+    "ts-pattern-path-aliases": (typescript_pattern_scan.scan, _ts_pattern_path_aliases, 1_000, False),
+    "ts-pattern-long-path-call": (typescript_pattern_scan.scan, _ts_pattern_long_path_call, 10_000, False),
+    "ts-pattern-nested-paths": (typescript_pattern_scan.scan, _ts_pattern_nested_paths, 250, True),
+    "ts-pattern-path-then-blanks": (typescript_pattern_scan.scan, _ts_pattern_path_then_blanks, 10_000, False),
     # Suppressions, before they were released: each finding reads its own line and
     # at most five comment lines above it, each cut to 4,096 characters, from one
     # read of the file; a directive per line, one line of directives near 1 MB, a

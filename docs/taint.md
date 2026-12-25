@@ -38,8 +38,10 @@ Without it, the TypeScript and JavaScript arms fall back to sink patterns:
 every `eval(`, `child_process.exec(` or interpolated `.query(` in a file that
 looks like an MCP server is reported, whether or not a tool argument reaches
 it. A `child_process` call that runs a command written out in full
-(`spawnSync("docker", ["info"])`, `execSync("pnpm build", { cwd })`) leaves a
-tool argument no way in and is not reported, and an AAK-TAINT-001 pattern
+(`spawnSync("docker", ["info"])`, `execSync("pnpm build", { cwd })`), or a
+path built from the module's own location by `path`, `url` or `new URL`
+(`spawnSync(process.execPath, [join(__dirname, "cli.js")])`), leaves a tool
+argument no way in and is not reported, and an AAK-TAINT-001 pattern
 finding is HIGH, not the rule's CRITICAL, because it cannot show that a tool
 argument reaches the call. Each finding says which arm ran, and so does the
 scan (below).

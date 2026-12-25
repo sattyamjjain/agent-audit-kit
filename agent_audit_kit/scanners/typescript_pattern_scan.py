@@ -32,6 +32,7 @@ import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import NamedTuple
 
 from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners import _taint
@@ -260,11 +261,25 @@ _TS_ONLY_RULES = frozenset({"AAK-TAINT-002"})
 _JS_SUFFIXES = frozenset({".js", ".jsx", ".mjs", ".cjs"})
 
 _CP_MODULE = r"""['"](?:node:)?child_process['"]"""
-# `require('child_process')` or a dynamic `await import('child_process')`.
-_CP_LOAD = rf"(?:require|(?:await\s+)?import)\s*\(\s*{_CP_MODULE}\s*\)"
-# The same, or the same in parentheses: `(await import('child_process'))`.
-_CP_LOAD_P = rf"(?:\(\s*{_CP_LOAD}\s*\)|{_CP_LOAD})"
 _CP_METHODS = frozenset({"exec", "execSync", "spawn", "spawnSync"})
+
+
+# The patterns below read the names a file binds to a module. They were written
+# for child_process, and the same patterns read the names a file binds to `path`
+# and `url` (`_PATH_BINDINGS`), with `module` the quoted module name.
+def _load(module: str) -> str:
+    """`require('child_process')` or a dynamic `await import('child_process')`."""
+    return rf"(?:require|(?:await\s+)?import)\s*\(\s*{module}\s*\)"
+
+
+def _load_p(module: str) -> str:
+    """The same, or the same in parentheses: `(await import('child_process'))`."""
+    load = _load(module)
+    return rf"(?:\(\s*{load}\s*\)|{load})"
+
+
+_CP_LOAD = _load(_CP_MODULE)
+_CP_LOAD_P = _load_p(_CP_MODULE)
 # An import or destructuring list, its body bounded. `[^}]*` read to the end of
 # the file from every unclosed `let {` or `import a, {`, so 80,000 of them
 # (0.48 MB) took 183 s and a 0.24 MB server.ts 34 s. A brace ends the list, and
@@ -278,47 +293,66 @@ _CP_LIST = r"\{([^{}]{0,2000})\}"
 # side wherever the optional tokens were absent, and a match failing after a run
 # of blanks split the run every way: 160,000 blanks took 224 s, and
 # `.then(function` followed by 4,000 blanks, a 4 KB file, 177 s.
-_CP_THEN = rf"\bimport\s*\(\s*{_CP_MODULE}\s*\)\s*\.\s*then\s*\(\s*(?:async\b\s*)?"
+def _then(module: str) -> str:
+    return rf"\bimport\s*\(\s*{module}\s*\)\s*\.\s*then\s*\(\s*(?:async\b\s*)?"
+
+
 # A function callback's head, up to and with the `(` of its parameter list.
 # The `(` was optional after an optional name, so a callback naming no parameter
 # had its name cut short and its last letter read as one:
 # `.then(function load() {...})` bound `d`.
 _CP_FUNCTION_HEAD = r"(?:function\b\s*(?:[A-Za-z_$][\w$]*\s*)?)?\(\s*"
-# A name bound to the module. Any assignment of the module to a name binds it
-# (`require(...).exec` is a member, below): `const cp = require('child_process')`,
-# a second declarator (`const fs = require('fs'), cp = require(...)`), a name
-# declared first and assigned later (`let cp; cp = require(...)`), `await
-# import(...)` in parentheses or not, and TypeScript's `import cp = require(...)`.
-# Only a `const`, `let` or `var` declaration used to count. `==` and `=>` are not
-# assignments, and a property (`obj.cp = ...`) binds no name. Then `import cp
-# from ...`, `import * as cp from ...` and the parameter of a `.then` callback.
-_CP_ALIAS_RE = re.compile(
-    rf"(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{_CP_LOAD_P}(?!\s*\??\.)"
-    rf"|\bimport\s+(?:\*\s*as\s+)?([A-Za-z_$][\w$]*)\s*(?:,\s*\{{[^{{}}]{{0,2000}}\}}\s*)?from\s*{_CP_MODULE}"
-    rf"|{_CP_THEN}(?:{_CP_FUNCTION_HEAD})?(?!(?:async|function)\b)([A-Za-z_$][\w$]*)"
-)
-# `this.cp = require('child_process')`, called as `this.cp.exec(...)`. Another
-# object's property is not followed.
-_CP_THIS_ALIAS_RE = re.compile(
-    rf"\bthis\s*\.\s*([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{_CP_LOAD_P}(?!\s*\??\.)"
-)
-# Names imported from it: `const { exec, spawn: run } = require(...)` or
-# `= await import(...)`, `import { execSync as sh } from ...`,
-# `import cp, { exec } from ...`, and `.then(({ exec }) => ...)`. A `default`
-# item binds the module itself: `.then(({ default: cp }) => ...)`.
-_CP_NAMED_RE = re.compile(
-    rf"\b(?:const|let|var)\s*{_CP_LIST}\s*=\s*{_CP_LOAD_P}"
-    rf"|\bimport\s*(?:[A-Za-z_$][\w$]*\s*,\s*)?{_CP_LIST}\s*from\s*{_CP_MODULE}"
-    rf"|{_CP_THEN}{_CP_FUNCTION_HEAD}{_CP_LIST}"
-)
+class _BindingPatterns(NamedTuple):
+    alias: re.Pattern[str]
+    this_alias: re.Pattern[str]
+    named: re.Pattern[str]
+    member: re.Pattern[str]
+
+
+def _binding_patterns(module: str, methods: frozenset[str]) -> _BindingPatterns:
+    """The patterns that read a file's names for `module` and its `methods`."""
+    load_p = _load_p(module)
+    then = _then(module)
+    # A name bound to the module. Any assignment of the module to a name binds it
+    # (`require(...).exec` is a member, below): `const cp = require('child_process')`,
+    # a second declarator (`const fs = require('fs'), cp = require(...)`), a name
+    # declared first and assigned later (`let cp; cp = require(...)`), `await
+    # import(...)` in parentheses or not, and TypeScript's `import cp = require(...)`.
+    # Only a `const`, `let` or `var` declaration used to count. `==` and `=>` are not
+    # assignments, and a property (`obj.cp = ...`) binds no name. Then `import cp
+    # from ...`, `import * as cp from ...` and the parameter of a `.then` callback.
+    alias = re.compile(
+        rf"(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{load_p}(?!\s*\??\.)"
+        rf"|\bimport\s+(?:\*\s*as\s+)?([A-Za-z_$][\w$]*)\s*(?:,\s*\{{[^{{}}]{{0,2000}}\}}\s*)?from\s*{module}"
+        rf"|{then}(?:{_CP_FUNCTION_HEAD})?(?!(?:async|function)\b)([A-Za-z_$][\w$]*)"
+    )
+    # `this.cp = require('child_process')`, called as `this.cp.exec(...)`. Another
+    # object's property is not followed.
+    this_alias = re.compile(
+        rf"\bthis\s*\.\s*([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{load_p}(?!\s*\??\.)"
+    )
+    # Names imported from it: `const { exec, spawn: run } = require(...)` or
+    # `= await import(...)`, `import { execSync as sh } from ...`,
+    # `import cp, { exec } from ...`, and `.then(({ exec }) => ...)`. A `default`
+    # item binds the module itself: `.then(({ default: cp }) => ...)`.
+    named = re.compile(
+        rf"\b(?:const|let|var)\s*{_CP_LIST}\s*=\s*{load_p}"
+        rf"|\bimport\s*(?:[A-Za-z_$][\w$]*\s*,\s*)?{_CP_LIST}\s*from\s*{module}"
+        rf"|{then}{_CP_FUNCTION_HEAD}{_CP_LIST}"
+    )
+    # A method taken off the module as it is loaded: `const run = require(...).exec`.
+    member = re.compile(
+        rf"(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{load_p}"
+        rf"\s*\??\.\s*({'|'.join(sorted(methods))})\b"
+    )
+    return _BindingPatterns(alias, this_alias, named, member)
+
+
+_CP_BINDINGS = _binding_patterns(_CP_MODULE, _CP_METHODS)
 # A list destructured from a plain name, `const { exec } = cp`, read once the
 # names bound to the module are known.
 _CP_DESTRUCTURE_RE = re.compile(
     rf"\b(?:const|let|var)\s*{_CP_LIST}\s*=\s*([A-Za-z_$][\w$]*)(?![\w$])(?!\s*(?:\??\.|\(|\[))"
-)
-_CP_MEMBER_RE = re.compile(
-    rf"(?<![\w$.])([A-Za-z_$][\w$]*)\s*=(?![=>])\s*{_CP_LOAD_P}"
-    r"\s*\??\.\s*(exec|execSync|spawn|spawnSync)\b"
 )
 # One item of such a list, matched stripped (`exec`, `spawn: run`,
 # `execSync as sh`): with a `\s*` at either end as well as around the separator,
@@ -412,9 +446,18 @@ class _ChildProcessSink:
         return (call.end(), call.group(1)) if bound else None
 
 
-def _child_process_sink(source: str) -> _ChildProcessSink:
-    """The names `source` binds to child_process, and to its exec and spawn calls."""
-    receivers = {"child_process"}
+def _bound_names(
+    source: str,
+    patterns: _BindingPatterns,
+    methods: frozenset[str],
+    receivers: set[str],
+    receiver_items: frozenset[str] = frozenset(),
+) -> tuple[frozenset[str], dict[str, str], frozenset[str]]:
+    """The names `source` binds to one module: those bound to the module itself
+    (added to `receivers`), each name bound to one of its `methods` with the
+    method it is, and the `this` properties assigned the module. An imported item
+    named in `receiver_items` is an object of the module's methods, so the name
+    it binds is a receiver too (`import { posix } from 'path'`)."""
     names: dict[str, str] = {}
 
     def take(body: str) -> None:
@@ -423,21 +466,26 @@ def _child_process_sink(source: str) -> _ChildProcessSink:
             if parts is None:
                 continue
             name, alias = parts.group(1), parts.group(2)
-            if name in _CP_METHODS:
+            if name in methods:
                 names[alias or name] = name
-            elif name == "default" and alias:
-                receivers.add(alias)
+            elif name in receiver_items or (name == "default" and alias):
+                receivers.add(alias or name)
 
-    for m in _CP_ALIAS_RE.finditer(source):
+    for m in patterns.alias.finditer(source):
         receivers.add(next(g for g in m.groups() if g is not None))
-    for m in _CP_NAMED_RE.finditer(source):
+    for m in patterns.named.finditer(source):
         take(next(g for g in m.groups() if g is not None))
-    names.update((m.group(1), m.group(2)) for m in _CP_MEMBER_RE.finditer(source))
+    names.update((m.group(1), m.group(2)) for m in patterns.member.finditer(source))
     for m in _CP_DESTRUCTURE_RE.finditer(source):
         if m.group(2) in receivers:
             take(m.group(1))
-    this_receivers = frozenset(m.group(1) for m in _CP_THIS_ALIAS_RE.finditer(source))
-    return _ChildProcessSink(frozenset(receivers), names, this_receivers)
+    this_receivers = frozenset(m.group(1) for m in patterns.this_alias.finditer(source))
+    return frozenset(receivers), names, this_receivers
+
+
+def _child_process_sink(source: str) -> _ChildProcessSink:
+    """The names `source` binds to child_process, and to its exec and spawn calls."""
+    return _ChildProcessSink(*_bound_names(source, _CP_BINDINGS, _CP_METHODS, {"child_process"}))
 
 
 # ---- AAK-TAINT-001: a call that runs a command written out in full ----
@@ -453,11 +501,18 @@ def _child_process_sink(source: str) -> _ChildProcessSink:
 #
 # A string is written out when it is quoted on one line or is a template literal
 # with no `${...}`; `process.execPath`, the running Node binary, is a fixed
-# program too. Options are not read (`{ cwd }`, `{ shell: true }`), so a fixed
-# program fed the caller's text on stdin (`execSync("sh", { input: command })`)
-# is missed, as the Python arm's stdin case is. Anything else, a name, a spread,
-# a `+` or a call, reads as a value the call does not fix, and the call is
-# reported.
+# program too. So is the module's own location (`import.meta.url`, `__dirname`)
+# and a path built from these values alone, by `new URL` or by a function of
+# `path` or `url` the file imports (`join(__dirname, "cli.js")`,
+# `fileURLToPath(new URL("../dist/cli.cjs", import.meta.url))`): with those
+# read as values the call does not fix, the one finding SDK 2.x's server import
+# brought into two more MCP framework repositories was a build smoke test
+# running `spawnSync(process.execPath, [fileURLToPath(new URL(...)), "version"])`.
+# Options are not read (`{ cwd }`, `{ shell: true }`), so a fixed program fed
+# the caller's text on stdin (`execSync("sh", { input: command })`) is missed,
+# as the Python arm's stdin case is. Anything else, a name, a spread, a `+`, a
+# call of any other function or of a path function the file defines itself,
+# reads as a value the call does not fix, and the call is reported.
 _BLANK_RE = re.compile(r"\s*")
 _LINE_COMMENT_RE = re.compile(r"[^\n]*")
 _BLOCK_COMMENT_END_RE = re.compile(r"\*/")
@@ -469,7 +524,24 @@ _QUOTED_BODY_RE = {
     "'": re.compile(r"(?:[^'\\\n]|\\[^\n])*"),
 }
 _TEMPLATE_BODY_RE = re.compile(r"(?:[^`\\$]|\\[\s\S]|\$(?!\{))*")
-_EXEC_PATH_RE = re.compile(r"process\s*\.\s*execPath")
+# The running Node binary and the module's own location, which no caller sets.
+_FIXED_NAME_RE = re.compile(
+    r"(?:process\s*\.\s*execPath|import\s*\.\s*meta\s*\.\s*(?:url|dirname|filename)"
+    r"|__dirname|__filename)(?![\w$])"
+)
+_NAME_RE = re.compile(r"[A-Za-z_$][\w$]*")
+_NEW_URL_RE = re.compile(r"new\s+URL(?![\w$])")
+# The functions of `path` and `url` that return a path built from their
+# arguments alone, and `path`'s objects of them (`path.posix.join`), read from
+# the file's imports with the patterns that read its child_process names.
+_PATH_MODULE = r"""['"](?:node:)?(?:path(?:/posix|/win32)?|url)['"]"""
+_PATH_METHODS = frozenset({"basename", "dirname", "fileURLToPath", "join", "normalize", "relative", "resolve"})
+_PATH_OBJECTS = frozenset({"posix", "win32"})
+_PATH_BINDINGS = _binding_patterns(_PATH_MODULE, _PATH_METHODS)
+# How deep such calls may nest in one value, each reading at most this far:
+# `fileURLToPath(new URL(...))` is two deep, and `join(dirname(fileURLToPath(
+# import.meta.url)), "bin")` three. A value nested deeper is reported.
+_PATH_CALL_DEPTH = 4
 # The methods whose second argument is options or a callback, never argv.
 _COMMAND_STRING_METHODS = frozenset({"exec", "execSync"})
 
@@ -509,7 +581,86 @@ def _string_end(source: str, i: int) -> tuple[bool, int]:
     return False, end
 
 
-def _fixed_call(source: str, start: int, method: str) -> tuple[bool, int]:
+class _PathNames:
+    """The names one file binds to `path` and `url` and to their functions, read
+    the first time a call's argument is a call."""
+
+    def __init__(self, source: str) -> None:
+        self.source = source
+        self.read: tuple[frozenset[str], dict[str, str]] | None = None
+
+    def get(self) -> tuple[frozenset[str], dict[str, str]]:
+        if self.read is None:
+            receivers, names, _this = _bound_names(self.source, _PATH_BINDINGS, _PATH_METHODS, set(), _PATH_OBJECTS)
+            self.read = (receivers, names)
+        return self.read
+
+
+def _path_call(source: str, i: int, paths: _PathNames) -> tuple[bool, int]:
+    """Whether a call of a function of `path` or `url` the file imports starts
+    at `i` (`join(`, `path.join(`, `path.posix.join(`), and where reading
+    stopped: just past its `(`, or where it stopped being one."""
+    chain: list[str] = []
+    while True:
+        name = _NAME_RE.match(source, i)
+        if name is None:
+            return False, i
+        chain.append(name.group())
+        i = _skip_blank(source, name.end())
+        if not source.startswith(".", i):
+            break
+        i = _skip_blank(source, i + 1)
+    if not source.startswith("(", i):
+        return False, i
+    receivers, names = paths.get()
+    *objects, function = chain
+    if objects:
+        called = (
+            objects[0] in receivers and function in _PATH_METHODS
+            and all(item in _PATH_OBJECTS for item in objects[1:])
+        )
+    else:
+        called = function in names
+    return called, i + 1
+
+
+def _fixed_value(source: str, i: int, paths: _PathNames, depth: int = 0) -> tuple[bool, int]:
+    """Whether a value the call fixes starts at `i`, and where reading it stopped:
+    a string written out, the Node binary or the module's location, or a path
+    built from such values alone, nested at most `_PATH_CALL_DEPTH` calls deep."""
+    written, end = _string_end(source, i)
+    if written or end > i:
+        return written, end
+    name = _FIXED_NAME_RE.match(source, i)
+    if name is not None:
+        return True, name.end()
+    if depth == _PATH_CALL_DEPTH:
+        return False, i
+    new_url = _NEW_URL_RE.match(source, i)
+    if new_url is not None:
+        i = _skip_blank(source, new_url.end())
+        called = source.startswith("(", i)
+        if called:
+            i += 1
+    else:
+        called, i = _path_call(source, i, paths)
+    if not called:
+        return False, i
+    while True:
+        i = _skip_blank(source, i)
+        if source.startswith(")", i):
+            return True, i + 1
+        fixed, i = _fixed_value(source, i, paths, depth + 1)
+        if not fixed:
+            return False, i
+        i = _skip_blank(source, i)
+        if source.startswith(",", i):
+            i += 1
+        elif not source.startswith(")", i):
+            return False, i
+
+
+def _fixed_call(source: str, start: int, method: str, paths: _PathNames) -> tuple[bool, int]:
     """Whether the call whose arguments begin at `start` runs a command written
     out in full, and where reading its arguments stopped.
 
@@ -518,13 +669,9 @@ def _fixed_call(source: str, start: int, method: str) -> tuple[bool, int]:
     after them.
     """
     i = _skip_blank(source, start)
-    program = _EXEC_PATH_RE.match(source, i)
-    if program is not None:
-        i = program.end()
-    else:
-        written, i = _string_end(source, i)
-        if not written:
-            return False, i
+    fixed, i = _fixed_value(source, i, paths)
+    if not fixed:
+        return False, i
     i = _skip_blank(source, i)
     if source.startswith(")", i):
         return True, i + 1
@@ -542,8 +689,8 @@ def _fixed_call(source: str, start: int, method: str) -> tuple[bool, int]:
         i = _skip_blank(source, i)
         if source.startswith("]", i):
             break
-        written, i = _string_end(source, i)
-        if not written:
+        fixed, i = _fixed_value(source, i, paths)
+        if not fixed:
             return False, i
         i = _skip_blank(source, i)
         if source.startswith(",", i):
@@ -572,6 +719,7 @@ class _FixedCalls:
             self.starts.append(offset)
             offset += len(chunk)
         self.read_to = 0
+        self.paths = _PathNames(source)
 
     def all_fixed(self, line_no: int, calls: list[tuple[int, str]]) -> bool:
         """Whether every call on line `line_no` (1-based) is fixed. The first that
@@ -581,7 +729,7 @@ class _FixedCalls:
             start = base + offset
             if start < self.read_to:
                 return False
-            fixed, self.read_to = _fixed_call(self.source, start, method)
+            fixed, self.read_to = _fixed_call(self.source, start, method, self.paths)
             if not fixed:
                 return False
         return True
