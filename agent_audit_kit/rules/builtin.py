@@ -6512,7 +6512,14 @@ _r(
         "check it recognises (`startsWith`, `path.relative`, `realpath`) and on "
         "any `if` naming the joined path that throws or returns, by design, so a "
         "weak check can silence it; `path.basename()` around the argument counts "
-        "as sanitizing."
+        "as sanitizing. The direct-argument arm reads an `open(`, `fs.readFile(` or "
+        "`fs.readFileSync(` whose first argument starts with `req`, `request`, `params`, "
+        "`input`, `args`, `tool_input`, a `user_` name, `path` or `file`. In JavaScript and "
+        "TypeScript the Node `path` module (`path.join(...)`) is not such an argument, and "
+        "neither is a `path` or `file` the file declares with `const`, `let` or `var`, "
+        "unless it is also a destructured tool argument or the first line of its value "
+        "names a request value or a tool argument: a value that starts on the next line "
+        "is not read, and one declaration counts for every use of the name in the file."
     ),
 )
 
