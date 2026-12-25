@@ -995,6 +995,25 @@ def _ts_pattern_gate_near_misses(k: int) -> dict[str, str]:
     return {"server.ts": "createServer();\neval(code);\n" + line * k}
 
 
+
+def _ts_pattern_gate_v2_near_misses(k: int) -> dict[str, str]:
+    """A `.ts` file naming `McpServer` in another case and a `.mjs` file, then `k`
+    lines that open SDK 2.x's server import and close none: a sibling package, a
+    quoted path with no import before it, the name in no quotes, and the HTTP
+    middleware packages' names with more after them."""
+    line = (
+        'import x from "@modelcontextprotocol/serverless"; const y = require(\'@modelcontextprotocol/server-legacy-'
+        + "a" * 24
+        + '\nvi.mock("@modelcontextprotocol/server/stdio") mcpServer MCPSERVER @modelcontextprotocol/server\n'
+        + 'import a from "@modelcontextprotocol/nodes"; import b from \'@modelcontextprotocol/expressive\';'
+        + ' import("@modelcontextprotocol/hono2"); require(`@modelcontextprotocol/fastify-x`)\n'
+    )
+    return {
+        "server.ts": "const mcpServer = buildServer();\neval(code);\n" + line * k,
+        "server.mjs": "fs.writeFileSync(path, text);\n" + line * k,
+    }
+
+
 def _ts_tool(body: str, params: str = "{ command }") -> str:
     return f'server.tool("run", {{ command: z.string() }}, async ({params}) => {{\n{body}\nreturn {{ content: [] }};\n}});\n'
 
@@ -1091,6 +1110,47 @@ def _ts_pattern_trailing_blanks(k: int) -> dict[str, str]:
     """A line ending in `k` blanks, then `k` blank lines: the line a split call
     would begin on is kept, cut once."""
     return {"server.ts": _TS_PATTERN_HEAD + "x" + " " * k + "\n" + "\n" * k}
+
+
+# Paths built from constants by `path`, `url` and `new URL`
+# (`typescript_pattern_scan._fixed_value`), and the names a file binds to those
+# modules, read with child_process's binding patterns.
+_TS_PATH_HEAD = _TS_PATTERN_HEAD + 'import { join } from "node:path";\n'
+
+
+def _ts_pattern_constant_paths(k: int) -> dict[str, str]:
+    """`k` calls, each running a path built from the module's directory."""
+    call = 'spawnSync(process.execPath, [join(__dirname, "a", "b"), "version"], { stdio: "inherit" });\n'
+    return {"server.ts": _TS_PATH_HEAD + call * k}
+
+
+def _ts_pattern_path_aliases(k: int) -> dict[str, str]:
+    """`k` names bound to `path`, each called on a constant: the names are read once."""
+    binds = "".join(f'const p{i} = require("node:path");\n' for i in range(k))
+    return {"server.ts": _TS_PATTERN_HEAD + binds + "".join(f'spawn(p{i}.join(__dirname, "x"));\n' for i in range(k))}
+
+
+def _ts_pattern_long_path_call(k: int) -> dict[str, str]:
+    """One path call given `k` strings."""
+    return {"server.ts": _TS_PATH_HEAD + "spawn(join(" + '"a", ' * k + '"b"));\n'}
+
+
+def _ts_pattern_nested_paths(k: int) -> dict[str, str]:
+    """`k` calls, each nesting fifty path calls: read four deep, then reported."""
+    return {"server.ts": _TS_PATH_HEAD + ("spawn(" + "join(" * 50 + '"a"' + ")" * 50 + ");\n") * k}
+
+
+def _ts_flow_request_handler_blanks(k: int) -> dict[str, str]:
+    """`k` `setRequestHandler(` calls, each followed by blanks and no method
+    string: the data-flow marker for SDK 2.x's `"tools/call"` handler reads
+    each run of blanks once."""
+    return {"server.ts": _TS_PATTERN_HEAD + ("setRequestHandler(" + " " * 50 + "x);\n") * k}
+
+
+def _ts_pattern_path_then_blanks(k: int) -> dict[str, str]:
+    """A `.then(function` on `path` and `k` blanks, behind a call that reads the
+    file's path names: the shape that took child_process's pattern 177 s."""
+    return {"server.ts": _TS_PATH_HEAD + 'spawn(join("a"));\n' + "import('node:path').then(function" + " " * k + "!\n"}
 
 
 # Java, Kotlin and C# data flow (`scanners/_taint/_clike.py`, `_jvm.py`, `_csharp.py`)
@@ -3711,6 +3771,7 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # one of the JavaScript gate's markers: each line opens every marker and finishes
     # none, so each is tried at every line of a file under the 1 MB cap.
     "ts-pattern-gate-near-misses": (typescript_pattern_scan.scan, _ts_pattern_gate_near_misses, 360, False),
+    "ts-pattern-gate-v2-near-misses": (typescript_pattern_scan.scan, _ts_pattern_gate_v2_near_misses, 240, False),
     # The names a value's code writes, with its strings, templates, regexes and comments cut.
     "ts-stdio-literal-names": (mcp_stdio_params.scan, _ts_literal_names, 1_200, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
@@ -3739,6 +3800,12 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "ts-pattern-template-calls": (typescript_pattern_scan.scan, _ts_pattern_template_calls, 1_000, True),
     "ts-pattern-comment-calls": (typescript_pattern_scan.scan, _ts_pattern_comment_calls, 1_000, True),
     "ts-pattern-trailing-blanks": (typescript_pattern_scan.scan, _ts_pattern_trailing_blanks, 40_000, False),
+    "ts-pattern-constant-paths": (typescript_pattern_scan.scan, _ts_pattern_constant_paths, 1_000, False),
+    "ts-pattern-path-aliases": (typescript_pattern_scan.scan, _ts_pattern_path_aliases, 1_000, False),
+    "ts-pattern-long-path-call": (typescript_pattern_scan.scan, _ts_pattern_long_path_call, 10_000, False),
+    "ts-pattern-nested-paths": (typescript_pattern_scan.scan, _ts_pattern_nested_paths, 250, True),
+    "ts-pattern-path-then-blanks": (typescript_pattern_scan.scan, _ts_pattern_path_then_blanks, 10_000, False),
+    "ts-flow-request-handler-blanks": (typescript_pattern_scan.scan, _ts_flow_request_handler_blanks, 1_000, False),
     # Suppressions, before they were released: each finding reads its own line and
     # at most five comment lines above it, each cut to 4,096 characters, from one
     # read of the file; a directive per line, one line of directives near 1 MB, a
