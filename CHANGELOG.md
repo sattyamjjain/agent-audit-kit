@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bundled malicious-release feed takes packages named after the coding agents Codebuff, OpenCode, Cline, Aider and Windsurf when GitHub lists them as malware. 0.7.16 had no entry for `codebuff-cli`, a fake Codebuff CLI that sent your source code and API key to someone else's server.
 - When a repository advisory gives one fixed release per release line, AAK reads one range per line. n8n writes `< 1.123.112` beside `< 2.50.19`, and read as written the second range covers the fixed 1.123.112.
 - AAK-MCP-DEEPTUTOR-CVE-2026-142227-001 reports `deeptutor` 1.7.6 and 1.7.7. Both still have the flaw, and the rule stopped at 1.7.5.
+- The install page marked every package manager pending and said none was live. It now says what each serves: the Homebrew tap and the Scoop bucket carry each release a maintainer approves, aqua's standard registry lists AgentAuditKit from v4.601.0 on, and winget's first version is in Microsoft's review. None is marked available until an install through it has run `aak --version`. The roadmap and the editors page still waited on the VS Code Marketplace and Open VSX listings, and the roadmap on the plugin mirror and the MCP Registry; all four serve 0.7.16 (#1618).
 
 ### Security
 
