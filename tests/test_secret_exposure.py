@@ -940,6 +940,51 @@ def test_secret_007_reads_a_config_whose_suffix_is_upper_case(tmp_path: Path) ->
 
 
 # ---------------------------------------------------------------------------
+# AAK-SECRET-007 reads a bare `$NAME` in Gemini CLI's files as a reference
+#
+# Gemini CLI resolves `$NAME` as it resolves `${NAME}` in every string of a
+# `settings.json` and a `gemini-extension.json`, and again in each `env` value when
+# it starts the server, so `"TOKEN": "$TOKEN"` there passes the variable on. This
+# rule took it for a literal; a bare `$NAME` in any other client's file is still one.
+# ---------------------------------------------------------------------------
+
+_BARE = "$" + "SVC_TOKEN"
+
+
+def _env_literal_config(root: Path, rel: str, value: str) -> None:
+    config = {"name": "ext", "version": "1.0.0", "mcpServers": {
+        "svc": {"command": "docker", "args": ["run", "-i", "--rm", "-e", "SVC_TOKEN", "img:1"],
+                "env": {"SVC_TOKEN": value}},
+    }}
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+
+
+@pytest.mark.parametrize("rel", ["gemini-extension.json", "extensions/svc/gemini-extension.json", ".gemini/settings.json"])
+def test_secret_007_reads_a_bare_name_in_a_gemini_file_as_a_reference(tmp_path: Path, rel: str) -> None:
+    _env_literal_config(tmp_path, rel, _BARE)
+
+    assert _secret_007(tmp_path) == []
+
+
+@pytest.mark.parametrize("value", ["pa" + _BARE, _BARE + "-live", "$" + "9SVC_TOKEN", _varied(32)])
+def test_secret_007_reports_text_beside_a_bare_name_in_a_gemini_file(tmp_path: Path, value: str) -> None:
+    """Only the whole value is a reference, and only a name dotenv-expand reads (a
+    letter or `_` first): an unset `$9SVC_TOKEN` reaches the server as written."""
+    _env_literal_config(tmp_path, "gemini-extension.json", value)
+
+    assert _secret_007(tmp_path) == [("gemini-extension.json", 12)]
+
+
+@pytest.mark.parametrize("rel", ["claude_desktop_config.json", ".cursor/mcp.json", ".vscode/mcp.json", "mcp.json"])
+def test_secret_007_reports_a_bare_name_in_another_clients_file(tmp_path: Path, rel: str) -> None:
+    _env_literal_config(tmp_path, rel, _BARE)
+
+    assert _secret_007(tmp_path) == [(rel, 12)]
+
+
+# ---------------------------------------------------------------------------
 # AAK-SECRET-004 does not read an unquoted YAML value, on a measurement
 #
 # Read as a third shape, `NAME: value` found 13 values in 1,527 YAML files with

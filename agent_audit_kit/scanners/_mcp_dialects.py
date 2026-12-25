@@ -324,6 +324,28 @@ def gemini_server(server: dict[str, Any]) -> dict[str, Any]:
     return {**server, "url": http_url}
 
 
+#: The dialects whose client reads a bare `$NAME` as an environment variable, as it
+#: reads `${NAME}`: Gemini CLI resolves `$NAME`, `${NAME}` and `${NAME:-default}` in
+#: every string of a `settings.json` (`resolveSettings`, `packages/cli/src/config/
+#: settings.ts`) and of a `gemini-extension.json` (`resolveEnvVarsInObject` on the
+#: loaded config, `extension-manager.ts`), and again in each server's `env` values
+#: when it starts the server (`expandEnvVars`, `packages/core/src/tools/mcp-client.ts`).
+BARE_REFERENCE_DIALECTS = frozenset({"gemini-settings", "gemini-extension"})
+# The name as dotenv-expand reads it when the server starts, a letter or `_` first:
+# a `$9TOKEN` that is not set reaches the server as written.
+_BARE_REFERENCE_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*")
+
+
+def bare_reference(value: str, dialect: str | None) -> bool:
+    """Whether `value` is wholly one bare `$NAME` that the file's client resolves.
+
+    Only in a `BARE_REFERENCE_DIALECTS` file, and only the whole value: a value
+    with text beside the `$NAME` (`pa$word`, `Bearer $TOKEN`) stays a literal,
+    as a value with text beside a `${NAME}` does to the rules that ask this.
+    """
+    return dialect in BARE_REFERENCE_DIALECTS and _BARE_REFERENCE_RE.fullmatch(value) is not None
+
+
 def _gemini(data: object, path: Path, text: str) -> list[ServerMap]:
     return [
         ServerMap(smap.key, {name: gemini_server(s) if isinstance(s, dict) else s for name, s in smap.servers.items()})
@@ -1098,6 +1120,7 @@ def _load_bundle(path: Path) -> McpFile | None:
 
 __all__ = [
     "AMP_SERVER_KEY",
+    "BARE_REFERENCE_DIALECTS",
     "BUNDLE_MAX_BYTES",
     "BUNDLE_MAX_MEMBERS",
     "BUNDLE_MAX_RATIO",
@@ -1106,6 +1129,7 @@ __all__ = [
     "McpFile",
     "PUBLISHER",
     "ServerMap",
+    "bare_reference",
     "dialect_of",
     "gemini_server",
     "goose_server",

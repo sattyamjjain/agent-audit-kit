@@ -232,6 +232,12 @@ table; see [machine-discovery](machine-discovery.md).
 Do not widen which `.md` instruction files a rule reads without measuring it first. It moves the published
 false-positive benchmark ([benchmarks-and-research](benchmarks-and-research.md)).
 
+A value is a reference only where its client resolves it. Gemini CLI resolves a bare `$NAME` as it does
+`${NAME}` in every string of its `settings.json` and a `gemini-extension.json`. So AAK-SECRET-007 and
+AAK-MCP-003 read a value that is wholly one `$NAME` as a reference there (`_mcp_dialects.bare_reference`).
+In other clients' files they do not, until that client's source shows it resolves one
+([why](../decisions/2026-12-25-gemini-bare-env-name-is-a-reference.md)).
+
 ## The self-scan
 
 The rule: AAK's scan of its own head must match main's, up to line shifts. Noise findings land in the
