@@ -13,6 +13,7 @@ random strings rarely satisfy.
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from pathlib import Path
 from typing import Iterator
 
@@ -47,6 +48,21 @@ _AADHAAR_RE = re.compile(r"\b[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}\b")
 # nearby for the unformatted form; the grouped form stays a strong signal on
 # its own.
 _AADHAAR_CONTEXT_RE = re.compile(r"aadhaar|aadhar|uidai|\buid\b|आधार", re.IGNORECASE)
+
+# A UUID: 8-4-4-4-12 hex digits in either case, with no hex digit on either side.
+# Braces or a prefix around one (`{...}`, `urn:uuid:`, `id-`) leave it as it is.
+# Its middle three groups often read as a grouped Aadhaar number (XXXX-XXXX-XXXX),
+# its first two as one with a single hyphen (XXXXXXXX-XXXX), and its last group as
+# a bare 12-digit run, so no run that shares a character with one is read as Aadhaar.
+_UUID_RE = re.compile(
+    r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?![0-9A-Fa-f])"
+)
+
+# A grouped run with another number joined to it by a space or a hyphen, before
+# (N XXXX XXXX XXXX) or after (XXXX XXXX XXXX N), is three numbers out of a longer
+# row, such as the fields of a `/proc/<pid>/stat` line, not one Aadhaar number.
+_NUMBER_BEFORE_RE = re.compile(r"\d[ -]")
+_NUMBER_AFTER_RE = re.compile(r"[ -]\d")
 
 # PAN: 5 letters + 4 digits + 1 letter, 10 chars total.
 _PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
@@ -143,6 +159,63 @@ def _iter_source(project_root: Path) -> list[Path]:
     return out
 
 
+class _Spans:
+    """Where one pattern matches in one text, found once, asked about by offset."""
+
+    def __init__(self, pattern: re.Pattern[str], text: str) -> None:
+        self._starts: list[int] = []
+        self._ends: list[int] = []
+        for match in pattern.finditer(text):
+            self._starts.append(match.start())
+            self._ends.append(match.end())
+
+    def overlap(self, start: int, end: int) -> bool:
+        """Whether `text[start:end]` shares a character with a match.
+
+        The matches do not overlap one another, so the last one to start before
+        `end` is the only one that can reach past `start`.
+        """
+        i = bisect_left(self._starts, end) - 1
+        return i >= 0 and self._ends[i] > start
+
+
+def _in_a_row_of_numbers(text: str, start: int, end: int) -> bool:
+    """Whether a number is joined to `text[start:end]` by a space or a hyphen."""
+    return bool(
+        (start >= 2 and _NUMBER_BEFORE_RE.match(text, start - 2))
+        or _NUMBER_AFTER_RE.match(text, end)
+    )
+
+
+def _aadhaar_matches(text: str) -> Iterator[tuple[re.Match[str], str]]:
+    """Each match of `_AADHAAR_RE` that reads as an Aadhaar number, with its digits.
+
+    A grouped run (space or hyphen separators) needs nothing more, unless
+    another number continues the row it sits in; a bare 12-digit run needs an
+    Aadhaar/UID cue nearby, so coincidental numeric ids are not flagged.
+    Neither is read inside a UUID. Where the UUIDs are is found once per file,
+    and only for a file with a match that passes the rest.
+    """
+    uuids: _Spans | None = None
+    for m in _AADHAAR_RE.finditer(text):
+        digits_only = re.sub(r"[ -]", "", m.group(0))
+        if not _verhoeff_check(digits_only):
+            continue
+        has_separator = " " in m.group(0) or "-" in m.group(0)
+        if has_separator:
+            if _in_a_row_of_numbers(text, m.start(), m.end()):
+                continue
+        else:
+            window = text[max(0, m.start() - 64) : m.end() + 24]
+            if not _AADHAAR_CONTEXT_RE.search(window):
+                continue
+        if uuids is None:
+            uuids = _Spans(_UUID_RE, text)
+        if uuids.overlap(m.start(), m.end()):
+            continue
+        yield m, digits_only
+
+
 def _masked(value: str) -> str:
     """The first three characters and the last of a matched identifier, the rest masked.
 
@@ -162,18 +235,7 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         return []
     rel = path.relative_to(project_root).as_posix()
 
-    for m in _AADHAAR_RE.finditer(text):
-        digits_only = re.sub(r"[ -]", "", m.group(0))
-        if not _verhoeff_check(digits_only):
-            continue
-        # Grouped form (with space/hyphen separators) is self-evidently an
-        # Aadhaar; a bare 12-digit run needs an Aadhaar/UID cue in the vicinity
-        # so we don't flag coincidental numeric ids.
-        has_separator = " " in m.group(0) or "-" in m.group(0)
-        if not has_separator:
-            window = text[max(0, m.start() - 64) : m.end() + 24]
-            if not _AADHAAR_CONTEXT_RE.search(window):
-                continue
+    for m, digits_only in _aadhaar_matches(text):
         masked = f"{digits_only[:4]}****{digits_only[-4:]}"
         unplaced.append((
             make_finding(

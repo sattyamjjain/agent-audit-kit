@@ -9887,7 +9887,13 @@ _r(
         "`.yaml`, `.toml`, `.ini`, `.txt`, `.md` and a few more) and env files (`.env`, "
         "`.env.local`) for a Verhoeff-valid Aadhaar "
         "number. Any other extension is never opened: the rows of a customer export "
-        "saved as `.csv` are not reported, while the same rows in a `.txt` file are."
+        "saved as `.csv` are not reported, while the same rows in a `.txt` file are. "
+        "A 12-digit run that shares a character with a UUID (8-4-4-4-12 hex digits in "
+        "either case, braced or not) is not read as an Aadhaar number, nor is a run "
+        "grouped by spaces or hyphens that another number joins through a space or a "
+        "hyphen, before or after it, as in the fields of a `/proc/<pid>/stat` line "
+        "(`S 2345 6789 0124 0`): an Aadhaar number written into a UUID or into such a "
+        "row of numbers is not reported."
     ),
 )
 
