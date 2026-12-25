@@ -4288,6 +4288,21 @@ _JS_BUNDLE_LIMITATION = (
 
 # What AAK-TAINT-001 to -006 read as a Python tool, and what AAK-TAINT-007 and
 # -008 read: the entry points `scanners/_py_tool_entries.py` finds.
+# What the TypeScript pattern arm takes for an MCP server: AAK-TAINT-001, -002,
+# -003 and -005 state it, each with a fixture in blind_spot_fallback/.
+_TS_PATTERN_GATE_LIMITATION = (
+    " The pattern arm reads a `.ts`, `.tsx`, `.mts` or `.cts` file only when it "
+    "names `McpServer` (in any case) or `@tool`, or names "
+    "`createServer` and also imports the SDK's server modules, registers a tool "
+    "(`server.tool(`, `server.registerTool(`) or handles `CallToolRequestSchema`. "
+    "`createServer` alone is Node's `http.createServer` and `net.createServer` as "
+    "well: on 16 vendors' MCP server repositories (25 Dec 2026), 20 files were read "
+    "through it alone, test files, a profiling script and a CLI's daemon, and none "
+    "of the 181 pattern findings in them sat in a tool handler. So a server built in "
+    "a `createServer` factory on a framework the pattern arm does not name "
+    "(FastMCP's `server.addTool`) is not pattern-matched."
+)
+
 _PY_TOOL_ENTRIES = (
     "In Python a tool is what the file registers as one: a function decorated "
     "`@tool`, `@mcp.tool`, `@server.tool`, `@langchain.tools.tool`, `@crewai.tool`, "
@@ -4454,6 +4469,7 @@ _r(
         "(`server.tool(`, `server.registerTool(`) or handles "
         "`CallToolRequestSchema`, so a tool module that does none of these, or a "
         "FastMCP server (`server.addTool`), is not reported."
+        + _TS_PATTERN_GATE_LIMITATION
         + _RUST_FLOW_LIMITATION
         + " It reports the argument reaching `Command::new` (std or tokio) as the "
         "program, the script a shell (`sh`, `bash` and the rest) is given in a "
@@ -4528,7 +4544,9 @@ _r(
         "the same `eval(...)` in a `.js` file is not read. JavaScript is read for "
         "the other rules but not for this one: in JavaScript MCP servers from code "
         "search, 1 of 12 `eval(` matches was an eval call, the rest strings, "
-        "regular expressions or methods named `eval`. No Rust file is read for this "
+        "regular expressions or methods named `eval`."
+        + _TS_PATTERN_GATE_LIMITATION
+        + " No Rust file is read for this "
         "rule: a Rust tool that hands its input to an embedded Python interpreter "
         "(`pyo3`'s `py.eval`) is not reported, and neither is an `unsafe` block, "
         "which says nothing about where a tool's input goes."
@@ -4578,6 +4596,7 @@ _r(
         "file imports the SDK's server modules, registers a tool or handles "
         "`CallToolRequestSchema`, so a FastMCP server (`server.addTool`) is not "
         "reported."
+        + _TS_PATTERN_GATE_LIMITATION
         + _RUST_FLOW_LIMITATION
         + " It reports the argument reaching the path of a `std::fs` or `tokio::fs` "
         "read, write, create, remove, copy, rename or permission call, `File::open`, "
@@ -4692,6 +4711,7 @@ _r(
         "later line, is not reported. It reads a `.js`, `.jsx`, `.mjs` or `.cjs` file "
         "only when the file imports the SDK's server modules, registers a tool or "
         "handles `CallToolRequestSchema`."
+        + _TS_PATTERN_GATE_LIMITATION
         + _RUST_FLOW_LIMITATION
         + " It reports SQL built from the argument by `format!`, a concatenation or "
         "`push_str` reaching `sqlx::query`, `query_as` or `query_scalar`, an "

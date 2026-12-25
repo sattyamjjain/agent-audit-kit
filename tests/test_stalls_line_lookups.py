@@ -975,6 +975,18 @@ _TS_TOOL_HEAD = (
 )
 
 
+def _ts_pattern_gate_near_misses(k: int) -> dict[str, str]:
+    """A `.ts` file naming `createServer`, then `k` lines that open each of the
+    JavaScript gate's markers and close none: an SDK import that is a client's,
+    `server.` and `setRequestHandler(` with the wrong names after them."""
+    line = (
+        'import { Client } from "@modelcontextprotocol/sdk/' + "@modelcontextprotocol/sdk/dist/" * 2
+        + 'client/index.js"; from "unclosed ' + "a" * 24
+        + "\nserver . registerToolz ( server.tools ( setRequestHandler ( ListToolsRequestSchema\n"
+    )
+    return {"server.ts": "createServer();\neval(code);\n" + line * k}
+
+
 def _ts_tool(body: str, params: str = "{ command }") -> str:
     return f'server.tool("run", {{ command: z.string() }}, async ({params}) => {{\n{body}\nreturn {{ content: [] }};\n}});\n'
 
@@ -3643,6 +3655,10 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "mcp-015-ts-args-and-locals": (mcp_auth_patterns.scan, lambda k: {"s.ts": _MCP015_SERVER + (
         "server.tool('t', {}, async ({" + ", ".join(f"a{i}" for i in range(k)) + "}) => {});\n"
         + 'const path = join(d, "x", b, c, e, g, h);\nopen(path);\n' * k)}, 500, False),
+    # The TypeScript pattern arm's server gate, which takes `createServer` only beside
+    # one of the JavaScript gate's markers: each line opens every marker and finishes
+    # none, so each is tried at every line of a file under the 1 MB cap.
+    "ts-pattern-gate-near-misses": (typescript_pattern_scan.scan, _ts_pattern_gate_near_misses, 360, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
     # was released, on [taint] installs. Each large file is 0.12 to 0.85 MB and took 0.17
     # to 0.71 s here (load 9 to 20). The rows hold the costs a version of it had or could
