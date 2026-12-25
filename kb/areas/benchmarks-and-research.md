@@ -95,7 +95,8 @@ each weekly snapshot until someone re-renders it.
   lines, earlier "What changed" sections, a dated adjudication. Unposted drafts are reworded.
 - Versions so far: v1.0 on 2026-08-17, v1.10 on 2026-12-21, v2.0 on 2026-12-25. Most bumps came from new
   rules or pins firing on the corpus (v1.2 one config, v1.6 seven configs). v2.0 replaced the registry
-  half, so its figures are not comparable with v1.x's.
+  half with the registry of the corpus date rebuilt, not today's, so its figures are not comparable with
+  v1.x's ([why](../decisions/2026-12-25-census-registry-as-of-rebuild.md)).
 - A registry manifest comes from a complete walk: the fetcher reads until the registry returns no
   `nextCursor`, has no page cap or target, refuses a cached walk that stopped early unless asked
   (`--allow-slice`), and records `complete_walk` in the manifest. The registry lists servers in name
