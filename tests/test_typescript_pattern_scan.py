@@ -346,6 +346,11 @@ def test_node_create_server_alone_does_not_make_a_typescript_server(tmp_path: Pa
     'server.tool("calc", {}, async () => ({}));',
     'server.registerTool("calc", { inputSchema }, async () => ({}));',
     "server.setRequestHandler(CallToolRequestSchema, async (request) => ({}));",
+    # SDK 2.x's server package, whose root and subpaths replace `sdk/server/...`.
+    'import { Server } from "@modelcontextprotocol/server";',
+    "import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';",
+    'const { Server } = require("@modelcontextprotocol/server");',
+    'const sdk = await import("@modelcontextprotocol/server");',
 ])
 def test_create_server_beside_an_mcp_marker_is_still_a_typescript_server(tmp_path: Path, marker: str) -> None:
     (tmp_path / "server.ts").write_text(
@@ -356,12 +361,69 @@ def test_create_server_beside_an_mcp_marker_is_still_a_typescript_server(tmp_pat
 
 @pytest.mark.parametrize("text", [
     'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";',
-    "const mcpServer = buildServer();",
+    'const server = new McpServer({ name: "calc", version: "1.0.0" });',
+    "export function registerTools(server: McpServer) {}",
+    'import { MCPServer } from "mcp-framework";',
     "@tool()\nexport class Calc {}",
+    "@Tool()\nexport class Calc {}",
 ])
 def test_mcp_server_or_tool_alone_still_makes_a_typescript_server(tmp_path: Path, text: str) -> None:
     (tmp_path / "server.ts").write_text(text + "\neval(code);\n", encoding="utf-8")
     assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-002"]
+
+
+# `McpServer` was matched in any case, so a variable or property named
+# `mcpServer` made a file a server. On the 16 vendors' repositories 42 files were
+# in scope through such a spelling alone, none registering a tool, and they held
+# one pattern finding, in a script that writes a README. The class spellings
+# `McpServer` and `MCPServer` still count alone; any other case counts beside one
+# of the JavaScript gate's markers, as `createServer` does.
+
+@pytest.mark.parametrize("text", [
+    "const mcpServer = buildServer();",
+    "mcpServer: { registerTool: () => ({}) } as never,",
+    "const MCPSERVER_PORT = 8080;",
+])
+def test_mcp_server_in_another_case_alone_does_not_make_a_typescript_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.ts").write_text(text + "\neval(code);\n", encoding="utf-8")
+    assert scan(tmp_path)[0] == []
+
+
+@pytest.mark.parametrize("marker", [
+    'import { Server } from "@modelcontextprotocol/sdk/server/index.js";',
+    'import { Server } from "@modelcontextprotocol/server";',
+    'server.tool("calc", {}, async () => ({}));',
+    "server.setRequestHandler(CallToolRequestSchema, async (request) => ({}));",
+])
+def test_mcp_server_in_another_case_beside_a_marker_is_a_typescript_server(tmp_path: Path, marker: str) -> None:
+    (tmp_path / "server.ts").write_text(
+        marker + "\nconst mcpServer = new Server();\neval(code);\n", encoding="utf-8"
+    )
+    assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-002"]
+
+
+@pytest.mark.parametrize("text", [
+    'import { McpServer } from "@modelcontextprotocol/server";',
+    "import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';",
+    'const { McpServer } = require("@modelcontextprotocol/server");',
+    "const sdk = await import(`@modelcontextprotocol/server`);",
+])
+def test_sdk_2_server_package_makes_a_javascript_file_a_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.mjs").write_text(text + "\nfs.writeFileSync(path, text);\n", encoding="utf-8")
+    assert [f.rule_id for f in scan(tmp_path)[0]] == ["AAK-TAINT-003"]
+
+
+@pytest.mark.parametrize("text", [
+    # A test mocking the transport names the module but imports nothing from it.
+    'vi.mock("@modelcontextprotocol/server/stdio", () => ({}));',
+    'const candidate = join(dir, "node_modules/@modelcontextprotocol/server");',
+    'import { Client } from "@modelcontextprotocol/client";',
+    'import x from "@modelcontextprotocol/server-filesystem";',
+    'import x from "@modelcontextprotocol/serverless";',
+])
+def test_naming_the_sdk_2_server_package_otherwise_is_not_a_server(tmp_path: Path, text: str) -> None:
+    (tmp_path / "server.mjs").write_text(text + "\nfs.writeFileSync(path, text);\n", encoding="utf-8")
+    assert scan(tmp_path)[0] == []
 
 
 def test_the_sdk_markers_without_create_server_stay_out_of_a_typescript_scan(tmp_path: Path) -> None:
@@ -374,12 +436,22 @@ def test_the_sdk_markers_without_create_server_stay_out_of_a_typescript_scan(tmp
     assert scan(tmp_path)[0] == []
 
 
-@pytest.mark.parametrize("rule", ["AAK-TAINT-001", "AAK-TAINT-002", "AAK-TAINT-003", "AAK-TAINT-005"])
-def test_a_create_server_factory_on_the_sdk_is_pattern_matched(rule: str) -> None:
-    """The limitation fixture: a `createServer` factory on the SDK's `Server` fires."""
+_GATE_FIXTURES = [
+    (rule, name)
+    for rule in ("AAK-TAINT-001", "AAK-TAINT-002", "AAK-TAINT-003", "AAK-TAINT-005")
+    for name in ("create_server_factory.ts", "v2_create_server_factory.ts", "v2_mcp_server.mjs")
+    if not (rule == "AAK-TAINT-002" and name.endswith(".mjs"))
+]
+
+
+@pytest.mark.parametrize(("rule", "name"), _GATE_FIXTURES)
+def test_a_server_the_gate_names_is_pattern_matched(rule: str, name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The limitation fixtures, without the grammar: a `createServer` factory on
+    the SDK's `Server` (1.x and 2.x) and a 2.x `McpServer` in JavaScript fire."""
+    monkeypatch.setattr(_ts, "parser", lambda dialect: None)
     root = Path(__file__).parent / "fixtures" / "limitations" / rule / "positive_fallback"
     findings, _ = scan(root)
-    assert any(f.rule_id == rule and f.file_path == "create_server_factory.ts" for f in findings)
+    assert any(f.rule_id == rule and f.file_path == name for f in findings)
 
 
 @pytest.mark.parametrize("name", [

@@ -43,26 +43,26 @@ from agent_audit_kit.scanners._taint import _ts as _ts_flow
 # boundary before `@` needs a word character in front, so inside it a `@tool`
 # decorator at the start of a line never matched, and a file whose only marker
 # it was went unread.
-_MCP_SERVER_RE = re.compile(
-    r"(?:\bMcpServer|@tool)\b",
-    re.IGNORECASE,
-)
-# A TypeScript file is a server when it names `McpServer` (in any case) or
-# `@tool`, or names `createServer` beside one of the JavaScript gate's markers
-# (`_JS_MCP_SERVER_RE`: an import of the SDK's server modules, a registered
-# tool, a `setRequestHandler(CallToolRequestSchema` call). `createServer` alone
-# is also Node's `http.createServer`, `net.createServer` and `tls.createServer`,
-# and this gate was never measured until 16 vendors' MCP server repositories,
-# pinned on 25 Dec 2026, were scanned with it: 20 files were in scope through
-# `createServer` alone (18 test files, a profiling script that is an MCP client
-# and a CLI's local daemon), none of them a server or a tool handler, and they
-# held all 34 AAK-TAINT-001 and 147 of the 150 AAK-TAINT-003 pattern findings
-# there, with or without the grammar. Requiring a marker beside it removed those
-# 181 and no other; a file with the markers but none of the old gate's words
-# stays out, as before. The repository's own TypeScript fixtures lost 2
-# findings, both in a stdio-to-WebSocket gateway that spawns a command read from
-# its environment.
-_CREATE_SERVER_RE = re.compile(r"\bcreateServer\b", re.IGNORECASE)
+_MCP_SERVER_RE = re.compile(r"(?:\bM(?:cp|CP)Server|(?i:@tool))\b")
+# A TypeScript file is a server when it names the class `McpServer` (spelled
+# so, or `MCPServer`) or `@tool`, or names `createServer`, or `McpServer` in
+# another case, beside one of the JavaScript gate's markers (`_JS_MCP_SERVER_RE`:
+# an import of the SDK's server modules, 1.x or 2.x, a registered tool, a
+# `setRequestHandler(CallToolRequestSchema` call). This gate was never measured
+# until 16 vendors' MCP server repositories, pinned on 25 Dec 2026, were scanned
+# with it. `createServer` alone is also Node's `http.createServer`,
+# `net.createServer` and `tls.createServer`: 20 files were in scope through it
+# alone (18 test files, a profiling script that is an MCP client and a CLI's
+# local daemon), none of them a server or a tool handler, and they held all 34
+# AAK-TAINT-001 and 147 of the 150 AAK-TAINT-003 pattern findings there, with or
+# without the grammar. `McpServer` was matched in any case, so a variable or a
+# property named `mcpServer` did the same for 41 files, none of which registers
+# a tool, and the one finding they held sat in a script that writes a README.
+# Requiring a marker beside either word removed those 182 and no other; a file
+# with the markers but none of these words stays out, as before. The
+# repository's own TypeScript fixtures lost 2 findings, both in a
+# stdio-to-WebSocket gateway that spawns a command read from its environment.
+_SERVER_WORD_RE = re.compile(r"\b(?:createServer|McpServer)\b", re.IGNORECASE)
 
 # ---- Dangerous sink patterns mapped to AAK-TAINT rules ----
 #
@@ -182,11 +182,12 @@ _SUPERSEDED_RULE = "AAK-TAINT-001"
 
 
 def _is_mcp_server_file(source: str) -> bool:
-    """Return True if the file contains MCP server patterns: `McpServer` or
-    `@tool`, or `createServer` beside what makes a JavaScript file a server."""
+    """Return True if the file contains MCP server patterns: the class
+    `McpServer` or `@tool`, or `createServer` or another case of `McpServer`
+    beside what makes a JavaScript file a server."""
     if _MCP_SERVER_RE.search(source):
         return True
-    return bool(_CREATE_SERVER_RE.search(source) and _JS_MCP_SERVER_RE.search(source))
+    return bool(_SERVER_WORD_RE.search(source) and _JS_MCP_SERVER_RE.search(source))
 
 
 def _is_tool_handler_file(source: str) -> bool:
@@ -222,6 +223,18 @@ def _composes_shell_command(line: str, window: str) -> bool:
 # sink (87.6% of 330 without AAK-TAINT-002, below). Neither sample measured the
 # TypeScript gate above; its `createServer` now counts only beside these markers.
 #
+# SDK 2.x moved the server modules into a package of their own,
+# `@modelcontextprotocol/server` (its root and subpaths such as `/stdio`), and
+# an import of it counts as one of 1.x's `sdk/server/...` does. Until it did, a
+# 2.x server registering tools on a variable not named `server`, or handling
+# `'tools/call'` by its method string, was not read. A sibling package
+# (`server-legacy`, `server-filesystem`) and the name outside an import
+# (`vi.mock(...)`, a path in a string) do not count. On the 16 vendors'
+# repositories that measured the TypeScript gate it put 2 files back in scope
+# (a `createServer` entry point and its test) and no finding; on two more MCP
+# framework repositories, 12 files, JavaScript and TypeScript, and one
+# finding, in a script that smoke-tests a build.
+#
 # The handler gate took a bare `setRequestHandler` or `CallToolRequestSchema`
 # as well, but a client registers handlers with the same method (an
 # elicitation handler that opens the URL a server sent got a CRITICAL) and a
@@ -230,7 +243,8 @@ def _composes_shell_command(line: str, window: str) -> bool:
 # the second sample with an AAK-MCP-TOOL-ARG-OSCMD-001 finding all pass it,
 # five through that registration and one through `server.tool`.
 _JS_MCP_SERVER_RE = re.compile(
-    r"""(?:\bfrom\s*|\b(?:require|import)\s*\(\s*)[`'"][^`'"\n]*@modelcontextprotocol/sdk/(?:dist/(?:cjs|esm)/)?server\b"""
+    r"""(?:\bfrom\s*|\b(?:require|import)\s*\(\s*)[`'"][^`'"\n]*@modelcontextprotocol/"""
+    r"""(?:sdk/(?:dist/(?:cjs|esm)/)?server\b|server(?=[/`'"]))"""
     r"|\bserver\s*\.\s*(?:tool|registerTool)\s*\("
     r"|setRequestHandler\s*\(\s*CallToolRequestSchema"
 )

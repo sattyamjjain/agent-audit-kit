@@ -397,13 +397,16 @@ A file with no registration the engine recognises (its handlers registered in
 another file, or through a wrapper of the project's own) is read by the
 pattern arm instead, and its findings say so.
 
-The pattern arm takes a TypeScript file for an MCP server when it names
-`McpServer` (in any case) or `@tool`, or names `createServer` beside an import
-of the SDK's server modules, a registered tool (`server.tool(`,
+The pattern arm takes a TypeScript file for an MCP server when it names the
+class `McpServer` (spelled so, or `MCPServer`) or `@tool`, or names
+`createServer`, or `McpServer` in another case, beside an import of the SDK's
+server modules (1.x's `@modelcontextprotocol/sdk/server/...` or 2.x's
+`@modelcontextprotocol/server`), a registered tool (`server.tool(`,
 `server.registerTool(`) or a `CallToolRequestSchema` handler. `createServer`
-alone is Node's `http.createServer` and `net.createServer` too, and on 16
-vendors' MCP server repositories every file it let in alone was a test, a
-script or a CLI, none a server. A JavaScript file needs one of those three
+alone is Node's `http.createServer` and `net.createServer` too, and `mcpServer`
+alone any variable or property: on 16 vendors' MCP server repositories every
+file either word let in alone was a test, a script, a CLI or a module that
+registers no tool, none a server. A JavaScript file needs one of those three
 markers.
 
 ## Caps

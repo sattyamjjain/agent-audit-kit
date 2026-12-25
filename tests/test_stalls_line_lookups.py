@@ -995,6 +995,22 @@ def _ts_pattern_gate_near_misses(k: int) -> dict[str, str]:
     return {"server.ts": "createServer();\neval(code);\n" + line * k}
 
 
+
+def _ts_pattern_gate_v2_near_misses(k: int) -> dict[str, str]:
+    """A `.ts` file naming `McpServer` in another case and a `.mjs` file, then `k`
+    lines that open SDK 2.x's server import and close none: a sibling package, a
+    quoted path with no import before it, the name in no quotes."""
+    line = (
+        'import x from "@modelcontextprotocol/serverless"; const y = require(\'@modelcontextprotocol/server-legacy-'
+        + "a" * 24
+        + '\nvi.mock("@modelcontextprotocol/server/stdio") mcpServer MCPSERVER @modelcontextprotocol/server\n'
+    )
+    return {
+        "server.ts": "const mcpServer = buildServer();\neval(code);\n" + line * k,
+        "server.mjs": "fs.writeFileSync(path, text);\n" + line * k,
+    }
+
+
 def _ts_tool(body: str, params: str = "{ command }") -> str:
     return f'server.tool("run", {{ command: z.string() }}, async ({params}) => {{\n{body}\nreturn {{ content: [] }};\n}});\n'
 
@@ -3711,6 +3727,7 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     # one of the JavaScript gate's markers: each line opens every marker and finishes
     # none, so each is tried at every line of a file under the 1 MB cap.
     "ts-pattern-gate-near-misses": (typescript_pattern_scan.scan, _ts_pattern_gate_near_misses, 360, False),
+    "ts-pattern-gate-v2-near-misses": (typescript_pattern_scan.scan, _ts_pattern_gate_v2_near_misses, 360, False),
     # The names a value's code writes, with its strings, templates, regexes and comments cut.
     "ts-stdio-literal-names": (mcp_stdio_params.scan, _ts_literal_names, 1_200, False),
     # AAK-TAINT-001 to -005's TypeScript data-flow engine (`scanners/_taint/`), before it
