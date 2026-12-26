@@ -150,6 +150,7 @@ EXTRA_PACKAGES = (
     ("PyPI", "prefab-ui"), ("npm", "open"), ("npm", "opencode-ai"), ("crates.io", "surrealdb"),
     ("Go", "github.com/diillson/chatcli"), ("npm", "@enclave-vm/core"), ("npm", "enclave-vm"),
     ("npm", "@opena2a/aim-sdk"), ("PyPI", "code-review-graph"), ("Packagist", "aimeos/aimeos"),
+    ("crates.io", "codewhale-tui"),
 )
 _EXTRA = frozenset((ecosystem, canonical_name(ecosystem, name)) for ecosystem, name in EXTRA_PACKAGES)
 #: The packages the reviewed rows of data/repo_advisory_sources.json name, which the lane keeps.

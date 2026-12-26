@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-26T04:17:42Z",
+  "last_updated": "2026-12-26T13:43:12Z",
   "aak_version": "0.7.16",
-  "rule_count": 862,
+  "rule_count": 863,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2835,7 +2835,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 287,
+      "rule_density": 288,
       "detection": [
         {
           "mode": "static",
@@ -5429,6 +5429,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-19202"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-TRANSPORT-SESSION-UNAUTH-001",
           "severity": "critical",
           "cve_references": [
@@ -5990,7 +6002,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 508,
+      "rule_density": 509,
       "detection": [
         {
           "mode": "static",
@@ -10770,6 +10782,18 @@
           "aicm_references": [
             "AIS-07",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-19202"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
             "STA-08"
           ]
         },

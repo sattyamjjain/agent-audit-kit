@@ -1,0 +1,96 @@
+[
+ {
+  "ghsa_id": "GHSA-2qr3-gwqx-23xc",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2qr3-gwqx-23xc",
+  "summary": "OAuth fetchGuard isBlockedAddress misses SIIT IPv4-translated (::ffff:0:0:0/96) and 6to4 (2002::/16) prefixes",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-12-26T07:16:11Z",
+  "updated_at": "2026-12-26T07:16:12Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 2.0.0, <= 2.20.0",
+    "patched_versions": "2.21.0"
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": "<= 1.0.9",
+    "patched_versions": "1.0.10"
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-server"
+    },
+    "vulnerable_version_range": "<= 1.0.9",
+    "patched_versions": "1.0.10"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-xxr8-v7rm-cqp9",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-xxr8-v7rm-cqp9",
+  "summary": "Inspector 2.20 \u4e0d\u53ef\u4fe1 MCP App iframe \u901a\u8fc7\u7126\u70b9\u52ab\u6301\u622a\u83b7\u5bbf\u4e3b\u673a\u5bc6\u952e\u5165\u5e76\u56de\u4f20",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-26T07:14:01Z",
+  "updated_at": "2026-12-26T07:14:02Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": "<= 1.0.9",
+    "patched_versions": "1.0.10"
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 2.0.0, <= 2.20.0",
+    "patched_versions": "2.21.0"
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-client"
+    },
+    "vulnerable_version_range": "<= 1.0.9",
+    "patched_versions": "1.0.10"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]
