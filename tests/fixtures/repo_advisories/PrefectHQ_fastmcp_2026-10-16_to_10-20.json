@@ -1,0 +1,667 @@
+[
+ {
+  "ghsa_id": "GHSA-7xgj-8392-5q4r",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-7xgj-8392-5q4r",
+  "summary": "Post-transform component authorization is skipped on direct calls",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-20T14:50:17Z",
+  "updated_at": "2026-10-20T14:50:17Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.0.0, < 3.4.10",
+    "patched_versions": "3.4.10",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.1.2",
+    "patched_versions": "4.1.2",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp-slim"
+    },
+    "vulnerable_version_range": ">= 3.0.0, < 3.4.10",
+    "patched_versions": "3.4.10",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp-slim"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.1.2",
+    "patched_versions": "4.1.2",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:N",
+    "score": 6.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-qvjc-pw7p-hvg5",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-qvjc-pw7p-hvg5",
+  "summary": "OpenAPI components forward undeclared header, cookie, and query arguments, letting clients override configured upstream credentials",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:37Z",
+  "updated_at": "2026-10-16T15:19:37Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": "< 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-vqqp-x5qm-5qp4",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-vqqp-x5qm-5qp4",
+  "summary": "fastmcp MCP client wrappers construct M2M OAuth providers without issuer binding \u2014 client secret redirectable to attacker-advertised authorization server",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-20T14:51:35Z",
+  "updated_at": "2026-10-20T14:51:36Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.1.2",
+    "patched_versions": "4.1.2",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp-slim"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.1.2",
+    "patched_versions": "4.1.2",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "score": 5.9
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-c3q8-4mcq-p7vg",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-c3q8-4mcq-p7vg",
+  "summary": "Hashed FastMCPApp tool calls bypass disable and allowlist visibility rules",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:28Z",
+  "updated_at": "2026-10-16T15:19:28Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.2.0, < 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-gpgx-58w2-xwwf",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-gpgx-58w2-xwwf",
+  "summary": "Remote code execution in FastMCP client when parsing a server-supplied tool output schema",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-10-16T18:05:54Z",
+  "updated_at": "2026-10-16T18:05:54Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 2.10.0, < 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-63pr-7fpf-v477",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-63pr-7fpf-v477",
+  "summary": "Component manager enable/disable routes skip the server auth provider when required_scopes is unset",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:30Z",
+  "updated_at": "2026-10-16T15:19:30Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": "< 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+    "score": 6.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-99xm-8q53-5c8p",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-99xm-8q53-5c8p",
+  "summary": "OpenAPI path parameters set to `..` reach other backend routes (incomplete fix for CVE-2026-32871)",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T17:38:00Z",
+  "updated_at": "2026-10-16T20:48:08Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.1.0",
+    "patched_versions": "4.1.0",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": "< 3.4.9",
+    "patched_versions": "3.4.9",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-pwp3-fpg3-p53c",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-pwp3-fpg3-p53c",
+  "summary": "Skill providers read a symlinked SKILL.md that points outside its skill folder",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-10-16T17:38:01Z",
+  "updated_at": "2026-10-16T20:48:09Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0b1, < 4.1.0",
+    "patched_versions": "4.1.0",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.0.0b1, < 3.4.9",
+    "patched_versions": "3.4.9",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6868-q46w-rmjv",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6868-q46w-rmjv",
+  "summary": "host_origin_protection is silently ignored on the SSE transport",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:34Z",
+  "updated_at": "2026-10-16T15:19:34Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.4.3, < 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-76mv-6cmh-q7fj",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-76mv-6cmh-q7fj",
+  "summary": "MultiAuth source confusion merges security state across independent authentication providers",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T17:38:02Z",
+  "updated_at": "2026-10-16T17:38:02Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0b1, < 4.1.0",
+    "patched_versions": "4.1.0",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-57vm-5fr9-3r5x",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-57vm-5fr9-3r5x",
+  "summary": "Incomplete fix for CVE-2025-64340: command injection in claude-code/gemini-cli installers via unsanitized --with deps, entrypoint, and env (Windows)",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:31Z",
+  "updated_at": "2026-10-16T15:19:31Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": "< 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-p8g9-xjch-9mxg",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-p8g9-xjch-9mxg",
+  "summary": "Unknown JWT key IDs each trigger a JWKS fetch in JWTVerifier, amplifying unauthenticated traffic to the identity provider",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-16T20:48:47Z",
+  "updated_at": "2026-10-16T20:48:47Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 2.6.0, < 3.4.9",
+    "patched_versions": "3.4.9",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.1.0",
+    "patched_versions": "4.1.0",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-2qh8-g8rv-3mx5",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-2qh8-g8rv-3mx5",
+  "summary": "Unbounded CIMD document cache and client store allow unauthenticated resource exhaustion in OAuthProxy",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-16T18:05:56Z",
+  "updated_at": "2026-10-16T18:05:56Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.0.0b2, < 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.0.0b4",
+    "patched_versions": "4.0.0b4",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-cg3c-5x66-h9cc",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-cg3c-5x66-h9cc",
+  "summary": "Attacker-controlled regex in RegexSearchTransform can block a FastMCP worker",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-18T14:41:22Z",
+  "updated_at": "2026-10-18T14:41:22Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.1.0, < 3.4.9",
+    "patched_versions": "3.4.9",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.1.1",
+    "patched_versions": "4.1.1",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp-slim"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.1.1",
+    "patched_versions": "4.1.1",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+    "score": 7.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-m2xc-hx3h-rjf6",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-m2xc-hx3h-rjf6",
+  "summary": "Sensitive Cookie header forwarded to third-party OpenAPI backends",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:33Z",
+  "updated_at": "2026-10-16T15:19:33Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 2.5.0, < 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:N/A:N",
+    "score": 6.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-mhwm-p596-p7q4",
+  "cve_id": null,
+  "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-mhwm-p596-p7q4",
+  "summary": "ToolInjectionMiddleware Bypasses Per-Tool Authorization",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-16T15:19:36Z",
+  "updated_at": "2026-10-16T15:19:36Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 3.0.0b1, < 3.4.8",
+    "patched_versions": "3.4.8",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "pip",
+     "name": "fastmcp"
+    },
+    "vulnerable_version_range": ">= 4.0.0a1, < 4.0.11",
+    "patched_versions": "4.0.11",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+    "score": 8.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]
