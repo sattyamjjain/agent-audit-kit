@@ -151,6 +151,10 @@ _CVE_RECORD_NOT_PUBLISHED = frozenset({
         154672, 154673, 154674, 154675, 154690, 154691, 154692, 154693, 154694, 154696, 154697, 154698,
         154700, 154713, 154714, 154715, 154716, 154717, 154777, 154778, 154779, 154780, 154781, 154782,
         154783, 154784, 154786, 154787, 154788, 154789, 154790, 154791, 154792, 154793, 154795)),
+    # n8n's three repository advisories of 10 Dec 2026 that name a CVE id (CHANGELOG.cves.md,
+    # 2026-12-26). NVD's API returned 0 records for each between 03:48 and 03:55 UTC on 2026-12-26,
+    # and CVE.org's API answered that the record does not exist at 03:58 UTC.
+    "CVE-2026-154447", "CVE-2026-154448", "CVE-2026-154449",
 })
 
 

@@ -1986,6 +1986,48 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-PASTEGUARD-CVE-2026-86998-001", "PasteGuard", "ghcr.io/sgasser/pasteguard",
         (0, 9, 2), "below 0.9.2", "Fixed in 0.9.2.", ("CVE-2026-86998",),
     ),
+    # --- 2026-12-26: two image pins the 24 Dec batch kept out ---
+    # one-mcp (burugo/one-mcp, Docker Hub `buru2020/one-mcp`, the image its README runs): `GET
+    # /api/mcp_market/installed` sits behind the login check alone, so any self-registered
+    # account reads the stored MCP services with their API keys, bearer tokens and passwords
+    # (CVE-2026-159135, CVSS 3.1 6.5, VulnCheck: through 1.0.13). Read on GitHub: v0.1.25, the
+    # first image tag, and v1.0.13, the newest, register the route without the admin check and
+    # return each service whole, `DefaultEnvsJSON` and `HeadersJSON` included. The fix,
+    # 905de3f8 of 23 December, is in no release, and `latest` was the v1.0.13 digest on
+    # 2026-12-26, so the floor is the next patch and `latest` is reported.
+    _ImagePin(
+        "AAK-MCP-ONEMCP-CVE-2026-159135-001", "one-mcp", "buru2020/one-mcp",
+        (1, 0, 14), "up to and including v1.0.13", "No fixed release yet.",
+        ("CVE-2026-159135",), floating_affected=True,
+    ),
+    # Google Agent Mesh (google/agentmesh), its images on GHCR. Google's five records give
+    # v0.1.0-rc.9 through v0.2.0, fixed in v0.3.0, each in another component. Read in the
+    # source at v0.1.0-rc.10 (the first image tag), v0.1.0, v0.1.1, v0.2.0 and v0.3.0, by the
+    # packages each `cmd/` binary imports: the node runs the Envoy ext_authz and ext_proc
+    # server that trusts a client's `X-Mesh-Mcp-Tool` header (CVE-2026-158226) and reads MCP
+    # bodies with `InspectJSONRPCMCPBody` (158227), and is the sidecar of 158228; the router
+    # reads MCP bodies with it from v0.2.0 alone (158227); the control plane serves
+    # the STS token exchange (158229, 158230). The console calls none of them. `latest` and `main` were
+    # a build of main after v0.4.0, and `stable` v0.4.0, on 2026-12-26; the other tags are
+    # commit hashes, which read as no release.
+    _ImagePin(
+        "AAK-MCP-AGENTMESH-CVE-2026-158226-001", "Agent Mesh node",
+        "ghcr.io/google/agentmesh-node",
+        (0, 3, 0), "below v0.3.0", "Fixed in v0.3.0.",
+        ("CVE-2026-158226", "CVE-2026-158227", "CVE-2026-158228"),
+    ),
+    _ImagePin(
+        "AAK-MCP-AGENTMESH-CVE-2026-158226-001", "Agent Mesh router",
+        "ghcr.io/google/agentmesh-router",
+        (0, 3, 0), "from v0.2.0 below v0.3.0", "Fixed in v0.3.0.",
+        ("CVE-2026-158227",), introduced=(0, 2, 0),
+    ),
+    _ImagePin(
+        "AAK-MCP-AGENTMESH-CVE-2026-158226-001", "Agent Mesh control plane",
+        "ghcr.io/google/agentmesh-control-plane",
+        (0, 3, 0), "below v0.3.0", "Fixed in v0.3.0.",
+        ("CVE-2026-158229", "CVE-2026-158230"),
+    ),
 )
 
 _MAX_FILE_BYTES = 2_000_000

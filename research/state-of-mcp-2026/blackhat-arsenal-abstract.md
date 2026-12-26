@@ -24,7 +24,7 @@ agent pipelines (SARIF output and compliance mappings).
 
 Skeleton of facts to draw from:
 - Static scanner for MCP agent configs and source (Python/TS/Rust taint analysis).
-- **856 rules** across 14 categories; OWASP MCP Top 10 (10/10) + Agentic Top 10 (10/10).
+- **862 rules** across 14 categories; OWASP MCP Top 10 (10/10) + Agentic Top 10 (10/10).
 - **Two properties hosted scanners cannot match:** (1) runs fully offline and
   deterministically — zero network calls in the default path, no LLM in the loop,
   the same input yields a byte-identical finding set (measured: 20/20 identical

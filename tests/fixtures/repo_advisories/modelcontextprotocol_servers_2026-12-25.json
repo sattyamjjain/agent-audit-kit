@@ -1,0 +1,34 @@
+[
+  {
+    "ghsa_id": "GHSA-wmqp-mjqx-wrvr",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-wmqp-mjqx-wrvr",
+    "summary": "git MCP server returns unsanitized git stderr on promisor lazy-fetch errors, leaking username-segment and query/fragment remote URL credentials",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-25T23:50:44Z",
+    "updated_at": "2026-12-25T23:50:44Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "<= 2026.12.18",
+        "patched_versions": "2026.12.25",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

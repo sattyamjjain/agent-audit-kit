@@ -4588,6 +4588,44 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-MEMSERVICE-CVE-2026-157283-001", "mcp-memory-service / mcp-memory-service-lite",
          ("mcp-memory-service", "mcp-memory-service-lite"), (13, 6, 0), fix_label="13.6.0",
          requires_version=True, ecosystem="py"),
+    # --- 2026-12-26: the records of #1615 and #1617, and two pins the 24 Dec batch kept out ---
+    # mcporter (npm, openclaw/mcporter): `mcporter serve --http` serves the configured MCP
+    # servers on /mcp with no Host or Origin check and no authentication, so a web page that
+    # rebinds its DNS name to the loopback address calls their tools (CVE-2026-159434, CVSS 3.1
+    # 6.8, VulnCheck: 0.11.0 below 0.20.1). Read in npm's tarballs: 0.10.2 has no `serve`;
+    # 0.11.0 (2026-05-14) adds `dist/serve.js` with `serveHttp`, which checks neither header;
+    # 0.20.0 does the same; 0.20.1 (2026-12-24) adds `bridgeRequestUrl`, which answers 403 to a
+    # Host or Origin outside the loopback names and `--allow-host`. `latest` is 0.20.1.
+    _Pin("AAK-MCP-MCPORTER-CVE-2026-159434-001", "mcporter", ("mcporter",),
+         (0, 20, 1), introduced=(0, 11, 0), fix_label="0.20.1 (affected from 0.11.0)",
+         requires_version=True, ecosystem="js"),
+    # MCP-for-Stata (PyPI `stata-mcp`, sepinetam/mcp-for-stata) on Windows names its batch file
+    # after the do-file and runs it through `cmd.exe` with `shell=True`, so a do-file path
+    # holding `&` runs a second command (CVE-2026-159269, CVSS 3.1 7.3, VulnDB: through
+    # 1.22.0). Read in PyPI's wheels: up to 1.13.25 the batch file is named after the time;
+    # 1.13.26 to 1.13.40 name it after the do-file but pass one quoted string; 1.13.41
+    # (2026-03-17) passes a list with `shell=True`, which `list2cmdline` leaves `&` unquoted
+    # in; 1.22.0 does the same in `_execute_windows` and `_execute_windows_with_monitors`;
+    # 1.23.0 (ac3b6f6a) names the file with a uuid4. The 1.19.0 floor above is another flaw's.
+    _Pin("AAK-MCP-STATA-CVE-2026-159269-001", "stata-mcp", ("stata-mcp",),
+         (1, 23, 0), introduced=(1, 13, 41), fix_label="1.23.0 (affected from 1.13.41)",
+         requires_version=True, ecosystem="py"),
+    # mcp-workspace (PyPI, MarcusJellinghaus/mcp-workspace): `normalize_path()` accepted an
+    # absolute path holding `..` or a symlink, so `read_file`, `save_file` and
+    # `delete_this_file` act outside the project (CVE-2026-158812, CVSS 3.1 7.8, VulnCheck:
+    # below 0.1.13). Read in PyPI's wheels: 0.1.2, the first release, to 0.1.12 test an
+    # absolute path with an unresolved `relative_to`; 0.1.13 (5e270c29) resolves it and
+    # rejects `..`. `latest` is 0.1.13.
+    _Pin("AAK-MCP-WORKSPACE-CVE-2026-158812-001", "mcp-workspace", ("mcp-workspace",),
+         (0, 1, 13), fix_label="0.1.13", requires_version=True, ecosystem="py"),
+    # code-review-graph (PyPI, tirth8205/code-review-graph): `get_review_context()` reads any
+    # file a `changed_files` entry names, by `..` or an absolute path (CVE-2026-158880, CVSS
+    # 3.1 6.5, VulnCheck: below 2.4.0). Read in PyPI's wheels: 1.2.0, the first release, joins
+    # the entry to the repository root unchecked, as 2.3.9 does; 2.4.0 (d5698790) adds
+    # `path_within_repo`. `latest` is 2.4.0.1.
+    _Pin("AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001", "code-review-graph",
+         ("code-review-graph",), (2, 4, 0), fix_label="2.4.0", requires_version=True,
+         ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

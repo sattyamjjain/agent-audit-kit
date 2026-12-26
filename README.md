@@ -11,11 +11,11 @@
   <a href="https://pypi.org/project/agent-audit-kit/"><img src="https://img.shields.io/pypi/v/agent-audit-kit.svg" alt="PyPI"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.9+-blue.svg" alt="Python 3.9+"></a>
   <a href="https://www.apache.org/licenses/LICENSE-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache-2.0"></a>
-  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-856%20(427%20detection%2C%20429%20version%20pins)-blue.svg" alt="Rules: 856 (427 detection rules, 429 per-CVE version pins)"></a>
+  <a href="#what-it-finds"><img src="https://img.shields.io/badge/rules-862%20(427%20detection%2C%20435%20version%20pins)-blue.svg" alt="Rules: 862 (427 detection rules, 435 per-CVE version pins)"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/sattyamjjain/agent-audit-kit"><img src="https://api.scorecard.dev/projects/github.com/sattyamjjain/agent-audit-kit/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/projects/17948"><img src="https://www.bestpractices.dev/projects/17948/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/research/state-of-mcp-2026/REPORT/#how-to-cite-this-report"><img src="https://img.shields.io/badge/cite-State_of_MCP_Security_2026_v2.1-informational.svg" alt="Cite the State of MCP Security 2026 report, version 2.1"></a>
-  <!-- fp-badge --><a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md"><img src="https://img.shields.io/badge/benign--slice%20535%20MCP%20configs-0%20HIGH%2FCRIT%20findings%2C%200%20false-brightgreen.svg" alt="Benign-slice false-positive measurement: 535 MCP configs scanned, no HIGH/CRITICAL finding to judge"></a><!-- /fp-badge -->
+  <!-- fp-badge --><a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/benchmarks/false_positive/RESULTS.md"><img src="https://img.shields.io/badge/benign--slice%20534%20MCP%20configs-0%20HIGH%2FCRIT%20findings%2C%200%20false-brightgreen.svg" alt="Benign-slice false-positive measurement: 534 MCP configs scanned, no HIGH/CRITICAL finding to judge"></a><!-- /fp-badge -->
 </p>
 
 <p align="center">
@@ -118,14 +118,14 @@ Code and Codex only.
 
 ## What it finds
 
-<!-- rule-count:total -->856<!-- /rule-count --> rules across 14 security categories: <!-- rule-count:detection -->427<!-- /rule-count --> detection rules and
-<!-- rule-count:pins -->429<!-- /rule-count --> per-CVE version pins, which report a release inside a CVE's affected range
+<!-- rule-count:total -->862<!-- /rule-count --> rules across 14 security categories: <!-- rule-count:detection -->427<!-- /rule-count --> detection rules and
+<!-- rule-count:pins -->435<!-- /rule-count --> per-CVE version pins, which report a release inside a CVE's affected range
 ([how a pin is counted](https://sattyamjjain.github.io/agent-audit-kit/docs/rules/#summary)).
 
 | Category | Rules | What it detects |
 |----------|:-----:|-----------------|
 | **MCP Configuration** | <!-- category-count:MCP_CONFIG -->83<!-- /category-count --> | Missing auth, wildcard CORS, `0.0.0.0` binds, SSRF, OAuth 2.1 and RFC 9728 gaps, auth middleware that checks only `/api/` while other routes stay open, a Docker MCP Gateway below 0.43.1, published beyond loopback or given the Docker socket, MCP Toolbox tools whose `authRequired` the server ignores |
-| **Supply Chain** | <!-- category-count:SUPPLY_CHAIN -->471<!-- /category-count --> | Unpinned packages, container images with no digest, typosquats, install scripts, and verified CVE version pins |
+| **Supply Chain** | <!-- category-count:SUPPLY_CHAIN -->477<!-- /category-count --> | Unpinned packages, container images with no digest, typosquats, install scripts, and verified CVE version pins |
 | **Tool Poisoning** | <!-- category-count:TOOL_POISONING -->43<!-- /category-count --> | Invisible Unicode, prompt injection in tool and parameter descriptions, rug pulls |
 | **Secret Exposure** | <!-- category-count:SECRET_EXPOSURE -->28<!-- /category-count --> | Provider keys, tokens in configs and env files, credentials in logs, server keys that fall back to a placeholder such as replace-me |
 | **Agent Config** | <!-- category-count:AGENT_CONFIG -->27<!-- /category-count --> | Permission escalation, auto-approve, headless trust in CI, an instruction file that launches `claude` with permission checks off, and instruction files that tell the agent to run a script from the repository |
@@ -233,10 +233,10 @@ flag or command) or `dynamic` (needs a running system, so out of scope).
 | ASI | Title | # rules | Detection |
 | --- | --- | --- | --- |
 | **ASI01** | Agent Goal Hijack | 27 | static, dynamic |
-| **ASI02** | Tool Misuse and Exploitation | 239 | static, opt-in, dynamic |
-| **ASI03** | Identity and Privilege Abuse | 284 | static, opt-in, dynamic |
-| **ASI04** | Agentic Supply Chain Vulnerabilities | 502 | static, opt-in, dynamic |
-| **ASI05** | Unexpected Code Execution (RCE) | 199 | static, opt-in, dynamic |
+| **ASI02** | Tool Misuse and Exploitation | 242 | static, opt-in, dynamic |
+| **ASI03** | Identity and Privilege Abuse | 287 | static, opt-in, dynamic |
+| **ASI04** | Agentic Supply Chain Vulnerabilities | 508 | static, opt-in, dynamic |
+| **ASI05** | Unexpected Code Execution (RCE) | 200 | static, opt-in, dynamic |
 | **ASI06** | Memory & Context Poisoning | 22 | static, gap, dynamic |
 | **ASI07** | Insecure Inter-Agent Communication | 43 | static, opt-in, dynamic |
 | **ASI08** | Cascading Failures | 25 | static, dynamic |
@@ -289,11 +289,11 @@ published malware, and `known_vulns` checks them against OSV's, NVD's and reposi
 `aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->13,045<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->13,080<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
-Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->296<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->856<!-- /rule-count --> rules
-(<!-- fix-recipe-coverage:pct -->34.6<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
+Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->300<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->862<!-- /rule-count --> rules
+(<!-- fix-recipe-coverage:pct -->34.8<!-- /fix-recipe-coverage -->%), applied by `agent-audit-kit fix`. A recipe
 ships only where the remediation is **deterministic and one-line**: exactly one
 correct edit, confirmable from the diff. [Why the rest stay
 advisory](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/fix.md#the-recipes).

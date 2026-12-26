@@ -63,8 +63,11 @@ def test_a_deployment_on_the_deleted_sam_images_draws_no_finding(tmp_path: Path)
 
 
 def test_no_image_pin_names_sam_or_agent_mesh() -> None:
+    """No pin names a SAM image or these two records. The `agentmesh-*` images have an image pin
+    since 2026-12-26, for Google's five records of December, which their tags below v0.3.0 do
+    carry (tests/test_cve_batch_2026_12_26.py)."""
     assert not any(
-        "google/sam" in pin.image or "google/agentmesh" in pin.image
+        "google/sam" in pin.image or set(pin.cves) & _SAM_CVES
         for pin in container_image_pins._PINS
     )
 

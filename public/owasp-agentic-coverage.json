@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-25T10:55:11Z",
+  "last_updated": "2026-12-26T04:17:42Z",
   "aak_version": "0.7.16",
-  "rule_count": 856,
+  "rule_count": 862,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -280,7 +280,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 239,
+      "rule_density": 242,
       "detection": [
         {
           "mode": "static",
@@ -670,6 +670,22 @@
           "aicm_references": [
             "DSP-17",
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-AGENTMESH-CVE-2026-158226-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-158226",
+            "CVE-2026-158227",
+            "CVE-2026-158228",
+            "CVE-2026-158229",
+            "CVE-2026-158230"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
             "STA-08"
           ]
         },
@@ -1093,6 +1109,18 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-158880"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -2212,6 +2240,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-WORKSPACE-CVE-2026-158812-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-158812"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-YTMCP-CVE-2026-75612-001",
           "severity": "high",
           "cve_references": [
@@ -2795,7 +2835,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 284,
+      "rule_density": 287,
       "detection": [
         {
           "mode": "static",
@@ -3451,6 +3491,22 @@
             "CVE-2026-108586"
           ],
           "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-AGENTMESH-CVE-2026-158226-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-158226",
+            "CVE-2026-158227",
+            "CVE-2026-158228",
+            "CVE-2026-158229",
+            "CVE-2026-158230"
+          ],
+          "aicm_references": [
+            "AIS-08",
             "IAM-01",
             "STA-08"
           ]
@@ -4448,6 +4504,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-MCPORTER-CVE-2026-159434-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-159434"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MEMPALACE-CVE-2026-155676-001",
           "severity": "medium",
           "cve_references": [
@@ -4907,6 +4975,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01"
+          ]
+        },
+        {
+          "id": "AAK-MCP-ONEMCP-CVE-2026-159135-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-159135"
+          ],
+          "aicm_references": [
+            "IAM-02",
+            "IAM-05",
+            "STA-08"
           ]
         },
         {
@@ -5910,7 +5990,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 502,
+      "rule_density": 508,
       "detection": [
         {
           "mode": "static",
@@ -6862,6 +6942,22 @@
           ]
         },
         {
+          "id": "AAK-MCP-AGENTMESH-CVE-2026-158226-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-158226",
+            "CVE-2026-158227",
+            "CVE-2026-158228",
+            "CVE-2026-158229",
+            "CVE-2026-158230"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-AGENTSCOPE-CVE-2026-123022-001",
           "severity": "high",
           "cve_references": [
@@ -7653,6 +7749,18 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-158880"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -9165,6 +9273,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-MCPORTER-CVE-2026-159434-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-159434"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MCPUSE-CVE-2026-140133-001",
           "severity": "high",
           "cve_references": [
@@ -9787,6 +9907,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01"
+          ]
+        },
+        {
+          "id": "AAK-MCP-ONEMCP-CVE-2026-159135-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-159135"
+          ],
+          "aicm_references": [
+            "IAM-02",
+            "IAM-05",
+            "STA-08"
           ]
         },
         {
@@ -10467,6 +10599,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-STATA-CVE-2026-159269-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-159269"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-STATA-CVE-2026-47708-001",
           "severity": "high",
           "cve_references": [
@@ -10856,6 +11000,18 @@
           ],
           "aicm_references": [
             "I&S-04",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-WORKSPACE-CVE-2026-158812-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-158812"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -11652,7 +11808,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 199,
+      "rule_density": 200,
       "detection": [
         {
           "mode": "static",
@@ -13350,6 +13506,18 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-STATA-CVE-2026-159269-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-159269"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "I&S-04",
             "STA-08"
           ]
         },

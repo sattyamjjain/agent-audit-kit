@@ -72,6 +72,12 @@ JOINED = {TOOLBOX: "MCP Toolbox's version pin", LITELLM_TOKEN: f"`{LITELLM_PIN}`
 JOINED_RULE = {TOOLBOX: TOOLBOX_PIN, LITELLM_TOKEN: LITELLM_PIN, A2A_IBM: A2A_PIN, _cve(11918): FLOOR_PIN,
                _cve(77825): FLOOR_PIN}
 NOT_REPORTED = (*AGENT_MESH, ONE_MCP, PLANNOTATOR)
+#: The rules of 26 Dec that pin records this section left to the feed or did not report
+#: (tests/test_cve_batch_2026_12_26.py): Agent Mesh's and one-mcp's images, mcp-workspace and
+#: code-review-graph.
+PINNED_ON_26_DEC = frozenset({"AAK-MCP-AGENTMESH-CVE-2026-158226-001", "AAK-MCP-ONEMCP-CVE-2026-159135-001",
+                              "AAK-MCP-WORKSPACE-CVE-2026-158812-001",
+                              "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001"})
 NVD_RECORDS = (*CONTEXTFORGE, MONGODB, DEEPTUTOR_CORS, *AGENT_MESH, TOOLBOX, WORKSPACE, REVIEW_GRAPH, ROUTER,
                AIMEOS_MCP, AIMEOS_SESSIONS, ONE_MCP, PLANNOTATOR, N8N_HEADERS, *CF_SEPTEMBER)
 #: What the watcher keeps of those records: its text filter and the pin tables' names pass every
@@ -192,6 +198,7 @@ def test_after_aak_update(tmp_path: Path, name: str, text: str, named: dict[str,
 
 
 def test_nothing_reports_agent_mesh_one_mcp_or_plannotator(tmp_path: Path) -> None:
+    """Nothing but the image pins of 26 Dec, which report the two images."""
     _update()
     for n, (name, text) in enumerate((
             ("docker-compose.yml", "services:\n  n:\n    image: ghcr.io/google/agentmesh-node:v0.2.0\n"),
@@ -199,7 +206,8 @@ def test_nothing_reports_agent_mesh_one_mcp_or_plannotator(tmp_path: Path) -> No
             _npm("@plannotator/opencode", "0.28.20"))):
         (tmp_path / str(n)).mkdir()
         root = _write(tmp_path / str(n), name, text)
-        found = {i for f in run_scan(project_root=root).findings for i in evidence_ids(f.evidence)}
+        found = {i for f in run_scan(project_root=root).findings if f.rule_id not in PINNED_ON_26_DEC
+                 for i in evidence_ids(f.evidence)}
         assert not found & set(NOT_REPORTED), (name, text)
 
 
@@ -296,7 +304,8 @@ def test_no_rule_names_the_other_records() -> None:
     for ident in (*NVD_RECORDS, LITELLM_SSO, *N8N_DEC_23):
         if ident in JOINED:
             continue
-        assert not [r for r in RULES.values() if ident in (*r.cve_references, *r.incident_references)], ident
+        assert not [r for r in RULES.values() if ident in (*r.cve_references, *r.incident_references)
+                    and r.rule_id not in PINNED_ON_26_DEC], ident
 
 
 # ---- the watcher ----------------------------------------------------------------------------

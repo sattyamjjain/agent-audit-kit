@@ -16671,23 +16671,6 @@
       "skipped": []
     },
     {
-      "commit": "6b12d11625cbec3b6773e076cb3d136464fa90e5",
-      "files": [
-        {
-          "bytes": 457,
-          "client": "gemini-cli",
-          "git_sha": "6cc1edf2c5940b0bc54074fdebcf9fe1f40b987e",
-          "kind": "instructions",
-          "path": "GEMINI.md",
-          "sha256": "1e074d3119c4b8bd02b18809d11e49a54f50cd00d22e5958d4ed5a9ce7b854a7"
-        }
-      ],
-      "matched": 1,
-      "name_with_owner": "tirth8205/code-review-graph",
-      "repo": "tirth8205/code-review-graph",
-      "skipped": []
-    },
-    {
       "commit": "7937be360bcb8239d89e420850843f81313fc07b",
       "files": [],
       "matched": 0,
