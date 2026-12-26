@@ -1,0 +1,1769 @@
+[
+  {
+    "ghsa_id": "GHSA-hvrx-jc5j-pg3w",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-hvrx-jc5j-pg3w",
+    "summary": "Improper Authorization in Source Control Push Allows Cross-Project Workflow and Credential Deletion",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-02T12:35:25Z",
+    "updated_at": "2026-09-02T12:35:25Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.76",
+        "patched_versions": ">= 1.123.76"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.38.2",
+        "patched_versions": ">= 2.38.2"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.37.7",
+        "patched_versions": ">= 2.37.7"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N",
+        "score": 5.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-fm93-2x43-6676",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-fm93-2x43-6676",
+    "summary": "Git Node File Sandbox Escape via Relative Remote URL Base-Directory Mismatch",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-02T12:35:37Z",
+    "updated_at": "2026-09-02T12:35:37Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.76",
+        "patched_versions": ">= 1.123.76"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.38.2",
+        "patched_versions": ">= 2.38.2"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.37.7",
+        "patched_versions": ">= 2.37.7"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:L/SI:N/SA:N",
+        "score": 5.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-fmmv-p585-7c8x",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-fmmv-p585-7c8x",
+    "summary": "Community Package Install Validation Bypass via PubSub in Queue Mode Deployments",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:22:44Z",
+    "updated_at": "2026-09-16T08:22:44Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:A/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.5
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4wf3-rgqr-xcp3",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-4wf3-rgqr-xcp3",
+    "summary": "SQL Injection in Oracle Database Node Delete Table Drop Operation",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:07Z",
+    "updated_at": "2026-09-16T08:23:07Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:H/SA:H",
+        "score": 7.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-7gjv-rcf8-x5qc",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-7gjv-rcf8-x5qc",
+    "summary": "Duplicate Node IDs Bypass Workflow Credential Tamper Guard, Exposing Credentials to a Shared Workflow Editor",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:12Z",
+    "updated_at": "2026-09-16T08:23:12Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:H/SA:H",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-xrqg-3xcp-h45x",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-xrqg-3xcp-h45x",
+    "summary": "Supabase Node Filters (String) Mode Allows PostgREST Filter Injection",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:16Z",
+    "updated_at": "2026-09-16T08:23:16Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:H",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-597w-c3jh-g8fg",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-597w-c3jh-g8fg",
+    "summary": "Path Traversal in Signed Resume URL Generation Enables Cross-Project Approval Forgery",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:19Z",
+    "updated_at": "2026-09-16T08:23:19Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N",
+        "score": 7.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9rhv-fhr8-7q5r",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-9rhv-fhr8-7q5r",
+    "summary": "Inline Agent Node-Tool Introspection Decrypts Any Instance Credential Without Ownership Check",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:22Z",
+    "updated_at": "2026-09-16T08:23:22Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N",
+        "score": 8.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-w24g-6454-7w7f",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-w24g-6454-7w7f",
+    "summary": "NoSQL Injection in MongoDB Chat Memory Node Allows Unauthenticated Cross-Session Chat History Disclosure",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:26Z",
+    "updated_at": "2026-09-16T08:23:26Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:L/SA:L",
+        "score": 7.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-7gvh-q9w3-wqqx",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-7gvh-q9w3-wqqx",
+    "summary": "Credential Test Endpoint Resolves Project-Scoped Variables from Attacker-Controlled Project ID",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:30Z",
+    "updated_at": "2026-09-16T08:23:30Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:L/SI:N/SA:N",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-rx55-8qhx-4hwx",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-rx55-8qhx-4hwx",
+    "summary": "Dynamic Credentials Authorize Endpoint Leaks Session Token to Attacker-Controlled Resolver",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:33Z",
+    "updated_at": "2026-09-16T08:23:33Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:L/SA:N",
+        "score": 8.5
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-gx6g-2hm7-c4xf",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-gx6g-2hm7-c4xf",
+    "summary": "Wekan and Baserow Credentials Leak Account Password to Unvalidated Host via preAuthentication Hook",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:37Z",
+    "updated_at": "2026-09-16T08:23:37Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:L/SA:N",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-rqch-9jrh-cr8w",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-rqch-9jrh-cr8w",
+    "summary": "Path Traversal and Query Injection via the Supabase Node Table Name",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:40Z",
+    "updated_at": "2026-09-16T08:23:40Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:H/SA:H",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-89p4-6h98-c7xm",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-89p4-6h98-c7xm",
+    "summary": "Path Traversal in the n8n Node Redirects Public API Calls to Unintended Resources",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-16T08:23:44Z",
+    "updated_at": "2026-09-16T08:23:44Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N/E:P",
+        "score": 8.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-hwv9-jhc7-f7c4",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-hwv9-jhc7-f7c4",
+    "summary": "Missing Webhook Signature Verification in Webflow Trigger Node Allows Forged Event Injection",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-16T08:24:08Z",
+    "updated_at": "2026-09-17T08:10:43Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": "1.123.80"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
+        "score": 6.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-c2wp-6fgc-xjq4",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-c2wp-6fgc-xjq4",
+    "summary": "Stored DOM XSS via Resource Locator Dropdown Link Handling",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-16T08:24:20Z",
+    "updated_at": "2026-09-16T08:24:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.80",
+        "patched_versions": ">= 1.123.80"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:A/VC:H/VI:L/VA:N/SC:L/SI:L/SA:N",
+        "score": 6.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5pg9-2vqx-r6jm",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-5pg9-2vqx-r6jm",
+    "summary": "Unescaped Parameter Interpolation into Third-Party Query Languages Enables Filter Bypass and Bulk Data Disclosure",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-16T08:24:24Z",
+    "updated_at": "2026-09-16T08:24:24Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:N/SA:N",
+        "score": 6.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-342v-gmh6-738j",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-342v-gmh6-738j",
+    "summary": "Approval Bypass in the Send and Wait Node's Approve Within Chat Mode",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-16T08:24:29Z",
+    "updated_at": "2026-09-16T08:24:29Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.40.1",
+        "patched_versions": ">= 2.40.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.39.6",
+        "patched_versions": ">= 2.39.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3qcw-p65v-c7vq",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-3qcw-p65v-c7vq",
+    "summary": "Unauthenticated Unbounded OAuth Client Persistence via the Authorize Endpoint",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:09Z",
+    "updated_at": "2026-09-30T08:35:09Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+        "score": 8.2
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-29xw-66fq-4xc3",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-29xw-66fq-4xc3",
+    "summary": "Stored XSS via Same-Origin Blob URL in the Binary-Data File Preview",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:14Z",
+    "updated_at": "2026-09-30T08:35:14Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:A/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        "score": 7.2
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-r6g9-5cpp-ppwr",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-r6g9-5cpp-ppwr",
+    "summary": "Shared-Workflow Credential Check Misses Nested and Tool Inline Sub-Workflows",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:17Z",
+    "updated_at": "2026-09-30T08:35:17Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:L/VA:N/SC:H/SI:H/SA:N",
+        "score": 7.2
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5qpp-pqww-h7fp",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-5qpp-pqww-h7fp",
+    "summary": "SQL Injection in the Microsoft SQL Node via Expression Interpolation into the Query Field",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:19Z",
+    "updated_at": "2026-09-30T08:35:19Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:H/SA:L",
+        "score": 7.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-x25p-9mr6-cwgp",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-x25p-9mr6-cwgp",
+    "summary": "Shared-Workflow Credential Check Misses Agent Node Parameter Credentials",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:21Z",
+    "updated_at": "2026-09-30T08:35:21Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:L/VA:N/SC:H/SI:H/SA:L",
+        "score": 7.2
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-728h-pmr2-7cgh",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-728h-pmr2-7cgh",
+    "summary": "Send-and-Wait HMAC Bypass Allows Unauthenticated Approval of Waiting Executions",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:24Z",
+    "updated_at": "2026-09-30T08:35:24Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:H/SI:H/SA:N",
+        "score": 7.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-866p-xg8v-g2q7",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-866p-xg8v-g2q7",
+    "summary": "Execute Sub-workflow Inline JSON Allows Member to Spoof Workflow Identity for Credential Authorization, Static Data, and Error-Workflow Dispatch",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:28Z",
+    "updated_at": "2026-09-30T15:10:40Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-x8wx-g24x-3549",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-x8wx-g24x-3549",
+    "summary": "Code Execution in the Git Node Log Operation via Unneutralized Repository Configuration",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:30Z",
+    "updated_at": "2026-09-30T08:35:30Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.7
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-x5cw-hm7v-q7mj",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-x5cw-hm7v-q7mj",
+    "summary": "n8n Chat Trigger Stored XSS via customCss Parameter on Hosted-Chat Page",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:32Z",
+    "updated_at": "2026-10-06T11:44:45Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N",
+        "score": 7.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-p3pg-xw4f-m72c",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-p3pg-xw4f-m72c",
+    "summary": "Cross-User Agent Chat Resume Allows Hijacking Another User's Pending Tool Approval",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:35Z",
+    "updated_at": "2026-09-30T08:35:35Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.0",
+        "patched_versions": ">= 2.42.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:L/VA:L/SC:L/SI:L/SA:N",
+        "score": 6.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4c7j-qff5-r9cx",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-4c7j-qff5-r9cx",
+    "summary": "Unauthenticated Cross-Project Workflow Execution via Webhook Path-Only Resolution",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-30T08:35:37Z",
+    "updated_at": "2026-09-30T08:35:37Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3p2g-2wpm-8h3g",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-3p2g-2wpm-8h3g",
+    "summary": "Prototype Pollution in the AI Workflow Builder Connection Merge",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-30T08:38:00Z",
+    "updated_at": "2026-09-30T08:38:00Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+        "score": 6.0
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2r5r-xgvc-rj4p",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-2r5r-xgvc-rj4p",
+    "summary": "Cross-Project Agent Ownership Transfer via Client-Supplied Agent ID",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-30T08:38:07Z",
+    "updated_at": "2026-09-30T08:38:07Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:H/VA:L/SC:L/SI:L/SA:N",
+        "score": 6.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-fvv4-gmv9-xqf5",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-fvv4-gmv9-xqf5",
+    "summary": "Prototype Pollution in Workflow History Compaction Causes Denial of Service ",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-14T09:34:48Z",
+    "updated_at": "2026-10-14T09:34:48Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-mp7q-23hg-35cf",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-mp7q-23hg-35cf",
+    "summary": "Webhook Responses Without the Sandbox Policy Allow Stored Cross-Site Scripting",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-14T09:35:01Z",
+    "updated_at": "2026-10-14T09:35:01Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:A/VC:H/VI:H/VA:N/SC:L/SI:L/SA:N",
+        "score": 8.4
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-m7gv-mpg5-7c9v",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-m7gv-mpg5-7c9v",
+    "summary": "Read/Write Files Node Glob Pattern Causes Unbounded Event-Loop Block",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-14T09:36:05Z",
+    "updated_at": "2026-10-14T09:36:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-43v8-hjhm-chjp",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-43v8-hjhm-chjp",
+    "summary": "Chat Hub: chat-only users can register tool types the product already tries to sandbox",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:43:15Z",
+    "updated_at": "2026-10-14T09:43:15Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+        "score": 5.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3c3p-5959-3ghr",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-3c3p-5959-3ghr",
+    "summary": "Unauthenticated Slack Token Exfiltration and Full-Response SSRF via the Slack Trigger Webhook",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:43:23Z",
+    "updated_at": "2026-10-14T09:43:23Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-cwm2-vhf5-27q9",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-cwm2-vhf5-27q9",
+    "summary": "Local Gateway Deep-Link Connect Silently Re-pairs to Attacker-Controlled Instance",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:43:30Z",
+    "updated_at": "2026-10-14T09:43:30Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:L/VA:N/SC:L/SI:L/SA:N",
+        "score": 5.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-v9cx-v88r-42vw",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-v9cx-v88r-42vw",
+    "summary": "Credential Permission Check Skips Nodes Whose Default Parameters Are Omitted",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:43:43Z",
+    "updated_at": "2026-10-14T09:43:43Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:H/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:H/SI:L/SA:N",
+        "score": 5.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-8crx-5h96-q72q",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-8crx-5h96-q72q",
+    "summary": "Execute Sub-workflow `source: url` / `source: localFile` Bypasses Shared-Workflow Credential Guard",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:43:53Z",
+    "updated_at": "2026-10-14T09:43:53Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:N/VA:N/SC:H/SI:L/SA:N",
+        "score": 5.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-8vrr-mgc5-jg55",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-8vrr-mgc5-jg55",
+    "summary": "Credential Permission Check Skips Inline Sub-Workflow Nodes With a Non-Boolean Disabled Value",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:44:07Z",
+    "updated_at": "2026-10-14T09:44:07Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:H/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:H/SI:L/SA:N",
+        "score": 5.1
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-mgpr-56r4-5c67",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-mgpr-56r4-5c67",
+    "summary": "OData $filter Injection in Microsoft Outlook and SharePoint v1 Nodes",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-14T09:44:47Z",
+    "updated_at": "2026-10-14T09:44:47Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.85",
+        "patched_versions": ">= 1.123.85"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:N/VA:N/SC:H/SI:H/SA:N",
+        "score": 5.3
+      }
+    }
+  }
+]
