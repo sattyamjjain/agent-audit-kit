@@ -502,6 +502,7 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-MCP-ONEMCP-CVE-2026-159135-001": ["IAM-05", "IAM-02", "STA-08"],
     "AAK-MCP-AGENTMESH-CVE-2026-158226-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-STRANDSTOOLS-CVE-2026-137930-001": ["DSP-17", "STA-08"],
     "AAK-MCP-POWERSHELL-CVE-2026-137184-001": ["DSP-17", "STA-08"],
     "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-140426-001": ["IAM-01", "STA-08"],
@@ -36802,6 +36803,47 @@ _r(
         "name the Go module `github.com/google/agentmesh` and no package, so `aak update` "
         "adds nothing for them, and a go.mod requiring the module is not read. The rule "
         "reads the tag, not which components run or how they are configured."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001",
+    "toolbox-core from 0.4.0 below 1.2.0: one cached Google ID token is sent to every audience, so one service receives a token minted for another",
+    "toolbox-core (PyPI `toolbox-core`, googleapis/mcp-toolbox-sdk-python) is the Python client "
+    "for Google's MCP Toolbox. Its `auth_methods` helpers fetch a Google ID token for the "
+    "audience the caller names and keep it in one module-level cache that does not record the "
+    "audience, so in a process that signs in to two services the second receives the token "
+    "minted for the first. Whoever runs or reads the second service can replay that token to "
+    "the first until it expires (CVE-2026-19202, CVSS 4.0 9.1, no CVSS 3 score, CWE-524, "
+    "Google: through 1.1.0). Read and run from PyPI's wheels with google-auth stubbed: 0.3.0 "
+    "takes no audience; 0.4.0 adds the argument and returns the first audience's token for the "
+    "second, as 1.0.0 and 1.1.0 do; 1.2.0 (PR 675) keys the cache by audience.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `toolbox-core` to 1.2.0 or later and pin it. Until then, sign in to one audience "
+    "per process.",
+    sarif_name="ToolboxCoreIdTokenCacheCrossAudience",
+    cve_references=["CVE-2026-19202"],
+    owasp_mcp_references=["MCP01:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-TOKEN-06"],
+    limitations=(
+        "Reports PyPI `toolbox-core` from 0.4.0 below 1.2.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
+        "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. "
+        "`latest` was 1.4.1 on 2026-12-26, fixed, so a reference that states no version is "
+        "not reported. The record lists every release up to 1.1.0; those below 0.4.0 take no "
+        "audience and are not reported. It reads the version, not whether the application "
+        "uses the Google ID token helpers or signs in to more than one audience, without "
+        "which the flaw is not reachable. `toolbox-langchain`, `toolbox-llamaindex` and "
+        "`toolbox-adk` depend on this package, and an affected copy they bring in is reported "
+        "only from a lockfile that lists it. The record names the project and no package, so "
+        "`aak update` adds nothing for it. A file over 2 MB, or a lockfile over 32 MiB, is not "
+        "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
+        "or an MCP config (an MCP server more than 62) is still judged, and reported without "
+        "a line; a lockfile entry keeps its line at any depth."
     ),
 )
 

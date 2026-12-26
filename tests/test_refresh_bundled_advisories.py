@@ -167,6 +167,7 @@ def _written(path: Path) -> dict[str, Any]:
         ("npm", "@opena2a/aim-sdk", "EXTRA_PACKAGES"),
         ("PyPI", "code_review_graph", "EXTRA_PACKAGES"),   # named by the 24 Dec order, CVE-2026-158880
         ("Packagist", "Aimeos/Aimeos", "EXTRA_PACKAGES"),   # named by the 24 Dec order, CVE-2026-158882
+        ("crates.io", "codewhale-tui", "EXTRA_PACKAGES"),   # the crate deepseek-tui became
         ("npm", "@circleci/mcp-server-circleci", "mcp (AGENT_LANE_TOKENS)"),
         ("npm", "@enclave-vm/ast", None),   # another package of agentfront/enclave, which no reviewed row maps
         ("PyPI", "requests", None),

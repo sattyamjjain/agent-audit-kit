@@ -20,6 +20,54 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (e, unreleased): 3 records, 2 filed as #1673 and #1674, 1 the watcher has not filed, 1 pinned by a new rule, 2 left to the advisory feed, 1 new rule
+
+The watcher filed the MCP Inspector's two advisories of 26 December at 13:03 UTC that day. The third
+record is of 22 September, past the watcher's 7-day window: a dry run over 119 days printed it, and
+the bundled feed does not report it. NVD's record, read from NVD's API at 12:30 UTC on 2026-12-26,
+is saved unedited under tests/fixtures/nvd_cna, and the two advisories, as GitHub's API returned
+them that day and trimmed, under tests/fixtures/repo_advisories. Each claim is measured in
+tests/test_cve_batch_2026_12_26_toolbox_core.py, which also runs the watcher offline on these
+records: with this section it files none. None is in CISA's KEV catalog.
+
+### CVE-2026-19202 (not filed): pinned by a new rule
+
+**MCP Toolbox's Python client sends one cached Google ID token to every audience.** Google's record
+(CVSS 4.0 9.1, no CVSS 3 score, CWE-524; published 2026-09-22 at 22:17 UTC) names the product
+`mcp-toolbox-sdk-python` through 1.1.0 and, in its text, the toolbox-core package. The token helpers
+in `auth_methods` keep one module-level token and do not record its audience, so a process that
+signs in to two services sends the second the token minted for the first, and whoever runs the
+second can replay it. Read and run from PyPI's wheels on 2026-12-26, with google-auth stubbed: 0.3.0
+takes no audience; 0.4.0, published 2025-07-18, adds the argument and returns the first audience's
+token for the second, as 0.5.0, 1.0.0 and 1.1.0 do; 1.2.0, published 2026-07-09, keys the cache by
+audience (PR 675), and so does 1.4.1, the latest. AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001 (CRITICAL)
+reports PyPI `toolbox-core` from 0.4.0 below 1.2.0; the record's releases below 0.4.0 are a stated
+limitation. It reads the version, not whether the application signs in to more than one audience.
+The record names no package, so `aak update` adds nothing for it, measured. npm's `toolbox-core`,
+unpublished in 2023, is another project's.
+
+### GHSA-xxr8-v7rm-cqp9 (#1674) and GHSA-2qr3-gwqx-23xc (#1673): left to the advisory feed
+
+**The MCP Inspector published two advisories on 2026-12-26, at 07:14 and 07:16 UTC, with no CVE id
+and no score.** The first, rated medium: an untrusted MCP App's iframe takes the keyboard focus from
+a dialog the Inspector shows over it, reads what the user types there and returns it through a tool
+call. The second, rated low: the OAuth fetch guard does not decode the IPv4 address inside a SIIT or
+a 6to4 IPv6 address, so a malicious server's metadata URL can reach a link-local or cloud metadata
+address on a network that routes them. Both name `@modelcontextprotocol/inspector` up to 1.0.9 and
+from 2.0.0 to 2.20.0, fixed in 1.0.10 and 2.21.0, both published that day. For the second, npm's
+tarballs agree: 1.0.10 and 2.21.0 test the 6to4 prefix, 1.0.9 and 2.20.0 do not; the first is taken
+from the advisory. The bundled feed this change rebuilds reads both through the repository's row, so
+AAK-KNOWN-VULN-001 names both on 1.0.9 and 2.20.0, in one finding at MEDIUM, the higher of their
+labels, and neither on 1.0.10 or 2.21.0, measured. The advisories also name
+`@modelcontextprotocol/inspector-client` and `@modelcontextprotocol/inspector-server`, which the row
+does not read. No pin: the feed reports both.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-19202 | 9.1 (4.0) | `toolbox-core` (PyPI) | **New pin** `AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001` (CRITICAL): from 0.4.0 below 1.2.0, the releases that return one audience's token for another, run from the wheels; the record lists every release up to 1.1.0. Nothing maps NVD's entry. | not filed |
+| GHSA-xxr8-v7rm-cqp9 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` at MEDIUM, the advisory's label, up to 1.0.9 and from 2.0.0 to 2.20.0; not on 1.0.10 or 2.21.0, measured. | #1674 |
+| GHSA-2qr3-gwqx-23xc | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` names it up to 1.0.9 and from 2.0.0 to 2.20.0, in one finding with the advisory above, at MEDIUM; not on 1.0.10 or 2.21.0, measured. | #1673 |
+
 ## 2026-12-26 (d, unreleased): 112 records the watcher has not filed, 112 left to the advisory feed
 
 Dry runs of the watcher on `main` (197feff4f) from 10:56 to 11:10 and from 11:10 to 11:25 UTC on

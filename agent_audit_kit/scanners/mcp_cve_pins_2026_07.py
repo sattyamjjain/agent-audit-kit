@@ -4626,6 +4626,15 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001", "code-review-graph",
          ("code-review-graph",), (2, 4, 0), fix_label="2.4.0", requires_version=True,
          ecosystem="py"),
+    # toolbox-core (PyPI, googleapis/mcp-toolbox-sdk-python): the Google ID token helpers keep
+    # one module-level token whatever the audience, so a process that signs in to two services
+    # sends the second the token minted for the first (CVE-2026-19202, CVSS 4.0 9.1, Google:
+    # through 1.1.0, `lessThanOrEqual`). Run from PyPI's wheels: 0.3.0 takes no audience; 0.4.0
+    # adds the argument and reuses the token, as 1.1.0 does; 1.2.0 (2026-07-09, PR 675) keys
+    # the cache by audience. `latest` is 1.4.1.
+    _Pin("AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001", "toolbox-core", ("toolbox-core",),
+         (1, 2, 0), introduced=(0, 4, 0), fix_label="1.2.0 (affected from 0.4.0)",
+         requires_version=True, ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
