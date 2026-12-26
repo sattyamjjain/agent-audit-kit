@@ -1,0 +1,41 @@
+[
+  {
+    "ghsa_id": "GHSA-w5h5-479w-p5hx",
+    "cve_id": "CVE-2026-93355",
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-w5h5-479w-p5hx",
+    "summary": "JWT and SSO email fallback can sign in as another user when the IdP lets users choose their email address",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-11-24T00:15:37Z",
+    "updated_at": "2026-11-24T00:15:37Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": ">= 1.109.0, <1.111.0",
+        "patched_versions": "1.111.0"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "<1.108.34",
+        "patched_versions": "1.108.34"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        "score": 7.6
+      }
+    }
+  }
+]

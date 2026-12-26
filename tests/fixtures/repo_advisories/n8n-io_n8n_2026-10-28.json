@@ -1,0 +1,449 @@
+[
+  {
+    "ghsa_id": "GHSA-2x68-96jw-5r6c",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-2x68-96jw-5r6c",
+    "summary": "SQL Injection via Metadata Filter Key in the Vector Store (OracleDB) Node",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:48:57Z",
+    "updated_at": "2026-10-29T08:44:02Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.44.1",
+        "patched_versions": ">= 2.44.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.5",
+        "patched_versions": ">= 2.43.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:N/VA:N/SC:H/SI:N/SA:N",
+        "score": 4.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9p7v-45m2-wxgj",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-9p7v-45m2-wxgj",
+    "summary": "Deprecated Code Nodes Allow Code Execution in the n8n Main Process",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-28T08:47:05Z",
+    "updated_at": "2026-10-28T08:47:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.43.3",
+        "patched_versions": ">= 2.43.3"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.6",
+        "patched_versions": ">= 2.42.6"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 8.7
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-mx4r-96jx-v278",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-mx4r-96jx-v278",
+    "summary": "Asana Trigger: Unauthenticated Request Can Reset Webhook Verification Secret",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:48:49Z",
+    "updated_at": "2026-10-28T08:48:49Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.38.0",
+        "patched_versions": ">= 2.38.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:L/SC:N/SI:L/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4v22-g448-h4rg",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-4v22-g448-h4rg",
+    "summary": "MongoDB Node Update Operations Can Modify Unintended Documents",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:48:23Z",
+    "updated_at": "2026-10-28T08:48:23Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.89",
+        "patched_versions": ">= 1.123.89"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.46.1",
+        "patched_versions": ">= 2.46.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.45.5",
+        "patched_versions": ">= 2.45.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:N/VA:N/SC:N/SI:H/SA:H",
+        "score": 5.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-f2cw-9483-7vcp",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-f2cw-9483-7vcp",
+    "summary": "Insecure GraphicsMagick Configuration",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-10-28T08:47:32Z",
+    "updated_at": "2026-10-28T10:19:55Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.89",
+        "patched_versions": ">= 1.123.89"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.46.1",
+        "patched_versions": ">= 2.46.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.45.5",
+        "patched_versions": ">= 2.45.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.7
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-426f-xmcv-g8pg",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-426f-xmcv-g8pg",
+    "summary": "OAuth Account Hijack in the End-User Credential Connect Flow via Unauthenticated Callback",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:48:31Z",
+    "updated_at": "2026-10-28T08:48:31Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.46.1",
+        "patched_versions": ">= 2.46.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.45.5",
+        "patched_versions": ">= 2.45.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:A/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N",
+        "score": 4.8
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-prmc-fg87-r4gh",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-prmc-fg87-r4gh",
+    "summary": "Credential-Using Nodes Forward Authentication Headers on Cross-Origin Redirects",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:49:03Z",
+    "updated_at": "2026-10-28T08:49:03Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.46.1",
+        "patched_versions": ">= 2.46.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.45.5",
+        "patched_versions": ">= 2.45.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-pwj5-wwm6-g83j",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-pwj5-wwm6-g83j",
+    "summary": "Chat Trigger Embedded Chat Does Not Enforce n8n User Auth on All Requests",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:48:14Z",
+    "updated_at": "2026-10-28T08:48:14Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.89",
+        "patched_versions": ">= 1.123.89"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.46.1",
+        "patched_versions": ">= 2.46.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.45.5",
+        "patched_versions": ">= 2.45.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:L/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-jmcg-c7p5-q69g",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-jmcg-c7p5-q69g",
+    "summary": "NocoDB Node Sends Its API Token to Attacker-Chosen Hosts When Downloading Attachments",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-28T08:49:08Z",
+    "updated_at": "2026-10-28T08:49:08Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.89",
+        "patched_versions": ">= 1.123.89"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.46.1",
+        "patched_versions": ">= 2.46.1"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.45.5",
+        "patched_versions": ">= 2.45.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.0.1",
+        "patched_versions": ">= 3.0.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "score": 6.3
+      }
+    }
+  }
+]

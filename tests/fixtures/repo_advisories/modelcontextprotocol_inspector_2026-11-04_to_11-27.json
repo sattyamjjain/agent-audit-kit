@@ -1,0 +1,337 @@
+[
+  {
+    "ghsa_id": "GHSA-v2gx-m79c-pvxj",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-v2gx-m79c-pvxj",
+    "summary": "OAuth destination guard does not recognize the NAT64 well-known prefix (64:ff9b::/96), letting a malicious MCP server reach cloud metadata on NAT64/DNS64 egress",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-11-27T10:08:17Z",
+    "updated_at": "2026-11-27T10:08:18Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.16.0",
+        "patched_versions": "2.17.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": "<= 1.0.6",
+        "patched_versions": "1.0.7"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector-server"
+        },
+        "vulnerable_version_range": "<= 1.0.6",
+        "patched_versions": "1.0.7"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "score": 3.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3xgv-mvj6-g78r",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-3xgv-mvj6-g78r",
+    "summary": "A malicious MCP server can crash the Inspector backend via an unbounded long-lived (GET event-stream) read, bypassing the GHSA-9w48 cap",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-18T09:29:59Z",
+    "updated_at": "2026-11-18T09:29:59Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.7.0, <= 2.15.0",
+        "patched_versions": "2.16.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": "<= 1.0.5",
+        "patched_versions": "1.0.6"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector-server"
+        },
+        "vulnerable_version_range": "<= 1.0.5",
+        "patched_versions": "1.0.6"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-fvg8-f358-w2c8",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-fvg8-f358-w2c8",
+    "summary": "[fetchGuard.ts] CWE-918: Server-Side Request Forgery (SSRF)",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-11-12T01:33:28Z",
+    "updated_at": "2026-11-12T01:33:28Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.14.0",
+        "patched_versions": "2.15.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": "<= 1.0.4",
+        "patched_versions": "1.0.5"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector-server"
+        },
+        "vulnerable_version_range": "<= 1.0.4",
+        "patched_versions": "1.0.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N",
+        "score": 3.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-pp85-586h-2m95",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-pp85-586h-2m95",
+    "summary": "server.json import: declared environment-variable defaults change what the reviewed command runs (NODE_OPTIONS, npm_config_registry), outside the 2.14 launch preview",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-11-12T01:33:39Z",
+    "updated_at": "2026-11-12T01:33:39Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": "= 2.14.0",
+        "patched_versions": "2.15.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5572-x678-xmv8",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-5572-x678-xmv8",
+    "summary": "[paths.ts] CWE-863 Authorization Bypass",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-12T01:33:54Z",
+    "updated_at": "2026-11-12T01:33:54Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.10.0, <= 2.14.0",
+        "patched_versions": "2.15.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:H/I:L/A:N",
+        "score": 5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9w48-x22j-rrm7",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-9w48-x22j-rrm7",
+    "summary": "A malicious MCP server can crash the Inspector proxy and all its sessions via an unbounded POST SSE response",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-12T01:34:05Z",
+    "updated_at": "2026-11-12T01:34:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.14.0",
+        "patched_versions": "2.15.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-h9j8-vj8g-v3gg",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-h9j8-vj8g-v3gg",
+    "summary": "MCP App escapes its CSP by navigating its own frame",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-05T00:28:41Z",
+    "updated_at": "2026-11-05T00:28:42Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.13.0",
+        "patched_versions": "2.14.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+        "score": 6.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-rwv7-mh2c-ff2p",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-rwv7-mh2c-ff2p",
+    "summary": "Unvalidated runtimeArguments and identifier in server.json import & unvalidated URL scheme in web ElicitationUrlModalBody",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-05T00:29:00Z",
+    "updated_at": "2026-11-05T00:29:01Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.13.0",
+        "patched_versions": "2.14.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2fw8-7jmw-r937",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2fw8-7jmw-r937",
+    "summary": "MCP Inspector can stall on a malicious tool output schema regex.",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-04T23:44:10Z",
+    "updated_at": "2026-11-04T23:44:11Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.13.0",
+        "patched_versions": "2.14.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": "<= 1.0.3",
+        "patched_versions": "1.0.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]
