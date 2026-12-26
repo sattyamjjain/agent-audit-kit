@@ -62,6 +62,13 @@ What it does:
    package names its GHSA id or its CVE. LiteLLM published 27 advisories between 16
    and 18 Dec 2026 with no CVE id on any, which neither source above carried. Without
    a token it makes no call and keeps the list the file already has, and says so.
+   For an advisory with a CVE id whose ranges the feed starts at a release line it
+   infers (`advisory_feed.release_line_record`), it reads NVD's record of the CVE
+   (`nvd_feed.fetch_record`, one request each, paced as the NVD read is, with
+   `--nvd-days 0` too), and a lower start the record states for the repository wins
+   (`nvd_feed.repo_record_ranges`): n8n's CVE-2026-130167 starts its `< 3.2.2` range
+   at 2.49.0, where the inferred line was 3.0.0. On 2026-12-26 that was 65 of the 751
+   advisories the rows' repositories had published, all but one n8n's.
 5. Writes the file in the cached form (`entries`, `nvd`, `launch`, `repo_advisories`)
    that `advisory_feed.parse_feed` reads, one entry a line so a refresh reviews as a
    diff, with `generated_at`, a `source` naming the lane rule and the date, and
@@ -99,12 +106,12 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Callable, Iterable, Iterator, NamedTuple
+from typing import Any, Callable, Iterable, Iterator, Mapping, NamedTuple, Sequence
 
 # The checkout's own package, not whatever an editable install points at.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agent_audit_kit import advisory_feed, malicious_feed, nvd_feed  # noqa: E402
-from agent_audit_kit.malicious_feed import canonical_name  # noqa: E402
+from agent_audit_kit.malicious_feed import Range, canonical_name  # noqa: E402
 
 Opener = Callable[..., Any]
 
@@ -340,15 +347,49 @@ def _next_page(link: object) -> str | None:
     return found.group(1) if parts.scheme == "https" and parts.netloc == "api.github.com" else None
 
 
+def nvd_record_ranges(
+    *, api_key: str | None = None, opener: Opener | None = None, sleep: Callable[[float], None] | None = None
+) -> Callable[[str, str], dict[str, list[Range]]]:
+    """A reader of the ranges NVD's record of a CVE states for a repository, by
+    ecosystem (`nvd_feed.fetch_record`, `nvd_feed.repo_record_ranges`), pausing between
+    two reads as NVD asks; nothing for a CVE NVD holds no record of.
+
+    Raises (from the reader):
+        RefreshError: NVD could not be read: an entry built without the record could
+            start a range too high and ship as complete.
+    """
+    reads = 0
+
+    def read(cve: str, repo: str) -> dict[str, list[Range]]:
+        nonlocal reads
+        if reads:
+            (sleep or nvd_feed._default_sleep)(nvd_feed._request_interval(api_key))
+        reads += 1
+        try:
+            record = nvd_feed.fetch_record(cve, api_key=api_key, opener=opener, sleep=sleep)
+        except nvd_feed.NvdUpdateError as exc:
+            raise RefreshError(f"NVD's record of {cve}: {exc}") from exc
+        return nvd_feed.repo_record_ranges(record, repo, advisory_feed.ADVISORY_ECOSYSTEMS) if record else {}
+
+    return read
+
+
 def fetch_repo_advisories(
-    sources: Iterable[advisory_feed.RepoSource], token: str, *, opener: Opener | None = None
+    sources: Iterable[advisory_feed.RepoSource],
+    token: str,
+    *,
+    opener: Opener | None = None,
+    record_ranges: Callable[[str, str], Mapping[str, Sequence[Range]]] | None = None,
 ) -> list[dict[str, Any]]:
     """Every published advisory of each repository the rows name, converted to feed
-    entries for the packages the rows list (`advisory_feed.repo_advisory_entries`).
+    entries for the packages the rows list (`advisory_feed.repo_advisory_entries`), with
+    `record_ranges(cve, repo)` read for each advisory whose ranges start at a line the
+    feed infers (`advisory_feed.release_line_record`).
 
     Raises:
         RefreshError: A page could not be read or parsed, or a repository has more
             than `REPO_MAX_PAGES` pages: a bundle missing some would ship as complete.
+            `record_ranges` raises it too.
     """
     rows = tuple(sources)
     open_url = opener or urllib.request.urlopen
@@ -377,7 +418,9 @@ def fetch_repo_advisories(
             if not isinstance(page, list):
                 raise RefreshError(f"{repo}'s advisories: not a list")
             for advisory in page:
-                out.extend(advisory_feed.repo_advisory_entries(advisory, repo, rows))
+                cve = advisory_feed.release_line_record(advisory, repo, rows) if record_ranges else None
+                record = record_ranges(cve, repo) if record_ranges and cve else None
+                out.extend(advisory_feed.repo_advisory_entries(advisory, repo, rows, record))
             url = _next_page(link)
     return out
 
@@ -454,7 +497,9 @@ def refresh_bundled(
     sources = advisory_feed.load_repo_sources(repo_sources)
     if github_token:
         say(f"Reading the security advisories of {len({row.repo for row in sources})} repositories on GitHub...")
-        collector.repo = fetch_repo_advisories(sources, github_token, opener=repo_opener)
+        collector.repo = fetch_repo_advisories(
+            sources, github_token, opener=repo_opener,
+            record_ranges=nvd_record_ranges(api_key=nvd_api_key, opener=nvd_opener))
         repo_note = (f"the security advisories the repositories of data/repo_advisory_sources.json published for "
                      f"the packages it lists, read from GitHub's REST API on {now:%Y-%m-%d}, where neither OSV nor "
                      "NVD names the advisory")

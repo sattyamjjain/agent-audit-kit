@@ -928,6 +928,61 @@ def record_packages(vuln: dict[str, Any], rows: Iterable[MapRow]) -> list[tuple[
     return [found[key] for key in sorted(found)]
 
 
+def repo_record_ranges(vuln: dict[str, Any], repo: str, ecosystems: Iterable[str]) -> dict[str, list[Range]]:
+    """The ranges one NVD record's CNA data states for the GitHub repository `repo`
+    ("owner/name"), read on each of `ecosystems`' orders (`cna_ranges`): from the
+    affected entries whose vendor and product are the repository's owner and name, as
+    GitHub's CNA writes them for an advisory a repository publishes (n8n's CVE-2026-130167:
+    vendor `n8n-io`, product `n8n`, `>= 2.49.0, < 3.2.2`). Nothing for a rejected record,
+    and nothing in an ecosystem whose versions cannot be read.
+    `advisory_feed.repo_advisory_entries` reads them as its `record`."""
+    inner = vuln.get("cve")
+    cve: dict[str, Any] = inner if isinstance(inner, dict) else vuln
+    if str(cve.get("vulnStatus") or "").strip().lower() == "rejected":
+        return {}
+    owner, _slash, name = repo.partition("/")
+    out: dict[str, list[Range]] = {}
+    for affected in _cna_data(cve):
+        vendor, product = affected.get("vendor"), affected.get("product")
+        if not (isinstance(vendor, str) and isinstance(product, str)
+                and vendor.strip().casefold() == owner.casefold() and product.strip().casefold() == name.casefold()):
+            continue
+        for ecosystem in ecosystems:
+            read = cna_ranges(affected, ecosystem)
+            if read is not None and read[0]:
+                out.setdefault(ecosystem, []).extend(read[0])
+    return out
+
+
+def fetch_record(
+    cve: str,
+    *,
+    api_key: str | None = None,
+    opener: Opener | None = None,
+    sleep: Callable[[float], None] | None = None,
+    timeout: float = TIMEOUT,
+) -> dict[str, Any] | None:
+    """NVD's record of one CVE (the `cve` object of its API's answer to `cveId`), or None
+    when NVD holds none. Retried as a page of `iter_pages` is; the caller paces a run of
+    them (`_request_interval`).
+
+    Raises:
+        NvdUpdateError: NVD could not be read after `ATTEMPTS` tries, or answered with
+            something that is not a JSON object.
+    """
+    from agent_audit_kit import __version__
+
+    headers = {"User-Agent": f"agent-audit-kit/{__version__}"}
+    if api_key:
+        headers["apiKey"] = api_key
+    page = _get_json({"cveId": cve}, headers, opener or _default_opener(), sleep or _default_sleep, timeout)
+    for vuln in _dicts(page.get("vulnerabilities")):
+        inner = vuln.get("cve")
+        if isinstance(inner, dict) and inner.get("id") == cve:
+            return inner
+    return None
+
+
 def _count_unmapped(data: list[dict[str, Any]], tally: Tally, github: bool = False) -> None:
     pairs = set()
     for affected in data:
@@ -2060,6 +2115,7 @@ __all__ = [
     "cna_ranges",
     "comparator_ranges",
     "fetch",
+    "fetch_record",
     "github_repo",
     "iter_pages",
     "load_launch_map",
@@ -2074,6 +2130,7 @@ __all__ = [
     "record_entries",
     "record_packages",
     "registry_cache_path",
+    "repo_record_ranges",
     "stamp",
     "write_registry_cache",
 ]

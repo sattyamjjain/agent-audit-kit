@@ -298,6 +298,61 @@ def test_a_failed_nvd_read_writes_nothing(feed: Path) -> None:
     assert feed.read_bytes() == before
 
 
+class _GitHubPage:
+    def __init__(self, body: bytes) -> None:
+        self._body, self.headers = body, {"Link": ""}
+
+    def read(self, _size: int = -1) -> bytes:
+        return self._body
+
+    def __enter__(self) -> _GitHubPage:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        return None
+
+
+@pytest.mark.usefixtures("no_network")
+def test_with_a_token_the_rebuild_reads_the_records_of_guessed_starts_even_at_nvd_days_0(feed: Path) -> None:
+    """n8n's `< 3.2.2` for CVE-2026-130167 is read from 3.0.0 without its record, and from the
+    record's 2.49.0 with it; NVD is asked for that record and CVE-2026-130166's, nothing else."""
+    n8n_page = (REPO / "tests" / "fixtures" / "repo_advisories" / "n8n-io_n8n_2026-11-13_and_12-10.json").read_bytes()
+    asked: list[str] = []
+
+    def github(request: urllib.request.Request, timeout: float | None = None) -> _GitHubPage:
+        return _GitHubPage(n8n_page if "/repos/n8n-io/n8n/" in request.full_url else b"[]")
+
+    def nvd(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        asked.append(request.full_url)
+        cve = request.full_url.rsplit("cveId=", 1)[1]
+        return io.BytesIO((NVD_FIXTURES / f"{cve}.json").read_bytes())
+
+    out = script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=nvd, nvd_days=0, now=NOW,
+                                 github_token="t0", repo_opener=github)
+    assert asked == [f"{script.nvd_feed.NVD_API}?cveId=CVE-2026-130167", f"{script.nvd_feed.NVD_API}?cveId=CVE-2026-130166"]
+    ranges = {e["id"]: e["ranges"] for e in _written(feed)["repo_advisories"]}
+    assert ranges["GHSA-q8rc-7m84-mfvj"][2] == {"introduced": "2.49.0", "fixed": "3.2.2"}
+    assert ranges["GHSA-m7qq-gm3x-v79g"][1] == {"introduced": "2.0.0-rc.0", "fixed": "2.14.0"}
+    assert (out.repo, out.repo_note) == (10, "read")
+
+
+@pytest.mark.usefixtures("no_network")
+def test_a_record_nvd_cannot_serve_writes_nothing(feed: Path) -> None:
+    n8n_page = (REPO / "tests" / "fixtures" / "repo_advisories" / "n8n-io_n8n_2026-11-13_and_12-10.json").read_bytes()
+
+    def github(request: urllib.request.Request, timeout: float | None = None) -> _GitHubPage:
+        return _GitHubPage(n8n_page if "/repos/n8n-io/n8n/" in request.full_url else b"[]")
+
+    def down(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        raise OSError("NVD is down")
+
+    before = feed.read_bytes()
+    with pytest.raises(script.RefreshError, match="^NVD's record of CVE-2026-130167: OSError: NVD is down"):
+        script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=down, nvd_days=0, now=NOW,
+                               github_token="t0", repo_opener=github)
+    assert feed.read_bytes() == before
+
+
 @pytest.mark.usefixtures("no_network")
 def test_the_maintainers_own_cache_is_untouched(feed: Path) -> None:
     """The downloads and the malicious-release copy `refresh` writes go to a

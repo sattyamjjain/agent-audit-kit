@@ -166,14 +166,26 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   plain npm releases: 0 name the same releases as GitHub's copy as read, 94 by line. Of the other eight,
   three have an end in n8n's text that GitHub's copy does not (GHSA-cw9w-vv67-hf73, GHSA-65xw-2v52-jhxc,
   GHSA-xwx6-jjhv-84p8), and in five GitHub starts the 2.17 line at 2.17.0 where this reads 2.0.0. GitHub
-  also starts n8n's 2.x line at 2.0.0-rc.0, so this reading leaves out 2.0.0's five pre-releases. An
-  advisory that lists no fix on a line keeps that line reported: GHSA-73vr-6rfj-jg48 gives only
-  `< 2.50.19` for npm, so 1.123.112 stays reported for it. When the majors differ the later range starts
-  at the next major: n8n's `< 3.2.2` after `< 2.48.3` (CVE-2026-130167) starts at 3.0.0, while
-  CVE.org's record starts it at 2.49.0 and npm has no 3.x release, so 2.49.0 to 2.50.20 has no finding
-  for it. Where a CVE record states a floor below the one this reading infers, the record's range is
-  to win; that fix is its own PR, and until it lands this case reads from 3.0.0
-  ([why](../decisions/2026-12-26-feed-follows-a-cve-record-s-lower-explicit-floor.md)).
+  also starts n8n's 2.x line at 2.0.0-rc.0, which this reading alone leaves out (2.0.0's five
+  pre-releases). An advisory that lists no fix on a line keeps that line reported: GHSA-73vr-6rfj-jg48
+  gives only `< 2.50.19` for npm, so 1.123.112 stays reported for it. When the majors differ the later
+  range starts at the next major: n8n's `< 3.2.2` after `< 2.48.3` (CVE-2026-130167) reads from 3.0.0
+  alone, and npm has no 3.x release.
+- A start that reading guesses gives way to a lower one the advisory's CVE record states
+  ([why](../decisions/2026-12-26-feed-follows-a-cve-record-s-lower-explicit-floor.md)). For each
+  advisory with a CVE id whose start it guesses (`advisory_feed.release_line_record`), the refresh reads
+  NVD's copy of the record, one request each, with `--nvd-days 0` too, and a failed read fails the
+  refresh. From the record's entries whose vendor and product are the repository's owner and name
+  (`nvd_feed.repo_record_ranges`), a range takes the lowest start one gives for the same end, compared on
+  the registry's order. A start of `0` or one at or above the guess changes nothing, and nor does any
+  record for an advisory naming two packages in one registry: the record names the repository, not a
+  package. So a bundle the refresh builds reads CVE-2026-130167 from 2.49.0 and reports `n8n` 2.49.0 to
+  2.50.20, and starts CVE-2026-130166's 2.x range at 2.0.0-rc.0. Measured on 26 Dec over the 751
+  advisories the rows' repositories had published: 65 asked for a record and 27 moved, all n8n's, 26 of
+  them to 2.0.0-rc.0. Two of the 27 are repository entries in the bundle; OSV's copies of the other 25
+  already start at 2.0.0-rc.0, and a scan reads those. The watcher reads repository advisories without
+  the record, so its `pin floor stale` check can miss a floor that only the record's lower start runs
+  past.
 - 20 of n8n's 260 npm advisories write constraints the reader cannot parse (`< 1.123.22, >= 2.0.0 < 2.9.3`,
   `<1.123.17, <2.5.2`) and add nothing; GitHub-reviewed copies of all 20 were in the bundle on 24 Dec.
 - A finding names the GHSA id and the repository: `GHSA-6g5v-v6mm-qqfv (advisory on
