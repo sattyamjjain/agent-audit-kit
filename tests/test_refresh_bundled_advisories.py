@@ -23,7 +23,10 @@ from typing import Any
 
 import pytest
 
+from _feed_parts import advisories
 from agent_audit_kit import advisory_feed, malicious_feed
+from agent_audit_kit.engine import run_scan
+from agent_audit_kit.scanners.known_vulns import evidence_ids
 
 REPO = Path(__file__).resolve().parent.parent
 FROZEN = REPO / "tests" / "fixtures" / "feeds" / "advisories-frozen.json"
@@ -175,6 +178,7 @@ def _written(path: Path) -> dict[str, Any]:
         ("npm", "flowise-components", "AGENT_PACKAGES"),
         ("Maven", "org.apache.camel:camel-spring-ai-tools", "AGENT_PACKAGES"),
         ("Packagist", "Neuron-Core/neuron-ai", "AGENT_PACKAGES"),
+        ("npm", "supergateway", "AGENT_PACKAGES"),   # an MCP gateway; NVD alone publishes its one record
         ("PyPI", "chromadb", None),   # a vector store: `aak update` reads it
         ("Go", "github.com/coder/coder/v2", None),   # a general tool with an MCP mode
         ("npm", "@circleci/mcp-server-circleci", "mcp (AGENT_LANE_TOKENS)"),
@@ -258,6 +262,56 @@ def test_nvd_entries_outside_the_lane_are_dropped(feed: Path) -> None:
     assert [e["id"] for e in written["launch"]] == ["CVE-2026-62863"]
     assert len(requests) == 1 and requests[0].startswith(script.nvd_feed.NVD_API)
     assert "modified 2026-11-06 to 2026-12-06" in written["source"]
+
+
+#: VulnCheck's record of Supergateway's crash, as NVD's API returned it on 2026-12-26: from 4.2.0 to 4.2.2 a
+#: session id such as `toString` crashed the stdio-to-SSE gateway. OSV has no record for the package.
+SUPERGATEWAY = "CVE-2026-131857"
+
+
+def _supergateway_nvd(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+    return io.BytesIO((NVD_FIXTURES / f"{SUPERGATEWAY}.json").read_bytes())
+
+
+def _named(root: Path) -> dict[str, str]:
+    """Each id AAK-KNOWN-VULN-001 names in a scan of `root`, at the level its finding gives the advisory."""
+    return {ident: level.value for f in run_scan(project_root=root, rules=["AAK-KNOWN-VULN-001"]).findings
+            for text, level in advisories(f) for ident in evidence_ids(text)}
+
+
+@pytest.mark.usefixtures("no_network")
+def test_a_refresh_that_reads_nvd_bundles_an_admitted_name_s_nvd_only_record(
+        feed: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The lane admits `supergateway` through AGENT_PACKAGES, so a refresh that reads NVD keeps VulnCheck's entry,
+    and AAK-KNOWN-VULN-001 reports 4.2.0 and 4.2.2 at HIGH and nothing on 4.1.0 or 4.2.3."""
+    (vuln,) = json.loads((NVD_FIXTURES / f"{SUPERGATEWAY}.json").read_text(encoding="utf-8"))["vulnerabilities"]
+    assert [(d["packageURL"], d["versions"]) for a in vuln["cve"]["affected"] for d in a["affectedData"]] == [
+        ("pkg:npm/supergateway",
+         [{"version": "4.2.0", "lessThanOrEqual": "4.2.2", "versionType": "semver", "status": "affected"}])]
+    script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=_supergateway_nvd, nvd_days=30, now=NOW)
+    (entry,) = [e for e in _written(feed)["nvd"] if e["name"] == "supergateway"]
+    assert (entry["id"], entry["ecosystem"], entry["ranges"], entry["severity"]) == (
+        SUPERGATEWAY, "npm", [{"introduced": "4.2.0", "last_affected": "4.2.2"}], "HIGH")
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", feed)
+    for version, level in (("4.1.0", None), ("4.2.0", "high"), ("4.2.2", "high"), ("4.2.3", None)):
+        root = tmp_path / version
+        root.mkdir()
+        (root / "package.json").write_text(
+            json.dumps({"name": "demo", "version": "1.0.0", "dependencies": {"supergateway": version}}), encoding="utf-8")
+        assert _named(root).get(SUPERGATEWAY) == level, version
+
+
+@pytest.mark.usefixtures("no_network")
+def test_at_nvd_days_0_an_admitted_name_gets_no_nvd_only_record(feed: Path) -> None:
+    """`--nvd-days 0` carries the NVD half over from the previous copy, which never held the name, and reads no
+    NVD window, so a record only NVD publishes waits for the next refresh that reads NVD: the release cut's."""
+
+    def refuse(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        raise AssertionError(f"--nvd-days 0 read NVD: {request.full_url}")
+
+    script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=refuse, nvd_days=0, now=NOW)
+    written = _written(feed)
+    assert written["nvd"] and not [e for key in ("entries", "nvd") for e in written[key] if e["name"] == "supergateway"]
 
 
 @pytest.mark.usefixtures("no_network")

@@ -282,8 +282,12 @@ Rules and traps:
 - It admits the agent lane's names, the packages the pin tables name, the scopes and packages listed in
   `EXTRA_SCOPES`, `EXTRA_PACKAGES` and `AGENT_PACKAGES` of `scripts/refresh_bundled_advisories.py`, and
   every KEV-listed entry. The lane reads names, so an agent, MCP or LLM package whose name holds no lane
-  token (`langgraph`, `rmcp`) is missing until `AGENT_PACKAGES` lists it. A general tool with an MCP mode,
-  a vector store or a machine-learning library is left to `aak update`. A package an order names must be admitted, or the PR says why it already is.
+  token (`langgraph`, `rmcp`) is missing until `AGENT_PACKAGES` lists it. A name added there gets only its
+  OSV entries from a rebuild with `--nvd-days 0`, which carries the NVD half over from the previous copy:
+  its NVD-only records (VulnCheck's CVE-2026-131857 for `supergateway`) arrive at the next refresh that
+  reads NVD, the release cut's. A general tool with an MCP mode, a vector store or a machine-learning
+  library is left to `aak update`; SiYuan's Go kernel module is also too big, at 228 OSV entries and about
+  93 KB of the budget. A package an order names must be admitted, or the PR says why it already is.
 - Its budget is 2,500,000 bytes (`BUNDLED_ADVISORY_MAX_BYTES`). Past that only HIGH and CRITICAL stay,
   KEV entries first, and the PR says so. On 12 Dec it was 1,890,565 bytes.
 - Each release refresh must carry the malware and GHSA entries the work order names that today show only

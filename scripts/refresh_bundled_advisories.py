@@ -158,7 +158,9 @@ EXTRA_PACKAGES = (
 #: Found on 26 Dec 2026 in OSV's exports three ways: beside a package the lane admits in
 #: one advisory (Flowise's `flowise-components`), by an advisory text that speaks of MCP,
 #: agents or LLMs, and by a list of well-known names. Each had a live advisory the bundle
-#: left out. A general tool with an MCP or chat mode (coder, kubeshark, glances), a vector
+#: left out. The same day the stdio-to-SSE gateway `supergateway` came from a parked CVE
+#: record that only NVD publishes, so a rebuild at `--nvd-days 0` cannot bundle it yet.
+#: A general tool with an MCP or chat mode (coder, kubeshark, glances), a vector
 #: store or a machine-learning library (chromadb, milvus, ray, bentoml) stays out: `aak
 #: update` reads those, and `BUNDLED_ADVISORY_MAX_BYTES` bounds what the wheel carries.
 AGENT_PACKAGES: dict[str, tuple[str, ...]] = {
@@ -171,7 +173,7 @@ AGENT_PACKAGES: dict[str, tuple[str, ...]] = {
         "@utcp/http", "ai", "automagik-genie", "browser-use", "clawdbot", "engramx", "flowise-components",
         "flowise-embed", "flowise-ui", "hyperterse", "kozou", "langsmith", "mem0ai", "moltbot",
         "n8n-nodes-base", "n8n-workflow", "obsidian-local-rest-api", "omniroute", "open-websearch",
-        "open-webui", "openclaude", "openlore", "paperclipai", "taskflow-ai",
+        "open-webui", "openclaude", "openlore", "paperclipai", "supergateway", "taskflow-ai",
     ),
     "PyPI": (
         "ag2", "agentos-taskweaver", "agixt", "agno", "aider-chat", "arize-phoenix", "autogen", "backpropagate",
