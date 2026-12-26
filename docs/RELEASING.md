@@ -37,8 +37,10 @@ next planned cut. The policy users read is in
   `GITHUB_TOKEN` set (`GITHUB_TOKEN=$(gh auth token) make bundled-feeds`): the
   advisory refresh then reads the security advisories the repositories in
   `agent_audit_kit/data/repo_advisory_sources.json` publish, the file's
-  `repo_advisories` list; without a token it keeps the list the file has and
-  says so. If the
+  `repo_advisories` list, plus NVD's record of each such advisory's CVE whose
+  range start the feed would guess (65 requests on 2026-12-26, one every six
+  seconds without `NVD_API_KEY`, with `--nvd-days 0` too); without a token it
+  keeps the list the file has and says so. If the
   malicious-feed step prints a `REVIEW` line (its lane cap held packages back),
   run it again until it does not, or `checked_at` stays where it was. Then
   `make bundled-feeds-check`: it fails when any of the three files is more than 2

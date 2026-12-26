@@ -458,10 +458,17 @@ def test_nothing_else_reports_the_two_images(tmp_path: Path) -> None:
 
 @pytest.fixture
 def repo_bundled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A bundled feed holding only what the n8n and servers rows read from the saved pages."""
+    """A bundled feed holding only what the n8n and servers rows read from the saved pages, with
+    the saved CVE record of each advisory whose start the feed would otherwise guess, as the
+    refresh reads them (`advisory_feed.release_line_record`)."""
     rows = advisory_feed.load_repo_sources()
+
+    def record(advisory: dict[str, Any], repo: str) -> dict[str, list[Any]] | None:
+        cve = advisory_feed.release_line_record(advisory, repo, rows)
+        return nvd_feed.repo_record_ranges(_nvd(cve), repo, advisory_feed.ADVISORY_ECOSYSTEMS) if cve else None
+
     entries = [e for repo, name in (("n8n-io/n8n", N8N_PAGE), ("modelcontextprotocol/servers", GIT_PAGE))
-               for a in _page(name) for e in advisory_feed.repo_advisory_entries(a, repo, rows)]
+               for a in _page(name) for e in advisory_feed.repo_advisory_entries(a, repo, rows, record(a, repo))]
     path = tmp_path / "feed" / "advisories.json"
     path.parent.mkdir()
     path.write_text(json.dumps({"generated_at": "2026-12-26T06:00:00Z", "source": "test", "entries": [], "nvd": [],
@@ -501,15 +508,18 @@ def test_the_canned_pages() -> None:
                 "GHSA-892g-7hjg-m9qv": "medium", "GHSA-3gj2-h35g-8228": "medium"}),
     ("2.48.3", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(154447): "high",
                 _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium", "GHSA-3gj2-h35g-8228": "medium"}),
-    # CVE.org gives CVE-2026-130167 2.49.0 below 3.2.2; the advisory's `< 3.2.2` is read from 3.0.0.
-    ("2.49.0", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(154447): "high",
-                _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium", "GHSA-3gj2-h35g-8228": "medium"}),
-    ("2.50.1", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(154447): "high",
-                _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium", "GHSA-3gj2-h35g-8228": "medium"}),
-    ("2.50.8", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(154447): "high",
-                _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium"}),
-    ("2.50.9", {}),
-    ("2.50.20", {}),
+    # The record of CVE-2026-130167 starts the advisory's `< 3.2.2` at 2.49.0, which the
+    # release-line reading alone would start at 3.0.0 (tests/test_repo_advisory_record_floor.py).
+    ("2.49.0", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(130167): "high",
+                _cve(154447): "high", _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium",
+                "GHSA-3gj2-h35g-8228": "medium"}),
+    ("2.50.1", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(130167): "high",
+                _cve(154447): "high", _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium",
+                "GHSA-3gj2-h35g-8228": "medium"}),
+    ("2.50.8", {"GHSA-wmc2-39vm-5q69": "high", "GHSA-fjj8-gr6h-jqvj": "medium", _cve(130167): "high",
+                _cve(154447): "high", _cve(154448): "medium", "GHSA-892g-7hjg-m9qv": "medium"}),
+    ("2.50.9", {_cve(130167): "high"}),
+    ("2.50.20", {_cve(130167): "high"}),
 ])
 def test_n8n_s_ten_advisories(tmp_path: Path, repo_bundled: Path, version: str, named: dict[str, str]) -> None:
     root = _write(tmp_path, *_npm("n8n", version))

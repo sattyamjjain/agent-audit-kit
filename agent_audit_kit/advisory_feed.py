@@ -166,7 +166,7 @@ import tempfile
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import AbstractSet, Any, Callable, Iterable
+from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 
 from agent_audit_kit.malicious_feed import (
     ECOSYSTEMS,
@@ -783,9 +783,9 @@ def _closed_at_patch(row: Range, patched: list[str]) -> Range:
     return Range(row.introduced, fix, None, row.ecosystem)
 
 
-def _by_release_line(ranges: list[Range]) -> list[Range]:
+def _by_release_line(ranges: list[Range], stated: Iterable[Range] = ()) -> list[Range]:
     """`ranges`, with each range that has no start begun at the release line after the one
-    the range below it ends on.
+    the range below it ends on, or lower where the advisory's CVE record says so.
 
     A project that keeps several release lines can publish one fixed release per line, each
     as a range with no start: n8n wrote `< 1.123.112` beside `< 2.50.19` on 23 Dec 2026.
@@ -799,7 +799,21 @@ def _by_release_line(ranges: list[Range]) -> list[Range]:
     it is dropped. A range with a start is kept as read, and is not an end below another.
     Two ends on one minor line, or an end with a pre-release or other suffix, say nothing
     about where a line begins, so every range then stays as read.
+
+    `stated` are the ranges the advisory's CVE record gives for the package
+    (`repo_advisory_entries`' `record`). Where one ends at the same release as a range
+    this reading starts, and starts below the start it infers on the registry's order
+    (`_stated_start`), the range starts there: n8n's advisory for CVE-2026-130167 writes
+    `< 3.2.2` after `< 2.48.3`, read from 3.0.0, while the CVE record GitHub's CNA filed
+    for it states `>= 2.49.0, < 3.2.2`, and npm has no 3.x release, so `n8n` 2.49.0 to
+    2.50.20 went unreported. A stated start at or above the inferred one changes nothing,
+    nor does one with no start or one this registry cannot order, and nor does a stated
+    range for a range this reading leaves as read: the record only lowers a start the
+    reading guessed. The inferred start never passes the range's end, so a stated start
+    below it always leaves a release in the range, and a range the guess left empty (`<
+    2.50.0` after `< 2.49.7`) is kept from a stated `>= 2.49.8, < 2.50.0`.
     """
+    stated = tuple(stated)
     ends: list[tuple[tuple[int, int, int], Range]] = []
     for row in ranges:
         if row.introduced != "0":
@@ -821,12 +835,96 @@ def _by_release_line(ranges: list[Range]) -> list[Range]:
             out.append(row)
             continue
         start, upper = starts[row]
-        if start < upper or (row.fixed is None and start == upper):
-            out.append(Range(".".join(map(str, start)), row.fixed, row.last_affected, row.ecosystem))
+        guessed = ".".join(map(str, start))
+        lower = _stated_start(row, guessed, stated)
+        if lower is not None:
+            out.append(Range(lower, row.fixed, row.last_affected, row.ecosystem))
+        elif start < upper or (row.fixed is None and start == upper):
+            out.append(Range(guessed, row.fixed, row.last_affected, row.ecosystem))
     return out
 
 
-def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSource]) -> list[dict[str, Any]]:
+def _stated_start(row: Range, guessed: str, stated: Iterable[Range]) -> str | None:
+    """The lowest start a `stated` range with `row`'s end gives, when it sits below
+    `guessed` on `row`'s registry's order; None otherwise. A stated range with no start
+    ("0") says nothing about where a line begins."""
+    ceiling = version_order(row.ecosystem, guessed)
+    best: tuple[tuple[Any, ...], str] | None = None
+    for other in stated:
+        if other.introduced == "0" or (other.fixed, other.last_affected) != (row.fixed, row.last_affected):
+            continue
+        key = version_order(row.ecosystem, other.introduced)
+        if key is None or ceiling is None or key >= ceiling or (best is not None and key >= best[0]):
+            continue
+        best = (key, other.introduced)
+    return best[1] if best is not None else None
+
+
+def _repo_packages(
+    advisory: dict[str, Any], wanted: AbstractSet[tuple[str, str]]
+) -> tuple[dict[tuple[str, str], tuple[list[Range], list[str], list[str]]], dict[str, set[str]]]:
+    """(each `wanted` package's ranges, listed and patched releases as `advisory` gives
+    them, every package name it names in each ecosystem, wanted or not)."""
+    packages: dict[tuple[str, str], tuple[list[Range], list[str], list[str]]] = {}
+    named: dict[str, set[str]] = {}
+    for vulnerability in _dicts(advisory.get("vulnerabilities")):
+        package = vulnerability.get("package")
+        package = package if isinstance(package, dict) else {}
+        github, name = package.get("ecosystem"), package.get("name")
+        ecosystem = _REPO_ECOSYSTEMS.get(github) if isinstance(github, str) else None
+        if ecosystem is None or not isinstance(name, str):
+            continue
+        key = (ecosystem, canonical_name(ecosystem, name))
+        named.setdefault(ecosystem, set()).add(key[1])
+        if key not in wanted:
+            continue
+        found = repo_version_range(vulnerability.get("vulnerable_version_range"))
+        if found is None:
+            continue
+        ranges, listed, patched = packages.setdefault(key, ([], [], []))
+        text = vulnerability.get("patched_versions")
+        found_patched = _PATCHED_RE.findall(text) if isinstance(text, str) else []
+        if isinstance(found, str):
+            listed.append(found)
+        else:
+            ranges.append(_closed_at_patch(Range(found.introduced, found.fixed, found.last_affected, ecosystem),
+                                           found_patched))
+        patched.extend(found_patched)
+    return packages, named
+
+
+def _readable(advisory: object) -> tuple[dict[str, Any], str] | None:
+    """(the advisory, its GHSA id) when `repo_advisory_entries` reads it: published, not
+    withdrawn, with a GHSA id; None for any other."""
+    if not isinstance(advisory, dict) or advisory.get("state") != "published" or advisory.get("withdrawn_at"):
+        return None
+    ghsa = advisory.get("ghsa_id")
+    return (advisory, ghsa) if isinstance(ghsa, str) and _GHSA_RE.fullmatch(ghsa) else None
+
+
+def release_line_record(advisory: object, repo: str, sources: Iterable[RepoSource]) -> str | None:
+    """The CVE id of `advisory` when its CVE record could move a range: when the
+    release-line reading (`_by_release_line`) starts one of a package's ranges at a line it
+    infers, for a package that is the only one the advisory names in its ecosystem. None
+    otherwise, and for an advisory with no CVE id. `scripts/refresh_bundled_advisories.py`
+    reads NVD's record of the CVE only then, and passes what it states to
+    `repo_advisory_entries` as `record`."""
+    read = _readable(advisory)
+    cve = read[0].get("cve_id") if read is not None else None
+    if read is None or not isinstance(cve, str) or not _KEV_CVE_RE.fullmatch(cve):
+        return None
+    wanted = {(s.ecosystem, canonical_name(s.ecosystem, s.name)) for s in sources if s.repo == repo}
+    packages, named = _repo_packages(read[0], wanted)
+    for (ecosystem, _canonical), (ranges, _listed, _patched) in packages.items():
+        unique = list(dict.fromkeys(ranges))
+        if len(named.get(ecosystem, ())) == 1 and _by_release_line(unique) != unique:
+            return cve
+    return None
+
+
+def repo_advisory_entries(
+    advisory: object, repo: str, sources: Iterable[RepoSource], record: Mapping[str, Sequence[Range]] | None = None
+) -> list[dict[str, Any]]:
     """Feed entries, one per package a reviewed row names, for one security advisory
     the GitHub repository `repo` ("owner/name") published, as GitHub's REST API returns it
     (`GET /repos/{owner}/{repo}/security-advisories`).
@@ -841,42 +939,26 @@ def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSou
     `source: "repo"` and `repo`. An advisory that is not published, is withdrawn or has
     no GHSA id gives none; so does a package no row of `sources` names for `repo`, and a
     package none of whose ranges can be read.
+
+    `record`, by ecosystem, holds the ranges the advisory's CVE record states for the
+    repository (`nvd_feed.repo_record_ranges`), which lower a start the release-line
+    reading infers (`_by_release_line`'s `stated`). They are read for a package only when
+    it is the one package the advisory names in its ecosystem: the record names the
+    repository, not a package, so with two names it cannot say whose range it states.
     """
-    if not isinstance(advisory, dict) or advisory.get("state") != "published" or advisory.get("withdrawn_at"):
+    read = _readable(advisory)
+    if read is None:
         return []
-    ghsa = advisory.get("ghsa_id")
-    if not isinstance(ghsa, str) or not _GHSA_RE.fullmatch(ghsa):
-        return []
-    cve = advisory.get("cve_id")
+    data, ghsa = read
+    cve = data.get("cve_id")
     aliases = [cve] if isinstance(cve, str) and _KEV_CVE_RE.fullmatch(cve) else []
     wanted = {(s.ecosystem, canonical_name(s.ecosystem, s.name)): s.name for s in sources if s.repo == repo}
-    severity, score, scored_by, label = _repo_severity(advisory)
-    packages: dict[tuple[str, str], tuple[list[Range], list[str], list[str]]] = {}
-    for vulnerability in _dicts(advisory.get("vulnerabilities")):
-        package = vulnerability.get("package")
-        package = package if isinstance(package, dict) else {}
-        github, name = package.get("ecosystem"), package.get("name")
-        ecosystem = _REPO_ECOSYSTEMS.get(github) if isinstance(github, str) else None
-        if ecosystem is None or not isinstance(name, str):
-            continue
-        key = (ecosystem, canonical_name(ecosystem, name))
-        if key not in wanted:
-            continue
-        found = repo_version_range(vulnerability.get("vulnerable_version_range"))
-        if found is None:
-            continue
-        ranges, listed, patched = packages.setdefault(key, ([], [], []))
-        text = vulnerability.get("patched_versions")
-        named = _PATCHED_RE.findall(text) if isinstance(text, str) else []
-        if isinstance(found, str):
-            listed.append(found)
-        else:
-            ranges.append(_closed_at_patch(Range(found.introduced, found.fixed, found.last_affected, ecosystem),
-                                           named))
-        patched.extend(named)
+    severity, score, scored_by, label = _repo_severity(data)
+    packages, named = _repo_packages(data, set(wanted))
     out: list[dict[str, Any]] = []
     for (ecosystem, canonical), (ranges, listed, patched) in packages.items():
-        unique = _by_release_line(list(dict.fromkeys(ranges)))
+        stated = (record or {}).get(ecosystem, ()) if len(named.get(ecosystem, ())) == 1 else ()
+        unique = _by_release_line(list(dict.fromkeys(ranges)), stated)
         extra = sorted({v for v in listed if not any(row.admits(v) for row in unique)})
         fixed = list(dict.fromkeys([row.fixed for row in unique if row.fixed is not None] + patched))
         out.append({
@@ -891,8 +973,8 @@ def repo_advisory_entries(advisory: object, repo: str, sources: Iterable[RepoSou
             "score": score,
             "scored_by": scored_by,
             **({"rated": label} if scored_by == "github" else {}),
-            "modified": str(advisory.get("updated_at") or advisory.get("published_at") or ""),
-            "url": str(advisory.get("html_url") or f"https://github.com/{repo}/security/advisories/{ghsa}"),
+            "modified": str(data.get("updated_at") or data.get("published_at") or ""),
+            "url": str(data.get("html_url") or f"https://github.com/{repo}/security/advisories/{ghsa}"),
             "source": REPO,
             "repo": repo,
         })
@@ -1655,6 +1737,7 @@ __all__ = [
     "load_repo_sources",
     "parse_feed",
     "record_severity",
+    "release_line_record",
     "repo_advisory_entries",
     "repo_version_range",
     "without_osv_twins",

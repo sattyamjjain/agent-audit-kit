@@ -399,7 +399,9 @@ remediation-corpus-check:
 ## every KEV-listed record; the malicious-release feed from GitHub's malware advisories
 ## since it was last checked; then the advisory feed from OSV's exports and NVD's last 120
 ## days, kept to the agent lane and the KEV-listed records (about 300 MB plus the NVD read;
-## set NVD_API_KEY to shorten it). Commit the three data files in the release PR. Never run
+## set NVD_API_KEY to shorten it), and with GITHUB_TOKEN the reviewed repositories' own
+## advisories, plus NVD's record of each one's CVE whose range start the feed would guess.
+## Commit the three data files in the release PR. Never run
 ## by a test or a CI job: tests read frozen copies and the benchmarks a committed snapshot
 ## (benchmarks/feed_snapshot).
 bundled-feeds:
