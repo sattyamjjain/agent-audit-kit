@@ -69,8 +69,10 @@ scanner's pin tables name, and the agent, MCP and model-runtime names
 `scripts/refresh_bundled_malicious.py`'s `agent_lane` admits (a name token such as
 `mcp`, `agent`, `langchain`, `gradio` or `vllm`, a compound such as `mcpserver`,
 or a typosquat of an agent-host dependency), the `@modelcontextprotocol` npm
-scope, and the packages earlier bundles held that the lane does not admit (the
-script's `EXTRA_PACKAGES`: MLflow, SurrealDB, lmdeploy, ...). On 2026-12-06 that
+scope, the packages earlier bundles held that the lane does not admit (the
+script's `EXTRA_PACKAGES`: MLflow, SurrealDB, lmdeploy, ...), and the agent, MCP and
+LLM packages whose names hold no token (its `AGENT_PACKAGES`: LangGraph, the Go and
+Rust MCP SDKs, smolagents, ...). On 2026-12-06 that
 was 3,298 OSV, 708 NVD and 25 launch entries for 443 packages, 1.6 MB. From
 0.7.4 it also keeps, in any package, every entry the KEV catalog lists (see
 "Known exploited"): on 2026-12-12 that added 299 OSV and 5 NVD entries in 210

@@ -436,12 +436,14 @@ def test_limitation_pairs(rule_id: str) -> None:
     ("npm", "enclave-vm", "2.18.0", {ENCLAVE: Severity.MEDIUM}), ("npm", "@enclave-vm/core", "2.19.0", {}),
     # The 0.7.6 refresh brought OSV's kanban advisory, which runs from 0 below 0.1.66.
     ("npm", "kanban", "0.1.4", {KANBAN: Severity.HIGH}), ("npm", "kanban", "0.1.66", {}),
-    ("npm", "convex", "1.40.0", {}), ("npm", "openlore", "2.1.7", {}),
+    # openlore joined the lane (`AGENT_PACKAGES`) on 26 December.
+    ("npm", "openlore", "2.1.7", {OPENLORE: Severity.MEDIUM}), ("npm", "openlore", "2.1.8", {}),
+    ("npm", "convex", "1.40.0", {}),
     ("npm", "axios", "1.20.0", {}), ("npm", "chrome-devtools-axi", "0.1.26", {}),
 ])
 def test_the_bundled_feed(tmp_path: Path, kind: str, name: str, version: str, named: dict[str, Severity]) -> None:
     """With no `aak update`: the feed 0.7.3 bundled held concord-mcp and Enclave alone; the one
-    0.7.6 bundles adds OSV's kanban advisory."""
+    0.7.6 bundles adds OSV's kanban advisory, and the 26 December one openlore's."""
     assert _feed(run_scan(_package_json(tmp_path, name, version)).findings) == named
 
 
