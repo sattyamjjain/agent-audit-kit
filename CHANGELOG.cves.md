@@ -20,6 +20,186 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (d, unreleased): 112 records the watcher has not filed, 112 left to the advisory feed
+
+Dry runs of the watcher on `main` (197feff4f) from 10:56 to 11:10 and from 11:10 to 11:25 UTC on
+2026-12-26, its caps lifted, a fresh scratch state file each and the issue tracker read, printed the
+same 490 records over 119 days. Five are the records the batch PR of the section below lists as not
+reported by the feed, and two are advisories the MCP Inspector's repository published at 07:14 and
+07:16 UTC that day, inside the watcher's 7-day window, which it files itself. No section names the
+other 483, from 61 to 119 days back; this section and the batches after it answer them by package.
+This one answers n8n's 96 and Trigger.dev's 16, each on its own, as left to the advisory feed: the
+bundled feed on `main` carries the record (n8n's 41 repository advisories through VulnCheck's
+records of the same flaws), a scan of a release its range names reports it and a scan of its fix
+does not. None of the 112 is in CISA's KEV catalog (2026.12.22); AAK-KNOWN-VULN-001 names six at
+CRITICAL. It names each at the band of its CVSS 3 score where it has one and at its CNA's or
+GitHub's label where not; one finding per release names every advisory that lists it, at the
+highest of their levels. The CVSS column gives the score the watcher would file a CVE with, marked
+(4.0) where that is a CVSS 4.0 score, and for an advisory with no CVE id the advisory's own. NVD's
+records, read from NVD's API between 12:30 and 12:41 UTC on 2026-12-26, are saved unedited under
+tests/fixtures/nvd_cna (ten older n8n records as the section below saved them); GitHub's advisories,
+as OSV served them at 12:32 UTC, under tests/fixtures/osv; and n8n's repository advisories, as
+GitHub's API returned them at 12:32 UTC and trimmed, under tests/fixtures/repo_advisories. Each
+claim is measured in tests/test_cve_batch_2026_12_26_backlog_119d_n8n.py, against a feed the test
+builds from those files, and in scans of one-file projects with the bundled feed; the test also runs
+the watcher offline on these records, and with this section it lists none of the 112. This section
+adds no rule and moves no pin floor.
+
+### n8n's 96 records and advisories of 2 September to 14 October (not filed): left to the advisory feed
+
+**VulnCheck published 38 records for `n8n` between 2026-09-03 and 2026-10-14, GitHub 17 advisories
+with a CVE id between 2026-09-08 and 2026-09-10, and n8n's repository 41 advisories with none
+between 2026-09-02 and 2026-10-14.** Each VulnCheck record names `pkg:npm/n8n`, so the bundled feed
+carries it as an NVD entry, with the ranges its version data gives. Three of them, CVE-2026-85165,
+CVE-2026-85172 and CVE-2026-85173, say "before 2.36.2" or "before 2.34.1" in their text and give a
+fix on the line below too, 2.35.4 or 2.33.4, in their data, which the feed reads. The feed reads
+GitHub's 17 from OSV. VulnCheck's record of the same flaw cites each of the 41 repository advisories
+and gives its ranges, read one per release line: 30 of those records are rows here, and older
+sections answer the other eleven. So the bundled feed reads each flaw from that record and drops
+the repository's copy as its twin; for three of them the record's ranges reach past the advisory's
+own, to 2.0.0-rc.0 for two and over the 2.42 line for one. The ranges end on the 1.x line at
+1.123.73, 1.123.76, 1.123.80, 1.123.83 or 1.123.85, and on the 2.x lines at fixes from 2.33.4 to
+2.44.1. AAK-KNOWN-VULN-001 names each record, and each repository advisory under the CVE id of the
+record that cites it, at its level on the releases its ranges list and on none of the fixes,
+measured on `n8n` 0.0.1, 1.123.72, 1.123.73, 1.123.75, 1.123.76, 1.123.79, 1.123.80, 1.123.82 to
+1.123.85, 2.0.0-rc.0, 2.0.0, 2.33.3, 2.33.4, 2.34.0, 2.34.1, 2.35.3, 2.35.4, 2.36.0, 2.36.2, 2.37.6,
+2.37.7, 2.38.0 to 2.38.2, 2.39.5, 2.39.6, 2.40.0, 2.40.1, 2.41.3, 2.41.4, 2.42.0, 2.42.1, 2.43.4,
+2.43.5, 2.44.0 and 2.44.1. CVE-2026-110841's text names 2.42.0 as affected too, which its version
+data and GitHub's advisory of the flaw (GHSA-p3pg-xw4f-m72c) leave out; the feed reads the data, so
+2.42.0 is not named for it, measured. No pin: the feed reports each.
+
+### Trigger.dev's 16 records and advisories of 4 September to 21 October (not filed): left to the advisory feed
+
+**VulnCheck published 6 records for `trigger.dev` on 2026-10-21, and GitHub 10 advisories on
+2026-10-02, nine with a CVE id and one with none.** The six name `pkg:npm/trigger.dev`, so the
+bundled feed carries each as an NVD entry. The feed reads GitHub's ten from OSV. VulnCheck's records
+of two of them, of 2026-09-04, name the product only and map nothing; its records of the other
+seven, of 2026-10-21, name the package and cite the advisory, and the feed drops each such entry as
+the OSV entry's twin. Every range names each release below one fix, from 4.5.0 to 4.9.0.
+AAK-KNOWN-VULN-001 names each at its level on the releases its range lists and on no fix, measured
+on `trigger.dev` 0.0.0-beta-20240327133444, 4.5.0-rc.7, 4.5.0 to 4.5.6, 4.5.8, 4.5.9, 4.5.10,
+4.7.2, 4.7.3, 4.8.10 and 4.9.0. CVE-2026-114092, below 4.5.0, cites the advisory with no CVE id
+(GHSA-pp95-gc86-jq6q), which names every release below 4.5.2; the feed reports each on its own
+range. CVE-2026-114085, below 4.9.0, runs past the floor of the Trigger.dev CLI's pin for its token
+file, 4.8.2, so the watcher would title it `pin floor stale`. That floor is its own record's fix,
+and this is another flaw, the supervisor workload server's missing authentication, so it stays. No
+pin: the feed reports each.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-85165 | 9.9 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-103248 | 9.0 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103255 | 9.0 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-85168 | 8.8 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.73, from 2.0.0-rc.0 below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 1.123.73, 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-85169 | 8.8 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.73, from 2.0.0-rc.0 below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 1.123.73, 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-86076 | 8.8 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-hw8v-xxg5-vvvx) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86083 | 8.8 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-6xcw-7xm6-48c6) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-103253 | 8.7 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-rx55-8qhx-4hwx | 8.5 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103259, which cites it: below 2.39.6 and from 2.40.0 below 2.40.1; not on 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-85651 | 8.5 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.2, from GitHub's advisory (GHSA-qxpp-qjg8-x4jv) through OSV; not on 4.5.2, measured. | not filed |
+| CVE-2026-103247 | 8.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from NVD's entry; not on 1.123.80, measured. | not filed |
+| GHSA-mp7q-23hg-35cf | 8.4 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| GHSA-9rhv-fhr8-7q5r | 8.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103246, which cites it: below 2.39.6 and from 2.40.0 below 2.40.1; not on 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-3qcw-p65v-c7vq | 8.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110843, which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110843 | 8.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-89p4-6h98-c7xm | 8.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103257, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103250 | 8.1 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-114078 | 8.1 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.6, from NVD's entry; not on 4.5.6, measured. | not filed |
+| CVE-2026-114087 | 8.1 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.6, from GitHub's advisory (GHSA-pqxw-g93w-hj9x) through OSV; not on 4.5.6, measured. | not filed |
+| CVE-2026-114085 | 7.9 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.9.0, from NVD's entry; not on 4.9.0, measured. | not filed |
+| GHSA-x8wx-g24x-3549 | 7.7 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110845, which cites it: below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-103246 | 7.7 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103252 | 7.7 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103257 | 7.7 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-110845 | 7.7 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-114081 | 7.7 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.6, from GitHub's advisory (GHSA-9q4r-4842-93vw) through OSV; not on 4.5.6, measured. | not filed |
+| CVE-2026-86073 | 7.6 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.37.7 and from 2.38.0 below 2.38.1, from GitHub's advisory (GHSA-cw9w-vv67-hf73) through OSV; not on 2.37.7 or 2.38.1, measured. | not filed |
+| CVE-2026-103249 | 7.6 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103259 | 7.6 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-fmmv-p585-7c8x | 7.5 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103251, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-86075 | 7.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-hh89-3r9w-qj3j) through OSV; not on 2.37.7 or 2.38.2, measured. | not filed |
+| GHSA-29xw-66fq-4xc3 | 7.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110849, which cites it: below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-r6g9-5cpp-ppwr | 7.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110844, which cites it: below 1.123.83; not on 1.123.83, measured. | not filed |
+| GHSA-x25p-9mr6-cwgp | 7.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110850, which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110844 | 7.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.83, from NVD's entry; not on 1.123.83, measured. | not filed |
+| CVE-2026-110849 | 7.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110850 | 7.2 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-7gjv-rcf8-x5qc | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103247, which cites it: below 1.123.80; not on 1.123.80, measured. | not filed |
+| GHSA-7gvh-q9w3-wqqx | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103252, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-866p-xg8v-g2q7 | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110853, which cites it: below 1.123.83; not on 1.123.83, measured. | not filed |
+| GHSA-fvv4-gmv9-xqf5 | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-gx6g-2hm7-c4xf | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103256, which cites it: below 2.39.6 and from 2.40.0 below 2.40.1; not on 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-m7gv-mpg5-7c9v | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| GHSA-pp95-gc86-jq6q | 7.1 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.2, from the advisory through OSV; not on 4.5.2, measured. | not filed |
+| GHSA-rqch-9jrh-cr8w | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL under CVE-2026-103255, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-xrqg-3xcp-h45x | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL under CVE-2026-103248, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-86074 | 7.1 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-q5wm-mgqx-fv2f) through OSV; not on 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86081 | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-j535-v25q-vx3q) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-103251 | 7.1 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103256 | 7.1 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-110853 | 7.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.83, from NVD's entry; not on 1.123.83, measured. | not filed |
+| CVE-2026-114077 | 7.1 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.6, from NVD's entry; not on 4.5.6, measured. | not filed |
+| GHSA-4wf3-rgqr-xcp3 | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103253, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-597w-c3jh-g8fg | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-103254, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-5qpp-pqww-h7fp | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110840, which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-728h-pmr2-7cgh | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110846, which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-w24g-6454-7w7f | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103250, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-x5cw-hm7v-q7mj | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-110847, which cites it: below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110840 | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110846 | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110847 | 7.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-5pg9-2vqx-r6jm | 6.9 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-103258, which cites it: below 2.39.6 and from 2.40.0 below 2.40.1; not on 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-c2wp-6fgc-xjq4 | 6.9 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under CVE-2026-103249, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-hwv9-jhc7-f7c4 | 6.9 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-103245, which cites it: below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-103258 | 6.8 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-85167 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-85170 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.73, from 2.0.0-rc.0 below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 1.123.73, 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-85171 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.73, from 2.0.0-rc.0 below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 1.123.73, 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-86077 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-35jj-42hp-8gmq) through OSV; not on 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86078 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-679f-58pq-4v2c) through OSV; not on 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86079 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-f2cp-m7mv-8jpv) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86082 | 6.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-34ff-336r-5q23) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-114065 | 6.5 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.7.3, from NVD's entry; not on 4.7.3, measured. | not filed |
+| CVE-2026-114088 | 6.5 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 4.5.4, from GitHub's advisory (GHSA-gg6r-gp4c-89hp) through OSV; not on 4.5.4, measured. | not filed |
+| CVE-2026-114092 | 6.5 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.5.0, from NVD's entry; not on 4.5.0, measured. | not filed |
+| CVE-2026-85172 | 6.4 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.33.4 and from 2.34.0 below 2.34.1, from NVD's entry; not on 2.33.4 or 2.34.1, measured. | not filed |
+| GHSA-342v-gmh6-738j | 6.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-103260, which cites it: below 2.39.6 and from 2.40.0 below 2.40.1; not on 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-3c3p-5959-3ghr | 6.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-4c7j-qff5-r9cx | 6.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-103254 | 6.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| GHSA-2r5r-xgvc-rj4p | 6.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-110851, which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-p3pg-xw4f-m72c | 6.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-110841, which cites it: below 2.41.4; not on 2.41.4, measured. The record's text also names 2.42.0, which its version data and this advisory leave out; 2.42.0 not named. | not filed |
+| CVE-2026-110841 | 6.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.41.4, from NVD's entry; not on 2.41.4, measured. Its text also names 2.42.0, which its version data and GitHub's advisory leave out; 2.42.0 not named. | not filed |
+| CVE-2026-110851 | 6.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-3p2g-2wpm-8h3g | 6.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-110848, which cites it: below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| CVE-2026-110848 | 6.0 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1, from NVD's entry; not on 1.123.83, 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-cwm2-vhf5-27q9 | 5.9 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 2.41.4 and from 2.42.0 below 2.42.1; not on 2.41.4 or 2.42.1, measured. | not filed |
+| GHSA-hvrx-jc5j-pg3w | 5.9 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-92588, which cites it: below 1.123.76, from 2.0.0-rc.0 below 2.37.7 and from 2.38.0 below 2.38.2; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86084 | 5.5 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-pf83-w3f9-8m37) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-114073 | 5.5 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.5.9, from GitHub's advisory (GHSA-fj2x-mqqp-3v2w) through OSV; not on 4.5.9, measured. | not filed |
+| CVE-2026-85650 | 5.4 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.5.2, from GitHub's advisory (GHSA-xxv7-2vv3-h682) through OSV; not on 4.5.2, measured. | not filed |
+| CVE-2026-86996 | 5.4 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-7hgx-277f-7vmg) through OSV; not on 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-114074 | 5.4 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.5.10, from NVD's entry; not on 4.5.10, measured. | not filed |
+| CVE-2026-114076 | 5.4 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.5.2, from GitHub's advisory (GHSA-q567-cr4x-96w4) through OSV; not on 4.5.2, measured. | not filed |
+| CVE-2026-114079 | 5.4 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.5.6, from GitHub's advisory (GHSA-4672-hwv6-gq62) through OSV; not on 4.5.6, measured. | not filed |
+| GHSA-43v8-hjhm-chjp | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| GHSA-fm93-2x43-6676 | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM under CVE-2026-92587, which cites it: below 1.123.76, from 2.0.0-rc.0 below 2.37.7 and from 2.38.0 below 2.38.2; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| GHSA-mgpr-56r4-5c67 | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| CVE-2026-86080 | 5.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-5m98-cgcr-xx3q) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-103245 | 5.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.80, from 2.0.0 below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 1.123.80, 2.39.6 or 2.40.1, measured. | not filed |
+| CVE-2026-114086 | 5.3 | `trigger.dev` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.5.5, from GitHub's advisory (GHSA-59h8-w5q6-mfmp) through OSV; not on 4.5.5, measured. | not filed |
+| GHSA-8crx-5h96-q72q | 5.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| GHSA-8vrr-mgc5-jg55 | 5.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| GHSA-v9cx-v88r-42vw | 5.1 (4.0) | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH under VulnCheck's record of the same flaw, which an older section answers and which cites it: below 1.123.85, from 2.0.0 below 2.43.5 and from 2.44.0 below 2.44.1; not on 1.123.85, 2.43.5 or 2.44.1, measured. | not filed |
+| CVE-2026-92587 | 5.0 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0-rc.0 below 2.37.7 and from 2.38.0 below 2.38.2, from NVD's entry; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86085 | 4.9 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-cqr2-h44g-v75v) through OSV; not on 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86993 | 4.9 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-pq6c-vh67-xpm3) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-92588 | 4.4 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0-rc.0 below 2.37.7 and from 2.38.0 below 2.38.2, from NVD's entry; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-85173 | 4.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.35.4 and from 2.36.0 below 2.36.2, from NVD's entry; not on 2.35.4 or 2.36.2, measured. | not filed |
+| CVE-2026-86994 | 4.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-65xw-2v52-jhxc) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-86995 | 4.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-qgpw-8g46-w95v) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
+| CVE-2026-103260 | 4.0 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 2.39.6 or 2.40.1, measured. | not filed |
+
 ## 2026-12-26 (c, unreleased): 61 records the watcher has not filed, 59 left to the advisory feed, 2 out of scope
 
 The section below counts 66 records from 22 to 60 days back that no section names. Dry runs of the
