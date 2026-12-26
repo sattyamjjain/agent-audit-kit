@@ -20,6 +20,111 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (b, unreleased): 40 records the watcher has not filed, 40 left to the advisory feed
+
+The section below answers 15 records of the 26 Dec order and leaves the rest of what the watcher's
+dry runs printed beyond its 7-day window to the batch PR. On the order's follow-up, this section
+disposes the other 40 of the 21-day window: advisories that modelcontextprotocol/servers,
+modelcontextprotocol/inspector and PrefectHQ/fastmcp published on their own repositories from 5 to
+15 December, which the watcher read too late to file. Each is answered on its own, and only because
+the bundled feed carries it and a scan of a release its range names reports it. None has a CVE id,
+so none is in CISA's KEV catalog, and neither OSV nor GitHub's global advisory database held any of
+the 40 at 05:43 UTC on 2026-12-26. Five, for `mcp-server-git` below 2026.12.5, are rated critical;
+the bundled feed shipped in 0.7.16 already carries all 40. AAK-KNOWN-VULN-001 names each at the band
+of its CVSS 3 score where it has one and at GitHub's label where not, LOW included; one finding per
+release names every advisory that lists it, at the highest of their levels. The three repositories'
+pages, as GitHub's API returned them on 2026-12-26 and trimmed, are under
+tests/fixtures/repo_advisories. Each claim is measured in
+tests/test_cve_batch_2026_12_26_repo_advisories.py and in scans of one-file projects with the
+bundled feed; the test also runs the watcher offline on these pages, and with this section it files
+none of the 40. This section adds no rule. The batch PR lists the older records the dry runs
+printed, 66 from 22 to 60 days back and 485 from 61 to 119, which no section names.
+
+### modelcontextprotocol/servers' 22 advisories of 5 December (not filed): left to the advisory feed
+
+**The reference servers' repository published 17 advisories for `mcp-server-git` and 5 for
+`@modelcontextprotocol/server-filesystem` on 2026-12-05**, between 09:24 and 09:39 UTC, after their
+fixes, 2026.12.5 on PyPI at 09:10 UTC and 2.4.2 on npm at 09:12 UTC. Of the 17, twelve name every
+`mcp-server-git` release below 2026.12.5, three every release up to 2026.11.27, one from 2026.10.28
+and one from 2026.11.4; all 5 name every `server-filesystem` release below 2.4.2. The feed reads
+them through the modelcontextprotocol/servers row, so AAK-KNOWN-VULN-001 names each on the releases
+its range lists and on neither fix, measured on `mcp-server-git` 2026.10.19, 2026.10.28, 2026.11.4,
+2026.11.27 and 2026.12.5 and on `server-filesystem` 0.6.2, 1.0.0, 2.4.1 and 2.4.2.
+`server-filesystem`'s releases numbered by date, 2025.1.14 to 2026.8.31, came before 1.0.0 and sort
+above 2.4.2, so the ranges as written name none of them and AAK reports none, measured on 2025.7.1
+and 2026.8.31. The watcher would title the 17 `mcp-server-git` advisories `pin floor stale` against
+the mcp-server-git pin. That pin's floor, 2026.10.28, is its own record's fix, a path check, and
+these advisories are other flaws, so no floor moves, as for the package's advisory of 25 December in
+the section below. Below 2026.10.28 the pin reports its own record beside them; from 2026.10.28 to
+2026.11.27 only the feed reports them, measured. No pin.
+
+### modelcontextprotocol/inspector's 6 advisories of 5 and 11 December (not filed): left to the advisory feed
+
+**The MCP Inspector's repository published 2 advisories on 2026-12-05 and 4 on 2026-12-11.** The
+first two are fixed on the 1.x line in 1.0.8 and on the 2.x line in 2.18.0, the other four in 1.0.9
+and 2.19.0; npm published 1.0.8 and 2.18.0 on 2026-12-04 and 2026-12-05, and 1.0.9 and 2.19.0 on
+2026-12-11. The feed reads them through the modelcontextprotocol/inspector row, so
+AAK-KNOWN-VULN-001 names each on the releases its range lists and on no fix, measured on
+`@modelcontextprotocol/inspector` 0.10.1, 0.10.2, 0.20.0, 1.0.7, 1.0.8, 1.0.9, 2.0.0-rc.1, 2.4.0,
+2.5.0, 2.17.0, 2.18.0 and 2.19.0. GHSA-v2hc-926m-x3hr also names
+`@modelcontextprotocol/inspector-server`, and GHSA-2mr9-588x-f57x names
+`@modelcontextprotocol/inspector-cli`; no row of the feed names either, so neither package is
+reported. No pin.
+
+### PrefectHQ/fastmcp's 12 advisories of 9 to 15 December (not filed): left to the advisory feed
+
+**FastMCP's repository published 12 advisories for `fastmcp` and `fastmcp-slim` from 2026-12-09
+to 2026-12-15**, fixed in 3.4.14, 3.4.15 and 3.4.16 on the 3.x line and 4.2.1, 4.2.8, 4.2.9 and
+4.2.10 on the 4.x line, which PyPI published from 2026-11-17 to 2026-12-15. Where an advisory's
+`fastmcp` range starts below 3.3.0b1, `fastmcp-slim`'s starts at 3.3.0b1, its first release. The
+feed reads them through the PrefectHQ/fastmcp rows, so AAK-KNOWN-VULN-001 names each on the
+releases its range lists and on no fix, measured on `fastmcp` 2.2.0, 2.12.0, 2.13.0, 3.2.0, 3.4.3,
+3.4.14 to 3.4.17, 4.0.0a1, 4.0.0, 4.2.1, 4.2.8, 4.2.9 and 4.2.10 and on `fastmcp-slim` 3.3.0b1,
+4.2.0 and 4.2.10. No pin.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| GHSA-j4hr-p3xr-v32q | 7.8 | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2026.11.27 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-39xr-fv37-m88f | 5.9 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports both from 4.0.0a1 below 4.2.10 at MEDIUM from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 4.2.10 no longer, measured. No pin. | not filed |
+| GHSA-6977-jcvm-w66h | 5.4 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` every release up to 1.0.8 and from 2.0.0 up to 2.18.0 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 1.0.9 and 2.19.0 no longer, measured. No pin. | not filed |
+| GHSA-29xf-gpc8-j9v3 | 5.3 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` from 2.0.0 up to 2.18.0 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 2.19.0 no longer, measured. No pin. | not filed |
+| GHSA-v2hc-926m-x3hr | 4.7 | `@modelcontextprotocol/inspector`, `@modelcontextprotocol/inspector-server` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` from 0.20.0 up to 1.0.7 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 1.0.8 no longer, measured. The advisory also names `@modelcontextprotocol/inspector-server`, which no row of the feed names, so that package is not reported. No pin. | not filed |
+| GHSA-77rc-j3p4-jpf5 | 4.3 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` from 2.0.0 up to 2.18.0 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 2.19.0 no longer, measured. No pin. | not filed |
+| GHSA-3jj9-6p6m-3m96 | 4.2 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` from 2.5.0 up to 2.18.0 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 2.19.0 no longer, measured. No pin. | not filed |
+| GHSA-jqv4-p99g-86r2 | 3.1 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 3.2.0 and `fastmcp-slim` from 3.3.0b1, below 3.4.16, and both from 4.0.0a1 below 4.2.10 at LOW from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.16 and 4.2.10 no longer, measured. No pin. | not filed |
+| GHSA-3r4g-w7c3-fqrx | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at CRITICAL from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-72h3-v69g-xwxj | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at CRITICAL from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-crwj-9h86-9238 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at CRITICAL from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-pjvq-3c9r-6h2q | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at CRITICAL from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-xg98-h8vw-5545 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at CRITICAL from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-74fx-4rhc-wgcp | n/a | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.4.2 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2.4.2 no longer, and the releases numbered by date, 2025.1.14 to 2026.8.31, not reported, measured. No pin. | not filed |
+| GHSA-8wrm-97hg-3347 | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports both from 3.4.3 below 3.4.14 and from 4.0.0 below 4.2.9 at HIGH from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.14 and 4.2.9 no longer, measured. No pin. | not filed |
+| GHSA-97m6-p7v2-w9h7 | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports both below 3.4.15 and from 4.0.0a1 below 4.2.8 at HIGH from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.15 and 4.2.8 no longer, measured. No pin. | not filed |
+| GHSA-g3qv-ccc3-7v63 | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports both from 4.0.0 below 4.2.9 at HIGH from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 4.2.9 no longer, measured. No pin. | not filed |
+| GHSA-j4mm-jcg5-fw93 | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 2.2.0 and `fastmcp-slim` from 3.3.0b1, below 3.4.14, and both from 4.0.0 below 4.2.9 at HIGH from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.14 and 4.2.9 no longer, measured. No pin. | not filed |
+| GHSA-22r3-h6hh-63g4 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-6c7c-7g2v-v7qx | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-c3ph-h254-3cg4 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-jc92-w368-24f3 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-v8h9-x96f-6g9w | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-vv37-2wgg-9rq6 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2026.11.27 at HIGH from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-2mr9-588x-f57x | n/a | `@modelcontextprotocol/inspector`, `@modelcontextprotocol/inspector-cli` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` from 0.10.2 up to 1.0.7 and from 2.0.0-rc.1 up to 2.17.0 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 1.0.8 and 2.18.0 no longer, measured. The advisory also names `@modelcontextprotocol/inspector-cli`, which no row of the feed names, so that package is not reported. No pin. | not filed |
+| GHSA-v9mf-5f74-gfqh | n/a | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.4.2 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2.4.2 no longer, and the releases numbered by date, 2025.1.14 to 2026.8.31, not reported, measured. No pin. | not filed |
+| GHSA-wvx6-97c6-mr3g | n/a | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.4.2 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2.4.2 no longer, and the releases numbered by date, 2025.1.14 to 2026.8.31, not reported, measured. No pin. | not filed |
+| GHSA-xchx-7969-4mm4 | n/a | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.4.2 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2.4.2 no longer, and the releases numbered by date, 2025.1.14 to 2026.8.31, not reported, measured. No pin. | not filed |
+| GHSA-4wv4-fj64-gpmg | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports both from 4.0.0 below 4.2.9 at MEDIUM from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 4.2.9 no longer, measured. No pin. | not filed |
+| GHSA-6755-568w-5m9m | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports both from 4.0.0a1 below 4.2.10 at MEDIUM from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 4.2.10 no longer, measured. No pin. | not filed |
+| GHSA-6gh9-rqmj-453h | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 3.2.0 and `fastmcp-slim` from 3.3.0b1, below 3.4.14, and both from 4.0.0 below 4.2.9 at MEDIUM from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.14 and 4.2.9 no longer, measured. No pin. | not filed |
+| GHSA-cvh9-vvj6-7pf6 | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` below 3.4.16 and `fastmcp-slim` from 3.3.0b1 below 3.4.16, and both from 4.0.0a1 below 4.2.10 at MEDIUM from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.16 and 4.2.10 no longer, measured. No pin. | not filed |
+| GHSA-74v6-p7q4-hj96 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2026.11.27 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-q89q-hqvh-9586 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at MEDIUM from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-6ffx-f875-85xq | n/a | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2.4.2 at LOW from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2.4.2 no longer, and the releases numbered by date, 2025.1.14 to 2026.8.31, not reported, measured. No pin. | not filed |
+| GHSA-39hv-x76v-j25m | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 2.13.0 and `fastmcp-slim` from 3.3.0b1, below 4.2.1 at LOW from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 4.2.1 no longer, measured. No pin. | not filed |
+| GHSA-p3jh-m45x-q6fj | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 2.6.0 and `fastmcp-slim` from 3.3.0b1, below 4.2.1 at LOW from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 4.2.1 no longer, measured. No pin. | not filed |
+| GHSA-6g9w-qjjm-36hh | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2026.10.28 below 2026.12.5 at LOW from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-9mfh-3wgg-p688 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at LOW from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+| GHSA-p8rj-2xm4-cpcj | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2026.11.4 below 2026.12.5 at LOW from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+
 ## 2026-12-26 (unreleased): 15 records, 4 filed as #1615 to #1617 and #1652, 11 the watcher has not filed, 2 pinned by new rules, 11 left to the advisory feed, 1 not reported, 1 out of scope, 6 new rules
 
 The 26 Dec order names the four open `cve-response` issues, #1615 to #1617 and #1652, the five n8n

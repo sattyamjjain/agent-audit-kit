@@ -1,0 +1,566 @@
+[
+  {
+    "ghsa_id": "GHSA-jqv4-p99g-86r2",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-jqv4-p99g-86r2",
+    "summary": "fastmcp dev apps: AppBridge persists across iframe navigation, letting external pages call local MCP tools",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-15T18:58:23Z",
+    "updated_at": "2026-12-15T18:58:23Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 3.2.0, < 3.4.16",
+        "patched_versions": "3.4.16"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.16",
+        "patched_versions": "3.4.16"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N",
+        "score": 3.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-39xr-fv37-m88f",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-39xr-fv37-m88f",
+    "summary": "OpenAPI object parameters let an MCP client override tenant and other values pinned on the HTTP client",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-15T18:58:21Z",
+    "updated_at": "2026-12-15T18:58:21Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N",
+        "score": 5.9
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6755-568w-5m9m",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6755-568w-5m9m",
+    "summary": "Snake-case request_state in wire params bypasses RequestStateBoundary AES-GCM sealing in Context._input_response_params",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-15T18:58:20Z",
+    "updated_at": "2026-12-15T18:58:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-cvh9-vvj6-7pf6",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-cvh9-vvj6-7pf6",
+    "summary": "Encoded slashes in OpenAPI path parameters can route MCP tool calls to undeclared backend endpoints",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-15T18:58:22Z",
+    "updated_at": "2026-12-15T18:58:22Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": "< 3.4.16",
+        "patched_versions": "3.4.16"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.16",
+        "patched_versions": "3.4.16"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.10",
+        "patched_versions": "4.2.10"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-97m6-p7v2-w9h7",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-97m6-p7v2-w9h7",
+    "summary": "Authenticated proxies forwarded the client's bearer token to the backend server",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-12T23:18:57Z",
+    "updated_at": "2026-12-12T23:18:57Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": "< 3.4.15",
+        "patched_versions": "3.4.15"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": "< 3.4.15",
+        "patched_versions": "3.4.15"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.8",
+        "patched_versions": "4.2.8"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.8",
+        "patched_versions": "4.2.8"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-j4mm-jcg5-fw93",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-j4mm-jcg5-fw93",
+    "summary": "Regular expression denial of service in URI-template resource matching",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-12T00:26:17Z",
+    "updated_at": "2026-12-12T00:26:17Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 2.2.0, < 3.4.14",
+        "patched_versions": "3.4.14"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.14",
+        "patched_versions": "3.4.14"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6gh9-rqmj-453h",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6gh9-rqmj-453h",
+    "summary": "OpenAPI tools expanded an object argument for a string parameter into extra query and cookie parameters",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-12T00:26:21Z",
+    "updated_at": "2026-12-12T00:26:21Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 3.2.0, < 3.4.14",
+        "patched_versions": "3.4.14"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.14",
+        "patched_versions": "3.4.14"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-g3qv-ccc3-7v63",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-g3qv-ccc3-7v63",
+    "summary": "Tokens without a subject shared principal-scoped session state",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-12T00:26:20Z",
+    "updated_at": "2026-12-12T00:26:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-39hv-x76v-j25m",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-39hv-x76v-j25m",
+    "summary": "OAuthProxy remembered consent was not bound to the requested scopes",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-09T17:12:41Z",
+    "updated_at": "2026-12-09T17:12:41Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 2.13.0, < 4.2.1",
+        "patched_versions": "4.2.1"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4wv4-fj64-gpmg",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-4wv4-fj64-gpmg",
+    "summary": "OAuthProxy merged ID-JAG users from different identity providers who share a subject",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-12T00:26:19Z",
+    "updated_at": "2026-12-12T00:26:19Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-p3jh-m45x-q6fj",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-p3jh-m45x-q6fj",
+    "summary": "JWTVerifier accepts bearer tokens before their nbf (not-before) time",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-09T17:12:39Z",
+    "updated_at": "2026-12-09T17:12:39Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 2.6.0, < 4.2.1",
+        "patched_versions": "4.2.1"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-8wrm-97hg-3347",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-8wrm-97hg-3347",
+    "summary": "Servers started with run() on a loopback address accepted any Host and Origin (DNS rebinding)",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-12T00:25:19Z",
+    "updated_at": "2026-12-12T00:25:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.9",
+        "patched_versions": "4.2.9"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 3.4.3, < 3.4.14",
+        "patched_versions": "3.4.14"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.4.3, < 3.4.14",
+        "patched_versions": "3.4.14"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

@@ -18,19 +18,6 @@ answered, record the answer as a decision and delete the question here.
   `build/server.js` holds the `createHttpServer` the record names. The rule in
   `kb/areas/advisory-feeds.md` (CNA map step 3) asks for the page to name the repository, so no row was
   added and the record is disposed as not reported. Ask: Sattyam. Raised 2026-12-23 by sattyamjjain.
-- **Should Red Hat's two Quarkus MCP records get a pin that reports the extension's presence?** Red
-  Hat's CVE-2026-157949 and CVE-2026-157950 name the Red Hat build of Apicurio Registry 3 and a package
-  in Red Hat's own browser, with no Maven coordinate and no version, and the quarkiverse project
-  publishes no advisory for either. Its main branch still numbers transient connections from a static
-  counter, so no release is known to be fixed. Both are disposed as not reported. A pin on
-  `io.quarkiverse.mcp:quarkus-mcp-server-*` at any version would claim a range neither record gives.
-  Ask: Sattyam. Raised 2026-12-26 by sattyamjjain.
-- **Should the bundled feed read a repository advisory's range the way the CVE record does when they
-  differ?** n8n's advisory for CVE-2026-130167 writes its npm ranges as `< 2.47.6`, `< 2.48.3` and
-  `< 3.2.2`; the feed reads one range per release line, so the third starts at 3.0.0, and npm has no
-  3.x release. CVE.org's record gives 2.49.0 below 3.2.2, so `n8n` 2.49.0 to 2.50.20 has no finding
-  for it (CHANGELOG.cves.md, 2026-12-26). Ask: Sattyam. Raised 2026-12-26 by sattyamjjain.
-
 ## Where the code and a ruling disagree
 
 - **Should a scanned repository's own config be able to switch on network use?** The 6 Dec 2026

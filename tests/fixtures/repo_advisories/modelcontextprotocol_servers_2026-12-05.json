@@ -1,0 +1,684 @@
+[
+  {
+    "ghsa_id": "GHSA-j4hr-p3xr-v32q",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-j4hr-p3xr-v32q",
+    "summary": "mcp-server-git: a repository's config-based hooks (Git 2.54+) run a program on git_status despite the hook hardening",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:24:26Z",
+    "updated_at": "2026-12-05T09:24:26Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "<= 2026.11.27",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+        "score": 7.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-p8rj-2xm4-cpcj",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-p8rj-2xm4-cpcj",
+    "summary": "git_merge deletes uncommitted and ignored files in a submodule it replaces",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-05T09:26:31Z",
+    "updated_at": "2026-12-05T09:26:32Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": ">= 2026.11.4, < 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6g9w-qjjm-36hh",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-6g9w-qjjm-36hh",
+    "summary": "mcp-server-git: --repository refusals leak where outside symlinks point",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-05T09:31:12Z",
+    "updated_at": "2026-12-05T09:31:13Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": ">= 2026.10.28, < 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6ffx-f875-85xq",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-6ffx-f875-85xq",
+    "summary": "filesystem: symlink errors leak existence and real paths of outside files",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-05T09:32:32Z",
+    "updated_at": "2026-12-05T09:32:33Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/server-filesystem"
+        },
+        "vulnerable_version_range": "< 2.4.2",
+        "patched_versions": "2.4.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-q89q-hqvh-9586",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-q89q-hqvh-9586",
+    "summary": "git: core.attributesFile lets a repo leak parts of files outside --repository",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T09:33:14Z",
+    "updated_at": "2026-12-05T09:33:14Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-xchx-7969-4mm4",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-xchx-7969-4mm4",
+    "summary": "create_directory: NFC-twin symlink race creates dirs in --read-only-dir",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T09:33:44Z",
+    "updated_at": "2026-12-05T09:33:45Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/server-filesystem"
+        },
+        "vulnerable_version_range": "< 2.4.2",
+        "patched_versions": "2.4.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-v9mf-5f74-gfqh",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-v9mf-5f74-gfqh",
+    "summary": "filesystem: non-UTF-8 allowed directory resolves to a sibling symlink",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T09:34:37Z",
+    "updated_at": "2026-12-05T09:34:38Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/server-filesystem"
+        },
+        "vulnerable_version_range": "< 2.4.2",
+        "patched_versions": "2.4.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wvx6-97c6-mr3g",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-wvx6-97c6-mr3g",
+    "summary": "filesystem: --read-only-dir bypass via move_file and intermediate symlinks",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T09:34:54Z",
+    "updated_at": "2026-12-05T09:34:54Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/server-filesystem"
+        },
+        "vulnerable_version_range": "< 2.4.2",
+        "patched_versions": "2.4.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-v8h9-x96f-6g9w",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-v8h9-x96f-6g9w",
+    "summary": "git_checkout writes outside --repository via .git symlinks into the working tree",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:35:10Z",
+    "updated_at": "2026-12-05T09:35:10Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6c7c-7g2v-v7qx",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-6c7c-7g2v-v7qx",
+    "summary": "Submodule index symlink lets git_add overwrite an index outside --repository",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:35:29Z",
+    "updated_at": "2026-12-05T09:35:30Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-jc92-w368-24f3",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-jc92-w368-24f3",
+    "summary": "git: fake Git dir in a clone can set the --repository root to any path",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:35:46Z",
+    "updated_at": "2026-12-05T09:35:47Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-c3ph-h254-3cg4",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-c3ph-h254-3cg4",
+    "summary": "git: hooks symlink exemption lets git_merge write outside --repository",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:36:03Z",
+    "updated_at": "2026-12-05T09:36:04Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-22r3-h6hh-63g4",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-22r3-h6hh-63g4",
+    "summary": "git: index entries under a symlink leak files outside --repository",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:36:21Z",
+    "updated_at": "2026-12-05T09:36:22Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-74fx-4rhc-wgcp",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-74fx-4rhc-wgcp",
+    "summary": "filesystem: --read-only-dir bypass on case-insensitive Linux mounts",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:36:39Z",
+    "updated_at": "2026-12-05T09:36:40Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/server-filesystem"
+        },
+        "vulnerable_version_range": "< 2.4.2",
+        "patched_versions": "2.4.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-crwj-9h86-9238",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-crwj-9h86-9238",
+    "summary": "mcp-server-git: unexpandable sparse index lets submodule filter drivers run",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-12-05T09:36:56Z",
+    "updated_at": "2026-12-05T09:36:57Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3r4g-w7c3-fqrx",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-3r4g-w7c3-fqrx",
+    "summary": "mcp-server-git runs a repo's gpg.program via git_merge and git_branch",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-12-05T09:37:12Z",
+    "updated_at": "2026-12-05T09:37:12Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-xg98-h8vw-5545",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-xg98-h8vw-5545",
+    "summary": "mcp-server-git --repository: checks a bare repo but runs a hidden .git's filter",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-12-05T09:37:28Z",
+    "updated_at": "2026-12-05T09:37:29Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-72h3-v69g-xwxj",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-72h3-v69g-xwxj",
+    "summary": "git_add runs submodule filter commands when gitlink mode is not 160000",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-12-05T09:37:44Z",
+    "updated_at": "2026-12-05T09:37:45Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-pjvq-3c9r-6h2q",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-pjvq-3c9r-6h2q",
+    "summary": "git: harden_repo ignores core.worktree, so repository-defined filters run",
+    "severity": "critical",
+    "state": "published",
+    "published_at": "2026-12-05T09:38:02Z",
+    "updated_at": "2026-12-05T09:38:03Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9mfh-3wgg-p688",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-9mfh-3wgg-p688",
+    "summary": "git_merge raises an uncaught StopIteration on a forged tree path (DoS)",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-05T09:38:45Z",
+    "updated_at": "2026-12-05T09:38:45Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "< 2026.12.5",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-vv37-2wgg-9rq6",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-vv37-2wgg-9rq6",
+    "summary": "mcp-server-git: a filter defined in an include file that a git command creates is run by that command's own child processes (git_commit autostash, git_merge with pull.twohead=resolve)",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-05T09:39:02Z",
+    "updated_at": "2026-12-05T09:39:02Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "<= 2026.11.27",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-74v6-p7q4-hj96",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-74v6-p7q4-hj96",
+    "summary": "mcp-server-git: with `--repository`, a concurrent rewrite of `.git/config` (`core.worktree`) after the opening check redirects the tool's git command outside the repository",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T09:39:18Z",
+    "updated_at": "2026-12-05T09:39:18Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "mcp-server-git"
+        },
+        "vulnerable_version_range": "<= 2026.11.27",
+        "patched_versions": "2026.12.5"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

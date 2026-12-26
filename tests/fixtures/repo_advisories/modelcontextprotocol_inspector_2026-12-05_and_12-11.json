@@ -1,0 +1,220 @@
+[
+  {
+    "ghsa_id": "GHSA-6977-jcvm-w66h",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-6977-jcvm-w66h",
+    "summary": "Untrusted MCP App Sandboxed Views Can Execute Privileged visibility: [\"model\"] Server Tools via Missing visibility & hostCapabilities Enforcement in createAppBridgeFactory / AppBridge",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-11T10:12:42Z",
+    "updated_at": "2026-12-11T10:12:42Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": "<= 1.0.8",
+        "patched_versions": "1.0.9"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.18.0",
+        "patched_versions": "2.19.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N",
+        "score": 5.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-29xf-gpc8-j9v3",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-29xf-gpc8-j9v3",
+    "summary": "Cross-Origin Redirect Credential Forwarding, Plaintext HTTP Acceptance, and Unpinned Resource AS Discovery in Enterprise Managed Authorization (EMA / SEP-990)",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-11T10:13:04Z",
+    "updated_at": "2026-12-11T10:13:04Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.18.0",
+        "patched_versions": "2.19.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+        "score": 5.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-77rc-j3p4-jpf5",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-77rc-j3p4-jpf5",
+    "summary": "Web client: an XML resource from a malicious MCP server makes formatXml build output quadratic in its size, exhausting the tab's memory",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-11T10:13:36Z",
+    "updated_at": "2026-12-13T22:26:21Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0, <= 2.18.0",
+        "patched_versions": "2.19.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3jj9-6p6m-3m96",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-3jj9-6p6m-3m96",
+    "summary": "OAuth Clear silently skips token revocation when metadata is stored in discoveryState (v2.18.0)",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-11T10:14:16Z",
+    "updated_at": "2026-12-11T10:14:16Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.5.0, <= 2.18.0",
+        "patched_versions": "2.19.0"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N",
+        "score": 4.2
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2mr9-588x-f57x",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x",
+    "summary": "CLI and TUI print server-controlled C1 controls to the terminal",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T05:06:25Z",
+    "updated_at": "2026-12-05T05:06:25Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 2.0.0-rc.1, <= 2.17.0",
+        "patched_versions": "2.18.0"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 0.10.2, <= 1.0.7",
+        "patched_versions": "1.0.8"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector-cli"
+        },
+        "vulnerable_version_range": ">= 0.10.2, <= 1.0.7",
+        "patched_versions": "1.0.8"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-v2hc-926m-x3hr",
+    "cve_id": null,
+    "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-v2hc-926m-x3hr",
+    "summary": "[v1] MCP App can navigate its sandbox frame to an attacker origin; the proxy keeps relaying host tool output",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-05T05:06:47Z",
+    "updated_at": "2026-12-05T05:06:48Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector"
+        },
+        "vulnerable_version_range": ">= 0.20.0, <= 1.0.7",
+        "patched_versions": "1.0.8"
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@modelcontextprotocol/inspector-server"
+        },
+        "vulnerable_version_range": ">= 0.20.0, <= 1.0.7",
+        "patched_versions": "1.0.8"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:N/A:N",
+        "score": 4.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

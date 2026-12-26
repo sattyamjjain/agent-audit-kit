@@ -27,7 +27,9 @@ this page holds the rulings behind them and the traps.
 - No approving review is required (a sole maintainer cannot approve his own PR), and "require branches to be
   up to date" is off. A stale but green PR still merges, so check it against current `main` yourself.
 - CodeQL, the self-scan, link-check and fuzzing are not required checks. A red one does not block a merge, so
-  read them before merging.
+  read them before merging. Nor is SafeDep: its red on a CVE batch's fixtures, which pin vulnerable releases
+  on purpose, is accepted, and the fixtures stay as the pin reads them
+  ([why](../decisions/2026-12-26-safedep-red-on-pinned-fixtures-accepted.md)).
 - Even when Sattyam says "merge now", the ruleset makes the PR wait for its nine checks.
 
 ## The bots
