@@ -19,6 +19,7 @@ from agent_audit_kit.scanners._helpers import (
     refusing_overflow,
     relative_posix,
 )
+from agent_audit_kit.scanners._test_paths import is_test_path
 
 
 _SCAN_EXTS = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".rs"}
@@ -102,6 +103,8 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     discrimination comes from reachability instead.
     """
     findings: list[Finding] = []
+    if is_test_path(relative_posix(path, project_root)):   # a test file is not the server
+        return findings
     try:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:

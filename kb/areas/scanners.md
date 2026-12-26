@@ -174,6 +174,9 @@ The passes and their mechanics are in `agent_audit_kit/scanners/CLAUDE.md`. The 
   only coverers are held, so a hold never moves another rule's finding out of the gate
   ([why](../decisions/2026-12-20-a-held-rule-stands-no-gating-rule-down.md)).
 - The passes parse evidence text. Rewording a rule's evidence can stop a pass from matching.
+- The rules on what an MCP server does while it runs (`NOT_IN_TEST_FILES_RULES`) read no test or fixture file.
+  The secret and personal-data rules do, one severity lower: a real key pasted in a test is still a leak
+  ([why](../decisions/2026-12-26-server-behaviour-rules-skip-test-files.md)).
 
 ## Taint analysis
 
