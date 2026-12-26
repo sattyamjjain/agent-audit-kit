@@ -8,7 +8,10 @@ them. Each is disposed as left to the advisory feed only where the bundled feed 
 of a release its range names reports it.
 
 The advisories, as GitHub's API returned them on 2026-12-26 and trimmed, are saved under
-tests/fixtures/repo_advisories. Nothing here touches the network.
+tests/fixtures/repo_advisories. Nothing here touches the network. The feed 0.7.16 shipped held all
+40 when the section was written. These tests scan a feed built from the saved pages, never the
+shipped file, which the next refresh can change: OSV's reviewed copy of an advisory replaces its
+repository entry (kb/decisions/2026-12-12-batch-tests-read-a-frozen-feed.md).
 """
 
 from __future__ import annotations
@@ -146,13 +149,6 @@ def test_the_canned_pages() -> None:
     assert not {("npm", name) for name in others} & rows
 
 
-@pytest.mark.shipped_feeds
-def test_the_bundled_feed_carries_all_40() -> None:
-    data = json.loads(advisory_feed.BUNDLED_FEED.read_text(encoding="utf-8"))
-    held = {e.get("id") for e in data.get("repo_advisories") or []}
-    assert set(LEVELS) <= held
-
-
 _GIT_FROM_1028, _GIT_FROM_1104 = "GHSA-6g9w-qjjm-36hh", "GHSA-p8rj-2xm4-cpcj"
 
 
@@ -240,26 +236,6 @@ _FM_4_2_9 = {"GHSA-39xr-fv37-m88f", "GHSA-6755-568w-5m9m", "GHSA-cvh9-vvj6-7pf6"
 ])
 def test_fastmcp(tmp_path: Path, repo_bundled: Path, package: str, version: str, named: set[str]) -> None:
     root = _write(tmp_path, "requirements.txt", f"{package}=={version}\n")
-    assert _rated(root) == {i: LEVELS[i] for i in named}
-
-
-@pytest.mark.shipped_feeds
-@pytest.mark.parametrize(("line", "named"), [
-    ("mcp-server-git==2026.11.27\n", set(GIT_DEC5)),
-    ("fastmcp==4.2.0\n", set(FASTMCP)),
-])
-def test_the_shipped_feed_reports_them(tmp_path: Path, line: str, named: set[str]) -> None:
-    root = _write(tmp_path, "requirements.txt", line)
-    assert _rated(root) == {i: LEVELS[i] for i in named}
-
-
-@pytest.mark.shipped_feeds
-@pytest.mark.parametrize(("package", "version", "named"), [
-    ("@modelcontextprotocol/server-filesystem", "2.4.1", set(FS_DEC5)),
-    ("@modelcontextprotocol/inspector", "2.17.0", _INSPECTOR_2X | {"GHSA-2mr9-588x-f57x", "GHSA-3jj9-6p6m-3m96"}),
-])
-def test_the_shipped_feed_reports_them_on_npm(tmp_path: Path, package: str, version: str, named: set[str]) -> None:
-    root = _write(tmp_path, *_npm(package, version))
     assert _rated(root) == {i: LEVELS[i] for i in named}
 
 
