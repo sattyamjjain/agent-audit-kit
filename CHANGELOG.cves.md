@@ -20,6 +20,214 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (f, unreleased): 115 records the watcher has not filed, 115 left to the advisory feed
+
+The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
+(197feff4f), printed 483 records that no section names. That section answered n8n's and
+Trigger.dev's; this one answers 115 more, for five agent applications: OpenClaw's 53, Open WebUI's
+36, Knowns' 12, 9router's 7 and DeepSeek-TUI's 7. Each is answered on its own, as left to the
+advisory feed: the bundled feed carries the record, a scan of a release its range names reports it
+and a scan of its fix does not. None of the 115 is in CISA's KEV catalog (2026.12.22);
+AAK-KNOWN-VULN-001 names four at CRITICAL. It names each at the band of its CVSS 3 score where it
+has one and at its CNA's or GitHub's label where not; one finding per release names every advisory
+that lists it, at the highest of their levels. The CVSS column gives the score the watcher would
+file the CVE with, marked (4.0) where that is a CVSS 4.0 score. NVD's records, read from NVD's API
+between 12:41 and 13:00 UTC on 2026-12-26, are saved unedited under tests/fixtures/nvd_cna; GitHub's
+advisories, as OSV served them at 12:32 UTC, under tests/fixtures/osv; and Open WebUI's repository
+advisories, as GitHub's API returned them at 12:33 UTC and trimmed, under
+tests/fixtures/repo_advisories. Each claim is measured in
+tests/test_cve_batch_2026_12_26_backlog_119d_agent_apps.py, against a feed the test builds from
+those files and keeps to the bundle's lane, and in scans of one-file projects with the bundled feed;
+the test also runs the watcher offline on these records, and with this section it lists none of the
+115. This section adds no rule and moves no pin floor.
+
+### OpenClaw's 53 records of 26 and 29 September (not filed): left to the advisory feed
+
+**VulnCheck published 53 records for `openclaw` on 2026-09-26 and 2026-09-29.** Each names
+`pkg:npm/openclaw`, so the bundled feed carries it as an NVD entry, with the range its version data
+gives: below 2026.7.1, 2026.8.1, 2026.8.2, 2026.9.2 or 2026.9.5, seventeen of them from a later
+release, one of those the 2026.7.1-2 pre-release. Fifty-two cite one of OpenClaw's GitHub
+advisories, none of which the bundled feed carries. AAK-KNOWN-VULN-001 names each at its level on
+the releases its range lists and on no fix, measured on `openclaw` 0.0.1, 2026.2.26, 2026.3.22,
+2026.3.28-beta.1, 2026.3.28, 2026.4.5, 2026.4.10, 2026.4.25, 2026.5.2-beta.1, 2026.5.2, 2026.5.12,
+2026.5.28, 2026.6.6, 2026.6.9, 2026.7.1-beta.6, 2026.7.1, 2026.7.1-2, 2026.7.33, 2026.8.1-beta.3,
+2026.8.1, 2026.8.2, 2026.9.1, 2026.9.2, 2026.9.4 and 2026.9.5. Forty of them list 2026.7.1, the
+floor of the OpenClaw pin for its MCP authorization and network-policy bypasses, so the watcher
+would title each `pin floor stale`. That floor is its own records' fix, and these are other flaws,
+so it stays. No pin: the feed reports each.
+
+### Open WebUI's 36 records of 9 September to 24 December (not filed): left to the advisory feed
+
+**VulnCheck published 19 records for `open-webui` on 2026-10-12, GitHub 16 advisories with a CVE id
+on 2026-09-09 and 2026-09-10, and Open WebUI's repository one advisory on 2026-10-18 that GitHub's
+record of 2026-12-24 gives a CVE id.** VulnCheck's records name `pkg:pypi/open-webui`, so the
+bundled feed carries each as an NVD entry. Each cites the repository's advisory of its flaw, which
+carries the same CVE id, and the feed drops the repository's copy as its twin. The feed reads
+GitHub's 16 from OSV and drops the repository's copies of those too. OSV does not carry the last
+advisory, so the feed reads it from the repository's list, under its CVE id. The ranges end below
+0.11.1, 0.11.4 or 0.12.2. AAK-KNOWN-VULN-001 names each at its level on the releases its range lists
+and on no fix, measured on `open-webui` 0.1.124, 0.6.0, 0.6.27, 0.6.31, 0.6.33, 0.6.41, 0.6.42,
+0.7.0, 0.8.0, 0.8.6, 0.8.8, 0.8.11, 0.9.0, 0.9.5, 0.9.6, 0.10.0, 0.11.0, 0.11.1, 0.11.3, 0.11.4,
+0.12.1 and 0.12.2. No pin: the feed reports each.
+
+### Knowns' 12 records of 7 to 10 September (not filed): left to the advisory feed
+
+**VulnCheck published 12 records for `knowns` between 2026-09-07 and 2026-09-10, and GitHub an
+advisory of one of the flaws on 2026-10-06.** Each record names `pkg:npm/knowns`, so the bundled
+feed carries it as an NVD entry, except the one GitHub's advisory covers: the feed reads that flaw
+from OSV and drops VulnCheck's entry as its twin. The ranges end below 0.30.0 or 0.31.0, at 0.33.0,
+or at 0.37.8, the latest release on npm on 2026-12-26, so for two records no later release exists to
+measure. AAK-KNOWN-VULN-001 names each at its level on the releases its range lists, three at
+CRITICAL, and on none past it, measured on `knowns` 0.1.0, 0.29.1, 0.30.0, 0.31.0, 0.33.0, 0.34.0
+and 0.37.8. No pin: the feed reports each.
+
+### 9router's 7 records of 10 July to 10 October (not filed): left to the advisory feed
+
+**GitHub published 6 advisories for `9router` with a CVE id on 2026-09-22 and 2026-09-23, its
+records of the CVEs from 2026-07-10 to 2026-09-22, and VulnCheck one record on 2026-10-10.** The
+feed reads GitHub's six from OSV. VulnCheck's record names `pkg:npm/9router`, so the bundled feed
+carries it as an NVD entry, from 0.4.1 to 0.5.99. The other ranges end below 0.5.2, 0.5.4, 0.5.6 or
+0.5.8; npm has no 0.5.6, so that record is measured on 0.5.8, the first release past its fix.
+AAK-KNOWN-VULN-001 names each at its level on the releases its range lists and on none past it,
+measured on `9router` 0.2.13, 0.4.1, 0.4.80, 0.5.2, 0.5.3, 0.5.4, 0.5.8, 0.5.99 and 0.5.104.
+VulnCheck's record lists 0.5.2, the floor of the 9router pin for its unauthenticated MCP bridge, so
+the watcher would title it `pin floor stale`. That floor is its own record's fix, and this is
+another flaw, a configuration injection in the Hermes settings endpoint, so it stays. No pin: the
+feed reports each.
+
+### DeepSeek-TUI's 7 records of 18 August and 4 September (not filed): left to the advisory feed
+
+**VulnCheck published 7 records on 2026-08-18 for DeepSeek-TUI, which now ships as CodeWhale, and
+GitHub its advisories of the same CVEs on 2026-09-04.** Each names four packages: `deepseek-tui` on
+npm, below 0.8.41, and on crates.io, to 0.8.41, the last release there, or for one from 0.8.8 with
+no end; and `codewhale` on npm and `codewhale-tui` on crates.io, from 0.8.41 below 0.8.64. The feed
+reads them from OSV and drops VulnCheck's entries as their twins; six of VulnCheck's records end
+`deepseek-tui` on crates.io below 0.8.41, where GitHub's advisories name 0.8.41 as affected. The
+bundle's lane admits all four packages, `codewhale-tui` on crates.io since the (e) section below.
+AAK-KNOWN-VULN-001 names each at its level on the releases its ranges list, one at CRITICAL, and on
+no fix, measured on npm `deepseek-tui` 0.3.28, 0.8.7, 0.8.8, 0.8.32, 0.8.39 and 0.8.41, crates.io
+`deepseek-tui` 0.3.26, 0.3.27, 0.8.4, 0.8.7, 0.8.8, 0.8.31, 0.8.32 and 0.8.41, npm `codewhale`
+0.8.41, 0.8.63 and 0.8.64, and crates.io `codewhale-tui` 0.8.41, 0.8.63 and 0.8.64. No pin: the feed
+reports each.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-86543 | 9.8 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 0.30.0, from NVD's entry; not on 0.30.0, measured. | not filed |
+| CVE-2026-88899 | 9.8 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 0.31.0, from NVD's entry; not on 0.31.0, measured. | not filed |
+| CVE-2026-75913 | 9.3 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL on npm `deepseek-tui` from 0.3.27 below 0.8.41, crates.io `deepseek-tui` from 0.3.27 to 0.8.41, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-7j5w-7r7x-9v27) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-86542 | 9.1 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 0.30.0, from NVD's entry; not on 0.30.0, measured. | not filed |
+| CVE-2026-88937 | 8.8 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.37.8, the latest release on 2026-12-26, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-100552 | 8.8 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100586 | 8.8 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-100599 | 8.8 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2026.5.1 below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-56679 | 8.7 (4.0) | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.5.4, from GitHub's advisory (GHSA-vmjq-hvgq-2wv4) through OSV; not on 0.5.4, measured. | not filed |
+| CVE-2026-87995 | 8.7 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.8.11 below 0.11.1, from GitHub's advisory (GHSA-jmc6-2wr8-h3wj) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-109290 | 8.7 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.11.1 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-f9xp-mfmq-x6cg); not on 0.11.4, measured. | not filed |
+| CVE-2026-75856 | 8.6 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on npm `deepseek-tui` from 0.8.5 below 0.8.41, crates.io `deepseek-tui` from 0.8.5 to 0.8.41, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-6v2g-fpxh-pmmh) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-86775 | 8.6 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.30.0, from NVD's entry; not on 0.30.0, measured. | not filed |
+| CVE-2026-56675 | 8.3 | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.5.2, from GitHub's advisory (GHSA-x5c9-v98j-722r) through OSV; not on 0.5.2, measured. | not filed |
+| CVE-2026-86541 | 8.3 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.30.0, from NVD's entry; not on 0.30.0, measured. | not filed |
+| CVE-2026-88939 | 8.3 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.33.0, from NVD's entry; not on 0.34.0, the next release, measured. | not filed |
+| CVE-2026-100557 | 8.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100568 | 8.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100588 | 8.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-100589 | 8.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-100567 | 8.2 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2026.4.5 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-86544 | 8.1 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.30.0, from NVD's entry; not on 0.30.0, measured. | not filed |
+| CVE-2026-87016 | 8.1 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.6.41 below 0.11.1, from GitHub's advisory (GHSA-wpmr-8h3q-fwj7) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-109286 | 8.1 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.7.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-vpq8-f445-hcq7); not on 0.11.4, measured. | not filed |
+| CVE-2026-100559 | 8.0 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100561 | 8.0 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2026.3.22 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-75911 | 7.8 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on npm `deepseek-tui` from 0.8.6 below 0.8.41, crates.io `deepseek-tui` from 0.8.6 to 0.8.41, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-gx45-xrj5-g6c4) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-86540 | 7.8 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.30.0, from GitHub's advisory (GHSA-mc52-mwq4-vfx3) through OSV; not on 0.30.0, measured. | not filed |
+| CVE-2026-87996 | 7.7 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.9.6 below 0.11.1, from GitHub's advisory (GHSA-4v28-j6q3-5m4r) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-100578 | 7.6 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-109572 | 7.6 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.8.6 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-q46m-r89w-j74p); not on 0.11.4, measured. | not filed |
+| CVE-2026-75859 | 7.5 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on npm `deepseek-tui` from 0.8.8 below 0.8.41, crates.io `deepseek-tui` from 0.8.8 with no end, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-62f5-cp2p-vq95) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-75914 | 7.5 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on npm `deepseek-tui` from 0.8.32 below 0.8.41, crates.io `deepseek-tui` from 0.8.32 to 0.8.41, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-w7wx-5q49-r59w) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-75915 | 7.5 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on npm `deepseek-tui` from 0.8.32 below 0.8.41, crates.io `deepseek-tui` from 0.8.32 to 0.8.41, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-h539-c7r8-3xq4) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-86538 | 7.5 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.30.0, from NVD's entry; not on 0.30.0, measured. | not filed |
+| CVE-2026-87011 | 7.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.9.0 below 0.11.1, from GitHub's advisory (GHSA-3g9q-v48f-hh9w) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-100535 | 7.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2026.4.5 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100543 | 7.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100558 | 7.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100560 | 7.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-56676 | 7.4 | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.5.2, from GitHub's advisory (GHSA-cmhj-wh2f-9cgx) through OSV; not on 0.5.2, measured. | not filed |
+| CVE-2026-75912 | 7.4 | `deepseek-tui`, `codewhale` (npm); `deepseek-tui`, `codewhale-tui` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on npm `deepseek-tui` from 0.3.27 below 0.8.41, crates.io `deepseek-tui` from 0.3.27 to 0.8.41, npm `codewhale` from 0.8.41 below 0.8.64 and crates.io `codewhale-tui` from 0.8.41 below 0.8.64, from GitHub's advisory (GHSA-c6mw-8xh8-gpq6) through OSV; not on npm 0.8.41 or 0.8.64, or crates.io `codewhale-tui` 0.8.64, measured. | not filed |
+| CVE-2026-56681 | 7.3 | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.5.8, from GitHub's advisory (GHSA-5mj8-gf6m-fhw8) through OSV; not on 0.5.8, measured. | not filed |
+| CVE-2026-100530 | 7.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-109291 | 7.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.6.33 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-qpqv-xwg8-cqpj); not on 0.11.4, measured. | not filed |
+| CVE-2026-86539 | 7.2 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.37.8, the latest release on 2026-12-26, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-87998 | 7.1 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.10.0 below 0.11.1, from GitHub's advisory (GHSA-2724-6cpj-gf3v) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-87999 | 7.1 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.11.1, from GitHub's advisory (GHSA-34r3-9m95-vq73) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-100555 | 7.1 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2026.7.1 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100598 | 7.1 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-87015 | 6.8 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.6.27 below 0.11.1, from GitHub's advisory (GHSA-p78m-89r6-pgf7) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-109292 | 6.8 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.6.27 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-gqfh-jxvw-74rp); not on 0.11.4, measured. | not filed |
+| CVE-2026-100584 | 6.7 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.2.26 below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-87014 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.9.0 below 0.11.1, from GitHub's advisory (GHSA-wjwr-xfp9-r66p) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-88000 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.10.0 below 0.11.1, from GitHub's advisory (GHSA-3cgp-3cqx-j8w2) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-88006 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.8.0 below 0.11.1, from GitHub's advisory (GHSA-wvm9-9g5j-623f) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-100536 | 6.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100538 | 6.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100594 | 6.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-100595 | 6.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-109293 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.11.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-2h26-836q-4jh2); not on 0.11.4, measured. | not filed |
+| CVE-2026-109294 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.6.42 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-w8j8-jv6j-3m47); not on 0.11.4, measured. | not filed |
+| CVE-2026-109297 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.11.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-whgc-vpjx-m3qh); not on 0.11.4, measured. | not filed |
+| CVE-2026-109298 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.11.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-gww9-mhgj-pfqh); not on 0.11.4, measured. | not filed |
+| CVE-2026-109299 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.9.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-5w58-mwmh-vf2m); not on 0.11.4, measured. | not filed |
+| CVE-2026-56678 | 6.4 | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.5.6, from GitHub's advisory (GHSA-6mwv-4mrm-5p3m) through OSV; not on 0.5.8, the first release past the 0.5.6 fix, measured. | not filed |
+| CVE-2026-100529 | 6.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100546 | 6.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.7.2 below 2026.9.2, from NVD's entry; not on 2026.9.2, measured. | not filed |
+| CVE-2026-108593 | 6.4 | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.4.1 to 0.5.99, from NVD's entry; not on 0.5.104, the next release, measured. | not filed |
+| CVE-2026-109288 | 6.4 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-wf9m-46cp-c6h6); not on 0.11.4, measured. | not filed |
+| CVE-2026-100556 | 6.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.5.2 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100577 | 6.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100591 | 6.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-100592 | 6.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.4.10 below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-102806 | 6.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.9.5, from NVD's entry; not on 2026.9.5, measured. | not filed |
+| CVE-2026-109289 | 6.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.8.8 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-6g45-8g27-fh8q); not on 0.11.4, measured. | not filed |
+| CVE-2026-100547 | 5.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.7.1-2 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100569 | 5.5 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.4.25 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100528 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100549 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100550 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100562 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100563 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100564 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100576 | 5.4 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-109283 | 5.4 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.11.1 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-2rr4-q6pg-m5g3); not on 0.11.4, measured. | not filed |
+| CVE-2026-56682 | 5.3 | `9router` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.5.8, from GitHub's advisory (GHSA-32gc-64m7-hj7v) through OSV; not on 0.5.8, measured. | not filed |
+| CVE-2026-88940 | 5.3 | `knowns` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.33.0, from NVD's entry; not on 0.34.0, the next release, measured. | not filed |
+| CVE-2026-100527 | 5.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.2, from NVD's entry; not on 2026.8.2, measured. | not filed |
+| CVE-2026-100533 | 5.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100545 | 5.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100548 | 5.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.3.28 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100571 | 5.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.6.6 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100572 | 5.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.3.25 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-88001 | 5.0 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.9.5 below 0.11.1, from GitHub's advisory (GHSA-5x7x-4c3c-qf5w) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-109285 | 5.0 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.6.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-9cxp-636w-4997); not on 0.11.4, measured. | not filed |
+| CVE-2026-109300 | 4.6 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.6.31 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-9wj4-mcm3-ppj6); not on 0.11.4, measured. | not filed |
+| CVE-2026-87012 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.9.0 below 0.11.1, from GitHub's advisory (GHSA-v39v-59xw-j98g) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-87013 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.10.0 below 0.11.1, from GitHub's advisory (GHSA-8r35-5x5r-hv74) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-87017 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.7.0 below 0.11.1, from GitHub's advisory (GHSA-pcvc-8vrv-8q6w) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-87994 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.9.5 below 0.11.1, from GitHub's advisory (GHSA-fmqh-xp37-5hr8) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-87997 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.10.0 below 0.11.1, from GitHub's advisory (GHSA-3pf7-q2g3-wj28) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-100553 | 4.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.6.9 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100590 | 4.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2026.7.1, from NVD's entry; not on 2026.7.1, measured. | not filed |
+| CVE-2026-109284 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.11.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-6fjc-5cg3-mgvh); not on 0.11.4, measured. | not filed |
+| CVE-2026-109287 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.9.6 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-jx3w-3pqq-7f3w); not on 0.11.4, measured. | not filed |
+| CVE-2026-109295 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.11.0 below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-gfjp-5hc9-852r); not on 0.11.4, measured. | not filed |
+| CVE-2026-109296 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.11.4, from NVD's entry, which cites the repository's advisory (GHSA-hm62-64q2-6gxw); not on 0.11.4, measured. | not filed |
+| CVE-2026-154676 | 4.3 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.7.0 below 0.12.2, from the repository's advisory (GHSA-3vvh-g22g-jq6r), which OSV does not carry; not on 0.12.2, measured. | not filed |
+| CVE-2026-100554 | 4.2 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2026.5.12 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100573 | 3.3 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100534 | 3.1 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100537 | 3.1 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100542 | 3.1 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW from 2026.5.28 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+| CVE-2026-100539 | 2.6 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
+
 ## 2026-12-26 (e, unreleased): 3 records, 2 filed as #1673 and #1674, 1 the watcher has not filed, 1 pinned by a new rule, 2 left to the advisory feed, 1 new rule
 
 The watcher filed the MCP Inspector's two advisories of 26 December at 13:03 UTC that day. The third

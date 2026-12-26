@@ -1,0 +1,1126 @@
+[
+  {
+    "ghsa_id": "GHSA-2rr4-q6pg-m5g3",
+    "cve_id": "CVE-2026-109283",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-2rr4-q6pg-m5g3",
+    "summary": "Revoked users keep signing in via token exchange when roles are only in the ID token",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T16:14:42Z",
+    "updated_at": "2026-10-28T20:46:49Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.1, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+        "score": 5.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6fjc-5cg3-mgvh",
+    "cve_id": "CVE-2026-109284",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-6fjc-5cg3-mgvh",
+    "summary": "Read-only shared folder members can still add chats to the folder by forking",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T16:42:03Z",
+    "updated_at": "2026-10-28T20:46:51Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3vvh-g22g-jq6r",
+    "cve_id": "CVE-2026-154676",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-3vvh-g22g-jq6r",
+    "summary": "Channel members can post messages shown as a webhook via client-supplied message metadata",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-10-18T19:50:50Z",
+    "updated_at": "2026-12-16T23:11:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.7.0, < 0.12.2",
+        "patched_versions": "0.12.2"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9cxp-636w-4997",
+    "cve_id": "CVE-2026-109285",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-9cxp-636w-4997",
+    "summary": "Knowledge base collaborators keep read and delete access to removed files via stale file metadata",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:25:50Z",
+    "updated_at": "2026-10-28T20:46:53Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L",
+        "score": 5.0
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-vpq8-f445-hcq7",
+    "cve_id": "CVE-2026-109286",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-vpq8-f445-hcq7",
+    "summary": "Any website can steal a signed-in user's session token via the community stats message handler",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-27T19:47:06Z",
+    "updated_at": "2026-10-28T20:46:55Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.7.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-jx3w-3pqq-7f3w",
+    "cve_id": "CVE-2026-109287",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-jx3w-3pqq-7f3w",
+    "summary": "Directory structure of inaccessible knowledge bases disclosed via an unscoped directory id",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:34:53Z",
+    "updated_at": "2026-10-27T14:23:09Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.6, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wvm9-9g5j-623f",
+    "cve_id": "CVE-2026-88006",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-wvm9-9g5j-623f",
+    "summary": "Users denied by the OAuth role policy can still sign in via token exchange",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-09T21:59:45Z",
+    "updated_at": "2026-09-10T14:41:48Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.8.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "openwebui/open-webui"
+        },
+        "vulnerable_version_range": ">= 0.8.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wf9m-46cp-c6h6",
+    "cve_id": "CVE-2026-109288",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-wf9m-46cp-c6h6",
+    "summary": "Viewer session token theft via javascript: URLs in chat message links",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:51:36Z",
+    "updated_at": "2026-10-28T20:46:57Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": "< 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:H/I:H/A:N",
+        "score": 6.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-6g45-8g27-fh8q",
+    "cve_id": "CVE-2026-109289",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-6g45-8g27-fh8q",
+    "summary": "Deactivated users keep terminal command execution via an already open terminal WebSocket",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:22:59Z",
+    "updated_at": "2026-10-28T20:46:59Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.8.8, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L",
+        "score": 6.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-q46m-r89w-j74p",
+    "cve_id": "CVE-2026-109572",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-q46m-r89w-j74p",
+    "summary": "Terminal users can manage Terminals policies and other users' terminals via the terminal proxy",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-28T16:36:41Z",
+    "updated_at": "2026-10-28T20:47:19Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.8.6, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:L",
+        "score": 7.6
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-f9xp-mfmq-x6cg",
+    "cve_id": "CVE-2026-109290",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-f9xp-mfmq-x6cg",
+    "summary": "Any authenticated user can steal another user's session token via script embedded in a DOCX preview",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-27T19:29:00Z",
+    "updated_at": "2026-10-28T20:47:01Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.1, <= 0.11.3",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N",
+        "score": 8.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-qpqv-xwg8-cqpj",
+    "cve_id": "CVE-2026-109291",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-qpqv-xwg8-cqpj",
+    "summary": "Viewer session token theft via a script link in a shared chat's citation",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-27T19:45:25Z",
+    "updated_at": "2026-10-28T20:47:03Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.33, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:N",
+        "score": 7.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-gqfh-jxvw-74rp",
+    "cve_id": "CVE-2026-109292",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-gqfh-jxvw-74rp",
+    "summary": "Other users' session tokens disclosed via OAuth-mode connections, tool servers and terminals",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:55:15Z",
+    "updated_at": "2026-10-28T20:43:55Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.27, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        "score": 6.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2h26-836q-4jh2",
+    "cve_id": "CVE-2026-109293",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-2h26-836q-4jh2",
+    "summary": "Tool source code disclosed to read-only users via the tool export endpoint",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T15:58:57Z",
+    "updated_at": "2026-10-28T20:57:20Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-w8j8-jv6j-3m47",
+    "cve_id": "CVE-2026-109294",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-w8j8-jv6j-3m47",
+    "summary": "Any authenticated user can exhaust server memory via a compressed remote image in a chat message",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:49:07Z",
+    "updated_at": "2026-10-28T20:47:07Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.42, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-34r3-9m95-vq73",
+    "cve_id": "CVE-2026-87999",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-34r3-9m95-vq73",
+    "summary": "Any authenticated user can reach the Azure platform channel via server-side web fetch",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-08-30T16:48:07Z",
+    "updated_at": "2026-09-09T21:32:38Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": "< 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:L/A:N",
+        "score": 7.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-v39v-59xw-j98g",
+    "cve_id": "CVE-2026-87012",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-v39v-59xw-j98g",
+    "summary": "Any authenticated user can suppress calendar alerts instance-wide via a non-numeric alert value",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-04T12:05:52Z",
+    "updated_at": "2026-09-10T18:15:21Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-gfjp-5hc9-852r",
+    "cve_id": "CVE-2026-109295",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-gfjp-5hc9-852r",
+    "summary": "Any authenticated user can repeatedly stall a worker via file-search regex on the event loop",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:30:44Z",
+    "updated_at": "2026-10-28T20:47:09Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-8r35-5x5r-hv74",
+    "cve_id": "CVE-2026-87013",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-8r35-5x5r-hv74",
+    "summary": "Any authenticated user can start a non-terminating request via a folder parent cycle",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-04T11:49:34Z",
+    "updated_at": "2026-09-09T20:59:14Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.10.0, <= 0.11.0",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-p78m-89r6-pgf7",
+    "cve_id": "CVE-2026-87015",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-p78m-89r6-pgf7",
+    "summary": "A user's session cookies are sent to tool servers configured for bearer authentication",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-04T11:47:12Z",
+    "updated_at": "2026-09-09T21:02:24Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.27, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        "score": 6.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-pcvc-8vrv-8q6w",
+    "cve_id": "CVE-2026-87017",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-pcvc-8vrv-8q6w",
+    "summary": "Inaccessible knowledge bases are exposed through the built-in knowledge tool on most vector backends",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-08-31T16:13:50Z",
+    "updated_at": "2026-09-09T21:22:45Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.7.0, <= 0.11.0",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-fmqh-xp37-5hr8",
+    "cve_id": "CVE-2026-87994",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-fmqh-xp37-5hr8",
+    "summary": "Channel members can overwrite another member's message via the chat completions endpoint",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-08-31T15:48:12Z",
+    "updated_at": "2026-09-09T21:24:19Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.5, < 0.11.1",
+        "patched_versions": ">= 0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wpmr-8h3q-fwj7",
+    "cve_id": "CVE-2026-87016",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-wpmr-8h3q-fwj7",
+    "summary": "Sign-in as another user via wildcard characters in the OAuth subject claim on SQLite",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-04T11:43:51Z",
+    "updated_at": "2026-09-09T21:05:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.41, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "score": 8.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-hm62-64q2-6gxw",
+    "cve_id": "CVE-2026-109296",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-hm62-64q2-6gxw",
+    "summary": "Any authenticated user can reach disabled model provider backends via an explicit backend index",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:33:41Z",
+    "updated_at": "2026-10-28T20:47:11Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": "< 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-jmc6-2wr8-h3wj",
+    "cve_id": "CVE-2026-87995",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-jmc6-2wr8-h3wj",
+    "summary": "Same-origin XSS to account takeover via terminal port-preview iframe hardcoding allow-same-origin",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-08-31T15:43:57Z",
+    "updated_at": "2026-09-09T21:25:49Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.8.11, <= 0.11.0",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N",
+        "score": 8.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-4v28-j6q3-5m4r",
+    "cve_id": "CVE-2026-87996",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-4v28-j6q3-5m4r",
+    "summary": "SSRF into internal services via DNS rebinding in the Playwright web loader",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-08-31T15:42:38Z",
+    "updated_at": "2026-09-09T21:27:24Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.6, < 0.11.1",
+        "patched_versions": ">= 0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N",
+        "score": 7.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3pf7-q2g3-wj28",
+    "cve_id": "CVE-2026-87997",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-3pf7-q2g3-wj28",
+    "summary": "Any authenticated user can inject chats into another user's folder via chat completions",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-08-30T17:00:13Z",
+    "updated_at": "2026-09-09T21:29:24Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.10.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wjwr-xfp9-r66p",
+    "cve_id": "CVE-2026-87014",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-wjwr-xfp9-r66p",
+    "summary": "Admin demoted through SSO role sync keeps read and write access to all users' notes",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-04T11:48:27Z",
+    "updated_at": "2026-09-09T21:01:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:N",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-whgc-vpjx-m3qh",
+    "cve_id": "CVE-2026-109297",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-whgc-vpjx-m3qh",
+    "summary": "Instance-wide stall via automation recurrence rules that evade sub-daily frequency detection",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:53:56Z",
+    "updated_at": "2026-10-28T20:47:12Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-gww9-mhgj-pfqh",
+    "cve_id": "CVE-2026-109298",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-gww9-mhgj-pfqh",
+    "summary": "Any authenticated user can exhaust worker memory via a nested-repetition knowledge-search pattern",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:32:16Z",
+    "updated_at": "2026-10-28T20:47:14Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.11.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2724-6cpj-gf3v",
+    "cve_id": "CVE-2026-87998",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-2724-6cpj-gf3v",
+    "summary": "Non-admin users can delete admin-owned external knowledge connections via knowledge base deletion",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-08-30T16:54:04Z",
+    "updated_at": "2026-09-09T21:31:01Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.10.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L",
+        "score": 7.1
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5w58-mwmh-vf2m",
+    "cve_id": "CVE-2026-109299",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-5w58-mwmh-vf2m",
+    "summary": "Instance-wide stall via recurrence rules with no possible occurrence",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T16:31:36Z",
+    "updated_at": "2026-10-28T20:47:16Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.0, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3cgp-3cqx-j8w2",
+    "cve_id": "CVE-2026-88000",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-3cgp-3cqx-j8w2",
+    "summary": "Any authenticated user can hang the server via message deletion in a cyclic chat tree",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-08-29T11:52:10Z",
+    "updated_at": "2026-09-09T21:34:35Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.10.0, < 0.11.1",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+        "score": 6.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3g9q-v48f-hh9w",
+    "cve_id": "CVE-2026-87011",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-3g9q-v48f-hh9w",
+    "summary": "Unauthenticated requests can stall the server via uncached OIDC fetches in back-channel logout",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-09-04T12:08:59Z",
+    "updated_at": "2026-09-09T20:53:02Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.0, <= 0.11.0",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+        "score": 7.5
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-5x7x-4c3c-qf5w",
+    "cve_id": "CVE-2026-88001",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-5x7x-4c3c-qf5w",
+    "summary": "Server-side fetches reach blocked and internal hosts via unvalidated HTTP redirect targets",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-08-29T11:49:13Z",
+    "updated_at": "2026-09-09T21:37:25Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.9.5, <= 0.11.0",
+        "patched_versions": "0.11.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N",
+        "score": 5.0
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9wj4-mcm3-ppj6",
+    "cve_id": "CVE-2026-109300",
+    "html_url": "https://github.com/open-webui/open-webui/security/advisories/GHSA-9wj4-mcm3-ppj6",
+    "summary": "Stored XSS via user-authored tool-call embeds in the Markdown renderer",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-09-27T19:27:08Z",
+    "updated_at": "2026-10-28T20:47:18Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "open-webui"
+        },
+        "vulnerable_version_range": ">= 0.6.31, < 0.11.4",
+        "patched_versions": "0.11.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:L/I:L/A:N",
+        "score": 4.6
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]
