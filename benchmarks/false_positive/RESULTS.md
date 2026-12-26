@@ -1,17 +1,23 @@
 # Benign-slice HIGH/CRITICAL false-positive rate — AgentAuditKit
 
 > Generated from `benchmarks/false_positive/run.py` over a benign slice derived
-> by `corpus.py`. Run date **2026-12-25**. Offline, deterministic, no LLM.
+> by `corpus.py`. Run date **2026-12-26**. Offline, deterministic, no LLM.
 > Reproduce: `make fp` (or `python benchmarks/false_positive/run.py`).
 > The slice itself is committed as [`benign-slice.json`](benign-slice.json), so
 > which servers were measured is checkable without running anything.
 
 ## Headline
 
-On a **535-config benign slice** of public MCP servers, AgentAuditKit produces
+On a **534-config benign slice** of public MCP servers, AgentAuditKit produces
 **0 HIGH/CRITICAL findings** (0.0% of the slice). There is nothing to
 adjudicate, so this run states **no false-positive rate**. Zero findings shows the
 scanner is quiet on the slice and says nothing about its precision.
+
+**The 2026-12-26 run changes no rule on the slice; one server leaves it.** The
+CVE-2026-158812 pin names PyPI `mcp-workspace`, and predicate (4) drops a server
+named after a pinned package, so `ai.moxt/mcp-workspace`, another project, left
+the slice with its two findings (`AAK-MCP-ATTEST-001` MEDIUM, `AAK-OAUTH-008` LOW):
+1,044 findings to 1,042.
 
 **The 2026-12-25 run changes one rule's severity; the slice and its 1,044 findings
 are the same.**
@@ -32,8 +38,8 @@ its record states instead of an unpinned `npx -y <package>`, and
 `AAK-TRANSPORT-003` reads the `"type": "sse"` the conversion writes. That run's
 slice was the same 536 servers as before, and its one HIGH/CRITICAL finding was
 the same finding with the same verdict. Only lower severities moved: see the
-findings profile. The slice has held 535 servers since 2026-12-07, when the
-CVE-2026-144950 pin took one out (see the History table).
+findings profile. The slice held 535 servers from 2026-12-07, when the
+CVE-2026-144950 pin took one out, and 534 from 2026-12-26 (see the History table).
 
 **The 2026-09-03 run, which set the rate this page stated until 2026-12-25,
 changed no rule.** The 2026-08-24
@@ -55,12 +61,12 @@ number described a slice that no longer existed. There is now a drift guard
 
 ### How to read the badge
 
-The README badge reads `benign-slice 535 MCP configs · 0 HIGH/CRIT findings, 0
+The README badge reads `benign-slice 534 MCP configs · 0 HIGH/CRIT findings, 0
 false`. The two parts answer different questions and both are needed:
 
-- **535** is how many benign MCP server configs were scanned. This is the sample
+- **534** is how many benign MCP server configs were scanned. This is the sample
   size of the *measurement*, and "MCP" is its scope: see the last limitation.
-- **0 HIGH/CRIT findings, 0 false** is how many HIGH/CRITICAL findings those 535
+- **0 HIGH/CRIT findings, 0 false** is how many HIGH/CRITICAL findings those 534
   configs raised, and how many of them were wrong. With none raised there is no
   rate to state, only the count.
 
@@ -104,9 +110,9 @@ so "pre-registered" is a checkable claim about git history, not an assurance):
 "Benign" is a property of the server's own published metadata. It is **not**
 defined as "AAK found nothing" — that would make the measurement circular.
 
-**Resulting n = 535**: 1,641 upstream servers → 603 active with a declared auth
-mode → 68 excluded for appearing in a shipped CVE feed → **535**. By auth mode:
-400 static-credential, 134 local-stdio, 1 header-nonsecret. By transport: 399
+**Resulting n = 534**: 1,641 upstream servers → 603 active with a declared auth
+mode → 69 excluded for appearing in a shipped CVE feed → **534**. By auth mode:
+399 static-credential, 134 local-stdio, 1 header-nonsecret. By transport: 398
 streamable-http, 132 stdio, 4 sse.
 
 The predicate is unchanged from 2026-07-20. It was **not** adjusted in this run —
@@ -129,24 +135,24 @@ publishes), `registry_status`, `published_at`, `auth_mode`, `transport`, and the
 and fetch date — is carried at the top of the file. `make fp-check` fails if it
 drifts from a fresh derivation.
 
-## Findings profile (n = 535)
+## Findings profile (n = 534)
 
-1,044 findings total (1.95 per config), almost all low-severity / advisory:
+1,042 findings total (1.95 per config), almost all low-severity / advisory:
 
 | Severity | Findings |
 |----------|---------:|
 | critical | 0 |
 | high | 0 |
-| medium | 674 |
-| low | 369 |
+| medium | 673 |
+| low | 368 |
 | info | 1 |
 
 ### Noisiest rules overall (all severities)
 
 | Rule | Severity | Findings | Note |
 |------|:--------:|---------:|------|
-| `AAK-MCP-ATTEST-001` | MEDIUM | 535 | Advisory-posture rule — fires on every config (no attestation); excluded from the report headline as advisory. |
-| `AAK-OAUTH-008` | LOW | 369 | Expected on static-credential servers (no RFC 9728 discovery). |
+| `AAK-MCP-ATTEST-001` | MEDIUM | 534 | Advisory-posture rule — fires on every config (no attestation); excluded from the report headline as advisory. |
+| `AAK-OAUTH-008` | LOW | 368 | Expected on static-credential servers (no RFC 9728 discovery). |
 | `AAK-MCP-005` | MEDIUM | 122 | `npx`/`uvx` fetch-and-execute — a real supply-chain pattern, MEDIUM. |
 | `AAK-SUPPLY-001` | MEDIUM | 8 | A `docker`/`podman run` image with no `@sha256` digest (from 2026-11-29): a tag moves, a digest does not. |
 | `AAK-MCP-006` | MEDIUM | 4 | Advisory-posture. |
@@ -160,7 +166,9 @@ CRITICAL finding is INFO and none is HIGH or CRITICAL; the total stays 1,044. On
 the slice lost `ai.synchronex/mcp-proxy`: the CVE-2026-144950 pin names PyPI `mcp-proxy`,
 and predicate (4) excludes a server named after any pinned package, even another project
 of that name. Its two MEDIUM findings (`AAK-MCP-ATTEST-001`, `AAK-MCP-005`) went with it,
-1,046 → 1,044; HIGH/CRITICAL did not move.
+1,046 → 1,044; HIGH/CRITICAL did not move. On 2026-12-26 the CVE-2026-158812 pin, which
+names PyPI `mcp-workspace`, took out `ai.moxt/mcp-workspace` the same way, with one MEDIUM
+and one LOW finding (`AAK-MCP-ATTEST-001`, `AAK-OAUTH-008`): 1,044 → 1,042.
 
 Total findings fell from 1,158 on 2026-09-03 to 1,038, all of it below HIGH.
 The 123 package configs lost `AAK-MCP-007` (LOW, no version pin): they now launch
@@ -323,3 +331,4 @@ rate, and neither does this page.
 | 2026-11-29 | 536 | 1 | 0 / 1 | 0.0% | `docker`/`podman run` images without an `@sha256` digest are `AAK-SUPPLY-001` (MEDIUM): 8 configs, total findings 1,038 → 1,046. The HIGH/CRITICAL finding and its verdict are unchanged. |
 | 2026-12-07 | 535 | 1 | 0 / 1 | 0.0% | The CVE-2026-144950 pin names PyPI `mcp-proxy`, and predicate (4) drops a server named after a pinned package, so `ai.synchronex/mcp-proxy`, another project, left the slice with its two MEDIUM findings (1,046 → 1,044). **No rule changed what it reports on the slice.** The HIGH/CRITICAL finding and its verdict are unchanged. |
 | 2026-12-25 | 535 | 0 | 0 / 0 | n/a | `AAK-MCP-001` is INFO from the config alone and CRITICAL only when `aak scan --live` lists the server without sending a credential, so the slice's one CRITICAL finding is INFO: HIGH/CRITICAL 1 → 0, nothing to adjudicate, no rate. Total findings stay 1,044. The 2026-09-03 verdict judged that finding and no longer counts. |
+| 2026-12-26 | 534 | 0 | 0 / 0 | n/a | The CVE-2026-158812 pin names PyPI `mcp-workspace`, and predicate (4) drops a server named after a pinned package, so `ai.moxt/mcp-workspace`, another project, left the slice with its two findings, one MEDIUM and one LOW (1,044 → 1,042). **No rule changed what it reports on the slice.** |

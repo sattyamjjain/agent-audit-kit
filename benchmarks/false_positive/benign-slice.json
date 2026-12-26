@@ -2,9 +2,9 @@
   "auth_mode_distribution": {
     "header-nonsecret": 1,
     "local-stdio": 134,
-    "static-credential": 400
+    "static-credential": 399
   },
-  "n": 535,
+  "n": 534,
   "predicate": "official MCP Registry latest-version server AND status=active AND auth_mode in {static-credential, header-nonsecret, local-stdio} AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names)",
   "servers": [
     {
@@ -994,16 +994,6 @@
       "published_at": "2025-10-12T23:40:10.473855Z",
       "registry_status": "active",
       "source_url": "https://meminal.ai/mcp",
-      "transport": "streamable-http",
-      "version": "1.0.0"
-    },
-    {
-      "auth_mode": "static-credential",
-      "fetched_at": "2026-07-26",
-      "name": "ai.moxt/mcp-workspace",
-      "published_at": "2026-05-13T11:19:51.786051Z",
-      "registry_status": "active",
-      "source_url": "https://mcp.moxt.ai/openapi/v1/mcp",
       "transport": "streamable-http",
       "version": "1.0.0"
     },
@@ -5363,7 +5353,7 @@
   "transport_distribution": {
     "sse": 4,
     "stdio": 132,
-    "streamable-http": 399
+    "streamable-http": 398
   },
   "upstream_servers": 1641
 }

@@ -49,7 +49,7 @@
   scan runs no model: config checks, patterns, version pins for known
   CVEs and data flow through tool handlers.
 - **"What's your false-positive rate?"**
-  → We publish it. On a benign slice of 535 public MCP configs, AAK raises
+  → We publish it. On a benign slice of 534 public MCP configs, AAK raises
   no HIGH/CRITICAL finding, so there's no rate to quote. Until December it
   raised one, and the hand check found it correct. That rule (AAK-MCP-001)
   is INFO now unless --live lists the server without a credential. Method

@@ -149,8 +149,8 @@ def test_every_headline_links_a_known_benchmark() -> None:
     ("old", "new"),
     [
         ("raises 0 HIGH/CRITICAL", "raises 2/4 = 50% HIGH/CRITICAL"),  # 2/4: the figure the page carried until December 2026
-        ("535-config", "368-config"),
-        ("run 2026-12-25", "run 2026-12-26"),
+        ("534-config", "368-config"),
+        ("run 2026-12-26", "run 2026-12-27"),
         ("926 / 1,348", "962 / 1,348"),
         ("20 of 20 runs", "20 of 21 runs"),
         ("29 HIGH/CRITICAL", "28 HIGH/CRITICAL"),

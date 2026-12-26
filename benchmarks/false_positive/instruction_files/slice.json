@@ -3,18 +3,18 @@
     "archived": 1,
     "below the star floor": 0,
     "fork": 0,
-    "in a shipped CVE/advisory feed": 16,
+    "in a shipped CVE/advisory feed": 17,
     "no instruction file fetched": 23,
     "not found on GitHub at pin time": 2,
     "private": 0
   },
-  "files": 1417,
+  "files": 1413,
   "files_by_path": {
     ".cursorrules": 22,
-    ".github/copilot-instructions.md": 108,
-    "AGENTS.md": 712,
-    "CLAUDE.md": 551,
-    "GEMINI.md": 24
+    ".github/copilot-instructions.md": 107,
+    "AGENTS.md": 711,
+    "CLAUDE.md": 550,
+    "GEMINI.md": 23
   },
   "instruction_paths": [
     ".claude/CLAUDE.md",
@@ -27,10 +27,10 @@
     "CLAUDE.md",
     "GEMINI.md"
   ],
-  "n": 888,
+  "n": 887,
   "n_by_split": {
     "heldout": 322,
-    "main": 566
+    "main": 565
   },
   "pinned_at": "2026-10-10",
   "predicate": "listed in the SENTINEL bench manifests (main or held-out) at commit 2b70c363512d AND public, not archived, not a fork at pin time AND SENTINEL-recorded stars >= 1000 AND not in AAK's shipped CVE/advisory feed (vuln_db.json + CVE-pin package names) AND at least one instruction file fetched at the pinned commit",
@@ -7715,18 +7715,6 @@
       "repo": "tinyhumansai/openhuman",
       "split": "main",
       "stars_source": 39829
-    },
-    {
-      "commit": "6b12d11625cbec3b6773e076cb3d136464fa90e5",
-      "files": [
-        ".github/copilot-instructions.md",
-        "AGENTS.md",
-        "CLAUDE.md",
-        "GEMINI.md"
-      ],
-      "repo": "tirth8205/code-review-graph",
-      "split": "main",
-      "stars_source": 31524
     },
     {
       "commit": "7937be360bcb8239d89e420850843f81313fc07b",

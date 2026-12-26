@@ -22,13 +22,13 @@ RESULTS.md. This page repeats only the headlines, and
 figure its own results file holds.
 
 <!-- benchmark-headlines:start -->
-- [Benign-slice false positives](false_positive/RESULTS.md): on a 535-config
-  benign slice of public MCP servers, run 2026-12-25, AAK raises 0 HIGH/CRITICAL
+- [Benign-slice false positives](false_positive/RESULTS.md): on a 534-config
+  benign slice of public MCP servers, run 2026-12-26, AAK raises 0 HIGH/CRITICAL
   findings, so there is nothing to judge and no false-positive rate. Its one
   finding until then, hand-judged a true positive, is INFO now that the no-credential
   rule reports at INFO from the config alone.
-- [Instruction-file slice](false_positive/instruction_files/RESULTS.md): 888
-  repositories and 1,417 instruction files, 29 HIGH/CRITICAL findings on 15 of
+- [Instruction-file slice](false_positive/instruction_files/RESULTS.md): 887
+  repositories and 1,413 instruction files, 29 HIGH/CRITICAL findings on 15 of
   the repositories. There is no false-positive rate yet: the verdicts are
   pending, and the page states none until they are in.
 - [MCPTox recall, post-tuning](mcptox/RESULTS.md): AAK's rules raise a finding

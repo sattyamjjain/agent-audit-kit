@@ -6,7 +6,7 @@
     "cline": 3,
     "continue": 1,
     "cursor": 314,
-    "gemini-cli": 33,
+    "gemini-cli": 32,
     "goose": 1,
     "jetbrains-junie": 1,
     "kiro": 15,
@@ -21,11 +21,11 @@
   },
   "files_by_kind": {
     "commands": 433,
-    "instructions": 567,
+    "instructions": 566,
     "prompt-hooks": 10,
     "subagents": 343
   },
-  "files_scanned": 1353,
+  "files_scanned": 1352,
   "finding_set_digest": "39aeb95b5b46eea3a4dbe4652747f7ec3264ba59a5e15d22ee70a2ffa3dde820",
   "findings_by_rule": {
     "AAK-AGENT-001": 3,
@@ -8442,7 +8442,7 @@
     "low": 13,
     "medium": 13
   },
-  "slice_n": 188,
+  "slice_n": 187,
   "tool": "agent-audit-kit",
   "total_findings": 721
 }
