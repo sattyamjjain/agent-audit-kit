@@ -1,0 +1,253 @@
+[
+  {
+    "ghsa_id": "GHSA-cvvj-vqcj-pr6v",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-cvvj-vqcj-pr6v",
+    "summary": "Auth providers drop required_scopes when a custom token_verifier is passed",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-02T16:28:03Z",
+    "updated_at": "2026-12-02T16:28:03Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 2.11.0, < 3.4.12",
+        "patched_versions": "3.4.12"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.12",
+        "patched_versions": "3.4.12"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-53cj-f5h2-r9x2",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-53cj-f5h2-r9x2",
+    "summary": "A percent-encoded or fragment-suffixed URI reads a resource the gateway denies (resource authorization and the GHSA-7xgj shadow guard compare the raw URI string)",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-04T18:17:39Z",
+    "updated_at": "2026-12-04T18:17:40Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 3.0.0, < 3.4.13",
+        "patched_versions": "3.4.13"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.7",
+        "patched_versions": "4.2.7"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0, < 3.4.13",
+        "patched_versions": "3.4.13"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0, < 4.2.7",
+        "patched_versions": "4.2.7"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N",
+        "score": 5.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-cj55-7cfm-qvf5",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-cj55-7cfm-qvf5",
+    "summary": "Interactive `OAuth` client sends a pre-registered `client_secret` to the authorization server chosen by the MCP server (sibling of GHSA-vqqp-x5qm-5qp4)",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-02T16:28:01Z",
+    "updated_at": "2026-12-02T16:28:01Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 3.0.0rc1, < 3.4.12",
+        "patched_versions": "3.4.12"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.12",
+        "patched_versions": "3.4.12"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+        "score": 5.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-j2vv-4fhq-qj77",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-j2vv-4fhq-qj77",
+    "summary": "Remote tool metadata injects instructions and shell syntax into generated skills",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-02T16:28:00Z",
+    "updated_at": "2026-12-02T16:28:00Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 3.0.0, < 3.4.12",
+        "patched_versions": "3.4.12"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 3.3.0b1, < 3.4.12",
+        "patched_versions": "3.4.12"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp-slim"
+        },
+        "vulnerable_version_range": ">= 4.0.0a1, < 4.2.1",
+        "patched_versions": "4.2.1"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        "score": 6.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-78c8-3jhx-5mg7",
+    "cve_id": null,
+    "html_url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-78c8-3jhx-5mg7",
+    "summary": "OAuthProxy redeems one authorization code more than once under concurrency",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-11-21T05:31:47Z",
+    "updated_at": "2026-11-21T05:31:47Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "fastmcp"
+        },
+        "vulnerable_version_range": ">= 2.13.0, <= 4.2.3",
+        "patched_versions": "4.2.4"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+        "score": 4.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]
