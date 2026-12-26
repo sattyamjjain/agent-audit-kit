@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Connections go only to this site and to jsDelivr, the browser enforces it: Pyodide's files come
+       from cdn.jsdelivr.net, the AgentAuditKit wheel, wheel.json and examples.json from this site.
+       'wasm-unsafe-eval' lets the browser compile Pyodide's WebAssembly; no JavaScript eval is allowed. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Playground · AgentAuditKit</title>
+  <meta name="description" content="Scan an MCP config, agent settings file, skill or instruction file with AgentAuditKit in your browser. Nothing you paste leaves the page.">
+  <link rel="icon" href="../assets/images/favicon.png">
+  <link rel="stylesheet" href="playground.css">
+  <!-- Pyodide's loader, pinned to one release, with the hash jsDelivr publishes for that file. The page
+       checks the lock file and the wheel the same way (playground.js); tests/test_playground.py and
+       scripts/playground_check.mjs hold the three version and hash pins together. -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js" integrity="sha256-1OHg8GwpFi6t8MPzI8dGiEJCslfR+qlHYEQqSskp6aE=" crossorigin="anonymous" defer></script>
+  <script src="playground.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the playground</a>
+  <header class="site-header">
+    <p class="site-name"><a href="../">AgentAuditKit documentation</a></p>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <h1>Playground</h1>
+    <p class="lede">Paste one agent file and scan it with AgentAuditKit, here in your browser.</p>
+
+    <section class="note" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">What happens to what you paste</h2>
+      <p>Nothing you paste leaves this page. The scan runs in your browser, in <a href="https://pyodide.org/">Pyodide</a> (Python compiled to WebAssembly). When you first press Scan, the page downloads Pyodide from cdn.jsdelivr.net and the AgentAuditKit package from this site, about 9&nbsp;MB in all. Apart from the page's own files, those are the only downloads, and the page's security policy lets the browser connect to no other host.</p>
+    </section>
+
+    <form id="scan-form" class="scan-form" novalidate aria-labelledby="form-heading">
+      <h2 id="form-heading">Scan a file</h2>
+
+      <div class="field">
+        <label for="filename">File name</label>
+        <p id="filename-hint" class="hint">AgentAuditKit chooses its rules by file name, so pick the file you are pasting.</p>
+        <select id="filename" name="filename" aria-describedby="filename-hint">
+          <option value=".mcp.json">.mcp.json (MCP servers for Claude Code and other clients)</option>
+          <option value=".vscode/mcp.json">.vscode/mcp.json (MCP servers for VS Code)</option>
+          <option value=".claude/settings.json">.claude/settings.json (Claude Code settings and hooks)</option>
+          <option value=".cursor/hooks.json">.cursor/hooks.json (Cursor hooks)</option>
+          <option value="SKILL.md">SKILL.md (an agent skill)</option>
+          <option value="AGENTS.md">AGENTS.md (agent instructions)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="snippet">File contents</label>
+        <p id="snippet-hint" class="hint">Required. Paste the whole file, up to 1&nbsp;MB.</p>
+        <textarea id="snippet" name="snippet" rows="14" required spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="snippet-hint snippet-error"></textarea>
+        <p id="snippet-error" class="error" hidden></p>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="scan-button">Scan</button>
+        <button type="button" id="example-button" class="secondary">Paste an example for this file name</button>
+      </div>
+    </form>
+
+    <div class="status-row">
+      <span id="spinner" class="spinner" aria-hidden="true" hidden></span>
+      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
+    <!-- Outside the live region: what a failure's URL or traceback says, shown but not spoken. -->
+    <p id="failure-detail" class="failure-detail" hidden></p>
+
+    <section id="results" class="results" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading">Results</h2>
+      <p id="summary"></p>
+      <ul id="notes" class="notes" hidden></ul>
+      <!-- playground.js adds tabindex="0" while the table scrolls sideways, so a keyboard can scroll it. -->
+      <div id="table-wrap" class="table-wrap" role="region" aria-labelledby="results-caption">
+        <table id="findings">
+          <caption id="results-caption"><span id="caption-text"></span></caption>
+          <thead>
+            <tr>
+              <th scope="col">Severity</th>
+              <th scope="col">Rule</th>
+              <th scope="col">Line</th>
+              <th scope="col">Finding</th>
+              <th scope="col">How to fix it</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="about-heading">
+      <h2 id="about-heading">What runs here</h2>
+      <ul>
+        <li>AgentAuditKit <span id="aak-version">from the wheel published with these docs</span>, every scanner and rule, reading the vulnerability and malicious-release feeds bundled with that release. It never reads a newer copy, because <code>aak update</code> cannot run here.</li>
+        <li>Pyodide 314.0.8 (Python 3.14). The pinned loader carries a Subresource Integrity hash, the page checks Pyodide's package list and the AgentAuditKit wheel against their hashes before using them, and Pyodide checks PyYAML against that list. The runtime files Pyodide fetches itself come from the same pinned release without a check of the page's own.</li>
+        <li>No tree-sitter: the TypeScript and JavaScript code-flow rules would fall back to pattern matching here. None of the files offered is code, so no result on this page depends on it.</li>
+      </ul>
+      <p>To scan a whole project, with fresh feeds, run the command line tool: <code>pip install agent-audit-kit</code>, then <code>aak scan .</code> (see <a href="../getting-started/">Getting started</a>). How AgentAuditKit handles data is on the <a href="../trust/data-handling/">data handling page</a>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="../">Back to the AgentAuditKit documentation</a> · <a href="https://github.com/sattyamjjain/agent-audit-kit">Source on GitHub</a></p>
+  </footer>
+</body>
+</html>

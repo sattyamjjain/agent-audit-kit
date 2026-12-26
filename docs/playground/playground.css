@@ -1,0 +1,447 @@
+/* The playground page (docs/playground/index.html), a standalone page outside the MkDocs theme.
+
+   Colours are tokens, one set per scheme. tests/test_playground.py reads both sets from this file
+   and fails when text and its background fall under 4.5:1, or a control's border or the focus
+   ring under 3:1 against the page (WCAG 2.2 AA, 1.4.3 and 1.4.11). Severity is always written
+   out in words; its colour only repeats it (1.4.1). */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #57606a;
+  --surface: #f6f8fa;
+  --border: #6e7781;
+  --link: #b71c1c;
+  --focus: #0b57d0;
+  --button-bg: #b71c1c;
+  --button-fg: #ffffff;
+  --secondary-bg: #ffffff;
+  --secondary-fg: #1f2328;
+  --error: #a40e26;
+  --note-bg: #fff8e5;
+  --sev-critical-bg: #8b1414;
+  --sev-critical-fg: #ffffff;
+  --sev-high-bg: #9a3c0a;
+  --sev-high-fg: #ffffff;
+  --sev-medium-bg: #f2cc60;
+  --sev-medium-fg: #1f2328;
+  --sev-low-bg: #cfe2ff;
+  --sev-low-fg: #1f2328;
+  --sev-info-bg: #e1e4e8;
+  --sev-info-fg: #1f2328;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --fg: #e6edf3;
+    --muted: #9da7b3;
+    --surface: #161b22;
+    --border: #8b949e;
+    --link: #ff9b94;
+    --focus: #79c0ff;
+    --button-bg: #ffb4ab;
+    --button-fg: #0d1117;
+    --secondary-bg: #0d1117;
+    --secondary-fg: #e6edf3;
+    --error: #ff9b94;
+    --note-bg: #1f1a0e;
+    --sev-critical-bg: #ff9b94;
+    --sev-critical-fg: #0d1117;
+    --sev-high-bg: #ffb77a;
+    --sev-high-fg: #0d1117;
+    --sev-medium-bg: #f2cc60;
+    --sev-medium-fg: #0d1117;
+    --sev-low-bg: #a5c8ff;
+    --sev-low-fg: #0d1117;
+    --sev-info-bg: #c9d1d9;
+    --sev-info-fg: #0d1117;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.15em;
+}
+
+code,
+textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* One visible focus style for every control, link and the scrollable table (2.4.7, 2.4.11). */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -10rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--bg);
+  color: var(--link);
+  border: 2px solid var(--focus);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.site-header,
+main,
+.site-footer {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.site-header {
+  padding-top: 1rem;
+}
+
+.site-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.site-footer {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+  color: var(--muted);
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+  margin: 1.5rem 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.35rem;
+  line-height: 1.3;
+  margin: 2rem 0 0.5rem;
+}
+
+.lede {
+  font-size: 1.125rem;
+  margin-top: 0;
+}
+
+.note {
+  background: var(--note-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 1rem;
+}
+
+.note h2 {
+  font-size: 1.1rem;
+  margin-top: 1rem;
+}
+
+.field {
+  margin: 1rem 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--muted);
+}
+
+select,
+textarea {
+  display: block;
+  width: 100%;
+  font-size: 1rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+select {
+  min-height: 2.75rem;
+  max-width: 36rem;
+}
+
+textarea {
+  min-height: 14rem;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+textarea[aria-invalid="true"] {
+  border: 2px solid var(--error);
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 2px solid var(--button-bg);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--secondary-bg);
+  color: var(--secondary-fg);
+  border-color: var(--border);
+}
+
+/* While a scan runs the buttons do nothing: a dashed edge says so without relying on colour, and
+   the dashes keep the edge's 3:1 against the page. */
+button[aria-disabled="true"] {
+  cursor: progress;
+  border-style: dashed;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem;
+}
+
+/* A long unbroken message (a URL) wraps instead of widening the page (1.4.10). */
+.status {
+  margin: 0;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.failure-detail {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.failure-detail[hidden] {
+  display: none;
+}
+
+.spinner {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--border);
+  border-top-color: var(--fg);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.spinner[hidden] {
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* No rotation for anyone who asked for less motion: the ring stays still and the status text,
+   which says what is happening, is unchanged (2.3.3 is AAA, but the request is honoured). */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-top-color: var(--border);
+    border-style: dotted;
+  }
+}
+
+.notes {
+  padding-left: 1.25rem;
+}
+
+#summary,
+.notes li {
+  overflow-wrap: anywhere;
+}
+
+/* The scroller is the size container its caption measures itself against, and a keyboard scroll
+   stops 1rem short of its edges, so the focused cell is not flush against the border. */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  container-type: inline-size;
+  scroll-padding-inline: 1rem;
+}
+
+.table-wrap[hidden] {
+  display: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 44rem;
+}
+
+caption {
+  text-align: left;
+  padding: 0.75rem;
+  font-weight: 600;
+}
+
+/* The table scrolls sideways on a narrow screen; the caption's text wraps inside the visible part
+   of the scroller (its width less the caption's padding), or of the window where container units
+   are not supported. */
+caption span {
+  display: block;
+  max-width: calc(100vw - 4.5rem);
+  max-width: calc(100cqi - 1.5rem);
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+thead th {
+  background: var(--surface);
+}
+
+/* Each row's rule id is its row header; it reads as an ordinary cell. */
+tbody th {
+  font-weight: normal;
+}
+
+.line,
+.rule {
+  white-space: nowrap;
+}
+
+/* The finding and its evidence take the room the short columns leave. */
+#findings thead th:nth-child(4) {
+  width: 38%;
+}
+
+td .evidence {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+}
+
+.sev {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sev-critical {
+  background: var(--sev-critical-bg);
+  color: var(--sev-critical-fg);
+}
+
+.sev-high {
+  background: var(--sev-high-bg);
+  color: var(--sev-high-fg);
+}
+
+.sev-medium {
+  background: var(--sev-medium-bg);
+  color: var(--sev-medium-fg);
+}
+
+.sev-low {
+  background: var(--sev-low-bg);
+  color: var(--sev-low-fg);
+}
+
+.sev-info {
+  background: var(--sev-info-bg);
+  color: var(--sev-info-fg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Windows high contrast and forced colours: keep the focus ring and control borders visible. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  .sev {
+    border: 1px solid CanvasText;
+  }
+
+  .spinner {
+    border-color: GrayText;
+    border-top-color: CanvasText;
+  }
+}

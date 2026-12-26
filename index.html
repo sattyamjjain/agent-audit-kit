@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>MCP Security Index — agent-audit-kit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: -apple-system, Segoe UI, Inter, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color:#0c0c0d; }
+  h1 { font-size: 1.6rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  th, td { padding: .55rem .7rem; border-bottom: 1px solid #e6e6e9; font-size: .95rem; text-align: left; }
+  th { background: #f6f6f8; font-weight: 600; }
+  .grade { display: inline-block; padding: 2px 8px; border-radius: 4px; color: white; font-weight: 600; }
+  .grade-A { background: #16a34a; } .grade-B { background: #65a30d; } .grade-C { background: #ca8a04; }
+  .grade-D { background: #ea580c; } .grade-F { background: #dc2626; }
+  .muted { color: #6b7280; font-size: .85rem; }
+  .badge { font-size: .75rem; padding: 1px 6px; border-radius: 3px; background:#f3f4f6; color:#374151; margin-left:.4rem; }
+</style>
+</head><body>
+<h1>MCP Security Index</h1>
+<p class="muted">Weekly grade across 129 public MCP servers. Scanner:
+<a href="https://github.com/sattyamjjain/agent-audit-kit">agent-audit-kit</a>. Snapshot: 2026-12-21T16:57+00:00.</p>
+<p class="muted">Grades and severity counts are public from a server's first scan. We publish rule IDs and
+per-rule counts 90 days after we privately tell the maintainer, or sooner if a fix ships. A server graded
+D or F is shown unnamed, with no link to its repository, until we have privately told its maintainer. See our
+<a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/disclosure-policy.md">disclosure policy</a>.</p>
+
+<h2 style="margin-top:1.5rem;font-size:1.1rem">Week-over-week grade distribution</h2>
+<svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="grade distribution trend">
+<line x1="50" y1="150" x2="705" y2="150" stroke="#9ca3af" />
+<line x1="50" y1="20" x2="50" y2="150" stroke="#9ca3af" />
+<text x="5" y="30" font-size="9" fill="#374151">147</text>
+<text x="5" y="150" font-size="9" fill="#374151">0</text>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="50.0,111.1 109.5,110.2 169.1,113.7 228.6,112.9 288.2,109.3 347.7,111.1 407.3,107.6 466.8,99.6 526.4,113.7 585.9,84.6 645.5,84.6 705.0,96.1" />
+<text x="708" y="100.05442176870748" font-size="10" fill="#16a34a">A</text>
+<polyline fill="none" stroke="#65a30d" stroke-width="2" points="50.0,134.1 109.5,134.1 169.1,118.2 228.6,114.6 288.2,116.4 347.7,116.4 407.3,113.7 466.8,121.7 526.4,119.0 585.9,129.7 645.5,124.4 705.0,135.0" />
+<text x="708" y="138.96598639455783" font-size="10" fill="#65a30d">B</text>
+<polyline fill="none" stroke="#ca8a04" stroke-width="2" points="50.0,133.2 109.5,130.5 169.1,132.3 228.6,133.2 288.2,131.4 347.7,128.8 407.3,127.9 466.8,132.3 526.4,127.9 585.9,135.9 645.5,135.9 705.0,137.6" />
+<text x="708" y="141.61904761904762" font-size="10" fill="#ca8a04">C</text>
+<polyline fill="none" stroke="#ea580c" stroke-width="2" points="50.0,132.3 109.5,135.9 169.1,139.4 228.6,139.4 288.2,139.4 347.7,139.4 407.3,144.7 466.8,142.0 526.4,137.6 585.9,144.7 645.5,146.5 705.0,140.3" />
+<text x="708" y="144.2721088435374" font-size="10" fill="#ea580c">D</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="50.0,113.7 109.5,112.9 169.1,118.2 228.6,119.9 288.2,125.2 347.7,126.1 407.3,127.9 466.8,129.7 526.4,127.0 585.9,133.2 645.5,134.1 705.0,127.0" />
+<text x="708" y="131.00680272108843" font-size="10" fill="#dc2626">F</text>
+<text x="50" y="170" font-size="9" fill="#374151">2026-10-05</text>
+<text x="650" y="170" font-size="9" fill="#374151">2026-12-21</text>
+</svg>
+
+<table>
+<thead><tr><th>#</th><th>Server</th><th>Grade</th><th>Score</th><th>Criticals</th><th>Highs</th><th>Last scanned</th></tr></thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="server/assafwoo__homebrew-pandafilter.html">AssafWoo/homebrew-pandafilter</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="server/pierrekieffer__http-tanker.html">PierreKieffer/http-tanker</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="server/projectliminality__dreamtalk.html">ProjectLiminality/DreamTalk/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="server/seonaru__lexguard-mcp.html">SeoNaRu/lexguard-mcp/mcp.json.new</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="server/zate__cc-godot.html">Zate/cc-godot/plugins/gd/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="server/zongziforu__cn-law-hub.html">ZongziForu/cn-law-hub</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="server/zproger__conceptloom.html">Zproger/ConceptLoom/adapters/claude-code/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="server/aegntic__aegntic-mcp.html">aegntic/aegntic-MCP/quick-data/.mcp.json.sample</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="server/akumidv__tradingview-assistant-chrome-extension.html">akumidv/tradingview-assistant-chrome-extension</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="server/alessandro9110__speech-to-text-with-databricks.html">alessandro9110/Speech-To-Text-With-Databricks/.mcp.json.bak</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="server/charlieviettq__awesome-agent-skill.html">charlieviettq/awesome-agent-skill/plugins/knowledge-work-legal/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="server/codejunkie99__familiar-second-brain.html">codejunkie99/familiar-second-brain/config/mcp.json.snippet</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="server/davebream__claude-of-alexandria.html">davebream/claude-of-alexandria/.mcp.json.bak</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>14</td>
+<td><a href="server/disler__quick-data-mcp.html">disler/quick-data-mcp/quick-data-mcp/.mcp.json.sample</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>15</td>
+<td><a href="server/gleicon__mcp-osv.html">gleicon/mcp-osv/mcp.json-template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>16</td>
+<td><a href="server/lucaflammia__mcp-agent-factory.html">lucaflammia/mcp-agent-factory/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>17</td>
+<td><a href="server/maazbin__jobpilot.html">maazbin/jobpilot/.mcp.json.disabled</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>18</td>
+<td><a href="server/markmhendrickson__neotoma.html">markmhendrickson/neotoma/.cursor/mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>19</td>
+<td><a href="server/mdn__mcp.html">mdn/mcp/mcp.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>20</td>
+<td><a href="server/steve228uk__metro-mcp.html">steve228uk/metro-mcp</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>21</td>
+<td><a href="server/toasted-iron-studios__godot-agent-mcp.html">toasted-iron-studios/godot-agent-mcp/mcp.json.sample</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>22</td>
+<td><a href="server/vobase__vobase.html">vobase/vobase</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>23</td>
+<td><a href="server/vtrivedy__claude-banana-story-agent.html">vtrivedy/claude-banana-story-agent/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>24</td>
+<td><a href="server/weiserman__rap-skills.html">weiserman/rap-skills/.mcp.json.template</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>25</td>
+<td><a href="server/dicklesworthstone__mcp_agent_mail_rust.html">Dicklesworthstone/mcp_agent_mail_rust/docs/examples/mcp/factory.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>98/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>26</td>
+<td><a href="server/crane-in-clear-sky__workwit-ai-agent.html">crane-in-clear-sky/WorkWit-AI-Agent/workwit/data/mcp.json.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>98/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>27</td>
+<td><a href="server/qwwiwi__public-gbrain-agentos.html">qwwiwi/public-gbrain-agentos/inbox-agent/config/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>98/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>28</td>
+<td><a href="server/2mawi2__para.html">2mawi2/para/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>29</td>
+<td><a href="server/edgehop__edgehop.html">EdgeHop/EdgeHop/.mcp.json.sample</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>30</td>
+<td><a href="server/next-kick__openclaw-hardened-ansible.html">Next-Kick/openclaw-hardened-ansible/roles/tier3-setup/templates/mcp.json.j2</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>31</td>
+<td><a href="server/phpcodearcheology__phpcodearcheology.html">PhpCodeArcheology/PhpCodeArcheology</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>32</td>
+<td><a href="server/kks3800__unreal_mcp.html">kks3800/Unreal_MCP/Claude/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>33</td>
+<td><a href="server/korovin-aa97__talkthrough-mcp.html">korovin-aa97/talkthrough-mcp</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>34</td>
+<td><a href="server/lilhammerfun__clumsies.html">lilhammerfun/clumsies/packages/clumsies/.mcp.json.tpl</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>35</td>
+<td><a href="server/ready-to-release__eac.html">ready-to-release/eac/templates/claude/setup/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>36</td>
+<td><a href="server/saivedant169__aegisflow.html">saivedant169/AegisFlow/starter-kit/editors/mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>37</td>
+<td><a href="server/sergeiledvanov__mcp-wise.html">sergeiledvanov/mcp-wise/.mcp.json.stdio</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>38</td>
+<td><a href="server/yintzuyuan__glyphs-info-mcp.html">yintzuyuan/glyphs-info-mcp/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>39</td>
+<td><a href="server/dycuong03__unity-agent-team.html">dyCuong03/unity-agent-team/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>93/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>40</td>
+<td><a href="server/aniketwathore__agntspce.html">AniketWathore/AgntSpce/.mcp.json.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>41</td>
+<td><a href="server/flux-frontiers__agent_kg.html">Flux-Frontiers/agent_kg/.mcp.json.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>42</td>
+<td><a href="server/fusengine__claude-plugins.html">Fusengine/claude-plugins/plugins/commit-pro/mcp.json.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>43</td>
+<td><a href="server/guangminju__mellos-mapping.html">GuangminJu/mellos-mapping</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>44</td>
+<td><a href="server/junkdoge-joe__after-effects-mcp.html">JUNKDOGE-JOE/after-effects-mcp/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>45</td>
+<td><a href="server/lokmenower__best-cad-mcp.html">LokmenoWer/best-cad-mcp</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>46</td>
+<td><a href="server/r0wi-dev__workflow_ocr.html">R0Wi-DEV/workflow_ocr</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>47</td>
+<td><a href="server/timothyvang__verdict-dfir.html">TimothyVang/verdict-dfir/.mcp.json.sift</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>48</td>
+<td><a href="server/ajhcs__healthcare-agents.html">ajhcs/healthcare-agents/mcp.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>49</td>
+<td><a href="server/golgoth31__sreportal.html">golgoth31/sreportal/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>50</td>
+<td><a href="server/jnarowski__agentcmd.html">jnarowski/agentcmd/.mcp.json.playwright</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>51</td>
+<td><a href="server/jnarowski__agentcmd.html">jnarowski/agentcmd/.mcp.json.shadcn</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>52</td>
+<td><a href="server/juyterman1000__entroly.html">juyterman1000/entroly/mcp.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>53</td>
+<td><a href="server/kostadis__campaigngenerator.html">kostadis/CampaignGenerator/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>54</td>
+<td><a href="server/lancejames221b__agent-hivemind.html">lancejames221b/agent-hivemind/.mcp.json.disabled</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>55</td>
+<td><a href="server/louis49__melchizedek.html">louis49/melchizedek/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>56</td>
+<td><a href="server/lucasgerads__spicelib-mcp.html">lucasgerads/spicelib-mcp/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>57</td>
+<td><a href="server/moonljt521__beautygirlkotlin.html">moonljt521/BeautyGirlKotlin/.kiro/settings/mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>58</td>
+<td><a href="server/nft-maker-one__claude_course.html">nft-maker-one/claude_course/day7_mcp/.mcp.json.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>59</td>
+<td><a href="server/pro-vi__mcp-filter.html">pro-vi/mcp-filter/examples/mcp.json.sample</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>60</td>
+<td><a href="server/ruvnet__dynamo-mcp.html">ruvnet/dynamo-mcp/.roo/mcp.json.2025-04-25T12-30-19-099Z.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>61</td>
+<td><a href="server/teaguesterling__duckdb_mcp.html">teaguesterling/duckdb_mcp</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>62</td>
+<td><a href="server/consiliency__code-index-mcp.html">Consiliency/Code-Index-MCP/.mcp.json.fixed</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>63</td>
+<td><a href="server/friendsofshopware__shopmon.html">FriendsOfShopware/shopmon</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>64</td>
+<td><a href="server/ahostbr__kuroryuu-public.html">ahostbr/kuroryuu-public/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>65</td>
+<td><a href="server/gaoconggit__sharppad.html">gaoconggit/SharpPad</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>66</td>
+<td><a href="server/jnarowski__agentcmd.html">jnarowski/agentcmd/.mcp.json.chrome</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>67</td>
+<td><a href="server/koumoul-dev__vuetify-jsonschema-form.html">koumoul-dev/vuetify-jsonschema-form</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>68</td>
+<td><a href="server/consiliency__code-index-mcp.html">Consiliency/Code-Index-MCP/.mcp.json.backup</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>2</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>69</td>
+<td><a href="server/yoshiiryo1__document-templates-for-aws.html">YoshiiRyo1/document-templates-for-aws</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>70</td>
+<td><a href="server/appwrite__sdk-generator.html">appwrite/sdk-generator/templates/skills/mcp.json.twig</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>71</td>
+<td><a href="server/jnarowski__agentcmd.html">jnarowski/agentcmd/.mcp.json.context7</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>72</td>
+<td><a href="server/jnarowski__agentcmd.html">jnarowski/agentcmd/.mcp.json.figma</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>73</td>
+<td><a href="server/lakeday-org__perch.html">lakeday-org/perch</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>74</td>
+<td><a href="server/moonwell-fi__moonwell-contracts-v2.html">moonwell-fi/moonwell-contracts-v2</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>75</td>
+<td><a href="server/qut-dmrc__buttermilk.html">qut-dmrc/buttermilk/.mcp.json.disabled</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>76</td>
+<td><a href="server/raffertyuy__github-copilot-prompts.html">raffertyuy/github-copilot-prompts</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>77</td>
+<td><a href="server/rhofkens__business-idea-multi-agent.html">rhofkens/business-idea-multi-agent/.roo/mcp.json_backup</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>78</td>
+<td><a href="server/runwayml__skills.html">runwayml/skills</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>79</td>
+<td><a href="server/cyl19970726__code3-workspace.html">cyl19970726/Code3-Workspace/.mcp.json.tmp</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>78/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>80</td>
+<td><a href="server/consiliency__code-index-mcp.html">Consiliency/Code-Index-MCP/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>75/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>81</td>
+<td><a href="server/mihailcosmin__automonkey.html">MihailCosmin/AutoMonkey</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>75/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>82</td>
+<td><a href="server/centminmod__claude-code-devcontainers.html">centminmod/claude-code-devcontainers/.devcontainer/mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>75/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>83</td>
+<td><a href="server/kensaurus__skills.html">kensaurus/skills/mcp/mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>75/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>84</td>
+<td><a href="server/blessedrebus__krawl.html">BlessedRebuS/Krawl/src/templates/deception/.cursor__mcp.json.html</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>85</td>
+<td><a href="server/blessedrebus__krawl.html">BlessedRebuS/Krawl/src/templates/deception/.mcp.json.html</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>86</td>
+<td><a href="server/blessedrebus__krawl.html">BlessedRebuS/Krawl/src/templates/deception/@fs__app__.mcp.json.html</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>87</td>
+<td><a href="server/blessedrebus__krawl.html">BlessedRebuS/Krawl/src/templates/deception/@fs__root__.mcp.json.html</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>88</td>
+<td><a href="server/consiliency__code-index-mcp.html">Consiliency/Code-Index-MCP/.mcp.json.docker</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>2</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>89</td>
+<td><a href="server/fusengine__claude-plugins.html">Fusengine/claude-plugins/plugins/changelog-watcher/mcp.json.bak</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>90</td>
+<td><a href="server/fullstacktard__claude-workflow.html">fullstacktard/claude-workflow/src/templates/.mcp.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>91</td>
+<td><a href="server/jnarowski__agentcmd.html">jnarowski/agentcmd/.mcp.json.design</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>92</td>
+<td><a href="server/tobilg__caddy-duckdb-module.html">tobilg/caddy-duckdb-module</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>93</td>
+<td><a href="server/_unnamed-1.html">Server #1 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>1</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>94</td>
+<td><a href="server/_unnamed-2.html">Server #2 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>95</td>
+<td><a href="server/_unnamed-3.html">Server #3 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>96</td>
+<td><a href="server/_unnamed-4.html">Server #4 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>97</td>
+<td><a href="server/_unnamed-5.html">Server #5 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>98</td>
+<td><a href="server/_unnamed-6.html">Server #6 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>99</td>
+<td><a href="server/_unnamed-7.html">Server #7 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>60/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>100</td>
+<td><a href="server/_unnamed-8.html">Server #8 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>60/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>101</td>
+<td><a href="server/_unnamed-9.html">Server #9 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>60/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>102</td>
+<td><a href="server/_unnamed-10.html">Server #10 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>60/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>103</td>
+<td><a href="server/_unnamed-11.html">Server #11 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>60/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>104</td>
+<td><a href="server/_unnamed-12.html">Server #12 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>55/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>105</td>
+<td><a href="server/_unnamed-13.html">Server #13 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>50/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>106</td>
+<td><a href="server/_unnamed-14.html">Server #14 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>50/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>107</td>
+<td><a href="server/_unnamed-15.html">Server #15 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>50/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>108</td>
+<td><a href="server/_unnamed-16.html">Server #16 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>48/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>109</td>
+<td><a href="server/_unnamed-17.html">Server #17 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>45/100</td>
+<td>2</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>110</td>
+<td><a href="server/_unnamed-18.html">Server #18 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>45/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>111</td>
+<td><a href="server/_unnamed-19.html">Server #19 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>45/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>112</td>
+<td><a href="server/_unnamed-20.html">Server #20 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>40/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>113</td>
+<td><a href="server/_unnamed-21.html">Server #21 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>38/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>114</td>
+<td><a href="server/_unnamed-22.html">Server #22 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>35/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>115</td>
+<td><a href="server/_unnamed-23.html">Server #23 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>30/100</td>
+<td>2</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>116</td>
+<td><a href="server/_unnamed-24.html">Server #24 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>28/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>117</td>
+<td><a href="server/_unnamed-25.html">Server #25 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>20/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>118</td>
+<td><a href="server/_unnamed-26.html">Server #26 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>20/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>119</td>
+<td><a href="server/_unnamed-27.html">Server #27 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>18/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>120</td>
+<td><a href="server/_unnamed-28.html">Server #28 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>15/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>121</td>
+<td><a href="server/_unnamed-29.html">Server #29 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>8</td>
+<td>5</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>122</td>
+<td><a href="server/_unnamed-30.html">Server #30 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>13</td>
+<td>8</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>123</td>
+<td><a href="server/_unnamed-31.html">Server #31 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>124</td>
+<td><a href="server/_unnamed-32.html">Server #32 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>125</td>
+<td><a href="server/_unnamed-33.html">Server #33 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>1</td>
+<td>4</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>126</td>
+<td><a href="server/_unnamed-34.html">Server #34 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>6</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>127</td>
+<td><a href="server/_unnamed-35.html">Server #35 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>6</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>128</td>
+<td><a href="server/_unnamed-36.html">Server #36 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>6</td>
+<td>0</td>
+<td class="muted">2026-12-21</td>
+</tr>
+<tr>
+<td>129</td>
+<td><a href="server/_unnamed-37.html">Server #37 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>0/100</td>
+<td>12</td>
+<td>1</td>
+<td class="muted">2026-12-21</td>
+</tr>
+</tbody>
+</table>
+<p class="muted" style="margin-top:2rem">
+Data: <a href="data/index.json">index.json</a> (weekly).
+Prior snapshots: <a href="data/history.json">history.json</a>.
+Index code: <a href="https://github.com/sattyamjjain/agent-audit-kit/tree/main/benchmarks">benchmarks/</a>.
+</p>
+</body></html>
