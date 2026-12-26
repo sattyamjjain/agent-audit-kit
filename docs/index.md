@@ -26,7 +26,7 @@ New here? [Choose your path](start/index.md) by role or assistant, or take the
 
 ## Features
 
-- **<!-- rule-count:total -->856<!-- /rule-count --> rules** across 14 categories: <!-- rule-count:detection -->427<!-- /rule-count --> detection rules and <!-- rule-count:pins -->429<!-- /rule-count --> per-CVE version pins ([how a pin is counted](rules.md#summary))
+- **<!-- rule-count:total -->862<!-- /rule-count --> rules** across 14 categories: <!-- rule-count:detection -->427<!-- /rule-count --> detection rules and <!-- rule-count:pins -->435<!-- /rule-count --> per-CVE version pins ([how a pin is counted](rules.md#summary))
 - **OWASP Top 10 for Agentic Applications** (Version 2026): rules for every entry, ASI01-ASI10, under OWASP's own ids and titles ([per-entry lists](coverage/owasp-agentic-top10.md))
 - **OWASP MCP Top 10** (v0.1, 2025 edition): at least one rule for every entry, MCP01-MCP10, unevenly spread ([per-entry lists](coverage/owasp-mcp-top10.md))
 - **Adversa AI Top 25**: rules carry AAK-defined `ADV-*` ids under an Adversa AI MCP Top 25 label; nothing checks those ids against Adversa's own list

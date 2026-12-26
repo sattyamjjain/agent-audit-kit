@@ -20,6 +20,170 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (unreleased): 15 records, 4 filed as #1615 to #1617 and #1652, 11 the watcher has not filed, 2 pinned by new rules, 11 left to the advisory feed, 1 not reported, 1 out of scope, 6 new rules
+
+The 26 Dec order names the four open `cve-response` issues, #1615 to #1617 and #1652, the five n8n
+CVE ids the bundled advisory feed carries and no section named, CVE-2026-130166, CVE-2026-130167,
+CVE-2026-154447, CVE-2026-154448 and CVE-2026-154449, every record a watcher dry run would file, and
+the four pins the 24 Dec section kept out. Dry runs of the watcher on `main` (a85621230) between 03:09
+and 03:59 UTC on 2026-12-26, its caps lifted, a scratch state file and the issue tracker read, each
+run twice with the same result, printed one record inside its 7-day window, GHSA-wmqp-mjqx-wrvr,
+which it would title `pin floor stale` against the mcp-server-git pin. Over 21 days they printed 49,
+over 60 days 117 and over 119 days 602, each window holding the one before; the watcher reads 7 days
+back and can never file the older ones. This section disposes the one inside the window, the five
+the order names and n8n's five other advisories of 10 December, which have no CVE id; the batch PR
+lists the rest, which no section names, since an id written here stops the watcher for good. Every
+NVD record is read on 2026-12-26 from NVD's API and saved unedited under tests/fixtures/nvd_cna. NVD
+and CVE.org hold no record of CVE-2026-154447, CVE-2026-154448 or CVE-2026-154449: NVD's API returned
+0 records for each between 03:48 and 03:55 UTC, and CVE.org's API answered at 03:58 UTC that none
+exists. n8n's ten advisories and mcp-server-git's, as GitHub's API returned them on 2026-12-26 and
+trimmed, are under tests/fixtures/repo_advisories. Each claim is measured in
+tests/test_cve_batch_2026_12_26.py and in scans of one-file projects, with the bundled feed this
+change rebuilds and with the feed `aak update` writes; the test also runs the watcher offline on
+these records, and with this section it files none. None of the 15, and none of the records
+re-answered below, is in CISA's KEV catalog (2026.12.23) or rated CRITICAL. This change adds six
+rules: two for #1615 and #1617, and four for records the 24 Dec section disposed, which this one
+re-answers in prose, without rows.
+
+### CVE-2026-159434 (#1615): pinned by a new rule
+
+**mcporter's HTTP bridge answers any Host and Origin.** VulnCheck's record (CVSS 3.1 6.8, 4.0 7.6,
+CWE-346; published 2026-12-24 at 14:19 UTC) names `pkg:npm/mcporter` from 0.11.0 below 0.20.1:
+`serveHttp()` routes `/mcp` without checking the Host or Origin header and with no authentication,
+so a web page whose DNS name rebinds to the loopback address calls the bridged MCP tools with any
+arguments. Read in npm's tarballs on 2026-12-26: 0.10.2 has no `serve` command; 0.11.0, published
+2026-05-14, adds dist/serve.js, whose `serveHttp` listens on 127.0.0.1 and reads neither header;
+0.20.0 does the same; 0.20.1, published 2026-12-24 and the latest, adds `bridgeRequestUrl`, which
+answers 403 to a Host naming neither an IP address, `localhost`, the bound name nor an `--allow-host`
+entry, and to an Origin other than the Host's. AAK-MCP-MCPORTER-CVE-2026-159434-001 (MEDIUM)
+reports npm `mcporter` from 0.11.0 below 0.20.1 in package.json, a lockfile or an `npx` launch. It
+reads the release, not whether `mcporter serve` runs with `--http`. NVD's entry maps by its
+packageURL, so `aak update` reports the same range at MEDIUM, and so does the bundled feed this
+change rebuilds; on the pin's lines that finding stands down, measured on 0.11.0 and 0.20.0. PyPI has
+no `mcporter`.
+
+### CVE-2026-157950 (#1616): not reported
+
+**Red Hat's record names a Red Hat product and no registry coordinate.** Red Hat's CVE-2026-157950
+(CVSS 3.1 8.8, CWE-340; published 2026-12-24 at 15:18 UTC): the Quarkus MCP server extension gives
+transient notification connections predictable sequential ids and does not check who owns one, so
+an authenticated client intercepts or hijacks another's notifications. The record names the Red Hat
+build of Apicurio Registry 3, packageName `quarkus-mcp-server-http` in Red Hat's package browser and
+no version, so it maps to no registry, and the quarkiverse/quarkus-mcp-server repository's only
+published advisory, read on 2026-12-26, is for another record. Its main branch (097e462d, of
+2026-12-21) still names a transient connection `transient/` and the next value of a static counter
+(`ConnectionManager.transientConnectionId()`), so no release is known to be fixed. Nothing reports it, after `aak update` included, measured, as for the project's
+record of 23 December. No pin: a Maven pin would need a coordinate and a range the record
+does not give.
+
+### CVE-2026-159269 (#1617): pinned by a new rule
+
+**MCP-for-Stata on Windows passes the do-file's name to cmd.exe unquoted.** VulDB's record (CVSS 3.1
+7.3, 4.0 5.5, CWE-78; published 2026-12-24 at 17:18 UTC) names SepineTam mcp-for-stata up to 1.22.0,
+`_execute_windows` and `_execute_windows_with_monitors` in src/stata_mcp/stata/stata_do/do.py, with
+`dofile_path` as the injected argument, and lists 1.23.0 as unaffected. It names the GitHub
+repository and no package; PyPI's `stata-mcp` is the project's package, whose page names that
+repository. Read in PyPI's wheels on 2026-12-26: from 1.13.26 the batch file is named after the
+do-file, `stata_batch__` and its stem; 1.13.26 to 1.13.40 run it as one command string that puts the
+batch path in double quotes, which a Windows file name cannot hold, so an `&` in it stays quoted;
+1.13.41 passes a list with `shell=True`, and Python's `list2cmdline` quotes an argument only when it
+holds a space or a tab, so a do-file named `x&calc.do` runs a second command; 1.22.0 does the same in
+both functions; 1.23.0 (ac3b6f6a, PR 101) names the batch file with a uuid4. Releases up to 1.13.25
+name it after the time. AAK-MCP-STATA-CVE-2026-159269-001 (HIGH) reports `stata-mcp` from 1.13.41
+below 1.23.0, the releases the record lists that pass the name unquoted; the record's releases
+below 1.13.41 are a stated limitation. It is another flaw than the two the package's 1.19.0 rule
+reports, which keeps its floor. Nothing maps NVD's entry, so `aak update` adds nothing for it,
+measured.
+
+### CVE-2026-159313 (#1652): out of scope
+
+**MCP Server for WordPress is a WordPress plugin.** Patchstack's record (CVSS 3.1 6.5, CWE-79;
+published 2026-12-25 at 09:18 UTC): stored cross-site scripting before 2.0.10 in AtlasAiDev's
+wordpress.org plugin `ai-workflow-automation-ai-agent-hub`. A plugin's version is in its header in
+a site's wp-content folder, which no file AAK reads names, as this ledger ruled for the Secure MCP
+Server plugin on 2026-12-04. A reader for a WordPress site's plugin headers would reopen it.
+
+### GHSA-wmqp-mjqx-wrvr (not filed): left to the advisory feed
+
+**mcp-server-git returns git's error text unredacted.** The modelcontextprotocol/servers repository
+published GHSA-wmqp-mjqx-wrvr on 2026-12-25 at 23:50 UTC, rated high with no score, CWE-200, and
+no CVE id: `_git_stderr()` and `reported_to_model()` hand git's stderr to the caller without
+`redact_url()`, so when a partial clone's lazy fetch fails, a token in a remote URL's user name,
+query or fragment reaches the model. It names `mcp-server-git` up to 2026.12.18 and the fix in
+2026.12.25, published on PyPI at 23:46 UTC that day. OSV and GitHub's global advisory database had
+no copy on 2026-12-26. The bundled feed this change rebuilds reads it through the repository's row,
+so AAK-KNOWN-VULN-001 reports every release up to 2026.12.18 at HIGH, the advisory's label, and
+2026.12.25 no longer, measured. The watcher would title it `pin floor stale` against the
+mcp-server-git pin, whose floor, 2026.10.28, is another flaw's: a path check, not error text. No
+floor moves.
+
+### CVE-2026-130166, CVE-2026-130167, CVE-2026-154447, CVE-2026-154448, CVE-2026-154449 and five more n8n advisories (not filed): left to the advisory feed
+
+**n8n's advisories of 13 November and 10 December are read from its repository.** n8n published
+GHSA-m7qq-gm3x-v79g (CVE-2026-130166) and GHSA-q8rc-7m84-mfvj (CVE-2026-130167) on 2026-11-13, and
+eight more on 2026-12-10, three with CVE ids NVD and CVE.org do not hold (GHSA-crff-57pm-j5ph for
+CVE-2026-154447, GHSA-3jgj-pgcx-f7g2 for CVE-2026-154448, GHSA-hgrm-32rp-xj83 for CVE-2026-154449)
+and five with none (GHSA-wmc2-39vm-5q69, GHSA-892g-7hjg-m9qv, GHSA-fjj8-gr6h-jqvj,
+GHSA-3gj2-h35g-8228, GHSA-2hp6-wg77-qcr7), each scored under CVSS 4.0 alone. They are n8n's
+workflow editor, credentials, assistant tools, chat trigger, node icons, source control and user
+management, off the MCP path. NVD's records of the first two, published 2026-11-23, name n8n by
+vendor and product with no packageURL, so nothing maps them. The bundled feed reads all ten through
+the n8n-io/n8n row the 24 Dec section added, one range per release line, so AAK-KNOWN-VULN-001
+reports each below its fixed releases, at HIGH for the four rated high and MEDIUM for the others,
+measured. n8n's advisory for CVE-2026-130167 writes its third npm range as `< 3.2.2`, and npm has no
+3.x release; CVE.org's record of it gives 2.49.0 below 3.2.2. The release-line reading starts that
+range at 3.0.0, so `n8n` 2.49.0 to 2.50.20, the latest, has no finding from it, measured. The
+watcher would title seven of them `pin floor stale` against n8n's MCP pin below 2.41.4, whose floor
+is its own records' fix. No pin: off the MCP path, and n8n's MCP pins keep their floors.
+
+### mcp-workspace's, code-review-graph's, one-mcp's and Google Agent Mesh's records of 24 December: pinned by four new rules
+
+**The 24 Dec section left these to the feed or did not report them; this change pins each, read at
+its tags.** That section names each record, with its row; this one names them in words, so that
+section stays the one that stops the watcher, and its rows stand. mcp-workspace's record (#1608):
+an absolute path that starts inside the project and climbs out with `..`, or passes a symlink,
+reaches `read_file`, `save_file` and `delete_this_file`. In PyPI's wheels 0.1.2, the first release,
+and 0.1.12 return the absolute path once an unresolved `relative_to(project_dir)` succeeds, and
+0.1.13 rejects any `..` segment and checks the resolved path; a new HIGH rule reports below 0.1.13.
+code-review-graph's record: `get_review_context()` reads every `changed_files` entry joined to the
+repository root with no containment check; 1.2.0, the first release, and 2.3.9 do, and 2.4.0 adds
+`path_within_repo`; a new MEDIUM rule reports below 2.4.0. For both the feed reports the same range
+at the rule's severity from NVD's entry, and beside the pin that finding stands down, measured on
+0.1.12 and 2.3.9. one-mcp's record: `GET /api/mcp_market/installed` needs a signed-in account, not
+an administrator, and returns each installed service with its default environment and headers. On
+GitHub v0.1.25, the image's oldest tag, and v1.0.13, the newest release, register the route that
+way and marshal `DefaultEnvsJSON` with each service, and the fix, 905de3f8 of 2026-12-23, is in no
+release; Docker Hub's `latest` is the v1.0.13 digest. A new MEDIUM rule reports `buru2020/one-mcp`
+up to v1.0.13, `latest` and an untagged reference included. Google Agent Mesh's five records (#1602,
+#1610 and three not filed): read in the source at v0.1.0-rc.10, v0.1.0, v0.1.1, v0.2.0 and v0.3.0,
+by the packages each `cmd/` binary imports, the node image carries the client-header, JSON-read and
+sidecar-token records, the router reads MCP bodies through `api.InspectMCPHTTPRequestBody` only from
+v0.2.0, so it carries the JSON-read record from there, the control plane carries the two `/sts/token`
+records, and the console carries none. A new HIGH rule reports `ghcr.io/google/agentmesh-node` and
+`-control-plane` below v0.3.0 and `-router` from v0.2.0, each finding naming the records its image
+carries; `latest`, `main` and `stable` were builds at or after v0.4.0 on 2026-12-26 and are not
+reported, nor are the tags named by a commit hash. The October section ruled the project's first two
+records out of scope because the images that carried their releases had been deleted; the five
+December records are on tags GHCR still serves.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-157950 | 8.8 | Quarkus MCP server (`quarkus-mcp-server-http`, in the Red Hat build of Apicurio Registry 3) | **Not reported**: the record names a Red Hat product and a package in Red Hat's own browser, no registry coordinate and no version, and the project publishes no advisory for it. No pin. | #1616 |
+| GHSA-wmc2-39vm-5q69 | 8.7 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.106 and from 2.0.0 below 2.50.9 at HIGH from the repository's advisory, which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.50.9 no longer, measured. No pin: off the MCP path. | not filed |
+| CVE-2026-154447 | 8.6 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.50.9 at HIGH from the repository's advisory (GHSA-crff-57pm-j5ph), which the bundled feed carries through the n8n-io/n8n row; 2.50.9 no longer, measured. NVD and CVE.org hold no record of it. No pin: off the MCP path. | not filed |
+| CVE-2026-130166 | 7.7 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.90 and from 2.0.0 below 2.14.0 at HIGH from the repository's advisory (GHSA-m7qq-gm3x-v79g), which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.14.0 no longer, measured. NVD's entry maps nothing. No pin: off the MCP path. | not filed |
+| CVE-2026-130167 | 7.5 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.47.6 and from 2.48.0 below 2.48.3 at HIGH from the repository's advisory (GHSA-q8rc-7m84-mfvj), which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.48.3 no longer, and 2.49.0 to 2.50.20, which CVE.org's record names, not reported, measured. NVD's entry maps nothing. No pin: off the MCP path. | not filed |
+| CVE-2026-159269 | 7.3 | `stata-mcp` (PyPI) | **New pin** `AAK-MCP-STATA-CVE-2026-159269-001` (HIGH): from 1.13.41 below 1.23.0, the releases that pass the do-file's name to cmd.exe unquoted, read in the wheels; the record lists every release from 1.0. Nothing maps NVD's entry. | #1617 |
+| CVE-2026-159434 | 6.8 | `mcporter` (npm) | **New pin** `AAK-MCP-MCPORTER-CVE-2026-159434-001` (MEDIUM): from 0.11.0, which adds `serve`, below 0.20.1, read in the tarballs. The feed's MEDIUM finding from NVD's entry stands down on the pin's lines, measured. | #1615 |
+| CVE-2026-159313 | 6.5 | MCP Server for WordPress (wordpress.org plugin `ai-workflow-automation-ai-agent-hub`) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected before 2.0.10. | #1652 |
+| CVE-2026-154448 | 6.3 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.50.9 at MEDIUM from the repository's advisory (GHSA-3jgj-pgcx-f7g2), which the bundled feed carries through the n8n-io/n8n row; 2.50.9 no longer, measured. NVD and CVE.org hold no record of it. No pin: off the MCP path. | not filed |
+| CVE-2026-154449 | 6.3 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.38.0 at MEDIUM from the repository's advisory (GHSA-hgrm-32rp-xj83), which the bundled feed carries through the n8n-io/n8n row; 2.38.0 no longer, measured. NVD and CVE.org hold no record of it. No pin: off the MCP path. | not filed |
+| GHSA-2hp6-wg77-qcr7 | 5.9 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.83, from 2.0.0 below 2.41.4 and from 2.42.0 below 2.42.1 at MEDIUM from the repository's advisory, which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.41.4 and 2.42.1 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-892g-7hjg-m9qv | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.50.9 at MEDIUM from the repository's advisory, which the bundled feed carries through the n8n-io/n8n row; 2.50.9 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-fjj8-gr6h-jqvj | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 1.123.106 and from 2.0.0 below 2.50.9 at MEDIUM from the repository's advisory, which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.50.9 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-3gj2-h35g-8228 | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.49.7 and from 2.50.0 below 2.50.2 at MEDIUM from the repository's advisory, which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.49.7 and 2.50.2 no longer, measured. No pin: off the MCP path. | not filed |
+| GHSA-wmqp-mjqx-wrvr | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2026.12.18 at HIGH, the advisory's label, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.25 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
+
 ## 2026-12-24 (unreleased): 38 records, 10 filed as #1601 to #1610, 28 the watcher has not filed, 26 left to the advisory feed, 5 joining a rule, 7 not reported
 
 The 24 Dec order names the five records the watcher filed on 2026-12-23 as #1601 to #1605, the 17

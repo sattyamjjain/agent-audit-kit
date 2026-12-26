@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 ---
 # Advisory feeds
 
@@ -168,7 +168,10 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   GHSA-xwx6-jjhv-84p8), and in five GitHub starts the 2.17 line at 2.17.0 where this reads 2.0.0. GitHub
   also starts n8n's 2.x line at 2.0.0-rc.0, so this reading leaves out 2.0.0's five pre-releases. An
   advisory that lists no fix on a line keeps that line reported: GHSA-73vr-6rfj-jg48 gives only
-  `< 2.50.19` for npm, so 1.123.112 stays reported for it.
+  `< 2.50.19` for npm, so 1.123.112 stays reported for it. When the majors differ the later range starts
+  at the next major: n8n's `< 3.2.2` after `< 2.48.3` (CVE-2026-130167) starts at 3.0.0, while
+  CVE.org's record starts it at 2.49.0 and npm has no 3.x release, so 2.49.0 to 2.50.20 has no finding
+  for it (`kb/open-questions.md`).
 - 20 of n8n's 260 npm advisories write constraints the reader cannot parse (`< 1.123.22, >= 2.0.0 < 2.9.3`,
   `<1.123.17, <2.5.2`) and add nothing; GitHub-reviewed copies of all 20 were in the bundle on 24 Dec.
 - A finding names the GHSA id and the repository: `GHSA-6g5v-v6mm-qqfv (advisory on

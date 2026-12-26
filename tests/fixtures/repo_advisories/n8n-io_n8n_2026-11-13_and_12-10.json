@@ -1,0 +1,610 @@
+[
+  {
+    "ghsa_id": "GHSA-892g-7hjg-m9qv",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-892g-7hjg-m9qv",
+    "summary": "Script Execution in the n8n Assistant Browser Tools",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-10T08:53:27Z",
+    "updated_at": "2026-12-10T08:53:27Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.5.6",
+        "patched_versions": ">= 3.5.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.6.1",
+        "patched_versions": ">= 3.6.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N",
+        "score": 5.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3jgj-pgcx-f7g2",
+    "cve_id": "CVE-2026-154448",
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-3jgj-pgcx-f7g2",
+    "summary": "Padding Oracle in the OAuth Credential Callback Exposes Data Encrypted With the Instance Key",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-10T08:53:19Z",
+    "updated_at": "2026-12-16T19:37:35Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.5.6",
+        "patched_versions": ">= 3.5.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.6.1",
+        "patched_versions": ">= 3.6.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-2hp6-wg77-qcr7",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-2hp6-wg77-qcr7",
+    "summary": "Source Control Pull Follows Repository Symbolic Links and Writes Files Outside Its Folder",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-10T08:53:09Z",
+    "updated_at": "2026-12-10T08:53:09Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 1.123.83",
+        "patched_versions": ">= 1.123.83",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.42.1",
+        "patched_versions": ">= 2.42.1",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.41.4",
+        "patched_versions": ">= 2.41.4",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:P/VC:L/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 5.9
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-hgrm-32rp-xj83",
+    "cve_id": "CVE-2026-154449",
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-hgrm-32rp-xj83",
+    "summary": "Chat Trigger Node Accepts Unauthenticated Messages to Private Chats in Test Mode",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-10T08:52:58Z",
+    "updated_at": "2026-12-16T19:45:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.38.0",
+        "patched_versions": ">= 2.38.0",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.38.0",
+        "patched_versions": ">= 2.38.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N",
+        "score": 6.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-fjj8-gr6h-jqvj",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-fjj8-gr6h-jqvj",
+    "summary": "Node Icon Endpoint Serves Non-Icon Files From Node Packages",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-10T08:52:39Z",
+    "updated_at": "2026-12-10T08:52:39Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.106",
+        "patched_versions": ">= 1.123.106",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 1.123.106",
+        "patched_versions": ">= 1.123.106",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.5.6",
+        "patched_versions": ">= 3.5.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.6.1",
+        "patched_versions": ">= 3.6.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "score": 5.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-3gj2-h35g-8228",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-3gj2-h35g-8228",
+    "summary": "n8n Assistant Browser Wait Tool Runs Agent-Supplied JavaScript on Approved Sites",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-10T08:52:28Z",
+    "updated_at": "2026-12-10T08:52:28Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.50.2",
+        "patched_versions": ">= 2.50.2",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.49.7",
+        "patched_versions": ">= 2.49.7",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.50.2",
+        "patched_versions": ">= 2.50.2",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.4.1",
+        "patched_versions": ">= 3.4.1",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.49.7",
+        "patched_versions": ">= 2.49.7",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N",
+        "score": 5.3
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-wmc2-39vm-5q69",
+    "cve_id": null,
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-wmc2-39vm-5q69",
+    "summary": "Prototype Pollution via Item Data Paths Allows Members to Execute Code on the Host",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-10T08:52:17Z",
+    "updated_at": "2026-12-10T08:52:17Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.106",
+        "patched_versions": ">= 1.123.106",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 1.123.106",
+        "patched_versions": ">= 1.123.106",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.5.6",
+        "patched_versions": ">= 3.5.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.6.1",
+        "patched_versions": ">= 3.6.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 8.7
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-crff-57pm-j5ph",
+    "cve_id": "CVE-2026-154447",
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-crff-57pm-j5ph",
+    "summary": "Stored Cross-Site Scripting via Credential Field Expressions in the Editor",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-10T08:52:04Z",
+    "updated_at": "2026-12-16T19:36:50Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 2.50.9",
+        "patched_versions": ">= 2.50.9",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.5.6",
+        "patched_versions": ">= 3.5.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "docker",
+          "name": "n8nio/n8n"
+        },
+        "vulnerable_version_range": "< 3.6.1",
+        "patched_versions": ">= 3.6.1",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:H/VI:H/VA:H/SC:L/SI:L/SA:N",
+        "score": 8.6
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-q8rc-7m84-mfvj",
+    "cve_id": "CVE-2026-130167",
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-q8rc-7m84-mfvj",
+    "summary": "Custom Instance Role with User Management Permissions Gives Control of the Owner Account",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-11-13T10:55:27Z",
+    "updated_at": "2026-11-18T22:43:08Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.48.3",
+        "patched_versions": ">= 2.48.3",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.47.6",
+        "patched_versions": ">= 2.47.6",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 3.2.2",
+        "patched_versions": ">= 3.2.2",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.5
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-m7qq-gm3x-v79g",
+    "cve_id": "CVE-2026-130166",
+    "html_url": "https://github.com/n8n-io/n8n/security/advisories/GHSA-m7qq-gm3x-v79g",
+    "summary": "Invitation Acceptance Endpoint Lets a Member Take Over Pending User Accounts",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-11-13T10:55:10Z",
+    "updated_at": "2026-11-18T22:29:31Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 1.123.90",
+        "patched_versions": ">= 1.123.90",
+        "vulnerable_functions": []
+      },
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "n8n"
+        },
+        "vulnerable_version_range": "< 2.14.0",
+        "patched_versions": ">= 2.14.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": null
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "score": 7.7
+      }
+    }
+  }
+]
