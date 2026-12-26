@@ -16,6 +16,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import find_line_number, make_finding, in_skip_dir, read_text_refusing, relative_posix
+from agent_audit_kit.scanners._test_paths import is_test_path
 
 
 _SCAN_EXTS = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go"}
@@ -260,6 +261,8 @@ def _iter_source(project_root: Path) -> list[Path]:
 
 def _check_file(path: Path, project_root: Path) -> list[Finding]:
     findings: list[Finding] = []
+    if is_test_path(relative_posix(path, project_root)):   # a test file is not the server
+        return findings
     try:
         text = read_text_refusing(path, _MAX_FILE_BYTES, errors="replace")
     except OSError:

@@ -412,8 +412,21 @@ def _quoted_value(line: str, at: int) -> tuple[str, int] | None:
     return line[i + 1 : close], close + 1
 
 
-def _secret_assignments(line: str) -> list[tuple[str, str]]:
+#: Languages in which a string is always quoted, so an unquoted value is an expression.
+_EXPRESSION_SUFFIXES = frozenset({".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"})
+# A call or an index: a dotted name, then `(` or `[`. No generated key holds either
+# bracket. A dotted name alone is not enough: some keys are written with dots.
+_CALL_OR_INDEX = re.compile(r"[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*[(\[]")
+# A quoted run of key characters among a call's arguments: `SecretStr("q7Zp...")`.
+_KEY_ARGUMENT = re.compile(r"""["'`]([\w+/=.\-]{16,})["'`]""")
+
+
+def _secret_assignments(line: str, code: bool = False) -> list[tuple[str, str]]:
     """``(name, value)`` for each secret-looking assignment on one line.
+
+    With ``code``, a bare value that calls or indexes something stands for the strings
+    it is given: ``httpToken = parseHttpToken(env["HTTP_TOKEN"])`` reads a token and
+    holds none, ``api_key = SecretStr("...")`` can hold one.
 
     The quoted shape comes first, then the bare one, each in line order: the order the
     two patterns this replaces were applied in. A line can yield the same assignment
@@ -434,7 +447,10 @@ def _secret_assignments(line: str) -> list[tuple[str, str]]:
         if start >= bare_from:
             found = _bare_value(line, end)
             if found is not None:
-                bare.append((word.group(), found[0]))
+                values = [found[0]]
+                if code and _CALL_OR_INDEX.match(found[0]):
+                    values = _KEY_ARGUMENT.findall(found[0])
+                bare.extend((word.group(), value) for value in values)
                 bare_from = found[1]
     return quoted + bare
 
@@ -556,7 +572,7 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
         if not SECRET_KEY_NAMES.search(line):
             continue
         # Look for KEY=VALUE or "KEY": "VALUE" patterns
-        for key, value in _secret_assignments(line):
+        for key, value in _secret_assignments(line, code=suffix in _EXPRESSION_SUFFIXES):
             # Skip variable references and short values
             if value.startswith("${") or value.startswith("$") or len(value) < 16:
                 continue

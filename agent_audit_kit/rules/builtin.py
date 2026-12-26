@@ -3094,7 +3094,9 @@ _r(
         "16 or more characters whose Shannon entropy exceeds 4.5 bits per character. A "
         "secret drawn from a small alphabet cannot reach that: a 64-digit hexadecimal "
         "secret, such as the output of `openssl rand -hex 32`, tops out at 4 bits per "
-        "character and is never reported. An unquoted YAML value (`SECRET_KEY: value` in a "
+        "character and is never reported. In a Python, JavaScript or TypeScript file an unquoted "
+        "value that is a call or an index (`parseToken(env['HTTP_TOKEN'])`) is code, and only a "
+        "quoted key among its arguments (`SecretStr('...')`) is reported. An unquoted YAML value (`SECRET_KEY: value` in a "
         "compose file) is not read, and neither is Markdown: read, they gave 23% and at most "
         "56% precision on 1,527 YAML and 1,909 Markdown files from public MCP repositories. "
         "A value that clears the bar but is filler throughout (its quotes and a closing `;` or `,` "
@@ -39175,6 +39177,32 @@ def _apply_test_path_overlay() -> None:
 
 
 _apply_test_path_overlay()
+
+
+#: The rules on what an MCP server does while it runs that read no test or fixture file
+#: (`scanners/_test_paths.is_test_path`): a test calls its own loopback server, and a
+#: redaction test holds the `?token=` it expects to be masked. Neither is deployed.
+NOT_IN_TEST_FILES_RULES = frozenset(
+    ["AAK-MCP-TOOLGATE-ASYMMETRY-001"]
+    + [f"AAK-MCP-{n:03d}" for n in (11, 12, 13, 14, 15, 17, 18)]
+    + [f"AAK-SSRF-{n:03d}" for n in range(1, 6)]
+)
+
+_NOT_IN_TEST_FILES_LIMITATION = (
+    "A test or fixture file is not read: one under a folder such as `test/`, `tests/`, `e2e/` or `fixtures/`, a mock "
+    "or fake, or a file named as a test (`test_*.py`, `*.test.ts`, `*.spec.js`). A server kept in such a folder is "
+    "missed."
+)
+
+
+def _apply_not_in_test_files_overlay() -> None:
+    """Say in every rule of `NOT_IN_TEST_FILES_RULES` that it reads no test file."""
+    for rid in sorted(NOT_IN_TEST_FILES_RULES):
+        rule = RULES[rid]
+        rule.limitations = f"{rule.limitations} {_NOT_IN_TEST_FILES_LIMITATION}".strip()
+
+
+_apply_not_in_test_files_overlay()
 
 
 def _apply_taxonomy_overlay() -> None:

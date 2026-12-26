@@ -33,6 +33,7 @@ from agent_audit_kit.scanners._helpers import (
     sub_up_to_last,
     walk_nodes,
 )
+from agent_audit_kit.scanners._test_paths import is_test_path
 
 _RULE_ID = "AAK-MCP-TOOLGATE-ASYMMETRY-001"
 
@@ -213,7 +214,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
     for path in project_root.rglob("*"):
         if path.suffix not in _PY_SUFFIXES + _TS_SUFFIXES:
             continue
-        if in_skip_dir(path, project_root):
+        if in_skip_dir(path, project_root) or is_test_path(relative_posix(path, project_root)):
             continue
         if not path.is_file():
             continue
