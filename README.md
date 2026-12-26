@@ -2,7 +2,7 @@
 
 <p align="center"><strong>The missing <code>npm audit</code> for AI agents.</strong></p>
 
-<p align="center">Maintained by <a href="https://www.sattyamjjain.in">Sattyam Jain</a></p>
+<p align="center">Maintained by <a href="https://www.sattyamjjain.in">Sattyam Jain</a> · <a href="https://auditkit.sattyamjjain.in">auditkit.sattyamjjain.in</a></p>
 
 <!--mcp-name: io.github.sattyamjjain/agent-audit-kit-->
 

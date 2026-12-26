@@ -3,8 +3,8 @@
 `Documentation` pointed at the GitHub Pages root, which serves the MCP Security
 Index, and `Homepage` at the repository, so a reader on PyPI had no link to the
 docs site. Every github.io URL in `[project.urls]` must now be the Index root or
-a page under `/docs/` that has a source file. `Homepage` is the project page on
-the author's site, and it is the only sattyamjjain.in URL the table may carry.
+a page under `/docs/` that has a source file. `Homepage` is the product site,
+and it is the only sattyamjjain.in URL the table may carry.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ else:
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS = REPO_ROOT / "docs"
 PAGES = "https://sattyamjjain.github.io/agent-audit-kit/"
-AUTHOR_HOMEPAGE = "https://www.sattyamjjain.in/oss/agent-audit-kit"
+AUTHOR_HOMEPAGE = "https://auditkit.sattyamjjain.in"
 
 
 def _urls() -> dict[str, str]:
