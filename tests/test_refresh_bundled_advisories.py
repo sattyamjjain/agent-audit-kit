@@ -168,6 +168,15 @@ def _written(path: Path) -> dict[str, Any]:
         ("PyPI", "code_review_graph", "EXTRA_PACKAGES"),   # named by the 24 Dec order, CVE-2026-158880
         ("Packagist", "Aimeos/Aimeos", "EXTRA_PACKAGES"),   # named by the 24 Dec order, CVE-2026-158882
         ("crates.io", "codewhale-tui", "EXTRA_PACKAGES"),   # the crate deepseek-tui became
+        ("Go", "github.com/modelcontextprotocol/go-sdk", "AGENT_PACKAGES"),
+        ("crates.io", "rmcp", "AGENT_PACKAGES"),
+        ("PyPI", "langgraph", "AGENT_PACKAGES"),
+        ("PyPI", "LightRAG_HKU", "AGENT_PACKAGES"),
+        ("npm", "flowise-components", "AGENT_PACKAGES"),
+        ("Maven", "org.apache.camel:camel-spring-ai-tools", "AGENT_PACKAGES"),
+        ("Packagist", "Neuron-Core/neuron-ai", "AGENT_PACKAGES"),
+        ("PyPI", "chromadb", None),   # a vector store: `aak update` reads it
+        ("Go", "github.com/coder/coder/v2", None),   # a general tool with an MCP mode
         ("npm", "@circleci/mcp-server-circleci", "mcp (AGENT_LANE_TOKENS)"),
         ("npm", "@enclave-vm/ast", None),   # another package of agentfront/enclave, which no reviewed row maps
         ("PyPI", "requests", None),
@@ -221,7 +230,7 @@ def test_the_file_is_one_entry_a_line(feed: Path) -> None:
     script.refresh_bundled(feed, opener=_osv_opener([]), nvd_days=0, now=NOW)
     text = feed.read_text(encoding="utf-8")
     assert script.bundled_layout(json.loads(text)).decode("utf-8") == text
-    entry_lines = [line for line in text.splitlines() if line.startswith('    {"id": "GHSA-0000-')]
+    entry_lines = [line for line in text.splitlines() if line.startswith('    {"id":"GHSA-0000-')]
     assert len(entry_lines) == len(KEPT)
 
 

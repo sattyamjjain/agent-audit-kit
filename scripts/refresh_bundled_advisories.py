@@ -30,7 +30,8 @@ What it does:
    named, which CVE batches picked by hand and `agent_lane` does not admit (MLflow,
    SurrealDB, lmdeploy, ...), so the rebuilt file covers everything the old one
    did. A package a CVE batch bundles by hand goes in that list too, or the next
-   refresh drops it (`tests/test_shipped_advisory_feed.py` fails first). It keeps
+   refresh drops it (`tests/test_shipped_advisory_feed.py` fails first). It keeps the
+   agent, MCP and LLM packages of `AGENT_PACKAGES`, whose names hold no token, and
    the packages `agent_audit_kit/data/repo_advisory_sources.json` lists as well
    (`REPO_LANE`), langgraph-checkpoint and open-webui among them, so that their OSV
    records are in the bundle to drop a repository advisory OSV carries. AAK's
@@ -152,7 +153,59 @@ EXTRA_PACKAGES = (
     ("npm", "@opena2a/aim-sdk"), ("PyPI", "code-review-graph"), ("Packagist", "aimeos/aimeos"),
     ("crates.io", "codewhale-tui"),
 )
+#: Agent, MCP and LLM packages whose names hold no lane token, by registry: agents and
+#: agent frameworks, MCP servers and SDKs, and the programs that serve or front a model.
+#: Found on 26 Dec 2026 in OSV's exports three ways: beside a package the lane admits in
+#: one advisory (Flowise's `flowise-components`), by an advisory text that speaks of MCP,
+#: agents or LLMs, and by a list of well-known names. Each had a live advisory the bundle
+#: left out. A general tool with an MCP or chat mode (coder, kubeshark, glances), a vector
+#: store or a machine-learning library (chromadb, milvus, ray, bentoml) stays out: `aak
+#: update` reads those, and `BUNDLED_ADVISORY_MAX_BYTES` bounds what the wheel carries.
+AGENT_PACKAGES: dict[str, tuple[str, ...]] = {
+    "npm": (
+        "@boxlite-ai/boxlite", "@clawdbot/voice-call", "@cloudflare/workers-oauth-provider",
+        "@executeautomation/database-server", "@gitlawb/openclaude", "@grackle-ai/auth",
+        "@grackle-ai/plugin-core", "@kozou/api", "@kozou/core", "@lobehub/chat", "@lobehub/lobehub",
+        "@n8n/task-runner", "@paperclipai/server", "@prompty/core", "@theia/ai-chat", "@theia/ai-chat-ui",
+        "@theia/ai-code-completion", "@theia/ai-core", "@theia/ai-editor", "@theia/ai-ide", "@utcp/http", "ai",
+        "automagik-genie", "browser-use", "clawdbot", "engramx", "flowise-components", "flowise-embed",
+        "flowise-ui", "hyperterse", "kozou", "langsmith", "mem0ai", "moltbot", "n8n-nodes-base", "n8n-workflow",
+        "obsidian-local-rest-api", "omniroute", "open-websearch", "open-webui", "openclaude", "openlore",
+        "paperclipai", "taskflow-ai",
+    ),
+    "PyPI": (
+        "ag2", "agentos-taskweaver", "agixt", "agno", "aider-chat", "arize-phoenix", "autogen", "backpropagate",
+        "banks", "boxlite", "browser-use", "cai-framework", "chainlit", "chuanhuchatgpt", "cognee", "composio",
+        "composio-core", "composio-julep", "crawl4ai", "crewai-tools", "dbgpt", "decepticon", "decepticon-core",
+        "decepticon-sdk", "dspy", "embedchain", "flexible-graphrag", "google-adk", "gpt-pilot", "gptcache",
+        "graphifyy", "graphiti-core", "guardrails-ai", "haystack-ai", "headroom-ai", "khoj", "langgraph",
+        "langroid", "langsmith", "lfx-docling", "lightrag-hku", "lollms", "mem0ai", "metagpt", "mlflow-skinny",
+        "ms-swift", "msmcp-azure", "openchatbi", "openhands-ai", "ouroboros-ai", "pandasai", "phantom-audio",
+        "plotai", "pptagent", "praisonai-platform", "pyspur", "smolagents", "terminal-controller",
+        "text-generation", "upsonic", "utcp-cli", "utcp-http", "vanna", "vibe-trading-ai", "xgrammar",
+        "xinference",
+    ),
+    "crates.io": (
+        "boxlite", "boxlite-cli", "mistralrs-server-core", "nono-cli", "rmcp", "rtk",
+    ),
+    "Go": (
+        "github.com/eat-pray-ai/yutu", "github.com/envoyproxy/ai-gateway", "github.com/getaxonflow/axonflow",
+        "github.com/googleapis/genai-toolbox", "github.com/k8sgpt-ai/k8sgpt",
+        "github.com/modelcontextprotocol/go-sdk", "github.com/modelcontextprotocol/registry",
+        "github.com/mudler/LocalAI", "github.com/obot-platform/obot", "github.com/pgEdge/pgedge-rag-server",
+        "github.com/QuantumNous/new-api", "github.com/stacklok/toolhive", "github.com/StacklokLabs/mkp",
+        "github.com/Tencent/WeKnora", "github.com/vshulcz/deja-vu", "github.com/zzet/gortex",
+    ),
+    "Maven": (
+        "org.apache.camel:camel-spring-ai-tools",
+    ),
+    "Packagist": (
+        "neuron-core/neuron-ai",
+    ),
+}
 _EXTRA = frozenset((ecosystem, canonical_name(ecosystem, name)) for ecosystem, name in EXTRA_PACKAGES)
+_AGENT = frozenset((ecosystem, canonical_name(ecosystem, name))
+                   for ecosystem, names in AGENT_PACKAGES.items() for name in names)
 #: The packages the reviewed rows of data/repo_advisory_sources.json name, which the lane keeps.
 _REPO_SOURCED = frozenset((row.ecosystem, canonical_name(row.ecosystem, row.name))
                           for row in advisory_feed.load_repo_sources())
@@ -229,6 +282,8 @@ def bundle_lane(ecosystem: str, name: str, ids: Iterable[str] = (),
     canonical = canonical_name(ecosystem, name)
     if (ecosystem, canonical) in _EXTRA:
         return "EXTRA_PACKAGES"
+    if (ecosystem, canonical) in _AGENT:
+        return "AGENT_PACKAGES"
     if any(ecosystem == e and canonical.startswith(scope) for e, scope in EXTRA_SCOPES):
         return "EXTRA_SCOPES"
     match = _lane_module().agent_lane(ecosystem, name)
@@ -302,14 +357,15 @@ class LaneCollector(advisory_feed.Collector):
 
 def bundled_layout(document: dict[str, Any]) -> bytes:
     """The bundled file's bytes: a top-level key a line, and each list entry on its
-    own line, so a release's refresh reads as a diff of added and removed advisories."""
+    own line, so a release's refresh reads as a diff of added and removed advisories.
+    An entry has no space between its fields: on 26 Dec 2026 those were 7% of the file."""
     lines = ["{"]
     items = list(document.items())
     for index, (key, value) in enumerate(items):
         comma = "," if index < len(items) - 1 else ""
         if isinstance(value, list) and value:
             lines.append(f"  {json.dumps(key)}: [")
-            lines.extend(f"    {json.dumps(item, ensure_ascii=False)}{',' if i < len(value) - 1 else ''}"
+            lines.extend(f"    {json.dumps(item, ensure_ascii=False, separators=(',', ':'))}{',' if i < len(value) - 1 else ''}"
                          for i, item in enumerate(value))
             lines.append(f"  ]{comma}")
         else:
@@ -451,7 +507,8 @@ def _source(now: datetime, nvd_days: int, window: str, kept_nvd: bool, repo: str
         "package the scanner's pin tables name, the @modelcontextprotocol npm scope, the MCP SDKs' Maven groups, "
         "NuGet ids and Swift repository, Spring AI's Maven group and Semantic Kernel's NuGet ids (EXTRA_SCOPES), "
         "a package "
-        "earlier CVE batches bundled by hand (EXTRA_PACKAGES), or a package data/repo_advisory_sources.json lists; "
+        "earlier CVE batches bundled by hand (EXTRA_PACKAGES), an agent, MCP or LLM package whose "
+        "name holds no token (AGENT_PACKAGES), or a package data/repo_advisory_sources.json lists; "
         "and, for any package, every entry CISA's Known "
         "Exploited Vulnerabilities catalog lists (KEV)"
         + (f"; and {repo}" if repo else "")
