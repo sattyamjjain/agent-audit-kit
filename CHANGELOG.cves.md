@@ -20,6 +20,228 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (g, unreleased): 120 records the watcher has not filed, 120 left to the advisory feed
+
+The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
+(197feff4f), printed 483 records that no section names. The (d) and (f) sections answered n8n's,
+Trigger.dev's and five agent applications'; this one answers 120 more, for agent frameworks:
+Langflow's 44, PraisonAI's 41, Flowise's 18, and 17 across ten more packages. Each is answered on
+its own, as left to the advisory feed: the bundled feed carries the record, a scan of a release its
+range names reports it and a scan of its fix does not. Four of VulnCheck's Flowise records also name
+`flowise-components`, and the bundled feed does not name them on it; the Flowise paragraph says why.
+None of the 120 is in CISA's KEV catalog (2026.12.22); AAK-KNOWN-VULN-001 names 14 at CRITICAL. The
+CVSS column gives the score the watcher would file the record with, marked (4.0) where that is a
+CVSS 4.0 score, and n/a where NVD's record has none yet. NVD's records, read from NVD's API between
+13:00 and 13:16 UTC on 2026-12-26, are saved unedited under tests/fixtures/nvd_cna; GitHub's
+advisories, as OSV served them at 12:32 UTC, and PyPI's records of the same flaws, as OSV served
+them at 15:06 UTC, under tests/fixtures/osv; and GitHub's record of the one advisory with no CVE id,
+as GitHub's API returned it at 15:10 UTC, under tests/fixtures/github_advisories. Each claim is
+measured in tests/test_cve_batch_2026_12_26_backlog_119d_frameworks.py, against a feed the test
+builds from those files and keeps to the bundle's lane, and in scans of one-file projects with the
+bundled feed; the test also runs the watcher offline on these records, and with this section it
+lists none of the 120. This section adds no rule and moves no pin floor.
+
+### Langflow's 44 records of 3 May to 6 October (not filed): left to the advisory feed
+
+**IBM published 40 records of Langflow between 2026-06-22 and 2026-09-14, VulDB, MITRE and GitHub
+one each, and GitHub advisories of six of those flaws, and of one with no CVE id, between 2026-10-05
+and 2026-10-07.** IBM's records name the product only, and a reviewed row of NVD's package map maps
+them to `langflow` on PyPI, so the bundled feed carries 37 of them as NVD entries, from 1.0.0 to
+1.10.0, 1.10.2, 1.10.3, 1.11.2 or 1.11.5. The feed reads the other seven from OSV, as GitHub's
+advisories, and drops NVD's entries for IBM's three of them as OSV's twins; their ranges end below
+1.9.1, 1.10.1 or 1.10.3, two also on `langflow-base` and one on `lfx` and `lfx-docling` too; the
+bundle's lane admits `lfx-docling` since #1677. AAK-KNOWN-VULN-001 names each at its level on the
+releases its range lists, six at CRITICAL, and on none past it, measured on `langflow` 0.0.31,
+1.0.0, 1.3.0, 1.7.0, 1.7.2, 1.9.0, 1.9.1, 1.10.0, 1.10.1rc0, 1.10.1rc3, 1.10.1, 1.10.2, 1.10.3rc0,
+1.10.3, 1.11.0.dev0, 1.11.0, 1.11.2, 1.11.3rc0, 1.11.3, 1.11.5, 1.11.6 and 1.12.0, `langflow-base`
+0.0.13, 0.10.1rc3, 0.10.1, 0.10.2, 0.10.3rc0, 0.10.3 and 0.11.0, `lfx` 0.1.0, 1.10.3rc0, 1.10.3 and
+1.11.0, and `lfx-docling` 0.1.1 and 0.1.2. The watcher titles none of them `pin floor stale`. No
+pin: the feed reports each.
+
+### PraisonAI's 41 records of 10 July to 25 August (not filed): left to the advisory feed
+
+**VulnCheck published 24 records for PraisonAI between 2026-07-10 and 2026-07-15, and GitHub 17 of
+its own on 2026-08-05 and 2026-08-25; GitHub's advisories carry all 41, its own of 2026-08-25 and
+VulnCheck's of 2026-10-07 and 2026-10-08.** The feed reads each from OSV, as GitHub's advisory.
+VulnCheck's records name `pkg:pypi/praisonai`, `pkg:pypi/praisonaiagents` or `pkg:npm/praisonai`,
+and the feed drops their NVD entries as OSV's twins. GitHub's own 17 fall before the dry runs'
+window, and PyPI's records of the same flaws, which OSV published on 2026-09-10, inside it, are what
+the watcher reads for them. The ranges end below 4.6.58 or 4.6.78 on `praisonai` (PyPI), below
+1.6.58 or 1.6.78 on `praisonaiagents`, and below 1.7.3 on `praisonai` (npm); PyPI has no `praisonai`
+4.6.78, so those records are measured quiet on 4.6.81, the first release past it. AAK-KNOWN-VULN-001
+names each at its level on the releases its range lists, four at CRITICAL, and on no fix, measured
+on PyPI `praisonai` 0.0.1, 3.9.26, 4.6.34, 4.6.57, 4.6.58, 4.6.77 and 4.6.81, `praisonaiagents`
+0.0.1, 0.12.12, 1.5.128, 1.6.57, 1.6.58, 1.6.77 and 1.6.78, and npm `praisonai` 1.0.0, 1.7.2 and
+1.7.3. No pin: the feed reports each.
+
+### Flowise's 18 records of 13 August to 26 September (not filed): left to the advisory feed
+
+**VulnCheck published 18 records for `flowise` between 2026-08-13 and 2026-09-26, and GitHub an
+advisory of one of the flaws on 2026-10-07.** Each names `pkg:npm/flowise`, so the bundled feed
+carries 17 as NVD entries; it reads the other from OSV, as GitHub's advisory, and drops VulnCheck's
+entry as its twin. The ranges end below 3.1.3 or 3.1.4, or at 3.1.4, the newest release on npm on
+2026-12-26, so for six no later release exists to measure. Five also name
+`pkg:npm/flowise-components`, which the bundle's lane admits since #1677. GitHub's advisory names it
+too, so the feed names that record on it, from OSV. The other four reach the feed as NVD entries,
+and the refresh carries NVD's entries over from its previous copy, which holds none for
+`flowise-components`: the bundled feed names none of the four on it, measured on 3.1.2, 3.1.3 and
+3.1.4, and a feed built from the same records with NVD's entries for it names each on the releases
+its range lists. AAK-KNOWN-VULN-001 names each at its level on the releases its range lists, one at
+CRITICAL, and on no fix, measured on `flowise` 1.0.0, 3.1.2, 3.1.3 and 3.1.4, and on
+`flowise-components` 1.0.0, 3.1.2, 3.1.3 and 3.1.4 for the one it names there. No pin here: the gap
+on `flowise-components` is in the bundle's NVD entries.
+
+### Ten more frameworks' 17 records of 15 July to 20 October (not filed): left to the advisory feed
+
+**Omnigent's 4, Letta's 3, LangBot's 2, Atomic Agents' 2, and one each for GPT Researcher,
+open-multi-agent, Serena, LangGraph's API server, DB-GPT and AgentScope.** VulnCheck's records of
+Letta, LangBot, open-multi-agent, Serena, DB-GPT and AgentScope, and its latest of Omnigent, name
+the npm or PyPI package, so the bundled feed carries each as an NVD entry. The feed reads Omnigent's
+other three, LangGraph's API server's and GPT Researcher's from OSV, as GitHub's advisories, and
+both of Atomic Agents' too, dropping VulnCheck's entries as OSV's twins. GitHub published one of
+those two advisories before the flaw had a CVE id, and an older section answers it under
+AAK-MCP-SIDECAR-NOAUTH-001; this section names that flaw by its CVE id only. MITRE's record of GPT
+Researcher's flaw carries a 2025 id; the watcher reads PyPI's record of it, of 2026-10-15, inside
+the window. Two older rules cite it, the GPT Researcher pin, which reports every release (measured
+on 0.14.5, 0.14.7 and 0.14.8), and AAK-STDIO-001, but no section answered it, so the watcher listed
+it. DB-GPT's record ends at 0.8.2, PyPI's newest release (its fix, 0.8.3, is a GitHub tag and an
+image), so no later release on PyPI exists to measure; a reviewed launch row also maps it to
+DB-GPT's images, and AAK-KNOWN-VULN-002 names it on `eosphorosai/dbgpt-openai` v0.8.2 and
+`eosphorosai/dbgpt` v0.8.0 and not on v0.8.3, measured. Letta's three records end at 0.16.8 and list
+0.16.5, the floor of the Letta pin for its four earlier flaws, and VulnCheck's Omnigent record runs
+from 0.3.0 below 0.14.0 and lists 0.3.0, the floor of the Omnigent pin for its shared-agent swap, so
+the watcher would title those four `pin floor stale`. Each floor is its own record's fix, and these
+are other flaws, so they stay. AAK-KNOWN-VULN-001 names each at its level on the releases its range
+lists, three at CRITICAL, and on no fix, measured on `omnigent` 0.0.1rc1, 0.1.0, 0.3.0rc1, 0.3.0,
+0.4.0, 0.14.0rc1, 0.14.0 and 0.15.0, `letta` 0.1.0, 0.16.8 and 0.32.13, `langbot` 4.1.0, 4.5.1,
+4.10.10, 4.10.11, 4.11.0 and 4.11.1, `atomic-agents-stack` 1.0.0 and 1.1.0, `gpt-researcher` 0.14.5,
+0.14.7 and 0.14.8, `@open-multi-agent/core` 1.5.0, 1.21.2 and 1.21.3, `serena-agent` 0.1.3, 1.7.0
+and 2.0.0, `langgraph-api` 0.0.1, 0.10.0rc3 and 0.10.0, `dbgpt-app` 0.8.0rc1, 0.8.0 and 0.8.2, and
+`agentscope` 0.0.1, 2.0.7.post1 and 2.0.8. No pin: the feed reports each.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-10561 | 10.0 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.10.1, from GitHub's advisory (GHSA-8qpj-27x8-pwpq) through OSV; not on 1.10.1, measured. | not filed |
+| CVE-2026-61447 | 10.0 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.6.78, from GitHub's advisory (GHSA-2xv2-w8cq-5gxw) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-61445 | 9.9 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 4.6.78, from GitHub's advisory (GHSA-9mp3-24cc-77mg) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2025-65720 | 9.8 | `gpt-researcher` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 0.14.5 to 0.14.7, from GitHub's advisory (GHSA-8j86-h8gg-797p) through OSV; not on 0.14.8, the next release, measured. Two older rules cite the record as well: AAK-GPTRESEARCHER-MCP-STDIO-MITM-001, whose pin reports every release (measured on the three above), and AAK-STDIO-001. | not filed |
+| CVE-2026-8505 | 9.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 1.7.0 below 1.9.1, from GitHub's advisory (GHSA-cf6m-vc3m-7cgm) through OSV; not on 1.9.1, measured. | not filed |
+| CVE-2026-9205 | 9.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.10.1, from GitHub's advisory (GHSA-jxw3-mjmx-3pqm) through OSV; not on 1.10.1, measured. | not filed |
+| CVE-2026-51886 | 9.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.7.2 below 1.10.1, from GitHub's advisory (GHSA-w584-2h2r-2hvf) through OSV; not on 1.10.1, measured. | not filed |
+| CVE-2026-60090 | 9.8 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.6.78, from GitHub's advisory (GHSA-wf65-4jjx-q444) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-73487 | 9.8 | `flowise`, `flowise-components` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL on `flowise` below 3.1.3 and `flowise-components` below 3.1.3, from GitHub's advisory (GHSA-w7x8-q2gp-5cgg) through OSV; not on `flowise` 3.1.3 or `flowise-components` 3.1.3, measured. | not filed |
+| CVE-2026-77932 | 9.8 | `dbgpt-app` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL to 0.8.2, PyPI's newest release (the 0.8.3 fix is a GitHub tag and an image), from NVD's entry; no later release to measure. AAK-KNOWN-VULN-002 names it too on the `eosphorosai/dbgpt-openai` and `eosphorosai/dbgpt` images through v0.8.2, by a reviewed launch row; not on v0.8.3, measured. | not filed |
+| CVE-2026-77936 | 9.8 | `letta` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL to 0.16.8, from NVD's entry; not on 0.32.13, the next release, measured. | not filed |
+| CVE-2026-79724 | 9.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-81204 | 9.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-12944 | 9.6 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 1.0.0 to 1.10.0, from NVD's entry, which a reviewed row maps; not on 1.10.1rc0 or 1.10.1, the next releases, measured. | not filed |
+| CVE-2026-55536 | 9.1 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 4.6.58, from GitHub's advisory (GHSA-6g6r-q6gw-w8fg) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-61444 | 9.1 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 4.6.78, from GitHub's advisory (GHSA-g6j7-pffp-8whg) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-19298 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-55541 | 8.8 (4.0) | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.58, from GitHub's advisory (GHSA-pvxx-r596-f5qj) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-61434 | 8.8 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-cv3g-hj65-pcfh) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-62675 | 8.8 | `omnigent` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.3.0, from GitHub's advisory (GHSA-756x-9hf6-q4h4) through OSV; not on 0.3.0, measured. | not filed |
+| CVE-2026-62677 | 8.8 | `omnigent` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.3.0, from GitHub's advisory (GHSA-p8rw-8qj3-hf33) through OSV; not on 0.3.0, measured. | not filed |
+| CVE-2026-76059 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-78569 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-78571 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-79742 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-81211 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-81940 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-84889 | 8.8 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.10.3, from NVD's entry, which a reviewed row maps; not on 1.11.0.dev0 or 1.11.0, the next releases, measured. | not filed |
+| CVE-2026-91934 | 8.8 | `flowise`, `flowise-components` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. Not on `flowise-components` (npm): the bundled feed's NVD entries, carried over from its previous copy, hold none for it. | not filed |
+| CVE-2026-55534 | 8.6 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 4.6.34 below 4.6.58, from GitHub's advisory (GHSA-7ww9-85pg-cv4x) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-55539 | 8.6 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.58, from GitHub's advisory (GHSA-2jgc-f764-c5r2) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-61426 | 8.6 | `praisonai` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.7.3, from GitHub's advisory (GHSA-6wjp-v33h-5cvq) through OSV; not on 1.7.3, measured. | not filed |
+| CVE-2026-61436 | 8.6 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-7c92-x8vg-4258) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-81213 | 8.6 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-55526 | 8.5 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.58, from GitHub's advisory (GHSA-x44h-65qv-cw74) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-61429 | 8.5 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.78, from GitHub's advisory (GHSA-6g59-gm2v-qhvq) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-61430 | 8.5 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.78, from GitHub's advisory (GHSA-qg25-6gc4-48mg) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-61446 | 8.4 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.78, from GitHub's advisory (GHSA-m6wp-h223-4c8g) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-91935 | 8.3 | `flowise`, `flowise-components` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. Not on `flowise-components` (npm): the bundled feed's NVD entries, carried over from its previous copy, hold none for it. | not filed |
+| CVE-2026-100608 | 8.3 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 3.1.4, the newest release, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-55528 | 8.2 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.58, from GitHub's advisory (GHSA-7g3p-92qq-8wvh) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-55533 | 8.2 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.58, from GitHub's advisory (GHSA-gfq8-hmph-9gjv) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-61435 | 8.2 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-2gpf-2492-q9jh) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-19303 | 8.1 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-61443 | 8.1 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.78, from GitHub's advisory (GHSA-c44f-37qr-gw3f) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-77937 | 8.1 | `letta` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.16.8, from NVD's entry; not on 0.32.13, the next release, measured. | not filed |
+| CVE-2026-81268 | 8.1 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-90562 | 8.1 | `langbot` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 4.0.8.1 below 4.10.11, from NVD's entry; not on 4.10.11, measured. | not filed |
+| CVE-2026-55522 | 7.8 | `praisonai`, `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on `praisonai` from 3.9.26 below 4.6.58 and `praisonaiagents` from 0.12.12 below 1.6.58, from GitHub's advisory (GHSA-hxmv-c4g6-5fqc) through OSV; not on `praisonai` 4.6.58 or `praisonaiagents` 1.6.58, measured. | not filed |
+| CVE-2026-61433 | 7.8 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-79fv-7hq9-w7xg) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-61437 | 7.8 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.78, from GitHub's advisory (GHSA-4gfv-wg42-7jw5) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-19304 | 7.7 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-19306 | 7.7 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-55523 | 7.7 (4.0) | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.5.128 below 1.6.58, from GitHub's advisory (GHSA-8hjw-25cg-g52h) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-100606 | 7.7 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 3.1.4, the newest release, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-100607 | 7.7 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 3.1.4, the newest release, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-19300 | 7.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-19305 | 7.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-55524 | 7.5 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.58, from GitHub's advisory (GHSA-vg6p-v9vm-6fgj) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-55525 | 7.5 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.58, from GitHub's advisory (GHSA-5r34-2g38-6569) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-60085 | 7.5 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-5r6c-gj4g-r697) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-61439 | 7.5 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-fj8f-m44g-c479) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-81265 | 7.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-85685 | 7.5 | `agentscope` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 2.0.7.post1, from NVD's entry; not on 2.0.8, the next release, measured. | not filed |
+| CVE-2026-90535 | 7.5 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-91930 | 7.5 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-91937 | 7.5 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-91989 | 7.5 | `atomic-agents-stack` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.1.0, from GitHub's advisory of the same flaw, which an older section answers under AAK-MCP-SIDECAR-NOAUTH-001, through OSV; not on 1.1.0, measured. | not filed |
+| CVE-2026-100610 | 7.5 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 3.1.4, the newest release, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-112015 | 7.5 | `omnigent` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.3.0 below 0.14.0, from NVD's entry; not on 0.14.0, measured. | not filed |
+| CVE-2026-55538 | 7.3 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.58, from GitHub's advisory (GHSA-r7v3-x45f-g7hp) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-61428 | 7.3 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-qj9c-59p6-8cgx) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-60091 | 7.2 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.78, from GitHub's advisory (GHSA-4w49-gwv8-fpjg) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-17627 | 7.1 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-55527 | 7.1 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.6.58, from GitHub's advisory (GHSA-gxmw-5f7x-6g22) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-55537 | 7.1 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.58, from GitHub's advisory (GHSA-rg5q-pp8p-f7jm) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-55540 | 7.1 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 4.6.58, from GitHub's advisory (GHSA-ch89-h4r2-c8f8) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-62676 | 7.1 | `omnigent` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.3.0, from GitHub's advisory (GHSA-7mqg-cx4g-x2rf) through OSV; not on 0.3.0, measured. | not filed |
+| CVE-2026-91929 | 7.1 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-91933 | 7.1 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-91938 | 7.1 | `flowise`, `flowise-components` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.1.4, from NVD's entry; not on 3.1.4, measured. Not on `flowise-components` (npm): the bundled feed's NVD entries, carried over from its previous copy, hold none for it. | not filed |
+| CVE-2026-100605 | 7.1 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 3.1.4, the newest release, from NVD's entry; no later release to measure. | not filed |
+| CVE-2026-109965 | 7.1 | `serena-agent` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.0.0, from NVD's entry; not on 2.0.0, measured. | not filed |
+| CVE-2026-55535 | 6.8 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.6.58, from GitHub's advisory (GHSA-hmfx-4v44-9qw9) through OSV; not on 4.6.58, measured. | not filed |
+| CVE-2026-91936 | 6.8 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-100609 | 6.8 | `flowise`, `flowise-components` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 3.1.4, the newest release, from NVD's entry; no later release to measure. Not on `flowise-components` (npm): the bundled feed's NVD entries, carried over from its previous copy, hold none for it. | not filed |
+| CVE-2026-9138 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-9225 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-12765 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-12767 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-14470 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-17622 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-17631 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-19299 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-19301 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-19302 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-77938 | 6.5 | `letta` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.16.8, from NVD's entry; not on 0.32.13, the next release, measured. | not filed |
+| CVE-2026-79725 | 6.5 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-90533 | 6.5 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-90534 | 6.5 | `flowise` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.1.4, from NVD's entry; not on 3.1.4, measured. | not filed |
+| CVE-2026-91987 | 6.5 | `atomic-agents-stack` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.1.0, from GitHub's advisory (GHSA-j659-8xh6-5pq5) through OSV; not on 1.1.0, measured. | not filed |
+| CVE-2026-112265 | 6.5 | `langbot` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 4.11.0, from NVD's entry; not on 4.11.1, the next release, measured. | not filed |
+| CVE-2026-7700 | 6.3 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.3.0 below 1.10.3, from GitHub's advisory (GHSA-9fpm-3445-2vx4) through OSV; not on 1.10.3, measured. | not filed |
+| GHSA-j8f7-x8jm-wmm4 | 6.3 (4.0) | `langflow`, `langflow-base`, `lfx`, `lfx-docling` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `langflow` below 1.10.3, `langflow-base` below 0.10.3, `lfx` below 1.10.3 and `lfx-docling` below 0.1.2, from GitHub's advisory, which has no CVE id, through OSV; not on `langflow` 1.10.3, `langflow-base` 0.10.3, `lfx` 1.10.3 or `lfx-docling` 0.1.2, measured. | not filed |
+| CVE-2026-8447 | 6.1 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-55530 | 6.1 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.6.58, from GitHub's advisory (GHSA-cfxv-8fw8-rwpv) through OSV; not on 1.6.58, measured. | not filed |
+| CVE-2026-60087 | 6.1 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.6.78, from GitHub's advisory (GHSA-29r9-67vg-qj56) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-55236 | 5.9 | `langgraph-api` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.10.0, from GitHub's advisory (GHSA-jfj5-wrj9-63x4) through OSV; not on 0.10.0, measured. | not filed |
+| CVE-2026-61432 | 5.7 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.6.78, from GitHub's advisory (GHSA-4xxv-6wmf-xf45) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-60088 | 5.5 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.6.78, from GitHub's advisory (GHSA-xpx6-x8c2-mw5w) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-60089 | 5.5 | `praisonaiagents` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.6.78, from GitHub's advisory (GHSA-qjw5-xwrp-xwpq) through OSV; not on 1.6.78, measured. | not filed |
+| CVE-2026-61431 | 5.5 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.6.78, from GitHub's advisory (GHSA-q7m5-3jmv-vm48) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-12766 | 5.4 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.2, from NVD's entry, which a reviewed row maps; not on 1.11.3rc0 or 1.11.3, the next releases, measured. | not filed |
+| CVE-2026-17621 | 5.4 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-17628 | 5.4 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.10.2, from NVD's entry, which a reviewed row maps; not on 1.10.3rc0 or 1.10.3, the next releases, measured. | not filed |
+| CVE-2026-105698 | 5.4 | `langflow`, `langflow-base` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `langflow` from 1.0.0 below 1.10.1 and `langflow-base` below 0.10.1, from GitHub's advisory (GHSA-gh98-4phw-6fmw) through OSV; not on `langflow` 1.10.1 or `langflow-base` 0.10.1, measured. | not filed |
+| CVE-2026-60086 | 5.3 | `praisonai` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 4.6.78, from GitHub's advisory (GHSA-4r3p-w3mc-5v34) through OSV; not on 4.6.81, the first release past the 4.6.78 fix, which PyPI lacks, measured. | not filed |
+| CVE-2026-79723 | 5.0 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+| CVE-2026-108600 | 4.7 | `@open-multi-agent/core` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.5.0 to 1.21.2, from NVD's entry; not on 1.21.3, the next release, measured. | not filed |
+| CVE-2026-12763 | 4.2 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
+
 ## 2026-12-26 (f, unreleased): 115 records the watcher has not filed, 115 left to the advisory feed
 
 The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
