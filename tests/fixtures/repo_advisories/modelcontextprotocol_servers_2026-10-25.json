@@ -1,0 +1,166 @@
+[
+ {
+  "ghsa_id": "GHSA-4gxg-m5jx-9j57",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-4gxg-m5jx-9j57",
+  "summary": "Case-variant path bypasses symlink check and allows creating files outside allowed directories in server-filesystem",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-25T00:18:21Z",
+  "updated_at": "2026-10-25T00:18:22Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": "= 2026.8.31",
+    "patched_versions": null,
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": ">= 1.0.0, < 2.0.1",
+    "patched_versions": "2.0.1",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:H/A:N",
+    "score": 5.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-7rgq-gccq-qphx",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-7rgq-gccq-qphx",
+  "summary": "Path traversal via trailing quote/whitespace in validatePath (Check/Use Mismatch)",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-25T00:18:38Z",
+  "updated_at": "2026-10-25T00:18:38Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": ">= 2025.8.21, <= 2026.8.31",
+    "patched_versions": null,
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": ">= 1.0.0, < 2.0.1",
+    "patched_versions": "2.0.1",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N",
+    "score": 4.2
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-53mr-w429-c597",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-53mr-w429-c597",
+  "summary": "Parent-Directory Fallback TOCTOU in @modelcontextprotocol/server-filesystem Permits Arbitrary File Write Outside allowedDirectories",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-10-25T00:19:21Z",
+  "updated_at": "2026-10-25T00:51:09Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": ">= 2025.1.14, <= 2026.8.31",
+    "patched_versions": null,
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": "< 2.0.1",
+    "patched_versions": "2.0.1",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:N/I:L/A:N",
+    "score": 2.2
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-hhwq-wxfx-cj7g",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-hhwq-wxfx-cj7g",
+  "summary": "@modelcontextprotocol/server-filesystem list_directory_with_sizes follows symlinks and leaks outside-directory file metadata",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-10-25T00:19:37Z",
+  "updated_at": "2026-10-25T00:19:37Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": ">= 2025.7.1, <= 2026.8.31",
+    "patched_versions": null,
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/server-filesystem"
+    },
+    "vulnerable_version_range": ">= 1.0.0, < 2.0.1",
+    "patched_versions": "2.0.1",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N",
+    "score": 3.1
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]

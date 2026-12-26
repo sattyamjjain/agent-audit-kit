@@ -1,0 +1,371 @@
+[
+ {
+  "ghsa_id": "GHSA-m5pj-3536-3xcp",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-m5pj-3536-3xcp",
+  "summary": "MCP Inspector v2.7.0 \u2014 /api/fetch proxy has no size cap on the proxied response body (memory-exhaustion DoS)",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-21T18:32:07Z",
+  "updated_at": "2026-10-21T18:32:07Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 2.0.0, <= 2.11.0",
+    "patched_versions": "2.12.0",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 0.21.2, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-server"
+    },
+    "vulnerable_version_range": ">= 0.21.2, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-wmjf-2m46-2352",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-wmjf-2m46-2352",
+  "summary": "Missing Authentication for Critical Function in @modelcontextprotocol/inspector",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-21T06:54:33Z",
+  "updated_at": "2026-10-21T06:54:33Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 0.14.1, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-server"
+    },
+    "vulnerable_version_range": ">= 0.14.1, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+    "score": 7.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-q978-78c7-phqw",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-q978-78c7-phqw",
+  "summary": "A remote MCP server can execute arbitrary code on the user's machine through the OAuth authorization URL (PowerShell subexpression injection on Windows and WSL)",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-21T18:31:35Z",
+  "updated_at": "2026-10-21T18:31:35Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 2.0.0, <= 2.11.0",
+    "patched_versions": "2.12.0",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+    "score": 8.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-vcc9-3xgm-p9v4",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-vcc9-3xgm-p9v4",
+  "summary": "Incomplete fix for CVE-2025-49596: DNS-rebinding info disclosure (API token + stored OAuth tokens) in MCP Inspector",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-10-21T18:31:52Z",
+  "updated_at": "2026-10-21T18:31:53Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 2.0.0, <= 2.11.0",
+    "patched_versions": "2.12.0",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-4fc4-wcmh-4g86",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-4fc4-wcmh-4g86",
+  "summary": "Malicious MCP OAuth callback can switch transport to stdio and execute arbitrary local commands (RCE)",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-10-21T06:55:10Z",
+  "updated_at": "2026-10-21T06:55:11Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 0.13.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-client"
+    },
+    "vulnerable_version_range": ">= 0.13.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+    "score": 9.6
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-f6mc-jg3x-vq53",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-f6mc-jg3x-vq53",
+  "summary": "/fetch proxy leaks Authorization/Cookie headers across cross-origin redirects (regression from the SSRF hardening in v1.0.0)",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-21T06:56:14Z",
+  "updated_at": "2026-10-21T06:56:15Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 1.0.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-server"
+    },
+    "vulnerable_version_range": ">= 1.0.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6x67-4w4w-9f3w",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-6x67-4w4w-9f3w",
+  "summary": "Remote MCP App can steal proxy auth token and execute arbitrary local commands (RCE)",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-10-21T06:55:41Z",
+  "updated_at": "2026-10-21T06:55:41Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 0.20.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-client"
+    },
+    "vulnerable_version_range": ">= 0.20.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-server"
+    },
+    "vulnerable_version_range": ">= 0.20.0, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+    "score": 9.6
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-2rq8-f55p-j2jp",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2rq8-f55p-j2jp",
+  "summary": "MCP Inspector leaks proxy session token to query-controlled proxy origin",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-10-21T06:57:01Z",
+  "updated_at": "2026-10-21T06:58:57Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 0.14.1, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-client"
+    },
+    "vulnerable_version_range": ">= 0.14.1, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+    "score": 5.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-8qgq-27v6-55w3",
+  "cve_id": null,
+  "html_url": "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-8qgq-27v6-55w3",
+  "summary": "SSE auth/custom headers are logged verbatim by the Inspector proxy",
+  "severity": "low",
+  "state": "published",
+  "published_at": "2026-10-21T06:53:29Z",
+  "updated_at": "2026-10-21T06:53:30Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector"
+    },
+    "vulnerable_version_range": ">= 0.14.2, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   },
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "@modelcontextprotocol/inspector-server"
+    },
+    "vulnerable_version_range": ">= 0.14.2, <= 1.0.2",
+    "patched_versions": "1.0.3",
+    "vulnerable_functions": []
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]

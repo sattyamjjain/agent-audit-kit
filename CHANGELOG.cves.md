@@ -20,6 +20,280 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (h, unreleased): 119 records the watcher has not filed, 115 left to the advisory feed, 4 out of scope
+
+The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
+(197feff4f), printed 483 records that no section names. The (d), (f) and (g) sections answered 347
+of them and the (e) section, toolbox-core's, one more; this one answers 119: 115 for MCP servers,
+SDKs and LLM tooling, left to the advisory feed, and four the keyword search finds, out of scope.
+Each of the 115 is answered on its own: the bundled feed carries the record, a scan of a release its
+range names reports it and a scan of its fix does not. The batch PR lists the other 16, which no
+section names. None of the 119 is in CISA's KEV catalog (2026.12.22); AAK-KNOWN-VULN-001 names 10 at
+CRITICAL. The CVSS column gives the score the watcher would file the record with, marked (4.0) where
+that is a CVSS 4.0 score, and n/a where there is none: NVD's for a CVE, the page's for an advisory
+one of the three reviewed repositories published, and GitHub's own record for the other three
+advisories with no CVE id. NVD's records, read from NVD's API between 12:23 and 13:28 UTC on
+2026-12-26, are saved unedited under tests/fixtures/nvd_cna; GitHub's advisories, as OSV served them
+at 12:32 UTC (five of them at 17:28 UTC), PyPI's records of the same flaws, as OSV served them
+between 16:18 and 16:21 UTC, and Go's, as OSV served them at 17:28 UTC, under tests/fixtures/osv;
+GitHub's records of the three advisories with no CVE id, as GitHub's API returned them at 16:23 UTC,
+under tests/fixtures/github_advisories; and the three repositories' advisories for these records, as
+GitHub's API returned them at 12:33 UTC and trimmed to them, under tests/fixtures/repo_advisories.
+Each claim is measured in tests/test_cve_batch_2026_12_26_backlog_119d_servers.py, against a feed
+the test builds from those files and keeps to the bundle's lane, and in scans of one-file projects
+with the bundled feed; the test also runs the watcher offline on these records, and with this
+section it lists none of the 119. This section adds no rule and moves no pin floor.
+
+### FastMCP's 16, the MCP Inspector's 9 and the filesystem server's 4 records of 16 to 25 October (not filed): left to the advisory feed
+
+**PrefectHQ/fastmcp published 16 advisories between 2026-10-16 and 2026-10-20,
+modelcontextprotocol/inspector 9 on 2026-10-21 and modelcontextprotocol/servers 4 on 2026-10-25,
+none with a CVE id.** The bundled feed reads 26 from the repositories, through their reviewed rows.
+GitHub's advisory database carries two of FastMCP's under the same ids, which OSV served on
+2026-10-23, so the feed reads those two from OSV; and VulnCheck's record of one of the Inspector's
+flaws, which an older section answers, cites its advisory, so the feed reads that one from NVD's
+entry. The repositories' copies of those three drop out as twins. The ranges end below 3.4.8, 3.4.9
+or 3.4.10 and below 4.0.0b4, 4.0.11, 4.1.0, 4.1.1 or 4.1.2 on `fastmcp`, three also on
+`fastmcp-slim`; at 1.0.2 or 2.11.0, or below 2.12.0, on `@modelcontextprotocol/inspector`; and below
+2.0.1 on `@modelcontextprotocol/server-filesystem`, whose advisories also list the
+calendar-versioned releases up to 2026.8.31, the last of them, which sort above every later release,
+so no release past it exists to measure. AAK-KNOWN-VULN-001 names each at its level on the releases
+its range lists, three at CRITICAL, and on no fix, measured on `fastmcp` 0.1.0, 2.5.0, 2.6.0,
+2.10.0, 3.0.0b1, 3.0.0b2, 3.0.0, 3.1.0, 3.2.0, 3.4.3, 3.4.7, 3.4.8, 3.4.9, 3.4.10, 4.0.0a1, 4.0.0b1,
+4.0.0b3, 4.0.0b4, 4.0.0, 4.0.10, 4.0.11, 4.1.0, 4.1.1 and 4.1.2, `fastmcp-slim` 3.3.0b1, 3.3.0,
+3.4.9, 3.4.10, 4.0.0a1, 4.0.0, 4.1.0, 4.1.1 and 4.1.2, `@modelcontextprotocol/inspector` 0.13.0,
+0.14.1, 0.14.2, 0.20.0, 0.21.2, 1.0.0, 1.0.2, 1.0.3, 2.0.0, 2.11.0 and 2.12.0, and
+`@modelcontextprotocol/server-filesystem` 0.2.0, 1.0.0, 2.0.0, 2.0.1, 2025.1.14, 2025.7.1, 2025.8.21
+and 2026.8.31. The watcher titles none of them `pin floor stale`. No pin: the feed reports each.
+
+### djust's 15 records of 25 August to 9 November (not filed): left to the advisory feed
+
+**GitHub published 14 records for djust, the LiveView-style Django framework, between 2026-08-25 and
+2026-11-09, and an advisory with no CVE id that OSV served on 2026-09-17.** The feed reads each from
+OSV, as GitHub's advisory. The ranges end below 1.0.4, 1.0.7, 1.0.10 or 1.1.1, or below 1.1.2 from
+1.1.0. OSV published GitHub's advisory of the earliest record before the dry runs' window and PyPI's
+record of the same flaw inside it, which is what the watcher reads for it. AAK-KNOWN-VULN-001 names
+each at its level on the releases its range lists, one at CRITICAL, and on no fix, measured on
+`djust` 0.1.0, 1.0.3, 1.0.4, 1.0.6, 1.0.7, 1.0.9, 1.0.10, 1.1.0, 1.1.1 and 1.1.2. No pin: the feed
+reports each.
+
+### SGLang's 14 and vLLM's record of 17 September to 19 October (not filed): left to the advisory feed
+
+**VulnCheck published 14 records for SGLang between 2026-09-17 and 2026-10-19, and one for vLLM on
+2026-09-26.** Each names `pkg:pypi/sglang` or `pkg:pypi/vllm`, so the bundled feed carries each as
+an NVD entry. SGLang's name no fix: they end at 0.5.19, 0.5.20, 0.5.21 or 0.5.22, one from 0.5.10,
+and the next release is not reported. vLLM's ends below 0.29.0. AAK-KNOWN-VULN-001 names each at its
+level on the releases its range lists, none at CRITICAL, and on none past it, measured on `sglang`
+0.1.3, 0.5.10, 0.5.19, 0.5.20, 0.5.21, 0.5.22 and 0.5.23, and `vllm` 0.0.1, 0.28.0 and 0.29.0. No
+pin: the feed reports each.
+
+### LiteLLM's 11 records of 21 June to 25 September (not filed): left to the advisory feed
+
+**VulDB published seven records for LiteLLM on 2026-06-21, GitHub two, MITRE one and VulnCheck one,
+and GitHub's advisories carry all 11.** The feed reads each from OSV, as GitHub's advisory. VulDB's
+end at 1.63.1, 1.82.2 or 1.82.5, MITRE's below 1.83.7, GitHub's below 1.83.9 and below 1.88.6, the
+second with eight more release lines up to 1.96.2, and VulnCheck's, which names LiteLLM's repository
+and not its package, from 1.90.0rc1 below 1.101.0. For eight of them, PyPI's records of the same
+flaws are what the watcher reads: OSV published those inside the dry runs' window.
+AAK-KNOWN-VULN-001 names each at its level on the releases its range lists, one at CRITICAL, and on
+no fix, measured on `litellm` 0.1.0, 1.63.0, 1.63.2, 1.82.2, 1.82.3, 1.82.5, 1.82.6, 1.83.6, 1.83.7,
+1.83.8, 1.83.9, 1.88.5, 1.88.6, 1.89.0, 1.89.6, 1.89.7, 1.90.0rc1, 1.90.0, 1.90.6, 1.90.7, 1.91.0,
+1.91.4, 1.91.5, 1.92.0, 1.92.1, 1.92.2, 1.93.0, 1.93.1, 1.93.2, 1.94.0, 1.94.2, 1.94.3, 1.95.0,
+1.95.1, 1.96.0, 1.96.2, 1.100.5 and 1.101.0. No pin: the feed reports each.
+
+### Pydantic AI's 9 and Pydantic AI Harness's record of 8 to 21 October (not filed): left to the advisory feed
+
+**GitHub published nine records for Pydantic AI on 2026-10-08, and VulnCheck one for Pydantic AI
+Harness on 2026-10-21; GitHub's advisories carry all ten.** The feed reads each from OSV, as
+GitHub's advisory. Pydantic AI's name `pydantic-ai` and `pydantic-ai-slim` alike, below 1.107.2,
+1.107.4, 1.107.5, 1.107.6 or 1.107.7 on the releases before 2.0, and below 2.24.0, 2.27.1, 2.28.0,
+2.30.0, 2.44.0, 2.52.0 or 2.53.0 on 2.x, one only there; the harness's ends below 0.59.0.
+AAK-KNOWN-VULN-001 names each at its level on the releases its range lists, none at CRITICAL, and on
+no fix, measured on `pydantic-ai` and `pydantic-ai-slim` 0.3.4, 1.34.0, 1.56.0, 1.77.0, 1.107.1,
+1.107.2, 1.107.4, 1.107.5, 1.107.6, 1.107.7, 2.0.0b1, 2.0.0, 2.10.0, 2.23.0, 2.24.0, 2.27.0, 2.27.1,
+2.28.0, 2.29.0, 2.30.0, 2.43.0, 2.44.0, 2.51.0, 2.52.0 and 2.53.0, and `pydantic-ai-harness` 0.1.1,
+0.58.0 and 0.59.0. No pin: the feed reports each.
+
+### Next.js's 7 records of 1 September to 2 October (not filed): left to the advisory feed
+
+**GitHub published five records for Next.js between 2026-09-01 and 2026-10-02, and two advisories
+with no CVE id that OSV served on 2026-09-08 and 2026-09-30.** The feed reads each from OSV, as
+GitHub's advisory. The ranges end below 15.5.24 or 15.5.27 on the 15.x line and below 16.3.3, 16.3.6
+or 16.3.8 on the 16.x line, one from 10.0.0 and one from 13.4.0. AAK-KNOWN-VULN-001 names each at
+its level on the releases its range lists, three at CRITICAL, and on no fix, measured on `next`
+10.0.0, 13.4.0, 15.0.0, 15.5.23, 15.5.24, 15.5.26, 15.5.27, 16.0.0, 16.2.0, 16.3.0, 16.3.2, 16.3.3,
+16.3.5, 16.3.6, 16.3.7 and 16.3.8. No pin: the feed reports each.
+
+### MKP's, ToolHive's and rmcp's 5 records of 15 to 17 September (not filed): left to the advisory feed
+
+**GitHub published five records between 2026-09-15 and 2026-09-17 for two Go modules and a Rust
+crate: one for MKP, a Model Context Protocol server for Kubernetes, two for ToolHive, which deploys
+and manages MCP servers, and two for rmcp, the official Rust SDK for the Model Context Protocol.**
+None names a package, so the watcher's keyword search lists them. GitHub's advisories carry all
+five, so the feed reads them from OSV, on `github.com/StacklokLabs/mkp` and
+`github.com/stacklok/toolhive` (Go) and `rmcp` (crates.io), which the bundle's lane admits since
+#1677. Go's own records of MKP's and ToolHive's three name the same ranges. The ranges end below
+0.4.1 on MKP, below 0.29.1 or 0.31.0 on ToolHive, and below 2.0.0 or 2.1.0 on rmcp.
+AAK-KNOWN-VULN-001 names each at its level on the releases its range lists, none at CRITICAL, and on
+no fix, measured in a go.mod requiring `github.com/StacklokLabs/mkp` v0.0.1, v0.4.0 and v0.4.1 and
+`github.com/stacklok/toolhive` v0.0.1, v0.29.0, v0.29.1, v0.30.1 and v0.31.0, and in a Cargo.lock
+holding `rmcp` 0.1.1, 1.8.0, 2.0.0 and 2.1.0. No pin: the feed reports each.
+
+### Eleven MCP servers' and agent tools' 23 records of 23 June to 12 October (not filed): left to the advisory feed
+
+**MCP Atlassian's 8, mcp-searxng's 3, MCPVault's 2, DBHub's 2, MCPHub's 2, and one each for Meta Ads
+MCP, MCP Memory Keeper, NotebookLM MCP, excel-mcp-server, Network-AI and Amazon's language servers
+(`@aws/lsp-codewhisperer`).** GitHub published 18 of the records and Amazon one, and GitHub's
+advisories carry those 19, so the feed reads them from OSV. VulnCheck's records of excel-mcp-server,
+MCPHub and Network-AI name the npm or PyPI package, and a reviewed row maps VulDB's of MCPHub, so
+the bundled feed carries those four as NVD entries; VulDB's lists MCPHub's releases from 1.0.0 to
+1.0.32 one by one. GitHub's advisory of DBHub's read-only flaw is named in an older section, as
+evidence for a pin of DBHub from 0.5.0 below 0.22.6; this section names that flaw by its CVE id
+only. The other ranges end below each package's fix, but excel-mcp-server's, which ends at 0.1.8
+(1.0.0 follows it). AAK-KNOWN-VULN-001 names each at its level on the releases its range lists, two
+at CRITICAL, and on no fix, measured on `mcp-atlassian` 0.1.1, 0.21.1 and 0.22.0, `mcp-searxng`
+0.2.0, 1.2.0, 1.2.1, 1.7.0 and 1.7.1, `@bitbonsai/mcpvault` 0.8.2, 0.11.3, 0.11.4 and 0.11.5,
+`@bytebase/dbhub` 0.0.1-20250312.929c614, 0.22.4, 0.22.5 and 0.22.6, `@samanhappy/mcphub` 0.0.1,
+1.0.0, 1.0.31, 1.0.32 and 1.0.33, `meta-ads-mcp` 0.1.0, 1.0.113 and 1.0.115, `mcp-memory-keeper`
+0.10.0, 0.12.2 and 0.13.0, `@roomi-fields/notebooklm-mcp` 1.6.0, 2.0.2 and 2.0.3, `excel-mcp-server`
+0.1.1, 0.1.8 and 1.0.0, `network-ai` 5.0.0, 5.15.1 and 5.15.2, and `@aws/lsp-codewhisperer` 0.0.3,
+0.0.116 and 0.0.117. The watcher titles none of the 115 `pin floor stale`. No pin: the feed reports
+each.
+
+### CVE-2026-89852, CVE-2026-89141, CVE-2026-96525 and CVE-2026-96526 (not filed): out of scope
+
+**The Linux kernel and two WordPress plugins, which the watcher's keyword search finds.** The
+kernel's record (no CVSS score yet) fixes a stack struct the qla2xxx SCSI driver leaves
+uninitialized; it matches only because the driver names a pointer `mcp`. Wordfence's record of AI
+Engine, a chatbot, AI framework and MCP plugin, up to 3.7.7, lets a subscriber read the
+transcriptions of other users' private audio (CVSS 3.1 6.5), and WPScan's two records of MCP Server
+for WordPress below 1.8.2 let a contributor change site-wide workflows or read the titles of private
+posts (2.7 each). A kernel's or a plugin's version is in nothing AAK reads and no pin table carries
+any of them, so each is answered out of scope in one row, as the first 26 Dec section does for an
+earlier record of MCP Server for WordPress.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-37004 | 9.8 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.83.7, from GitHub's advisory (GHSA-6wvf-77m9-58rm) through OSV; not on 1.83.7, measured. | not filed |
+| CVE-2026-85661 | 9.8 | `excel-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL to 0.1.8, from NVD's entry; not on 1.0.0, the next release, measured. | not filed |
+| GHSA-4fc4-wcmh-4g86 | 9.6 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 0.13.0 to 1.0.2, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3, the next release, measured. | not filed |
+| GHSA-6x67-4w4w-9f3w | 9.6 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 0.20.0 to 1.0.2, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3, the next release, measured. | not filed |
+| GHSA-2xp9-vwfh-vxw4 | 9.5 (4.0) | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 10.0.0 below 15.5.24 and from 16.0.0 below 16.3.3, from GitHub's advisory, which has no CVE id, through OSV; not on 15.5.24 or 16.3.3, measured. | not filed |
+| GHSA-vcvr-r3jv-pc5j | 9.5 (4.0) | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 16.2.0 below 16.3.6, from GitHub's advisory, which has no CVE id, through OSV; not on 16.3.6, measured. | not filed |
+| CVE-2026-61742 | 9.3 (4.0) | `@bytebase/dbhub` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 0.22.5, from GitHub's advisory (GHSA-fm8p-53ww-hf6w) through OSV; not on 0.22.5, measured. | not filed |
+| CVE-2026-61594 | 9.1 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL below 1.0.7, from GitHub's advisory (GHSA-xhhm-f6hp-2qwj) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-75604 | 9.0 | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 13.4.0 below 15.5.24 and from 16.0.0 below 16.3.3, from GitHub's advisory (GHSA-p293-qw3h-jr36) through OSV; not on 15.5.24 or 16.3.3, measured. | not filed |
+| CVE-2026-12770 | 8.8 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 1.63.1, from GitHub's advisory (GHSA-6qr3-3g89-m4jj) through OSV; not on 1.63.2, the next release, measured. | not filed |
+| CVE-2026-61599 | 8.8 (4.0) | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-7prp-2623-8g45) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-77271 | 8.8 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-6vmq-24h2-pj7j) through OSV; not on 0.22.0, measured. | not filed |
+| GHSA-q978-78c7-phqw | 8.8 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2.0.0 below 2.12.0 under VulnCheck's record of the same flaw, which cites this advisory and which an older section answers; not on 2.12.0, measured. The repository's copy drops out as its twin. | not filed |
+| CVE-2026-92972 | 8.6 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.19, from NVD's entry; not on 0.5.20, the next release, measured. | not filed |
+| CVE-2026-57441 | 8.4 (4.0) | `@bitbonsai/mcpvault` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.11.4, from GitHub's advisory (GHSA-j99q-93c9-h869) through OSV; not on 0.11.4, measured. | not filed |
+| CVE-2026-55571 | 8.2 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.4, from GitHub's advisory (GHSA-xx4j-w367-7247) through OSV; not on 1.0.4, measured. | not filed |
+| CVE-2026-77274 | 8.2 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-hgcf-4mq8-5266) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-61591 | 8.1 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-c67v-vqrp-m5wj) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-61593 | 8.1 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-pg97-jvmf-qfvc) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-111391 | 8.1 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.5.10 to 0.5.22, from NVD's entry; not on 0.5.23, the next release, measured. | not filed |
+| GHSA-mhwm-p596-p7q4 | 8.1 | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 3.0.0b1 below 3.4.8 and from 4.0.0a1 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| CVE-2026-12958 | 7.8 | `@aws/lsp-codewhisperer` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.0.117, from GitHub's advisory (GHSA-6v3r-4p5c-mrp5) through OSV; not on 0.0.117, measured. | not filed |
+| CVE-2026-61595 | 7.7 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-3492-cvg7-9mr2) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-89032 | 7.7 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.90.0rc1 below 1.101.0, from GitHub's advisory (GHSA-237m-2qxv-ww7c) through OSV; not on 1.101.0, measured. | not filed |
+| CVE-2026-107295 | 7.6 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on `pydantic-ai` from 1.34.0 below 1.107.4 and from 2.0.0b1 below 2.28.0 and `pydantic-ai-slim` from 1.34.0 below 1.107.4 and from 2.0.0b1 below 2.28.0, from GitHub's advisory (GHSA-h4xc-3qfq-jf93) through OSV; not on `pydantic-ai` 1.107.4 or 2.28.0 or `pydantic-ai-slim` 1.107.4 or 2.28.0, measured. | not filed |
+| CVE-2026-12771 | 7.5 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 1.82.2, from GitHub's advisory (GHSA-qmf3-4767-5fg3) through OSV; not on 1.82.3, the next release, measured. | not filed |
+| CVE-2026-50125 | 7.5 | `github.com/StacklokLabs/mkp` (Go) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.4.1, from GitHub's advisory (GHSA-qw5r-ppcg-f8rj) through OSV; not on 0.4.1, measured. | not filed |
+| CVE-2026-63128 | 7.5 | `rmcp` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.0.0, from GitHub's advisory (GHSA-9pj6-vhgr-3mwh) through OSV; not on 2.0.0, measured. | not filed |
+| CVE-2026-77260 | 7.5 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-f4p7-qx46-wc5j) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-93688 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.19, from NVD's entry; not on 0.5.20, the next release, measured. | not filed |
+| CVE-2026-100647 | 7.5 | `vllm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.29.0, from NVD's entry; not on 0.29.0, measured. | not filed |
+| CVE-2026-102634 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.20, from NVD's entry; not on 0.5.21, the next release, measured. | not filed |
+| CVE-2026-107286 | 7.5 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on `pydantic-ai` from 2.10.0 below 2.53.0 and `pydantic-ai-slim` from 2.10.0 below 2.53.0, from GitHub's advisory (GHSA-6fqq-452j-qhrp) through OSV; not on `pydantic-ai` 2.53.0 or `pydantic-ai-slim` 2.53.0, measured. | not filed |
+| CVE-2026-109225 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.21, from NVD's entry; not on 0.5.22, the next release, measured. | not filed |
+| CVE-2026-109226 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.21, from NVD's entry; not on 0.5.22, the next release, measured. | not filed |
+| CVE-2026-109227 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.21, from NVD's entry; not on 0.5.22, the next release, measured. | not filed |
+| CVE-2026-109228 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.21, from NVD's entry; not on 0.5.22, the next release, measured. | not filed |
+| CVE-2026-109229 | 7.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 0.5.21, from NVD's entry; not on 0.5.22, the next release, measured. | not filed |
+| GHSA-cg3c-5x66-h9cc | 7.5 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH on `fastmcp` from 3.1.0 below 3.4.9 and from 4.0.0a1 below 4.1.1 and `fastmcp-slim` from 4.0.0a1 below 4.1.1, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on `fastmcp` 3.4.9 or 4.1.1 or `fastmcp-slim` 4.1.1, measured. | not filed |
+| GHSA-wmjf-2m46-2352 | 7.5 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 0.14.1 to 1.0.2, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3, the next release, measured. | not filed |
+| CVE-2026-54547 | 7.4 | `meta-ads-mcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.115, from GitHub's advisory (GHSA-2v2f-mvfg-ph56) through OSV; not on 1.0.115, measured. | not filed |
+| CVE-2026-61590 | 7.4 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-8g2f-g3gq-5rjv) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-61592 | 7.4 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-f795-p5jw-j6g2) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-61788 | 7.4 | `@bytebase/dbhub` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.6, from GitHub's advisory of the same flaw, which an older section names, through OSV; not on 0.22.6, measured. | not filed |
+| CVE-2026-12795 | 7.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH to 1.82.2, from GitHub's advisory (GHSA-j37q-q7p9-vpwm) through OSV; not on 1.82.3, the next release, measured. | not filed |
+| CVE-2026-58485 | 7.1 | `mcp-searxng` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.7.1, from GitHub's advisory (GHSA-mrvx-jmjw-vggc) through OSV; not on 1.7.1, measured. | not filed |
+| CVE-2026-61596 | 7.1 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-c7c5-5j6r-q957) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-61598 | 7.1 (4.0) | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.7, from GitHub's advisory (GHSA-cc7c-9jff-58wj) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-61647 | 7.1 (4.0) | `@roomi-fields/notebooklm-mcp` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 1.6.0 below 2.0.3, from GitHub's advisory (GHSA-jjhp-8crj-mppq) through OSV; not on 2.0.3, measured. | not filed |
+| CVE-2026-57442 | 6.9 (4.0) | `@bitbonsai/mcpvault` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.11.5, from GitHub's advisory (GHSA-9c83-rr99-vfwj) through OSV; not on 0.11.5, measured. | not filed |
+| CVE-2026-64684 | 6.8 | `rmcp` (crates.io) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.1.0, from GitHub's advisory (GHSA-9g45-5xwm-f3wc) through OSV; not on 2.1.0, measured. | not filed |
+| CVE-2026-90474 | 6.8 | `@samanhappy/mcphub` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.0.32, from NVD's entry; not on 1.0.32, measured. | not filed |
+| CVE-2026-107289 | 6.8 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `pydantic-ai` from 1.56.0 below 1.107.6 and from 2.0.0b1 below 2.44.0 and `pydantic-ai-slim` from 1.56.0 below 1.107.6 and from 2.0.0b1 below 2.44.0, from GitHub's advisory (GHSA-vmxc-h2x2-jmf3) through OSV; not on `pydantic-ai` 1.107.6 or 2.44.0 or `pydantic-ai-slim` 1.107.6 or 2.44.0, measured. | not filed |
+| GHSA-7xgj-8392-5q4r | 6.8 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `fastmcp` from 3.0.0 below 3.4.10 and from 4.0.0 below 4.1.2 and `fastmcp-slim` from 3.0.0 below 3.4.10 and from 4.0.0 below 4.1.2, from GitHub's advisory, which has no CVE id, through OSV; not on `fastmcp` 3.4.10 or 4.1.2 or `fastmcp-slim` 3.4.10 or 4.1.2, measured. The repository's copy drops out as its twin. | not filed |
+| CVE-2026-54688 | 6.5 | `mcp-searxng` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.2.1, from GitHub's advisory (GHSA-q87f-qc2r-2gw4) through OSV; not on 1.2.1, measured. | not filed |
+| CVE-2026-61588 | 6.5 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.0.7, from GitHub's advisory (GHSA-pvg3-6q9j-mj3x) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-77247 | 6.5 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-f6pj-qv47-g96w) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-77251 | 6.5 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-w66g-j6c4-hcfc) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-77257 | 6.5 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-mrq8-fv7v-hhjg) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-77267 | 6.5 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.22.0, from GitHub's advisory (GHSA-5wf4-jqxh-8gm3) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-84377 | 6.5 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.88.6, from 1.89.0 below 1.89.7, from 1.90.0 below 1.90.7, from 1.91.0 below 1.91.5, from 1.92.0 below 1.92.2, from 1.93.0 below 1.93.2, from 1.94.0 below 1.94.3, from 1.95.0 below 1.95.1 and from 1.96.0 below 1.96.2, from GitHub's advisory (GHSA-3cv6-jpf6-8222) through OSV; not on 1.88.6, 1.89.7, 1.90.7, 1.91.5, 1.92.2, 1.93.2, 1.94.3, 1.95.1 or 1.96.2, measured. | not filed |
+| CVE-2026-89141 | 6.5 | AI Engine (WordPress plugin) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected up to 3.7.7. | not filed |
+| CVE-2026-94483 | 6.5 | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 16.0.0 below 16.3.8, from GitHub's advisory (GHSA-cjq9-62q9-8jv4) through OSV; not on 16.3.8, measured. | not filed |
+| CVE-2026-107287 | 6.5 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `pydantic-ai` from 1.77.0 below 1.107.7 and from 2.0.0b1 below 2.52.0 and `pydantic-ai-slim` from 1.77.0 below 1.107.7 and from 2.0.0b1 below 2.52.0, from GitHub's advisory (GHSA-v36g-jcw9-x7cw) through OSV; not on `pydantic-ai` 1.107.7 or 2.52.0 or `pydantic-ai-slim` 1.107.7 or 2.52.0, measured. | not filed |
+| CVE-2026-107290 | 6.5 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `pydantic-ai` from 1.77.0 below 1.107.6 and from 2.0.0b1 below 2.44.0 and `pydantic-ai-slim` from 1.77.0 below 1.107.6 and from 2.0.0b1 below 2.44.0, from GitHub's advisory (GHSA-fpf4-vwcp-v4hp) through OSV; not on `pydantic-ai` 1.107.6 or 2.44.0 or `pydantic-ai-slim` 1.107.6 or 2.44.0, measured. | not filed |
+| CVE-2026-107294 | 6.5 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `pydantic-ai` from 1.77.0 below 1.107.2 and from 2.0.0b1 below 2.24.0 and `pydantic-ai-slim` from 1.77.0 below 1.107.2 and from 2.0.0b1 below 2.24.0, from GitHub's advisory (GHSA-v2xh-2vp8-57h8) through OSV; not on `pydantic-ai` 1.107.2 or 2.24.0 or `pydantic-ai-slim` 1.107.2 or 2.24.0, measured. | not filed |
+| CVE-2026-112267 | 6.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.5.22, from NVD's entry; not on 0.5.23, the next release, measured. | not filed |
+| CVE-2026-112269 | 6.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.5.22, from NVD's entry; not on 0.5.23, the next release, measured. | not filed |
+| CVE-2026-112270 | 6.5 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.5.22, from NVD's entry; not on 0.5.23, the next release, measured. | not filed |
+| GHSA-63pr-7fpf-v477 | 6.5 | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.4.8 and from 4.0.0 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| CVE-2026-107292 | 6.4 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `pydantic-ai` from 1.34.0 below 1.107.5 and from 2.0.0b1 below 2.30.0 and `pydantic-ai-slim` from 1.34.0 below 1.107.5 and from 2.0.0b1 below 2.30.0, from GitHub's advisory (GHSA-q2xc-rrxj-58x9) through OSV; not on `pydantic-ai` 1.107.5 or 2.30.0 or `pydantic-ai-slim` 1.107.5 or 2.30.0, measured. | not filed |
+| CVE-2026-12772 | 6.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 1.82.2, from GitHub's advisory (GHSA-mf52-j94g-746m) through OSV; not on 1.82.3, the next release, measured. | not filed |
+| CVE-2026-12796 | 6.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 1.82.2, from GitHub's advisory (GHSA-w2mh-qq9q-453x) through OSV; not on 1.82.3, the next release, measured. | not filed |
+| CVE-2026-12797 | 6.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 1.82.5, from GitHub's advisory (GHSA-p897-vf7j-f5h8) through OSV; not on 1.82.6, the next release, measured. | not filed |
+| CVE-2026-54689 | 6.3 | `mcp-searxng` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.2.1, from GitHub's advisory (GHSA-wppf-h75h-6pm6) through OSV; not on 1.2.1, measured. | not filed |
+| CVE-2026-61589 | 6.3 | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.0.7, from GitHub's advisory (GHSA-v9rj-xjfv-xj9r) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-94047 | 6.3 | `@samanhappy/mcphub` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on each of the 33 releases from 1.0.0 to 1.0.32, which it lists one by one, from NVD's entry, which a reviewed row maps; not on 0.0.1, or 1.0.33, the next release, measured. | not filed |
+| CVE-2026-54561 | 6.2 | `mcp-memory-keeper` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.13.0, from GitHub's advisory (GHSA-f7wf-v2vw-mpcx) through OSV; not on 0.13.0, measured. | not filed |
+| GHSA-m2xc-hx3h-rjf6 | 6.1 | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2.5.0 below 3.4.8, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8, measured. | not filed |
+| CVE-2026-93838 | 5.9 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.5.20, from NVD's entry; not on 0.5.21, the next release, measured. | not filed |
+| CVE-2026-112266 | 5.9 | `sglang` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 0.5.22, from NVD's entry; not on 0.5.23, the next release, measured. | not filed |
+| GHSA-vqqp-x5qm-5qp4 | 5.9 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on `fastmcp` from 4.0.0a1 below 4.1.2 and `fastmcp-slim` from 4.0.0a1 below 4.1.2, from GitHub's advisory, which has no CVE id, through OSV; not on `fastmcp` 4.1.2 or `fastmcp-slim` 4.1.2, measured. The repository's copy drops out as its twin. | not filed |
+| CVE-2026-59823 | 5.3 (4.0) | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.83.9, from GitHub's advisory (GHSA-hx8v-g79f-8w5f) through OSV; not on 1.83.9, measured. | not filed |
+| CVE-2026-77249 | 5.3 | `mcp-atlassian` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.22.0, from GitHub's advisory (GHSA-v9m3-wfh8-5646) through OSV; not on 0.22.0, measured. | not filed |
+| CVE-2026-94543 | 5.3 | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 15.0.0 below 15.5.27 and from 16.0.0 below 16.3.8, from GitHub's advisory (GHSA-4jqv-mc3x-m676) through OSV; not on 15.5.27 or 16.3.8, measured. | not filed |
+| CVE-2026-103004 | 5.3 | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 16.3.0 below 16.3.8, from GitHub's advisory (GHSA-h694-7cp9-m8p3) through OSV; not on 16.3.8, measured. | not filed |
+| CVE-2026-107293 | 5.3 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW on `pydantic-ai` from 0.3.4 below 1.107.4 and from 2.0.0b1 below 2.27.1 and `pydantic-ai-slim` from 0.3.4 below 1.107.4 and from 2.0.0b1 below 2.27.1, from GitHub's advisory (GHSA-3gh4-cghq-f8v4) through OSV; not on `pydantic-ai` 1.107.4 or 2.27.1 or `pydantic-ai-slim` 1.107.4 or 2.27.1, measured. | not filed |
+| GHSA-2rq8-f55p-j2jp | 5.3 | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.14.1 to 1.0.2, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3, the next release, measured. | not filed |
+| GHSA-4gxg-m5jx-9j57 | 5.3 | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 below 2.0.1 and on 2026.8.31, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; not on 2.0.1, measured. 2026.8.31 is the last of the calendar-versioned releases, which sort above 2.0.1, so no release is past it. | not filed |
+| CVE-2026-61597 | 5.1 (4.0) | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.0.7, from GitHub's advisory (GHSA-4mf4-73j6-mvrw) through OSV; not on 1.0.7, measured. | not filed |
+| CVE-2026-114386 | 4.8 | `pydantic-ai-harness` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.59.0, from GitHub's advisory (GHSA-3589-pxp7-3gj8) through OSV; not on 0.59.0, measured. | not filed |
+| CVE-2026-58196 | 4.7 | `github.com/stacklok/toolhive` (Go) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 0.31.0, from GitHub's advisory (GHSA-pr64-jmmf-jp54) through OSV; not on 0.31.0, measured. | not filed |
+| CVE-2026-12799 | 4.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM to 1.82.2, from GitHub's advisory (GHSA-m2v5-74w2-qhcj) through OSV; not on 1.82.3, the next release, measured. | not filed |
+| CVE-2026-107291 | 4.3 | `pydantic-ai`, `pydantic-ai-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW on `pydantic-ai` from 0.3.4 below 1.107.6 and from 2.0.0b1 below 2.44.0 and `pydantic-ai-slim` from 0.3.4 below 1.107.6 and from 2.0.0b1 below 2.44.0, from GitHub's advisory (GHSA-4x9p-g9wm-8q7f) through OSV; not on `pydantic-ai` 1.107.6 or 2.44.0 or `pydantic-ai-slim` 1.107.6 or 2.44.0, measured. | not filed |
+| CVE-2026-109330 | 4.3 | `network-ai` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 5.0.0 below 5.15.2, from NVD's entry; not on 5.15.2, measured. | not filed |
+| CVE-2026-94544 | 4.2 | `next` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 16.3.0 below 16.3.8, from GitHub's advisory (GHSA-3w37-wq28-93x7) through OSV; not on 16.3.8, measured. | not filed |
+| GHSA-7rgq-gccq-qphx | 4.2 | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 below 2.0.1 and from 2025.8.21 to 2026.8.31, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; not on 2.0.1, measured. 2026.8.31 is the last of the calendar-versioned releases, which sort above 2.0.1, so no release is past it. | not filed |
+| GHSA-hhwq-wxfx-cj7g | 3.1 | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW from 1.0.0 below 2.0.1 and from 2025.7.1 to 2026.8.31, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; not on 2.0.1, measured. 2026.8.31 is the last of the calendar-versioned releases, which sort above 2.0.1, so no release is past it. | not filed |
+| CVE-2026-54450 | 2.9 (4.0) | `github.com/stacklok/toolhive` (Go) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 0.29.1, from GitHub's advisory (GHSA-pph6-vfjv-vpjw) through OSV; not on 0.29.1, measured. | not filed |
+| CVE-2026-96525 | 2.7 | MCP Server for WordPress (WordPress plugin) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected below 1.8.2. | not filed |
+| CVE-2026-96526 | 2.7 | MCP Server for WordPress (WordPress plugin) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected below 1.8.2. | not filed |
+| CVE-2026-125112 | 2.3 (4.0) | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.0.10 and from 1.1.0 below 1.1.2, from GitHub's advisory (GHSA-xjw9-38cr-6372) through OSV; not on 1.0.10 or 1.1.2, measured. | not filed |
+| GHSA-53mr-w429-c597 | 2.2 | `@modelcontextprotocol/server-filesystem` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2.0.1 and from 2025.1.14 to 2026.8.31, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; not on 2.0.1, measured. 2026.8.31 is the last of the calendar-versioned releases, which sort above 2.0.1, so no release is past it. | not filed |
+| CVE-2026-89852 | n/a | Linux kernel | **Out of scope**, non-pinnable: no artifact AAK reads. Fixed in the stable kernels the record lists. | not filed |
+| GHSA-2qh8-g8rv-3mx5 | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 3.0.0b2 below 3.4.8 and from 4.0.0a1 below 4.0.0b4, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.0b4, measured. | not filed |
+| GHSA-57vm-5fr9-3r5x | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 3.4.8 and from 4.0.0 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| GHSA-6868-q46w-rmjv | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 3.4.3 below 3.4.8 and from 4.0.0 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| GHSA-76mv-6cmh-q7fj | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 4.0.0b1 below 4.1.0, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 4.1.0, measured. | not filed |
+| GHSA-8qgq-27v6-55w3 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW from 0.14.2 to 1.0.2, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3, the next release, measured. | not filed |
+| GHSA-9395-2g46-rj3f | n/a | `djust` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 1.1.1, from GitHub's advisory, which has no CVE id, through OSV; not on 1.1.1, measured. | not filed |
+| GHSA-99xm-8q53-5c8p | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.4.9 and from 4.0.0 below 4.1.0, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.9 or 4.1.0, measured. | not filed |
+| GHSA-c3q8-4mcq-p7vg | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 3.2.0 below 3.4.8 and from 4.0.0 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| GHSA-f6mc-jg3x-vq53 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.0.2, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3, the next release, measured. | not filed |
+| GHSA-gpgx-58w2-xwwf | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL from 2.10.0 below 3.4.8 and from 4.0.0a1 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| GHSA-m5pj-3536-3xcp | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.21.2 to 1.0.2 and from 2.0.0 to 2.11.0, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 1.0.3 or 2.12.0, the next releases, measured. | not filed |
+| GHSA-p8g9-xjch-9mxg | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2.6.0 below 3.4.9 and from 4.0.0a1 below 4.1.0, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.9 or 4.1.0, measured. | not filed |
+| GHSA-pwp3-fpg3-p53c | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW from 3.0.0b1 below 3.4.9 and from 4.0.0b1 below 4.1.0, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.9 or 4.1.0, measured. | not filed |
+| GHSA-qvjc-pw7p-hvg5 | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.4.8 and from 4.0.0 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
+| GHSA-vcc9-3xgm-p9v4 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2.0.0 to 2.11.0, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 2.12.0, the next release, measured. | not filed |
+
 ## 2026-12-26 (g, unreleased): 120 records the watcher has not filed, 120 left to the advisory feed
 
 The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
