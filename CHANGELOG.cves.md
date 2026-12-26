@@ -20,6 +20,60 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-26 (i, unreleased): 3 records the watcher has not filed, 3 left to the advisory feed
+
+Three records the batches below left open: Lokka's, which the (h) section's batch PR left out, as
+the bundled feed did not carry `@merill/lokka`, and two of Open WebUI's, which the feed carries and
+no section names. Each is answered on its own: the bundled feed carries the record, a scan of a
+release its range names reports it and a scan of its fix does not. None of the three is in CISA's
+KEV catalog (2026.12.22). The CVSS column gives NVD's score, the one the watcher would file the
+record with, marked (4.0) where that is a CVSS 4.0 score. NVD's records, read from NVD's API at
+19:24 UTC on 2026-12-26, are saved unedited under tests/fixtures/nvd_cna; GitHub's advisories and
+PyPI's records of the same flaws, as OSV served them at 19:26 UTC, under tests/fixtures/osv; and
+Open WebUI's two advisories, as GitHub's API returned them at 19:30 UTC and trimmed to them, under
+tests/fixtures/repo_advisories. Each claim is measured in
+tests/test_cve_batch_2026_12_26_lokka_open_webui.py, against a feed the test builds from those files
+and keeps to the bundle's lane, and in scans of one-file projects with the bundled feed; the test
+also runs the watcher offline on these records, and with this section it lists none of the three.
+This section adds no rule and moves no pin floor.
+
+### CVE-2026-58201 (not filed): left to the advisory feed, which now carries it
+
+**Lokka, a Model Context Protocol server for Microsoft 365, below 2.1.2 appended the path a tool
+call names to the Azure Resource Manager address as text, so a crafted path could send the server's
+Azure token to another host (CVSS 4.0 8.7).** The bundled feed picks packages by the words in their
+names, and `@merill/lokka` holds none of them, so the feed did not carry GitHub's advisory, and
+AAK-KNOWN-VULN-001 said nothing about an affected release until `aak update` had run.
+`AGENT_PACKAGES` in scripts/refresh_bundled_advisories.py now lists it. The feed rebuilt from the
+shipped one, with its NVD entries carried over, adds that one OSV entry and adds, removes or changes
+no other; it is 2,381,297 bytes, inside the 2,500,000-byte budget, so no severity floor applies. The
+record's range is below 2.1.2, which 14 of npm's 17 releases fall in. In the published packages,
+2.1.1's build/main.js appends the path to the address and sends the token with the request, and
+2.1.2's first checks that the path resolves to management.azure.com. AAK-KNOWN-VULN-001 names it at
+HIGH on 0.1.0 and 2.1.1, and not on 2.1.2, measured. The watcher's keyword search finds it, and does
+not title it `pin floor stale`. No pin: the feed reports it.
+
+### CVE-2026-88002 and CVE-2026-88005 (not filed): left to the advisory feed
+
+**Open WebUI, the self-hosted AI platform, from 0.5.0 below 0.11.1 walked a stored chat history
+without stopping when its messages formed a loop, so an authenticated user could hang the server,
+and from 0.8.0 below 0.9.0 issued a session through its OAuth token exchange endpoint without the
+email domain allowlist the login callback applies (CVSS 3.1 6.5 each).** The bundled feed carries
+GitHub's advisories of both through OSV, with PyPI's records of the same flaws. The
+open-webui/open-webui row also reads the repository's copies, which drop out as their twins. The
+repository published both on 2026-08-29, at 10:45 and 10:57 UTC, just before the 119 days the dry
+runs of 26 Dec read back, and every watcher window since starts later, so no watcher window lists
+them any more and they are measured here directly. PyPI lists 182 releases of `open-webui`, 94 in
+the first range and 13 in the second. AAK-KNOWN-VULN-001 names each at MEDIUM on the releases its
+range lists, and on no fix, measured on `open-webui` 0.4.8, 0.5.0, 0.8.0, 0.8.12, 0.9.0, 0.11.0 and
+0.11.1. The watcher titles neither `pin floor stale`. No pin: the feed reports each.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-58201 | 8.7 (4.0) | `@merill/lokka` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.1.2, from GitHub's advisory (GHSA-g2gw-q38m-vjfc) through OSV, which the bundled feed carries now that `AGENT_PACKAGES` lists the package; not on 2.1.2, measured. | not filed |
+| CVE-2026-88002 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.5.0 below 0.11.1, from GitHub's advisory (GHSA-jqhh-cjmq-vmv6) through OSV; not on 0.11.1, measured. | not filed |
+| CVE-2026-88005 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.8.0 below 0.9.0, from GitHub's advisory (GHSA-4qg5-cxx4-g927) through OSV; not on 0.9.0, measured. | not filed |
+
 ## 2026-12-26 (h, unreleased): 119 records the watcher has not filed, 115 left to the advisory feed, 4 out of scope
 
 The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
