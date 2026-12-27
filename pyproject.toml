@@ -91,7 +91,7 @@ taint = [
 # current Rekor key), and the last one that still supports Python 3.9.
 #   pip install "agent-audit-kit[verify]"
 verify = [
-    "sigstore>=4.1",
+    "sigstore>=4.5.1",
 ]
 # PDF output for `agent-audit-kit report` and `make report`, lazy-imported like the
 # two above. Without it `report` writes its text version and says so, and an
