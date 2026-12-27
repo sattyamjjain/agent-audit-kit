@@ -158,8 +158,8 @@ EXTRA_PACKAGES = (
 #: Found on 26 Dec 2026 in OSV's exports three ways: beside a package the lane admits in
 #: one advisory (Flowise's `flowise-components`), by an advisory text that speaks of MCP,
 #: agents or LLMs, and by a list of well-known names. Each had a live advisory the bundle
-#: left out. The same day the stdio-to-SSE gateway `supergateway` came from a parked CVE
-#: record that only NVD publishes, so a rebuild at `--nvd-days 0` cannot bundle it yet.
+#: left out. The stdio-to-SSE gateway `supergateway` and the Crush coding agent came from
+#: CVE records that only NVD publishes, which a rebuild at `--nvd-days 0` does not read.
 #: A general tool with an MCP or chat mode (coder, kubeshark, glances), a vector
 #: store or a machine-learning library (chromadb, milvus, ray, bentoml) stays out: `aak
 #: update` reads those, and `BUNDLED_ADVISORY_MAX_BYTES` bounds what the wheel carries.
@@ -191,7 +191,8 @@ AGENT_PACKAGES: dict[str, tuple[str, ...]] = {
         "boxlite", "boxlite-cli", "mistralrs-server-core", "nono-cli", "rmcp", "rtk",
     ),
     "Go": (
-        "github.com/eat-pray-ai/yutu", "github.com/envoyproxy/ai-gateway", "github.com/getaxonflow/axonflow",
+        "github.com/charmbracelet/crush", "github.com/eat-pray-ai/yutu", "github.com/envoyproxy/ai-gateway",
+        "github.com/getaxonflow/axonflow",
         "github.com/googleapis/genai-toolbox", "github.com/k8sgpt-ai/k8sgpt",
         "github.com/modelcontextprotocol/go-sdk", "github.com/modelcontextprotocol/registry",
         "github.com/mudler/LocalAI", "github.com/obot-platform/obot", "github.com/pgEdge/pgedge-rag-server",

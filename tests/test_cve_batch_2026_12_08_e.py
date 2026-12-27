@@ -277,10 +277,14 @@ def test_the_three_fixes_share_one_floor_with_no_other_obot_rule() -> None:
 # ---- the advisory feed ----------------------------------------------------------------------
 
 
-def test_the_bundled_feed_holds_neither_record() -> None:
-    bundled = (REPO / "agent_audit_kit" / "data" / "advisories.json").read_text(encoding="utf-8")
-    for text in (*RECORDS, SIGN_IN_GHSA, TEMPLATE_GHSA):
-        assert text not in bundled
+def test_the_bundle_s_lane_admits_the_module() -> None:
+    """Obot's Go module joined AGENT_PACKAGES on 26 December 2026, so a bundle built with NVD's records keeps
+    both; until then it held neither, and a go.mod was reported only after `aak update`."""
+    spec = importlib.util.spec_from_file_location("refresh_1208_e", REPO / "scripts" / "refresh_bundled_advisories.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.bundle_lane("Go", MODULE) == "AGENT_PACKAGES"
 
 
 def test_aak_update_keeps_nvd_s_entries() -> None:

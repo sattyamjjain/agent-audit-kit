@@ -312,9 +312,11 @@ def test_the_two_rules_of_the_v0_28_2_fix(tmp_path: Path, tag: str, rules: set[s
 # ---- the advisory feed ----------------------------------------------------------------------
 
 
-def test_the_bundled_feed_holds_none_of_the_three() -> None:
+def test_the_bundled_feed_holds_neither_of_the_other_two() -> None:
+    """Obot's Go module joined the bundle's lane on 26 December 2026, so the bundle can carry its record; Artex's
+    and Beam's name nothing it reads."""
     bundled = (REPO / "agent_audit_kit" / "data" / "advisories.json").read_text(encoding="utf-8")
-    for text in (*ISSUES, RENAME_GHSA, ARTEX_GHSA, BEAM_GHSA):
+    for text in (*(cve for cve in ISSUES if cve != RENAME), ARTEX_GHSA, BEAM_GHSA):
         assert text not in bundled
 
 

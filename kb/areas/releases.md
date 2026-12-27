@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-22
+last_verified: 2026-12-27
 ---
 # Releases
 
@@ -17,8 +17,12 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (23 Dec 2026)
+## Where things stand (27 Dec 2026)
 
+- 0.7.17 is held for the planned cut on or after 5 Jan 2027, on Sattyam's word of 27 Dec, though
+  CVE-2026-19202 (`toolbox-core`, CRITICAL) would allow an out-of-band one. The 1,800-second scan time
+  limit, a new default, ships in that patch
+  ([why](../decisions/2026-12-27-hold-0717-time-limit-in-a-patch.md)).
 - 0.7.16 went out on 23 Dec out of band, on Sattyam's yes, under the KEV-or-CRITICAL and broken-scan
   cases (below), for #1592: 28 malicious npm lookalikes of the MCP package names that only the bundled
   list reports at CRITICAL, and false CRITICAL findings that failed `aak scan` on the current repomix
@@ -83,6 +87,8 @@ Sattyam's ruling of 19 Dec 2026 ([why](../decisions/2026-12-19-monthly-release-c
 - Patch or minor follows `docs/trust/versioning.md`. A minor release is needed when a default changes, a
   deprecated surface is removed, a published contract gets a new major version, or users must act.
   Everything else is a patch.
+- One exception: `--max-scan-time`'s default ships in 0.7.17, a patch
+  ([why](../decisions/2026-12-27-hold-0717-time-limit-in-a-patch.md)).
 - 0.7.0 was a minor because `aak scan` began failing on CRITICAL by default
   ([why](../decisions/2026-12-07-cut-070-as-minor.md)).
 - A deprecated surface keeps working for two minor releases. The Action's `upload-sarif` input, the

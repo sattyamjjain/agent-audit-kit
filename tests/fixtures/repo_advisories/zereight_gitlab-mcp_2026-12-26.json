@@ -1,0 +1,95 @@
+[
+  {
+    "ghsa_id": "GHSA-444j-hx6f-vvpw",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-444j-hx6f-vvpw",
+    "summary": "orbit_query bypasses GITLAB_ALLOWED_PROJECT_IDS / session project scope when ENABLE_STRICT_PROJECT_SCOPE is not enabled",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-26T17:58:31Z",
+    "updated_at": "2026-12-26T17:58:31Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.60, <= 3.5.2",
+        "patched_versions": "3.5.3"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-868c-626m-7m44",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-868c-626m-7m44",
+    "summary": "SSE DNS rebinding (Host/Origin) guard bypassed when MCP_TRUST_PROXY=true via self-trusted Forwarded / X-Forwarded-Host headers",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-26T17:58:30Z",
+    "updated_at": "2026-12-26T17:58:30Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.30, <= 3.5.2",
+        "patched_versions": "3.5.3"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:N",
+        "score": 6.8
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-xrcw-3r8w-r7x9",
+    "cve_id": null,
+    "html_url": "https://github.com/zereight/gitlab-mcp/security/advisories/GHSA-xrcw-3r8w-r7x9",
+    "summary": "CLI tool commands do not apply the managed response masking policy or mask error messages",
+    "severity": "low",
+    "state": "published",
+    "published_at": "2026-12-26T17:58:29Z",
+    "updated_at": "2026-12-26T17:58:29Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "@zereight/mcp-gitlab"
+        },
+        "vulnerable_version_range": ">= 2.1.69, <= 3.5.2",
+        "patched_versions": "3.5.3"
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 3.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]
