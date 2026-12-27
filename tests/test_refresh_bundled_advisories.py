@@ -178,7 +178,9 @@ def _written(path: Path) -> dict[str, Any]:
         ("npm", "flowise-components", "AGENT_PACKAGES"),
         ("Maven", "org.apache.camel:camel-spring-ai-tools", "AGENT_PACKAGES"),
         ("Packagist", "Neuron-Core/neuron-ai", "AGENT_PACKAGES"),
-        ("npm", "supergateway", "AGENT_PACKAGES"),   # an MCP gateway; NVD alone publishes its one record
+        ("npm", "supergateway", "AGENT_PACKAGES"),   # an MCP gateway; NVD alone publishes its records
+        ("Go", "github.com/charmbracelet/crush", "AGENT_PACKAGES"),   # the Crush coding agent; NVD alone, too
+        ("npm", "@charmland/crush", None),   # its npm launcher, which the record does not name
         ("PyPI", "chromadb", None),   # a vector store: `aak update` reads it
         ("Go", "github.com/coder/coder/v2", None),   # a general tool with an MCP mode
         ("npm", "@circleci/mcp-server-circleci", "mcp (AGENT_LANE_TOKENS)"),
@@ -299,6 +301,41 @@ def test_a_refresh_that_reads_nvd_bundles_an_admitted_name_s_nvd_only_record(
         (root / "package.json").write_text(
             json.dumps({"name": "demo", "version": "1.0.0", "dependencies": {"supergateway": version}}), encoding="utf-8")
         assert _named(root).get(SUPERGATEWAY) == level, version
+
+
+#: VulnCheck's record of the Crush coding agent's `git grep` auto-approval, as NVD's API returned it on 2026-12-27.
+CRUSH = "CVE-2026-160396"
+CRUSH_MODULE = "github.com/charmbracelet/crush"
+
+
+@pytest.mark.usefixtures("no_network")
+def test_a_refresh_that_reads_nvd_bundles_crush_and_a_go_mod_reports_it(
+        feed: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A go.mod that requires v1.1.0 is reported at HIGH and v1.2.0 is not. The record names the Go module only,
+    so a package.json that names the npm package `@charmland/crush` still gets nothing."""
+    (vuln,) = json.loads((NVD_FIXTURES / f"{CRUSH}.json").read_text(encoding="utf-8"))["vulnerabilities"]
+    assert [(d["packageURL"], d["versions"]) for a in vuln["cve"]["affected"] for d in a["affectedData"]] == [
+        (f"pkg:golang/{CRUSH_MODULE}",
+         [{"version": "0", "lessThan": "1.2.0", "versionType": "semver", "status": "affected"}])]
+
+    def nvd(request: urllib.request.Request, timeout: float | None = None) -> io.BytesIO:
+        return io.BytesIO((NVD_FIXTURES / f"{CRUSH}.json").read_bytes())
+
+    script.refresh_bundled(feed, opener=_osv_opener([]), nvd_opener=nvd, nvd_days=30, now=NOW)
+    (entry,) = [e for e in _written(feed)["nvd"] if e["name"] == CRUSH_MODULE]
+    assert (entry["id"], entry["ecosystem"], entry["severity"]) == (CRUSH, "Go", "HIGH")
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", feed)
+    for version, level in (("v1.1.0", "high"), ("v1.2.0", None)):
+        root = tmp_path / version
+        root.mkdir()
+        (root / "go.mod").write_text(
+            f"module example.invalid/demo\n\ngo 1.24\n\nrequire {CRUSH_MODULE} {version}\n", encoding="utf-8")
+        assert _named(root).get(CRUSH) == level, version
+    root = tmp_path / "npm"
+    root.mkdir()
+    (root / "package.json").write_text(
+        json.dumps({"name": "demo", "version": "1.0.0", "dependencies": {"@charmland/crush": "1.1.0"}}), encoding="utf-8")
+    assert CRUSH not in _named(root)
 
 
 @pytest.mark.usefixtures("no_network")
