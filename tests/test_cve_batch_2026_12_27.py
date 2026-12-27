@@ -1,5 +1,5 @@
 """The 27 Dec 2026 ledger section, in CHANGELOG.cves.md: zereight/gitlab-mcp's three advisories of 26 December
-(#1683 to #1685), left to the advisory feed, and EMCP Tools (CVE-2026-160407), out of scope.
+(#1683 to #1685), left to the advisory feed, and EMCP Tools (CVE-2026-160407, #1686), out of scope.
 
 The advisories are saved, trimmed, under tests/fixtures/repo_advisories and NVD's record unedited under
 tests/fixtures/nvd_cna. Nothing here touches the network or the shipped feed.
@@ -32,7 +32,7 @@ GITLAB = "@zereight/mcp-gitlab"
 GITLAB_REPO = "zereight/gitlab-mcp"
 ORBIT, SSE, MASKING = "GHSA-444j-hx6f-vvpw", "GHSA-868c-626m-7m44", "GHSA-xrcw-3r8w-r7x9"
 EMCP = "CVE-2026-160407"
-ISSUES = {ORBIT: "#1683", SSE: "#1684", MASKING: "#1685", EMCP: "not filed"}
+ISSUES = {ORBIT: "#1683", SSE: "#1684", MASKING: "#1685", EMCP: "#1686"}
 
 
 def _page() -> list[dict[str, Any]]:
