@@ -9,6 +9,10 @@ updates:
     # for one Python only.
     exclude-paths:
       - "requirements/**"
+    # A floor in pyproject.toml is the oldest release a user may install, and
+    # requirements/*.in repeats it (tests/test_ci_requirements.py), so it moves by
+    # hand, for a reason. Propose a change only when a range shuts a release out.
+    versioning-strategy: increase-if-necessary
     ignore:
       # ruff's minor is pinned in pyproject.toml (`ruff>=0.15,<0.17`) so CI lint
       # stays reproducible. A new ruff minor adds rules that turn CI red without a
