@@ -20,6 +20,47 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-27 (unreleased): 4 records, 3 filed as #1683 to #1685, 1 the watcher has not filed, 3 left to the advisory feed, 1 out of scope
+
+The watcher filed zereight/gitlab-mcp's three advisories of 26 December at 21:50 UTC that day. A dry
+run on 27 December also listed EMCP Tools' record, published after the watcher's last run. The
+advisories, as GitHub's API returned them on 2026-12-27 and trimmed, are saved under
+tests/fixtures/repo_advisories, and NVD's record, unedited, under tests/fixtures/nvd_cna. Each claim
+is measured in tests/test_cve_batch_2026_12_27.py, which also runs the watcher offline on these
+records: with this section it files none. This section adds no rule and moves no pin floor.
+
+### GHSA-868c-626m-7m44 (#1684), GHSA-444j-hx6f-vvpw (#1683) and GHSA-xrcw-3r8w-r7x9 (#1685): left to the advisory feed
+
+**zereight/gitlab-mcp published three advisories on 2026-12-26 at 17:58 UTC, with no CVE id, all
+fixed in 3.5.3.** The first (CVSS 3.1 6.8): with `MCP_TRUST_PROXY=true`, the SSE transport adds the
+host a request's forwarding header names to its own allowlist, so the header passes the Host and
+Origin check it should fail. The second (4.3): `orbit_query` runs across projects when
+`GITLAB_ALLOWED_PROJECT_IDS` is set and `ENABLE_STRICT_PROJECT_SCOPE` is not. The third (3.3, low):
+the server's command-line tool commands skip the custom rules of a managed masking policy, and print
+error text unmasked. They name `@zereight/mcp-gitlab` from 2.1.30, 2.1.60 and 2.1.69, each up to
+3.5.2. The bundled feed this change rebuilds reads all three through the repository's row, so
+AAK-KNOWN-VULN-001 names them on 3.5.2 in one finding at MEDIUM, the highest of their levels, which
+is where the low one shows, and none on 3.5.3, measured. The issues ask to raise the package's pin.
+Its floor stays at 3.0.0, the fix of the pin's own record, on the CI/CD catalog tools: these are
+other flaws, as this ledger ruled for OpenClaw and n8n on 2026-12-26. No pin: the feed reports each.
+
+### CVE-2026-160407 (not filed): out of scope
+
+**EMCP Tools and EMCP Lite are WordPress plugins.** VulnCheck's record (CVSS 3.1 5.4; published
+2026-12-26 at 22:18 UTC): before 3.23.5 and 1.0.20, a Contributor can write protected post meta
+through the create-post and update-post MCP tools. It names a GitHub repository, whose composer.json
+says `wordpress-plugin`, and no registry package; npm's `elementor-mcp` is another project's. A
+plugin's version is in its header in a site's wp-content folder, which no file AAK reads names, as
+this ledger ruled for MCP Server for WordPress on 2026-12-26. A reader for a WordPress site's plugin
+headers would reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| GHSA-868c-626m-7m44 | 6.8 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2.1.30 up to 3.5.2, from the repository's advisory; not on 3.5.3, measured. | #1684 |
+| GHSA-444j-hx6f-vvpw | 4.3 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2.1.60 up to 3.5.2, from the repository's advisory; not on 3.5.3, measured. | #1683 |
+| GHSA-xrcw-3r8w-r7x9 | 3.3 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 names it from 2.1.69 up to 3.5.2, in one finding with the two above, at MEDIUM; not on 3.5.3, measured. | #1685 |
+| CVE-2026-160407 | 5.4 | EMCP Tools and EMCP Lite (WordPress plugins) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected before 3.23.5 and 1.0.20. | not filed |
+
 ## 2026-12-26 (i, unreleased): 3 records the watcher has not filed, 3 left to the advisory feed
 
 Three records the batches below left open: Lokka's, which the (h) section's batch PR left out, as
