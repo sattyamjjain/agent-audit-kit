@@ -115,7 +115,7 @@ dev = [
     # reportlab, so before it was declared CI only ever ran the text fallback.
     "agent-audit-kit[pdf]",
     "pytest>=7.0",
-    "pytest-cov>=4.0",
+    "pytest-cov>=7.1.0",
     # ci.yml and release.yml run the suite across a runner's cores (`-n auto`).
     "pytest-xdist>=3.5",
     "mypy>=1.0",
