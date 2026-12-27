@@ -9,7 +9,7 @@
 # .dockerignore keeps the build context to what `pip install .` and the Action
 # bridge read, so `COPY . /app` no longer puts the tests and their fixtures in
 # the image.
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS base
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS base
 
 LABEL maintainer="AgentAuditKit"
 LABEL org.opencontainers.image.source="https://github.com/sattyamjjain/agent-audit-kit"
