@@ -16,6 +16,7 @@ from pathlib import Path
 
 import click
 
+from agent_audit_kit._output_file import write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.commands._common import EXIT_ERROR
 
@@ -84,7 +85,7 @@ def merge_cmd(inputs: tuple[str, ...], output_file: str | None, output_format: s
         click.echo(text, nl=False)
         return
     try:
-        Path(output_file).write_bytes(text.encode("utf-8"))
+        write_output(Path(output_file), text.encode("utf-8"), None)
     except OSError as exc:
         click.echo(f"aak inventory merge: cannot write {output_file}: {exc.strerror or exc}", err=True)
         sys.exit(EXIT_ERROR)

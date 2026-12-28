@@ -35,6 +35,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -164,6 +165,8 @@ class Hostile(NamedTuple):
     out: Path
     #: The filter drivers git's configuration names in the tree; empty without git.
     drivers: tuple[str, ...]
+    #: The hooks it defines.
+    hooks: tuple[str, ...] = ()
 
 
 def _python_payload(marks: Path, marker: str) -> str:
@@ -240,6 +243,8 @@ def _git_config(marks: Path) -> str:
         f'[diff "aaktext"]\n\ttextconv = "{sh("textconv")}; cat"\n'
         f'[diff "aakcmd"]\n\tcommand = "{sh("diff-command")}"\n'
         f'[diff]\n\texternal = "{sh("diff-external")}"\n'
+        # git 2.54 and later run it on `git diff`; `tests/test_diff_git_safety.py` proves it live.
+        f'[hook "aakhook"]\n\tcommand = "{sh("hook-config")}"\n\tevent = post-index-change\n'
         "[include]\n\tpath = aak-included.config\n"
         # An origin, so `scan --format sarif` has a checkout to name, and the test
         # can see that it read this config as text and ran nothing from it.
@@ -257,14 +262,13 @@ def _git(root: Path, *args: str) -> str:
     return proc.stdout
 
 
-def _read_drivers(root: Path) -> tuple[str, ...]:
-    """The filter drivers git's configuration names in `root`, read with git itself."""
+def _read_names(root: Path, section: str) -> tuple[str, ...]:
+    """The `section` (`filter`, `hook`) names git's configuration names in `root`, read with git itself."""
     proc = subprocess.run(
-        [str(GIT), "config", "--null", "--get-regexp", rn.GIT_FILTER_READ[-1]],
-        cwd=str(root), capture_output=True, text=True,
+        [str(GIT), "config", "--null", "--name-only", "--list"], cwd=str(root), capture_output=True, text=True,
     )
-    keys = [item.partition("\n")[0] for item in proc.stdout.split("\0") if item]
-    return tuple(sorted({key[len("filter."):].rpartition(".")[0] for key in keys}))
+    keys = [key for key in proc.stdout.split("\0") if key.startswith(f"{section}.") and key.count(".") > 1]
+    return tuple(sorted({key[len(section) + 1:].rpartition(".")[0] for key in keys}))
 
 
 def _write(path: Path, text: str) -> None:
@@ -335,10 +339,11 @@ def build_hostile(base: Path) -> Hostile:
     mcp = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))
     mcp["mcpServers"]["second"] = {"command": "npx", "args": ["-y", "some-mcp-server"]}
     _write(root / ".mcp.json", json.dumps(mcp, indent=2))
-    drivers = _read_drivers(root)
+    drivers, hooks = _read_names(root, "filter"), _read_names(root, "hook")
     assert set(PLANTED_DRIVERS) <= set(drivers), drivers
+    assert "aakhook" in hooks, hooks
     _plant_git_at_root(root, marks)
-    return Hostile(root, marks, out, drivers)
+    return Hostile(root, marks, out, drivers, hooks)
 
 
 def markers(hostile: Hostile) -> list[str]:
@@ -430,7 +435,8 @@ def program_problem(program: object, root: Path) -> str:
     return ""
 
 
-def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, drivers: tuple[str, ...]) -> str:
+def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, drivers: tuple[str, ...],
+                hooks: tuple[str, ...] = ()) -> str:
     """Why a `subprocess.Popen` event is not an allowed git call, or "" when it is.
 
     Args:
@@ -438,6 +444,7 @@ def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, dri
         allowed: The git subcommands the command may run.
         root: The scanned root, where git must run.
         drivers: The filter drivers git's configuration names there.
+        hooks: The hooks it defines.
     """
     executable, raw, cwd, env = args
     argv = _argv(raw)
@@ -457,9 +464,12 @@ def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, dri
     for name, value in rn.GIT_ENV:
         if env.get(name) != value:
             return f"its environment has {name}={env.get(name)!r}, not {value!r}"
-    if argv[1:] == list(rn.GIT_FILTER_READ[1:]):
+    name, pattern = rn.GIT_NO_PROTOCOL
+    if not re.fullmatch(pattern, env.get(name, "")):
+        return f"its environment has {name}={env.get(name)!r}, a transport a repository can name"
+    if argv[1:] == list(rn.GIT_CONFIG_READ[1:]):
         return ""
-    prefix = rn.git_prefix(drivers, os.name)
+    prefix = rn.git_prefix(drivers, hooks, os.name)
     if argv[1: len(prefix)] != prefix[1:]:
         return f"its options before the subcommand are not {prefix[1:]}"
     rest = argv[len(prefix):]
@@ -476,13 +486,14 @@ def git_problem(args: tuple[Any, ...], allowed: tuple[str, ...], root: Path, dri
     return ""
 
 
-def violations(events: list[Event], allowed: tuple[str, ...], root: Path, drivers: tuple[str, ...]) -> list[str]:
+def violations(events: list[Event], allowed: tuple[str, ...], root: Path, drivers: tuple[str, ...],
+               hooks: tuple[str, ...] = ()) -> list[str]:
     """Each recorded event the tables do not allow, described."""
     found: list[str] = []
     started: list[str] | None = None  # the argv of the allowed Popen just before
     for name, args in events:
         if name == "subprocess.Popen":
-            problem = git_problem(args, allowed, root, drivers)
+            problem = git_problem(args, allowed, root, drivers, hooks)
             started = None if problem else _argv(args[1])
             if problem:
                 found.append(f"{name} {args[1]!r}: {problem}")
@@ -571,25 +582,26 @@ def test_the_judge_flags_each_kind_of_event(tmp_path: Path) -> None:
     root = tmp_path / "tree"
     (root / "sub").mkdir(parents=True)
     git = str(tmp_path / "bin" / ("git.exe" if os.name == "nt" else "git"))
-    prefix = [git, *rn.git_prefix(["d"], os.name)[1:]]
-    env = dict(rn.GIT_ENV)
+    prefix = [git, *rn.git_prefix(["d"], [], os.name)[1:]]
+    env = {**dict(rn.GIT_ENV), rn.GIT_NO_PROTOCOL[0]: "0" * 32}
     good = Event("subprocess.Popen", (git, [*prefix, "diff", *rn.GIT_SUBCOMMAND_OPTIONS["diff"], "--name-only"],
                                       str(root), env))
     assert violations([good], ("diff",), root, ("d",)) == []
     assert violations([Event(good.name, (None, subprocess.list2cmdline(good.args[1]), str(root), env))],
                       ("diff",), root, ("d",)) == []
-    filter_read = Event("subprocess.Popen", (git, [git, *rn.GIT_FILTER_READ[1:]], str(root), env))
+    filter_read = Event("subprocess.Popen", (git, [git, *rn.GIT_CONFIG_READ[1:]], str(root), env))
     assert violations([filter_read], ("diff",), root, ("d",)) == []
     loosened = [arg for arg in good.args[1] if arg != "--no-textconv"]
     inside = str(root / "git")
     bad = [
         Event("subprocess.Popen", (git, loosened, str(root), env)),
         Event("subprocess.Popen", (git, good.args[1], str(root), {})),
+        Event("subprocess.Popen", (git, good.args[1], str(root), {**env, rn.GIT_NO_PROTOCOL[0]: "none"})),
         Event("subprocess.Popen", (git, good.args[1], str(tmp_path), env)),
         Event("subprocess.Popen", ("sh", ["sh", "-c", "true"], str(root), env)),
         Event("subprocess.Popen", (git, [*prefix, "status", "--ignore-submodules=dirty"], str(root), env)),
         Event("subprocess.Popen", (git, [*good.args[1], "--ext-diff"], str(root), env)),
-        Event("subprocess.Popen", (git, [git, *rn.git_prefix([], os.name)[1:], *good.args[1][len(prefix):]],
+        Event("subprocess.Popen", (git, [git, *rn.git_prefix([], [], os.name)[1:], *good.args[1][len(prefix):]],
                                    str(root), env)),
         Event("subprocess.Popen", ("git", ["git", *good.args[1][1:]], str(root), env)),
         Event("subprocess.Popen", (None, subprocess.list2cmdline(["git", *good.args[1][1:]]), str(root), env)),
@@ -697,7 +709,7 @@ def test_the_command_runs_nothing_from_the_tree(row: rn.Covered, hostile: Hostil
     result, events, left = run_covered(row, hostile)
     assert result.exit_code in EXITS.get(row.name, (0, 1)), (result.exit_code, result.output, result.exception)
     assert result.exception is None or isinstance(result.exception, SystemExit), result.exception
-    found = violations(events, row.git, hostile.root, hostile.drivers) + left
+    found = violations(events, row.git, hostile.root, hostile.drivers, hostile.hooks) + left
     assert not found, f"`aak {row.name}` over a hostile tree:\n" + "\n".join(found)
     assert markers(hostile) == [], f"`aak {row.name}` ran payloads: {markers(hostile)}"
     if row.name == "scan":
@@ -719,11 +731,11 @@ def test_the_git_a_command_runs_is_the_hardened_git(row: rn.Covered, hostile: Ho
     the command line above, and git answered without running a payload."""
     result, events, left = run_covered(row, hostile)
     calls = [_argv(args[1])[1:] for name, args in events if name == "subprocess.Popen"]
-    prefix = rn.git_prefix(hostile.drivers, os.name)[1:]
+    prefix = rn.git_prefix(hostile.drivers, hostile.hooks, os.name)[1:]
     ran = {argv[len(prefix)] for argv in calls if argv[: len(prefix)] == prefix and len(argv) > len(prefix)}
     assert ran == set(row.git), (ran, calls)
-    assert list(rn.GIT_FILTER_READ[1:]) in calls
-    assert not violations(events, row.git, hostile.root, hostile.drivers) + left
+    assert list(rn.GIT_CONFIG_READ[1:]) in calls
+    assert not violations(events, row.git, hostile.root, hostile.drivers, hostile.hooks) + left
     assert markers(hostile) == []
     if row.name == "scan --diff":
         # git answered: the report kept the findings on the changed `.mcp.json` and

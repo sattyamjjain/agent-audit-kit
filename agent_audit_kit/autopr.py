@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent_audit_kit._programs import find_program
-from agent_audit_kit._safe_git import safe_git_argv, safe_git_env
+from agent_audit_kit._safe_git import GitConfigUnread, safe_git_argv, safe_git_env
 from agent_audit_kit.fix import FixAction, _read_bytes, run_fixes
 from agent_audit_kit.rules.builtin import RULES
 
@@ -184,12 +184,14 @@ def _run(args: list[str], cwd: Path, *, writes: bool = False) -> str:
             args = [program, *args[1:]]
         proc = subprocess.run(
             args, cwd=cwd, capture_output=True, text=True, check=False, timeout=120,
-            env=safe_git_env() if name == "git" else None,
+            env=safe_git_env(writes=writes) if name == "git" else None,
         )
     except FileNotFoundError as exc:  # pragma: no cover - environment-specific
         raise AutoPrError(f"{name} not found on PATH") from exc
     except subprocess.TimeoutExpired as exc:  # pragma: no cover - environment-specific
         raise AutoPrError(f"{' '.join(args[:2])} timed out") from exc
+    except (GitConfigUnread, OSError) as exc:  # OSError: more names than a command line holds
+        raise AutoPrError(str(exc)) from exc
     if proc.returncode != 0:
         raise AutoPrError(
             f"`{' '.join(args)}` failed ({proc.returncode}): "
@@ -232,6 +234,8 @@ def _ignored_by_git(project_root: Path, names: list[str]) -> set[str]:
         return set()
     except subprocess.TimeoutExpired as exc:  # pragma: no cover - environment-specific
         raise AutoPrError("`git check-ignore` timed out") from exc
+    except (GitConfigUnread, OSError) as exc:  # OSError: more names than a command line holds
+        raise AutoPrError(str(exc)) from exc
     if proc.returncode in (0, 1):
         return {name for name in proc.stdout.split("\0") if name}
     inside = subprocess.run(

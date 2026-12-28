@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit._output_file import write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, ScanResult
 from agent_audit_kit.sarif.fingerprints import LineCache, partial_fingerprint
@@ -265,5 +266,5 @@ def write_baseline(
         if reason:
             entry["reason"] = reason
             kept += 1
-    path.write_text(render_baseline(entries), encoding="utf-8")
+    write_output(path, render_baseline(entries), project_root)
     return sum(entry["count"] for entry in entries), kept

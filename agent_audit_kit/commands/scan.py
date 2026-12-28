@@ -36,6 +36,7 @@ from agent_audit_kit.commands._common import (
     _apply_config_defaults,
     _load_config,
     _to_list,
+    write_report,
 )
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.live.options import LiveOptions
@@ -1123,17 +1124,17 @@ def _run_scan(
         output = render(output_format, result, report_ctx)
 
     if output_file:
-        Path(output_file).write_text(output, encoding="utf-8")
+        write_report(output_file, output, project_root)
         if verbose:
             click.echo(f"Report written to {output_file}", err=True)
     else:
         click.echo(output)
     for extra_format, extra_path in extra_reports:
-        Path(extra_path).write_text(render(extra_format, result, report_ctx), encoding="utf-8")
+        write_report(extra_path, render(extra_format, result, report_ctx), project_root)
         if verbose:
             click.echo(f"{extra_format} report written to {extra_path}", err=True)
     if airlock_policy_out:
-        _write_airlock_policy(Path(airlock_policy_out), result, severity, verbose=verbose)
+        _write_airlock_policy(Path(airlock_policy_out), result, severity, project_root, verbose=verbose)
 
     # A stale feed's NOTE or WARNING line is in the console report's footer. Any other
     # report, one written to a file, and --quiet carry none on the terminal (the
@@ -1173,7 +1174,7 @@ def _run_scan(
 
         body = render_markdown(result, project_root=project_root, min_severity=severity)
         if pr_summary_out:
-            Path(pr_summary_out).write_text(body, encoding="utf-8")
+            write_report(pr_summary_out, body, project_root)
             if verbose:
                 click.echo(f"pr-summary written to {pr_summary_out}", err=True)
         if step_summary:
@@ -1379,15 +1380,22 @@ def _check_airlock_target(
         )
 
 
-def _write_airlock_policy(target: Path, result: ScanResult, severity: Severity, *, verbose: bool) -> None:
+def _write_airlock_policy(
+    target: Path, result: ScanResult, severity: Severity, project_root: Path, *, verbose: bool,
+) -> None:
     """The starter agent-airlock policy from the findings the reports list
     (`output/airlock_policy.py`), written to a new file."""
+    from agent_audit_kit._output_file import OutputRefused, check_output
     from agent_audit_kit.output import airlock_policy
     from agent_audit_kit.output._common import reported
 
     text = airlock_policy.render(airlock_policy.build(reported(result, severity)), __version__)
     try:
+        check_output(target, project_root)  # `write_new` refuses a link, not a directory that leads out
         airlock_policy.write_new(target, text)
+    except OutputRefused as exc:
+        click.echo(f"Error: cannot write {target}: {exc}", err=True)
+        sys.exit(EXIT_ERROR)
     except FileExistsError:
         raise click.UsageError(f"{target} appeared during the scan; it was left as it is") from None
     if verbose:
@@ -1454,7 +1462,11 @@ def _run_live(
     for line in report.stderr_lines(live.verbose):
         click.echo(line, err=True)
     if live.out:
-        write_snapshot(report, live.out)
+        try:
+            write_snapshot(report, live.out, project_root)
+        except OSError as exc:
+            click.echo(f"Error: cannot write {live.out}: {exc.strerror or exc}", err=True)
+            sys.exit(EXIT_ERROR)
     found = live_findings.drop_static_duplicates(report.findings, static)
     if not machine and live_pin_count(project_root):
         compared = verify_live_pins(

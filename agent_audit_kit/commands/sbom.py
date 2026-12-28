@@ -14,7 +14,7 @@ import click
 from click.core import ParameterSource
 
 from agent_audit_kit import __version__
-from agent_audit_kit.commands._common import EXIT_ERROR, EXIT_FINDINGS
+from agent_audit_kit.commands._common import EXIT_ERROR, EXIT_FINDINGS, write_report
 
 __all__ = ["SPEC_VERSION_CHOICES", "sbom_cmd"]
 
@@ -99,7 +99,7 @@ def sbom_cmd(path: str, sbom_format: str, spec_version: str, output_file: str | 
     else:
         payload = emit_cyclonedx(project, spec_version=spec_version)
     if output_file:
-        Path(output_file).write_text(payload, encoding="utf-8")
+        write_report(output_file, payload, project)
         click.echo(f"SBOM written to {output_file}", err=True)
     else:
         click.echo(payload)
@@ -133,7 +133,7 @@ def _emit_cbom(project: Path, output_file: str | None) -> None:
         click.echo(f"Error: {exc}", err=True)
         sys.exit(EXIT_ERROR)
     if output_file:
-        Path(output_file).write_text(cbom.text, encoding="utf-8")
+        write_report(output_file, cbom.text, project)
         click.echo(f"CBOM written to {output_file}", err=True)
     else:
         click.echo(cbom.text)

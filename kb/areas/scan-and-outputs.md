@@ -83,10 +83,13 @@ starts or connects to, or that its findings are ignored.
   never from a `.aak-notify.yaml` in the scanned folder
   ([why](../decisions/2026-12-06-notify-destinations-set-by-operator.md)).
 - A custom rule file, a nested config and an `extends` path resolve inside the project.
-- Git in the scanned directory runs only through `agent_audit_kit/_safe_git.py`: reads turn off
-  fsmonitor, hooks, filters, external diff and textconv drivers and submodule status; `--auto-pr`'s
+- Git in the scanned directory runs only through `agent_audit_kit/_safe_git.py`: reads fetch
+  nothing and turn off fsmonitor, hooks, filters, external diff and textconv drivers and submodule status; `--auto-pr`'s
   checkout, add, commit and push keep the repository's filters and hooks
   ([why](../decisions/2026-12-18-auto-pr-writes-keep-repository-filters-and-hooks.md)).
+- A new command that writes a file a user names calls `_output_file.write_output` (or
+  `commands/_common.write_report`) and passes the project it read, never `Path.write_text`: inside the
+  project or the current directory only a regular file or a new one is written.
 - A program AAK starts by name (git, gh, a `--live` server's command) starts from the absolute path
   `agent_audit_kit/_programs.find_program` finds in PATH's absolute entries, never from its bare
   name; taskkill starts from the Windows system folder. `tests/test_programs.py` fails on a

@@ -25,8 +25,8 @@ def _git_paths(args: list[str], cwd: Path) -> set[str] | None:
     record it rather than as a C-style escaped string that matches nothing.
 
     The scanned repository chooses no program for git to run: its
-    ``core.fsmonitor`` command, filter drivers, external diff and textconv
-    are all turned off (``_safe_git``). A planted fsmonitor or clean filter
+    ``core.fsmonitor`` command, hooks, filter drivers, external diff and
+    textconv are all turned off (``_safe_git``). A planted fsmonitor or clean filter
     ran under ``aak scan --diff`` before.
     """
     try:
@@ -38,7 +38,7 @@ def _git_paths(args: list[str], cwd: Path) -> set[str] | None:
             text=True,
             timeout=_GIT_TIMEOUT_SECONDS,
         )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
+    except (OSError, subprocess.SubprocessError):
         return None
     if proc.returncode != 0:
         return None

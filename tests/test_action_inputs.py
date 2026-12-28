@@ -353,6 +353,19 @@ def test_no_badge_is_written_by_default(tmp_path: Path) -> None:
 
 
 @needs_bash
+def test_a_linked_badge_directory_deletes_nothing_outside(tmp_path: Path) -> None:
+    """The badge step removes an old badge first; `badges -> ../outside` in the checkout
+    must not make that a file outside it."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "badge.json").write_text("kept", encoding="utf-8")
+    (tmp_path / "ws").mkdir()
+    (tmp_path / "ws" / "badges").symlink_to(outside, target_is_directory=True)
+    _run(tmp_path, score_exit=2, badge_json="badges/badge.json")
+    assert (outside / "badge.json").read_text(encoding="utf-8") == "kept"
+
+
+@needs_bash
 def test_badge_json_scores_the_scanned_path_after_the_scan(tmp_path: Path) -> None:
     proc, _, workspace = _run(tmp_path, exit_code=1, path="server", badge_json=".aak/badge.json")
 

@@ -402,20 +402,19 @@ def test_pipelock_import_writes_the_default_target_as_before(
     assert (project / ".agent-audit-kit.yml").read_bytes() == _AS_WRITTEN
 
 
-def test_pipelock_import_writes_a_named_output_where_the_user_says(
+def test_pipelock_import_refuses_a_link_under_a_named_output(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`-o` names the path on the command line, like `scan -o`, so it is written where
-    it leads, a link included; only the default target, which the current directory's
-    contents decide, goes through the project checks."""
+    """`-o` names the path, like `scan -o`, and what the current directory holds under
+    that name is not the user's word, so a link there is refused too."""
     project, outside = _projects(tmp_path)
     (project / "out.yml").symlink_to(outside / "chosen.yml")
     monkeypatch.chdir(project)
 
     result = CliRunner().invoke(cli, ["pipelock", "import", str(_POLICY), "-o", "out.yml"])
 
-    assert (result.exit_code, result.output) == (0, "wrote out.yml\n")
-    assert (outside / "chosen.yml").read_bytes() == _AS_WRITTEN
+    assert (result.exit_code, result.output) == (2, "Error: cannot write out.yml: out.yml is a symlink\n")
+    assert not (outside / "chosen.yml").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -492,14 +491,15 @@ def test_report_writes_the_default_text_fallback_byte_for_byte(
     assert written == (named_project / "named.txt").read_bytes()
 
 
-def test_report_writes_a_named_output_where_the_user_says(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`-o` names the path, and its text fallback goes beside it, a link included, as
-    before; only the default name, which the current directory decides, is checked."""
+def test_report_refuses_a_link_under_a_named_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`-o` names the path, and its text fallback goes beside it; a link under either
+    name in the current directory is refused, as under the default name."""
     _without_reportlab(monkeypatch)
     project, outside = _projects(tmp_path)
     (project / "named.txt").symlink_to(outside / "chosen.txt")
 
     result = _report(project, monkeypatch, "-o", "named.pdf")
 
-    assert result.exit_code == 0, result.output
-    assert (outside / "chosen.txt").read_bytes().startswith(b"agent-audit-kit compliance report")
+    assert result.exit_code == 2, result.output
+    assert "named.txt is a symlink" in result.output
+    assert not (outside / "chosen.txt").exists()

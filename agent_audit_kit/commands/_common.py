@@ -10,9 +10,12 @@ modules to register them — see ``agent_audit_kit.commands.__init__``.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
+
+import click
 
 from agent_audit_kit.commands._config_keys import (
     CONFIG_KEYS,
@@ -44,12 +47,25 @@ __all__ = [
     "FAIL_ON_CHOICES",
     "SARIF_SUPPRESSED_CHOICES",
     "SEVERITY_MAP",
+    "write_report",
 ]
 
 # Exit codes
 EXIT_PASS = 0
 EXIT_FINDINGS = 1
 EXIT_ERROR = 2
+
+
+def write_report(path: str | Path, data: str | bytes, project_root: Path | None) -> None:
+    """Write a command's output file (`_output_file.write_output`), or say why it could
+    not be written and exit 2."""
+    from agent_audit_kit._output_file import write_output
+
+    try:
+        write_output(Path(path), data, project_root)
+    except OSError as exc:
+        click.echo(f"Error: cannot write {path}: {exc.strerror or exc}", err=True)
+        sys.exit(EXIT_ERROR)
 
 
 def _to_list(value: str | list[str] | None) -> list[str] | None:

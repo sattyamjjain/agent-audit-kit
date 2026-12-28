@@ -16,14 +16,15 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from agent_audit_kit._output_file import write_output
 from agent_audit_kit.live.options import LiveOptions
 from agent_audit_kit.live.run import LiveReport, run_live
 from agent_audit_kit.pinning import LiveComparison, verify_live_pins
 
 
-def write_snapshot(report: LiveReport, path: str) -> None:
-    """Write the `live-v1` snapshot to `path` (named on the command line, written as given)."""
-    Path(path).write_text(json.dumps(report.snapshot(), indent=2, default=str) + "\n", encoding="utf-8")
+def write_snapshot(report: LiveReport, path: str, project_root: Path) -> None:
+    """Write the `live-v1` snapshot to `path` (`_output_file.write_output`)."""
+    write_output(Path(path), json.dumps(report.snapshot(), indent=2, default=str) + "\n", project_root)
 
 
 def _run(project_root: Path, options: LiveOptions, echo: Callable[[str], None]) -> LiveReport:
@@ -31,7 +32,7 @@ def _run(project_root: Path, options: LiveOptions, echo: Callable[[str], None]) 
     for line in report.stderr_lines(options.verbose):
         echo(line)
     if options.out:
-        write_snapshot(report, options.out)
+        write_snapshot(report, options.out, project_root)
     return report
 
 

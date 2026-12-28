@@ -66,7 +66,7 @@ temporary directory with a minimal environment, to list its tools; see
 
 | Command | Writes |
 |---|---|
-| `aak scan` | The report to standard output, or to the file `-o` names. `--ci` writes `agent-audit-results.sarif` in the working directory. Inside GitHub Actions it appends a findings table to `$GITHUB_STEP_SUMMARY` (`--no-step-summary` stops that). `--pr-summary-out FILE` and `--create-baseline FILE` write those files |
+| `aak scan` | The report to standard output, or to the file `-o` names. `--ci` writes `agent-audit-results.sarif` in the working directory. Inside GitHub Actions it appends a findings table to `$GITHUB_STEP_SUMMARY` (`--no-step-summary` stops that). `--pr-summary-out FILE` and `--create-baseline FILE` write those files. Inside the working directory or the scanned project, a link under any of these names, or a linked directory that leads outside, is refused (exit 2) |
 | `aak update` | `vuln_db.json`, `malicious_releases.json` and `advisories.json` under `~/.agent-audit-kit/`, and `registry-repo-cache.json` there when it asked npm and PyPI about a repository (`--registry-lookups`) |
 | `aak pin` | `.agent-audit-kit/tool-pins.json` in the project |
 | `aak fix`, `aak suggest --apply-trivial` | The fixed files and `.agent-audit-kit/fix-log.json`, inside the project only: `_write_inside_project` in `agent_audit_kit/fix.py` refuses a symlink, a FIFO or a path outside the project. `--dry-run` writes nothing |

@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import IO, Callable, Iterable
 
+from agent_audit_kit._output_file import write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.frameworks import FRAMEWORKS, group_findings, scope_line
@@ -106,13 +107,15 @@ def _not_evidenced_text(framework: str) -> list[str]:
     return lines + [""]
 
 
-def emit_pdf(result: ScanResult, framework: str, output_path: Path) -> tuple[bool, str]:
+def emit_pdf(result: ScanResult, framework: str, output_path: Path, project_root: Path) -> tuple[bool, str]:
     """Write a PDF report. Returns (ok, message)."""
-    if not _build_pdf(result, framework, str(output_path)):
+    buffer = io.BytesIO()
+    if not _build_pdf(result, framework, buffer):
         # Fallback: write the text report with a .txt extension and inform caller.
         text_path = output_path.with_suffix(".txt")
-        text_path.write_text(_text_report(result, framework), encoding="utf-8")
+        write_output(text_path, _text_report(result, framework), project_root)
         return False, _fallback_message(text_path)
+    write_output(output_path, buffer.getvalue(), project_root)
     return True, f"wrote PDF report to {output_path}"
 
 

@@ -29,6 +29,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from agent_audit_kit._output_file import check_output, write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.models import ScanResult, Severity
 
@@ -125,10 +126,12 @@ def write_badge_files(
             result, badge, head_commit(project_root), now or dt.datetime.now(dt.timezone.utc)
         )
     )
-    badge_path.parent.mkdir(parents=True, exist_ok=True)
-    badge_path.write_bytes(badge)
     prov_path = provenance_path(badge_path)
-    prov_path.write_bytes(provenance)
+    for target in (badge_path, prov_path):  # before the directory is made, or either file written
+        check_output(target, project_root)
+    badge_path.parent.mkdir(parents=True, exist_ok=True)
+    write_output(badge_path, badge, project_root)
+    write_output(prov_path, provenance, project_root)
     return badge_path, prov_path
 
 

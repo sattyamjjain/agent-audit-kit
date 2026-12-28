@@ -3,7 +3,7 @@ date: 2026-12-27
 decided_by: Sattyam
 recorded_by: sattyamjjain
 area: releases
-status: accepted
+status: superseded-by 2026-12-28-0717-early-for-a-security-fix.md
 source: his "yes" on 27 Dec 2026 to the session's recommendation, asked under the 27 Dec work order, item 3
 ---
 0.7.17 waits for the planned cut on or after 5 January 2027. It is not cut out of band under

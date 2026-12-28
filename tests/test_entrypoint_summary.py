@@ -112,6 +112,34 @@ def test_every_python_call_in_the_bridge_runs_isolated() -> None:
     assert [line for line in calls if not re.search(r"\bpython3? -I\b", line)] == []
 
 
+@pytest.mark.parametrize("name", ["agent-audit-results.sarif", "agent-audit-pr-summary.md"])
+@pytest.mark.parametrize("linked", [True, False])
+def test_what_the_checkout_holds_under_a_report_name_goes_first(tmp_path: Path, name: str, linked: bool) -> None:
+    """A pull request can commit a link, or a summary of its own, under either name. The
+    stand-in scan fails before it writes, so whatever is left is the checkout's."""
+    repo, victim = tmp_path / "repo", tmp_path / "victim"
+    repo.mkdir()
+    victim.write_text("kept", encoding="utf-8")
+    if linked:
+        (repo / name).symlink_to(victim)
+    else:
+        (repo / name).write_text('{"runs": [{"results": [{"ruleId": "PLANTED"}]}]}', encoding="utf-8")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "agent-audit-kit").write_text("#!/usr/bin/env bash\nexit 2\n", encoding="utf-8")
+    (bin_dir / "agent-audit-kit").chmod(0o755)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GITHUB_")}
+    env.update(PATH=f"{bin_dir}{os.pathsep}{env.get('PATH', '')}", GITHUB_WORKSPACE=str(repo))
+    args = [".", "low", "high", "sarif", "true", "false", "", "", "", "", "", "false"]
+
+    proc = subprocess.run(["bash", str(ENTRYPOINT), *args], cwd=repo, env=env, capture_output=True, text=True)
+
+    assert proc.returncode == 2
+    assert "  Findings:  0\n" in proc.stdout
+    assert not os.path.lexists(repo / name)
+    assert victim.read_text(encoding="utf-8") == "kept"
+
+
 def test_a_module_in_the_working_directory_is_not_imported(tmp_path: Path) -> None:
     """A `json.py` at the top of the scanned repository is not what the counts import."""
     repo = tmp_path / "repo"
