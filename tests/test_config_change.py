@@ -45,7 +45,7 @@ def _repo(root: Path, files: dict[str, str]) -> Path:
 def _write(root: Path, files: dict[str, str]) -> None:
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text(text, encoding="utf-8")
+        (root / name).write_bytes(text.encode("utf-8"))  # exact bytes: Windows would write CRLF
 
 
 def _notices(root: Path, *args: str) -> list[dict[str, str]]:
@@ -136,6 +136,13 @@ def test_a_tighter_or_untouched_config_is_quiet(tmp_path: Path) -> None:
     _write(root, {"a.txt": "b\n"})
     assert _notices(root) == []
     _write(root, {CONFIG: "exclude-rules: []\n"})
+    assert _notices(root) == []
+
+
+@needs_git
+def test_a_change_of_line_endings_is_quiet(tmp_path: Path) -> None:
+    root = _repo(tmp_path, {CONFIG: "fail-on: high\nexclude-rules: [AAK-MCP-001]\n"})
+    _write(root, {CONFIG: "fail-on: high\r\nexclude-rules: [AAK-MCP-001]\r\n"})
     assert _notices(root) == []
 
 
