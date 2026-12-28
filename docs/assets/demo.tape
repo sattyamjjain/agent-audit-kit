@@ -1,5 +1,7 @@
 # The README demo. Re-record from the repository root after a release with
 #   vhs docs/assets/demo.tape
+# then write the still the README shows, its last frame:
+#   ffmpeg -y -sseof -0.3 -i docs/assets/demo.gif -frames:v 1 docs/assets/demo.png
 # It runs this checkout's code as `aak`, so the version it prints is the checkout's.
 
 Output docs/assets/demo.gif

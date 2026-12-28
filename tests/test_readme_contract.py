@@ -228,6 +228,11 @@ def test_every_raw_main_url_names_a_file_in_the_tree() -> None:
         assert (REPO / path).is_file(), f"README points at {path}, which does not exist"
 
 
+def test_no_animation_plays_by_itself() -> None:
+    """WCAG 2.2.2: the README shows a still, and the reader opens the animation."""
+    assert not re.findall(r"<img[^>]*\.gif", _text()) and not re.findall(r"!\[[^\]]*\]\([^)]*\.gif", _text())
+
+
 def test_demo_is_not_hosted_on_asciinema() -> None:
     assert "asciinema.org" not in _text()
 

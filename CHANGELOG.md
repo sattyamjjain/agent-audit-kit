@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The README shows a still of the terminal demo, which opens the animation. The animation used to play by itself with no way to pause it.
 - The documentation site no longer loads fonts from Google. It uses the reader's own system fonts.
 - The README and the footer of the documentation site say that AgentAuditKit is an independent project, not affiliated with Anthropic, OWASP, npm, GitHub or the MCP project.
 - `docs/cve-latency.md` shows the median over every measured CVE (4.0 days) beside the response median (1.0 days). It says that the response median covers only CVEs handled within 30 days and that both count to the merge to `main`, not to a release.

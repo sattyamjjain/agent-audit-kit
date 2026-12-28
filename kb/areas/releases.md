@@ -49,6 +49,9 @@ the rulings behind them, who made them, and the traps. Related pages:
 - Still Sattyam's: a minor release tag, moving a published tag, secrets and account setup, outside
   submissions in his name, and the About text, which changes only on his yes
   ([why](../decisions/2026-12-11-about-edits-on-owner-yes.md)).
+- Publishing to PyPI waits for his own approval on GitHub since 28 Dec: he is the required reviewer on
+  the `pypi` environment. A release run that pauses there is waiting for him, not failing. No session
+  approves it or changes that setting ([why](../decisions/2026-12-28-pypi-publish-needs-owner-approval.md)).
 - The `distribution` approval (Homebrew, Scoop, winget) is his on each release. On 12 Dec he told the
   session to approve it, but that does not carry over: ask in one line each time. When a newer patch
   supersedes a release before its store jobs run, reject the older run's `distribution` deployment
