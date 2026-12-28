@@ -31,6 +31,7 @@ from typing import Any, NamedTuple
 
 import click
 
+from agent_audit_kit._output_file import write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.commands import _policy_scan, _suppress
 from agent_audit_kit.commands._common import (
@@ -168,10 +169,10 @@ def evidence_create_cmd(path: str, output_file: str | None, config_path: str | N
     blob = evidence.manifest_bytes(manifest)
     signed = {evidence.SIGNATURE_NAME: _sign(blob)} if sign else {}
     data = evidence.pack({**members, evidence.MANIFEST_NAME: blob, **signed}, created)
-    _write(target, data, named=output_file is not None)
+    _write(target, data, project, named=output_file is not None)
     _report(target, data, manifest, signed=bool(signed))
     if predicate_file:
-        _write_predicate(Path(predicate_file), evidence.predicate(manifest, blob))
+        _write_predicate(Path(predicate_file), evidence.predicate(manifest, blob), project)
     _exit_incomplete(facts)
 
 
@@ -498,13 +499,14 @@ def _sign(blob: bytes) -> bytes:
         sys.exit(EXIT_ERROR)
 
 
-def _write(target: Path, data: bytes, *, named: bool) -> None:
-    """A named `--output` is written as given; the default goes through
-    `fix._write_inside_project`, which refuses a link, a FIFO or anything else
-    but a regular file under that name in the current directory."""
+def _write(target: Path, data: bytes, project: Path, *, named: bool) -> None:
+    """A named `--output` goes through `_output_file.write_output`, which checks it
+    inside the current directory and `project`; the default goes through
+    `fix._write_inside_project`, which refuses a link, a FIFO or anything else but a
+    regular file under that name in the current directory."""
     if named:
         try:
-            target.write_bytes(data)
+            write_output(target, data, project)
         except OSError as exc:
             click.echo(f"Cannot write {target}: {exc.strerror or exc}.", err=True)
             sys.exit(EXIT_ERROR)
@@ -527,11 +529,11 @@ def _report(target: Path, data: bytes, manifest: dict[str, Any], *, signed: bool
         click.echo(f"Signed with Sigstore: {evidence.SIGNATURE_NAME} inside the archive.")
 
 
-def _write_predicate(path: Path, doc: dict[str, Any]) -> None:
+def _write_predicate(path: Path, doc: dict[str, Any], project: Path) -> None:
     from agent_audit_kit import evidence
 
     try:
-        path.write_bytes(_json_member(doc))
+        write_output(path, _json_member(doc), project)
     except OSError as exc:
         click.echo(f"Cannot write the predicate {path}: {exc.strerror or exc}. The bundle was written.", err=True)
         sys.exit(EXIT_ERROR)

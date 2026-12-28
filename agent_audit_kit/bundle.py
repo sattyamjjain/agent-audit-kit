@@ -23,6 +23,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_audit_kit._output_file import write_output
 from agent_audit_kit.rules.builtin import RULES
 
 # Who signs a release: release.yml, keyless, on a `v*` tag push. The Fulcio
@@ -151,7 +152,7 @@ def bundle_sha256() -> str:
 def write_bundle(path: Path) -> str:
     """Write bundle to `path`. Returns the SHA-256 digest."""
     blob = bundle_bytes()
-    path.write_bytes(blob)
+    write_output(path, blob, None)
     return hashlib.sha256(blob).hexdigest()
 
 

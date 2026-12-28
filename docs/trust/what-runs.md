@@ -91,13 +91,14 @@ drops any of these fails it.
 <!-- runs-nothing:git:begin -->
 - It opens with `git -c core.fsmonitor=false` (no fsmonitor command) and `-c core.hooksPath=` the null device (`/dev/null`, `nul`), where no hook is found.
 - Then, for each filter driver git's configuration names, in name order: `-c filter.<driver>.clean=` `-c filter.<driver>.smudge=` `-c filter.<driver>.process=` `-c filter.<driver>.required=false`. A driver whose name holds `=` gets `--config-env=filter.<driver>.<key>=<variable>` instead (`AAK_SAFE_GIT_EMPTY` is empty; `AAK_SAFE_GIT_FALSE` holds `false`).
+- Then `-c hook.<name>.enabled=false` for each hook the configuration defines, the same way.
 - `git diff` is followed by `--no-ext-diff` `--no-textconv` `--ignore-submodules=dirty`.
 - `git log` is followed by `--no-ext-diff` `--no-textconv`.
 - `git show` is followed by `--no-ext-diff` `--no-textconv`.
 - `git status` is followed by `--ignore-submodules=dirty`.
 - Nothing after the subcommand may be `-c`, `--config-env`, `--ext-diff`, `--textconv`, `--ignore-submodules`, `--recurse-submodules`, `--exec-path`, `--git-dir`, `--work-tree`, `--upload-pack`, `--receive-pack`.
-- Its environment holds `GIT_OPTIONAL_LOCKS=0`, `AAK_SAFE_GIT_EMPTY=`, `AAK_SAFE_GIT_FALSE=false`.
-- Before each, the filter drivers are read with `git -c core.fsmonitor=false config --null --get-regexp ^filter\..+\.(clean|smudge|process|required)$`, which runs no program.
+- Its environment holds `GIT_OPTIONAL_LOCKS=0`, `AAK_SAFE_GIT_EMPTY=`, `AAK_SAFE_GIT_FALSE=false`, `GIT_NO_LAZY_FETCH=1`, and `GIT_ALLOW_PROTOCOL` set to a random value, so no transport matches.
+- Before each, the filter drivers and hooks are read with `git -c core.fsmonitor=false config --null --name-only --list`, which runs no program. If that read fails, the command is not run.
 <!-- runs-nothing:git:end -->
 
 ## Every command: what it starts and when it connects

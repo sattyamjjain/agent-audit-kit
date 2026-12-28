@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_audit_kit import autopr, evidence
-from agent_audit_kit._safe_git import filter_drivers, git_program, git_subcommand, safe_git_argv, safe_git_env
+from agent_audit_kit._safe_git import GitConfigUnread, config_programs, git_program, git_subcommand, safe_git_argv, safe_git_env
 from agent_audit_kit.diff import _changed_paths, filter_by_diff
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Category, Finding, ScanResult, Severity
@@ -228,7 +228,7 @@ def test_driver_name_holding_an_equals_sign_is_emptied(tmp_path: Path) -> None:
     markers.mkdir()
     repo = _repo(tmp_path / "repo", {".gitattributes": "*.txt filter=a=b\n", "f.txt": "same\n"})
     _git(repo, "config", "filter.a=b.clean", f"touch {markers}/clean; cat")
-    assert filter_drivers(repo) == ["a=b"]
+    assert config_programs(repo) == (["a=b"], [])
     _stale(repo / "f.txt")
     subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, check=False)
     assert _markers(markers) == ["clean"]
@@ -246,7 +246,7 @@ def test_driver_name_holding_a_dot_is_emptied_whole(tmp_path: Path) -> None:
     markers.mkdir()
     repo = _repo(tmp_path / "repo", {".gitattributes": "*.txt filter=v1.2\n", "f.txt": "same\n"})
     _git(repo, "config", "filter.v1.2.clean", f"touch {markers}/clean; cat")
-    assert filter_drivers(repo) == ["v1.2"]
+    assert config_programs(repo) == (["v1.2"], [])
     _stale(repo / "f.txt")
     assert _changed_paths(repo, "HEAD") == set()
     assert _markers(markers) == []
@@ -294,3 +294,127 @@ def test_git_subcommand_skips_the_options(tmp_path: Path) -> None:
     assert os.path.isabs(git)
     assert safe_git_argv(repo, "add", "-A", writes=True) == [git, "-c", "core.fsmonitor=false", "add", "-A"]
     assert safe_git_argv(repo, "status")[:5] == [git, "-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}"]
+
+
+@pytest.fixture
+def partial_clone(tmp_path: Path) -> tuple[Path, Path]:
+    """A repository that lacks its first commit's tree and names a promisor remote whose
+    transport is a planted program."""
+    repo = _repo(tmp_path / "repo", {"a.txt": "1\n"})
+    tree = _git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
+    (repo / "a.txt").write_text("2\n", encoding="utf-8")
+    _git(repo, "commit", "-qam", "second")
+    (repo / ".git" / "objects" / tree[:2] / tree[2:]).unlink()
+    markers = tmp_path / "markers"
+    markers.mkdir()
+    for key, value in (
+        ("core.repositoryformatversion", "1"), ("extensions.partialClone", "origin"),
+        ("remote.origin.url", "ssh://example.invalid/x"), ("remote.origin.promisor", "true"),
+        ("remote.origin.partialclonefilter", "tree:0"), ("core.sshCommand", f"touch {markers}/ssh; false"),
+    ):
+        _git(repo, "config", key, value)
+    return repo, markers
+
+
+def test_a_missing_object_is_not_fetched(partial_clone: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    repo, markers = partial_clone
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "ssh")
+    assert _changed_paths(repo, "HEAD~1") is None  # git cannot answer, so nothing is filtered out
+    evidence._git(repo, "status", "--porcelain")
+    assert _markers(markers) == []
+
+    subprocess.run(["git", "diff", "--name-only", "HEAD~1"], cwd=repo, capture_output=True)
+    assert _markers(markers) == ["ssh"]  # the control: plain git starts it
+
+
+@pytest.mark.parametrize("name", ["none", ""])
+def test_no_alias_can_stand_in_for_the_transport(partial_clone: tuple[Path, Path], name: str) -> None:
+    """git runs `git remote-<name>` for the URL `<name>::x`, which an alias can define, so
+    a fixed GIT_ALLOW_PROTOCOL is a name to plant. Without GIT_NO_LAZY_FETCH, as git
+    before 2.45 reads it."""
+    repo, markers = partial_clone
+    with (repo / ".git" / "config").open("a", encoding="utf-8") as config:
+        config.write(f'[remote "origin"]\n\tvcs = "{name}"\n[alias]\n\tremote-{name} = "!touch {markers}/alias; false"\n')
+    env = safe_git_env()
+    del env["GIT_NO_LAZY_FETCH"]
+    argv = safe_git_argv(repo, "diff", "--name-only", "HEAD~1")
+    subprocess.run(argv, cwd=repo, env=dict(env, GIT_ALLOW_PROTOCOL=name), capture_output=True)
+    if name:
+        assert _markers(markers) == ["alias"]  # the control: the fixed value AAK once used
+        (markers / "alias").unlink()
+    for marker in markers.iterdir():
+        marker.unlink()
+    assert subprocess.run(argv, cwd=repo, env=env, capture_output=True).returncode != 0
+    assert _markers(markers) == []
+
+
+#: What a hostile `.git/config` and `info/attributes` hold: a driver with an empty name, one
+#: whose name is not UTF-8, and a hook the configuration defines (git 2.54 and later).
+CONFIG_PROGRAMS = {
+    "empty driver": (b'[filter ""]\n\tclean = "touch @M; cat"\n', b"* filter=\n"),
+    "driver not UTF-8": (b'[filter "\xff"]\n\tclean = "touch @M; cat"\n', b"* filter=\xff\n"),
+    "hook": (b'[hook "x"]\n\tcommand = touch @M\n\tevent = post-index-change\n', b""),
+    "hook named a=b": (b'[hook "a=b"]\n\tcommand = touch @M\n\tevent = post-index-change\n', b""),
+    "hook with no name": (b'[hook ""]\n\tcommand = touch @M\n\tevent = post-index-change\n', b""),
+}
+
+
+@pytest.mark.parametrize("case", sorted(CONFIG_PROGRAMS))
+def test_no_name_in_the_configuration_escapes(case: str, tmp_path: Path) -> None:
+    config, attributes = CONFIG_PROGRAMS[case]
+    repo = _repo(tmp_path / "repo", {"f.txt": "same\n"})
+    markers = tmp_path / "markers"
+    markers.mkdir()
+    with (repo / ".git" / "config").open("ab") as handle:
+        handle.write(config.replace(b"@M", os.fsencode(markers / "ran")))
+    (repo / ".git" / "info").mkdir(exist_ok=True)
+    (repo / ".git" / "info" / "attributes").write_bytes(attributes)
+
+    _stale(repo / "f.txt")
+    subprocess.run(["git", "diff", "--name-only", "HEAD"], cwd=repo, capture_output=True)
+    live = _markers(markers) == ["ran"]
+    if live:
+        (markers / "ran").unlink()
+    _stale(repo / "f.txt")
+    _changed_paths(repo, "HEAD")
+    _stale(repo / "f.txt")
+    evidence.git_state(repo)
+    assert _markers(markers) == []
+    if not live:
+        pytest.skip("this git does not run it")
+
+
+def test_an_unreadable_configuration_stops_the_read(tmp_path: Path) -> None:
+    """Without the names, the filters would stay on."""
+    repo = _repo(tmp_path / "repo", {"f.txt": "same\n"})
+    with (repo / ".git" / "config").open("a", encoding="utf-8") as config:
+        config.write("[broken\n")
+    with pytest.raises(GitConfigUnread):
+        safe_git_argv(repo, "status")
+    assert _changed_paths(repo, "HEAD") is None
+    assert evidence.git_state(repo) is None
+    with pytest.raises(autopr.AutoPrError, match="could not be read"):
+        autopr._run(["git", "status"], repo)
+
+
+@pytest.mark.parametrize("kept", ["GIT_NO_LAZY_FETCH", "GIT_ALLOW_PROTOCOL"])
+def test_each_variable_stops_the_fetch_alone(
+    partial_clone: tuple[Path, Path], kept: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A git before 2.45 reads only GIT_ALLOW_PROTOCOL."""
+    repo, markers = partial_clone
+    env = safe_git_env()
+    for name in {"GIT_NO_LAZY_FETCH", "GIT_ALLOW_PROTOCOL"} - {kept}:
+        del env[name]
+    if kept == "GIT_NO_LAZY_FETCH":
+        env["GIT_ALLOW_PROTOCOL"] = "ssh"
+        if subprocess.run(["git", "--no-lazy-fetch", "version"], capture_output=True).returncode:
+            pytest.skip("git before 2.45")
+    run = subprocess.run(safe_git_argv(repo, "diff", "--name-only", "HEAD~1"), cwd=repo, env=env, capture_output=True)
+    assert run.returncode != 0 and _markers(markers) == []
+
+
+def test_a_write_keeps_its_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "ssh")
+    assert safe_git_env(writes=True)["GIT_ALLOW_PROTOCOL"] == "ssh"
+    assert "GIT_NO_LAZY_FETCH" not in safe_git_env(writes=True)

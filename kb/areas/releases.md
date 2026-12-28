@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 ---
 # Releases
 
@@ -17,12 +17,13 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (27 Dec 2026)
+## Where things stand (28 Dec 2026)
 
-- 0.7.17 is held for the planned cut on or after 5 Jan 2027, on Sattyam's word of 27 Dec, though
-  CVE-2026-19202 (`toolbox-core`, CRITICAL) would allow an out-of-band one. The 1,800-second scan time
-  limit, a new default, ships in that patch
-  ([why](../decisions/2026-12-27-hold-0717-time-limit-in-a-patch.md)).
+- 0.7.17 went out on 28 Dec out of band, on Sattyam's yes, under the security-fix case (below). It
+  carries everything that was waiting for the January cut, the 1,800-second scan time limit included
+  ([why](../decisions/2026-12-28-0717-early-for-a-security-fix.md)).
+- A security fix, its version cut and its tag go out in one pull request on one day. Public text
+  states the behaviour that changed; the advisory describes the issue, and publishing it is Sattyam's.
 - 0.7.16 went out on 23 Dec out of band, on Sattyam's yes, under the KEV-or-CRITICAL and broken-scan
   cases (below), for #1592: 28 malicious npm lookalikes of the MCP package names that only the bundled
   list reports at CRITICAL, and false CRITICAL findings that failed `aak scan` on the current repomix

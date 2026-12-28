@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-28 (b, unreleased): 11 records the watcher has not filed, 11 left to the advisory feed
+## 2026-12-28 (v0.7.17, b): 11 records the watcher has not filed, 11 left to the advisory feed
 
 Vibe Kanban and Jupyter MCP Server publish advisories on their own repositories. The ten below have no
 CVE id, and OSV carried none of them on 2026-12-28. The feed now reads both repositories through reviewed
@@ -74,7 +74,7 @@ return it. AAK-KNOWN-VULN-001 reports 0.14.0 at HIGH and not 0.14.1, measured.
 | GHSA-26gq-g6jf-8hvv | n/a (low) | `jupyter-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 names it below 2.2.3, in the same finding, measured. | not filed |
 | CVE-2026-160625 | 8.7 (4.0) | `aegra-cli` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.14.1, from NVD's record; not on 0.14.1, measured. | not filed |
 
-## 2026-12-28 (unreleased): 8 records, 7 filed as #1701 to #1707, 6 new pins, 2 out of scope
+## 2026-12-28 (v0.7.17): 8 records, 7 filed as #1701 to #1707, 6 new pins, 2 out of scope
 
 The watcher filed two records of 27 December and five of 28 December, and a dry run with its caps
 lifted on 28 December found one more, VoiceMode's. NVD's records, read from NVD's API between 10:45
@@ -147,7 +147,7 @@ another project's. A reader for a vault's plugin manifests would reopen it.
 | CVE-2026-160652 | 6.3 | `drawio-mcp-server` (npm) | **New pin** `AAK-MCP-DRAWIO-CVE-2026-160652-001` (MEDIUM): below 2.6.0. | #1707 |
 | CVE-2026-160699 | 4.2 | `voice-mode` (PyPI) | **New pin** `AAK-MCP-VOICEMODE-CVE-2026-160699-001` (MEDIUM): from 2.16.0 below 9.2.0. | not filed |
 
-## 2026-12-27 (unreleased): 4 records, filed as #1683 to #1686, 3 left to the advisory feed, 1 out of scope
+## 2026-12-27 (v0.7.17): 4 records, filed as #1683 to #1686, 3 left to the advisory feed, 1 out of scope
 
 The watcher filed zereight/gitlab-mcp's three advisories of 26 December at 21:50 UTC that day, and
 EMCP Tools' record, published 28 minutes later, on its next run on 27 December. The advisories, as
@@ -188,7 +188,7 @@ headers would reopen it.
 | GHSA-xrcw-3r8w-r7x9 | 3.3 | `@zereight/mcp-gitlab` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 names it from 2.1.69 up to 3.5.2, in one finding with the two above, at MEDIUM; not on 3.5.3, measured. | #1685 |
 | CVE-2026-160407 | 5.4 | EMCP Tools and EMCP Lite (WordPress plugins) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected before 3.23.5 and 1.0.20. | #1686 |
 
-## 2026-12-26 (i, unreleased): 3 records the watcher has not filed, 3 left to the advisory feed
+## 2026-12-26 (v0.7.17, i): 3 records the watcher has not filed, 3 left to the advisory feed
 
 Three records the batches below left open: Lokka's, which the (h) section's batch PR left out, as
 the bundled feed did not carry `@merill/lokka`, and two of Open WebUI's, which the feed carries and
@@ -242,7 +242,7 @@ range lists, and on no fix, measured on `open-webui` 0.4.8, 0.5.0, 0.8.0, 0.8.12
 | CVE-2026-88002 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.5.0 below 0.11.1, from GitHub's advisory (GHSA-jqhh-cjmq-vmv6) through OSV; not on 0.11.1, measured. | not filed |
 | CVE-2026-88005 | 6.5 | `open-webui` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.8.0 below 0.9.0, from GitHub's advisory (GHSA-4qg5-cxx4-g927) through OSV; not on 0.9.0, measured. | not filed |
 
-## 2026-12-26 (h, unreleased): 119 records the watcher has not filed, 115 left to the advisory feed, 4 out of scope
+## 2026-12-26 (v0.7.17, h): 119 records the watcher has not filed, 115 left to the advisory feed, 4 out of scope
 
 The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
 (197feff4f), printed 483 records that no section names. The (d), (f) and (g) sections answered 347
@@ -516,7 +516,7 @@ earlier record of MCP Server for WordPress.
 | GHSA-qvjc-pw7p-hvg5 | n/a | `fastmcp` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 3.4.8 and from 4.0.0 below 4.0.11, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp row; not on 3.4.8 or 4.0.11, measured. | not filed |
 | GHSA-vcc9-3xgm-p9v4 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2.0.0 to 2.11.0, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; not on 2.12.0, the next release, measured. | not filed |
 
-## 2026-12-26 (g, unreleased): 120 records the watcher has not filed, 120 left to the advisory feed
+## 2026-12-26 (v0.7.17, g): 120 records the watcher has not filed, 120 left to the advisory feed
 
 The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
 (197feff4f), printed 483 records that no section names. The (d) and (f) sections answered n8n's,
@@ -738,7 +738,7 @@ and 2.0.0, `langgraph-api` 0.0.1, 0.10.0rc3 and 0.10.0, `dbgpt-app` 0.8.0rc1, 0.
 | CVE-2026-108600 | 4.7 | `@open-multi-agent/core` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.5.0 to 1.21.2, from NVD's entry; not on 1.21.3, the next release, measured. | not filed |
 | CVE-2026-12763 | 4.2 | `langflow` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.0.0 to 1.11.5, from NVD's entry, which a reviewed row maps; not on 1.11.6, the next release, measured. | not filed |
 
-## 2026-12-26 (f, unreleased): 115 records the watcher has not filed, 115 left to the advisory feed
+## 2026-12-26 (v0.7.17, f): 115 records the watcher has not filed, 115 left to the advisory feed
 
 The dry runs of the watcher that the (d) section below describes, over 119 days on `main`
 (197feff4f), printed 483 records that no section names. That section answered n8n's and
@@ -946,7 +946,7 @@ reports each.
 | CVE-2026-100542 | 3.1 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW from 2026.5.28 below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
 | CVE-2026-100539 | 2.6 | `openclaw` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2026.8.1, from NVD's entry; not on 2026.8.1, measured. | not filed |
 
-## 2026-12-26 (e, unreleased): 3 records, 2 filed as #1673 and #1674, 1 the watcher has not filed, 1 pinned by a new rule, 2 left to the advisory feed, 1 new rule
+## 2026-12-26 (v0.7.17, e): 3 records, 2 filed as #1673 and #1674, 1 the watcher has not filed, 1 pinned by a new rule, 2 left to the advisory feed, 1 new rule
 
 The watcher filed the MCP Inspector's two advisories of 26 December at 13:03 UTC that day. The third
 record is of 22 September, past the watcher's 7-day window: a dry run over 119 days printed it, and
@@ -994,7 +994,7 @@ does not read. No pin: the feed reports both.
 | GHSA-xxr8-v7rm-cqp9 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` at MEDIUM, the advisory's label, up to 1.0.9 and from 2.0.0 to 2.20.0; not on 1.0.10 or 2.21.0, measured. | #1674 |
 | GHSA-2qr3-gwqx-23xc | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` names it up to 1.0.9 and from 2.0.0 to 2.20.0, in one finding with the advisory above, at MEDIUM; not on 1.0.10 or 2.21.0, measured. | #1673 |
 
-## 2026-12-26 (d, unreleased): 112 records the watcher has not filed, 112 left to the advisory feed
+## 2026-12-26 (v0.7.17, d): 112 records the watcher has not filed, 112 left to the advisory feed
 
 Dry runs of the watcher on `main` (197feff4f) from 10:56 to 11:10 and from 11:10 to 11:25 UTC on
 2026-12-26, its caps lifted, a fresh scratch state file each and the issue tracker read, printed the
@@ -1174,7 +1174,7 @@ pin: the feed reports each.
 | CVE-2026-86995 | 4.3 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.123.76, from 2.0.0 below 2.37.7 and from 2.38.0 below 2.38.2, from GitHub's advisory (GHSA-qgpw-8g46-w95v) through OSV; not on 1.123.76, 2.37.7 or 2.38.2, measured. | not filed |
 | CVE-2026-103260 | 4.0 | `n8n` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 2.39.6 and from 2.40.0 below 2.40.1, from NVD's entry; not on 2.39.6 or 2.40.1, measured. | not filed |
 
-## 2026-12-26 (c, unreleased): 61 records the watcher has not filed, 59 left to the advisory feed, 2 out of scope
+## 2026-12-26 (v0.7.17, c): 61 records the watcher has not filed, 59 left to the advisory feed, 2 out of scope
 
 The section below counts 66 records from 22 to 60 days back that no section names. Dry runs of the
 watcher on `main` (6863c4c7a) at 09:26, 09:42 and 09:51 UTC on 2026-12-26, its caps lifted, a fresh
@@ -1371,7 +1371,7 @@ Dec section does for MCP Server for WordPress, a plugin too.
 | GHSA-pp85-586h-2m95 | n/a | `@modelcontextprotocol/inspector` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `@modelcontextprotocol/inspector` 2.14.0 alone at LOW, the advisory's label, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/inspector row; 2.15.0 no longer, measured. No pin. | not filed |
 | GHSA-cvvj-vqcj-pr6v | n/a | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `fastmcp` from 2.11.0 and `fastmcp-slim` from 3.3.0b1, below 3.4.12, and both from 4.0.0a1 below 4.2.1 at MEDIUM, the advisory's label, from the repository's advisory, which the bundled feed carries through the PrefectHQ/fastmcp rows; 3.4.12 and 4.2.1 no longer, measured. No pin. | not filed |
 
-## 2026-12-26 (b, unreleased): 40 records the watcher has not filed, 40 left to the advisory feed
+## 2026-12-26 (v0.7.17, b): 40 records the watcher has not filed, 40 left to the advisory feed
 
 The section below answers 15 records of the 26 Dec order and leaves the rest of what the watcher's
 dry runs printed beyond its 7-day window to the batch PR. On the order's follow-up, this section
@@ -1476,7 +1476,7 @@ releases its range lists and on no fix, measured on `fastmcp` 2.2.0, 2.12.0, 2.1
 | GHSA-9mfh-3wgg-p688 | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release below 2026.12.5 at LOW from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
 | GHSA-p8rj-2xm4-cpcj | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports from 2026.11.4 below 2026.12.5 at LOW from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.5 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
 
-## 2026-12-26 (unreleased): 15 records, 4 filed as #1615 to #1617 and #1652, 11 the watcher has not filed, 2 pinned by new rules, 11 left to the advisory feed, 1 not reported, 1 out of scope, 6 new rules
+## 2026-12-26 (v0.7.17): 15 records, 4 filed as #1615 to #1617 and #1652, 11 the watcher has not filed, 2 pinned by new rules, 11 left to the advisory feed, 1 not reported, 1 out of scope, 6 new rules
 
 The 26 Dec order names the four open `cve-response` issues, #1615 to #1617 and #1652, the five n8n
 CVE ids the bundled advisory feed carries and no section named, CVE-2026-130166, CVE-2026-130167,
@@ -1640,7 +1640,7 @@ December records are on tags GHCR still serves.
 | GHSA-3gj2-h35g-8228 | 5.3 (4.0) | `n8n` (npm) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports `n8n` below 2.49.7 and from 2.50.0 below 2.50.2 at MEDIUM from the repository's advisory, which the bundled feed carries through the n8n-io/n8n row, read one range per release line; 2.49.7 and 2.50.2 no longer, measured. No pin: off the MCP path. | not filed |
 | GHSA-wmqp-mjqx-wrvr | n/a | `mcp-server-git` (PyPI) | **Advisory feed**: `AAK-KNOWN-VULN-001` reports every release up to 2026.12.18 at HIGH, the advisory's label, from the repository's advisory, which the bundled feed carries through the modelcontextprotocol/servers row; 2026.12.25 no longer, measured. No pin: the mcp-server-git pin's floor, 2026.10.28, is another flaw's. | not filed |
 
-## 2026-12-24 (unreleased): 38 records, 10 filed as #1601 to #1610, 28 the watcher has not filed, 26 left to the advisory feed, 5 joining a rule, 7 not reported
+## 2026-12-24 (v0.7.17): 38 records, 10 filed as #1601 to #1610, 28 the watcher has not filed, 26 left to the advisory feed, 5 joining a rule, 7 not reported
 
 The 24 Dec order names the five records the watcher filed on 2026-12-23 as #1601 to #1605, the 17
 its cap held back at 22:57 UTC that day, Google Agent Mesh's CVE-2026-158228, CVE-2026-158229 and

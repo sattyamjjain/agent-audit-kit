@@ -100,7 +100,8 @@ def test_git_missing_from_path_reads_as_git_missing(tmp_path: Path, monkeypatch)
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     with pytest.raises(FileNotFoundError):
         _safe_git.safe_git_argv(tmp_path, "status")
-    assert _safe_git.filter_drivers(tmp_path) == []
+    with pytest.raises(FileNotFoundError):
+        _safe_git.config_programs(tmp_path)
     assert diff._changed_paths(tmp_path, "HEAD") is None
 
 

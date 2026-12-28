@@ -202,13 +202,21 @@ GIT_SUBCOMMAND_OPTIONS: dict[str, tuple[str, ...]] = {
 #: The environment of every git call: these variables, with these values.
 GIT_ENV: tuple[tuple[str, str], ...] = (
     ("GIT_OPTIONAL_LOCKS", "0"), ("AAK_SAFE_GIT_EMPTY", ""), ("AAK_SAFE_GIT_FALSE", "false"),
+    ("GIT_NO_LAZY_FETCH", "1"),
 )
 
-#: The read that names the filter drivers, before each command line above. It runs
+#: One more variable, whose value is random in each process and this pattern: the one
+#: transport git may use, a name no repository can define a helper for.
+GIT_NO_PROTOCOL: tuple[str, str] = ("GIT_ALLOW_PROTOCOL", r"[0-9a-f]{32}")
+
+#: For each hook git's configuration defines (git 2.54 and later run them), in name
+#: order, after the filter settings: this key of `hook.<name>` set to this value.
+GIT_HOOK_SETTING: tuple[str, str] = ("enabled", "false")
+
+#: The read that names the filter drivers and hooks, before each command line above. It runs
 #: no program: `git config` reads files.
-GIT_FILTER_READ: tuple[str, ...] = (
-    "git", "-c", "core.fsmonitor=false", "config", "--null", "--get-regexp",
-    r"^filter\..+\.(clean|smudge|process|required)$",
+GIT_CONFIG_READ: tuple[str, ...] = (
+    "git", "-c", "core.fsmonitor=false", "config", "--null", "--name-only", "--list",
 )
 
 #: Options that would turn back on what the lines above turn off. None may follow
@@ -318,14 +326,17 @@ def null_device(os_name: str) -> str:
     return NULL_DEVICE[os_name]
 
 
-def git_prefix(drivers: list[str] | tuple[str, ...], os_name: str) -> list[str]:
-    """The options before the subcommand, for a repository whose configuration names `drivers`."""
+def git_prefix(
+    drivers: list[str] | tuple[str, ...], hooks: list[str] | tuple[str, ...], os_name: str,
+) -> list[str]:
+    """The options before the subcommand, for a repository whose configuration names
+    `drivers` and `hooks`."""
     argv = [*GIT_LEAD, "-c", f"core.hooksPath={null_device(os_name)}"]
     variables = dict(GIT_CONFIG_ENV)
-    for driver in sorted(drivers):
-        for key, value in GIT_FILTER_SETTINGS:
-            name = f"filter.{driver}.{key}"
-            argv += ["-c", f"{name}={value}"] if "=" not in name else [f"--config-env={name}={variables[value]}"]
+    settings = [(f"filter.{driver}.{key}", value) for driver in sorted(drivers) for key, value in GIT_FILTER_SETTINGS]
+    settings += [(f"hook.{hook}.{GIT_HOOK_SETTING[0]}", GIT_HOOK_SETTING[1]) for hook in sorted(hooks)]
+    for name, value in settings:
+        argv += ["-c", f"{name}={value}"] if "=" not in name else [f"--config-env={name}={variables[value]}"]
     return argv
 
 
@@ -368,13 +379,15 @@ def render_git() -> str:
         f"device ({', '.join(f'`{dev}`' for dev in NULL_DEVICE.values())}), where no hook is found.",
         f"- Then, for each filter driver git's configuration names, in name order: {settings}. A driver whose "
         f"name holds `=` gets `--config-env=filter.<driver>.<key>=<variable>` instead ({forms}).",
+        f"- Then `-c hook.<name>.{'='.join(GIT_HOOK_SETTING)}` for each hook the configuration defines, the same way.",
     ]
     for sub, options in GIT_SUBCOMMAND_OPTIONS.items():
         lines.append(f"- `git {sub}` is followed by {' '.join(f'`{opt}`' for opt in options)}.")
     lines += [
         f"- Nothing after the subcommand may be {', '.join(f'`{opt}`' for opt in GIT_FORBIDDEN)}.",
-        f"- Its environment holds {variables}.",
-        f"- Before each, the filter drivers are read with `{' '.join(GIT_FILTER_READ)}`, which runs no program.",
+        f"- Its environment holds {variables}, and `{GIT_NO_PROTOCOL[0]}` set to a random value, so no transport matches.",
+        f"- Before each, the filter drivers and hooks are read with `{' '.join(GIT_CONFIG_READ)}`, which runs no "
+        "program. If that read fails, the command is not run.",
     ]
     return "\n".join(lines)
 

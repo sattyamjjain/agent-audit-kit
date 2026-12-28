@@ -25,6 +25,7 @@ from agent_audit_kit.commands._common import (
     _load_config,
     _max_feed_age,
     _to_list,
+    write_report,
 )
 
 __all__ = ["check_file_cmd", "configured_check", "reported_findings", "run_check"]
@@ -303,7 +304,7 @@ def run_check(
         sys.exit(EXIT_ERROR)
     output = _render(check, output_format, min_severity, max_findings)
     if output_file:
-        Path(output_file).write_text(output + "\n", encoding="utf-8")
+        write_report(output_file, output + "\n", check.root)
     else:
         click.echo(output)
     code = _exit_code(check, threshold)

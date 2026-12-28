@@ -128,7 +128,7 @@ def test_the_pin_and_the_feed_side_by_side(
 # ---- the ledger and the watcher -------------------------------------------------------------------
 
 
-_HEADING = re.compile(r"\n## 2026-12-28 \(b, (?:unreleased|v\d+\.\d+\.\d+)\): 11 records")
+_HEADING = re.compile(r"\n## 2026-12-28 \((?:b, unreleased|v\d+\.\d+\.\d+, b)\): 11 records")
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 
 

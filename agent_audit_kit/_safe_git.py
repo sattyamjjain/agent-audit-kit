@@ -7,20 +7,34 @@ scanned tree (`git status`, `git diff`, `git ls-files`) are the ones that run it
 `filter=<driver>` whose index entry looks stale; a diff driver's `command` and
 `textconv`, and `diff.external`, run on `git diff`; and `git diff` rewrites the index
 even under `GIT_OPTIONAL_LOCKS=0`, which runs the repository's `post-index-change` hook.
+git 2.54 and later also run a hook the configuration itself defines
+(`hook.<name>.command`), which `core.hooksPath` does not turn off.
 AAK-GIT-CONFIG-EXEC-001 reports the first four; this module keeps AAK's own git calls
 from running any of them.
 
 `safe_git_argv` builds `git -c core.fsmonitor=false -c core.hooksPath=<the null
 device>` (no hook is found there), then, for every filter driver
-git's configuration names (read with `git config --get-regexp`, which runs nothing),
+git's configuration names (read with `git config --list`, which runs nothing),
 `-c filter.<driver>.clean= -c filter.<driver>.smudge= -c filter.<driver>.process=
 -c filter.<driver>.required=false`: git skips a filter whose command is empty, and a
-required one it skipped is not an error once `required` is false. `git diff`, `log`
+required one it skipped is not an error once `required` is false. Each hook the
+configuration defines gets `-c hook.<name>.enabled=false`. The names are read as bytes,
+since a driver's name may be empty or not UTF-8, and a configuration that cannot be read
+raises `GitConfigUnread`, so no git command runs without knowing them. `git diff`, `log`
 and `show` get `--no-ext-diff --no-textconv`, and `diff` and `status`
 `--ignore-submodules=dirty`, so git does not start `git status` inside each submodule
 under that submodule's own configuration. A driver whose name holds `=`, which `-c`
 cannot spell, is set through `--config-env` from `SAFE_GIT_EMPTY` and `SAFE_GIT_FALSE`;
 git before 2.31 rejects that option, so the command fails rather than runs the filter.
+
+A partial clone names a promisor remote, and git fetches an object it lacks from that
+remote on any read, starting `core.sshCommand`, `remote.<name>.uploadpack` or a remote
+helper the repository's configuration names. `safe_git_env` gives every read an
+environment in which git fetches nothing: `GIT_NO_LAZY_FETCH=1`, and
+`GIT_ALLOW_PROTOCOL` naming no transport for a git too old to read it. Its value is
+random in each process: git runs `git remote-<name>` for a URL `<name>::...`, an alias the
+repository can define, so a fixed value would be a name to define. A read that
+needs a missing object then fails, and the caller reports git as unable to answer.
 
 `writes=True` keeps the filters and hooks for a command that writes the repository:
 `aak suggest --auto-pr` checks out, adds, commits and pushes in the user's own
@@ -35,6 +49,7 @@ entries (`_programs.find_program`), never the bare name.
 from __future__ import annotations
 
 import os
+import secrets
 import subprocess
 from pathlib import Path
 
@@ -44,11 +59,17 @@ from agent_audit_kit._programs import find_program
 SAFE_GIT_EMPTY = "AAK_SAFE_GIT_EMPTY"
 SAFE_GIT_FALSE = "AAK_SAFE_GIT_FALSE"
 _FROM_ENV = {"": SAFE_GIT_EMPTY, "false": SAFE_GIT_FALSE}
+#: No read fetches. git 2.45 and later read the first; every git with partial clones
+#: reads the second, a list of allowed transports: one name no repository can know.
+_NO_TRANSPORT = {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": secrets.token_hex(16)}
 _TIMEOUT_SECONDS = 30
 _FILTER_KEYS = ("clean", "smudge", "process")
 _NO_DRIVERS = frozenset({"diff", "log", "show"})
 _NO_SUBMODULES = frozenset({"diff", "status"})
-_FILTER_KEY_RE = r"^filter\..+\.(clean|smudge|process|required)$"
+
+
+class GitConfigUnread(subprocess.SubprocessError):
+    """git's configuration could not be read, so what it runs cannot be turned off."""
 
 
 def git_program() -> str:
@@ -64,31 +85,44 @@ def git_program() -> str:
     return program
 
 
-def safe_git_env() -> dict[str, str]:
+def safe_git_env(*, writes: bool = False) -> dict[str, str]:
     """The environment for a git call built by `safe_git_argv`: `--config-env`'s values,
-    and `GIT_OPTIONAL_LOCKS=0`, so a status refresh does not rewrite the index."""
-    return dict(os.environ, GIT_OPTIONAL_LOCKS="0", **{name: value for value, name in _FROM_ENV.items()})
+    `GIT_OPTIONAL_LOCKS=0`, so a status refresh does not rewrite the index, and, unless
+    the command `writes` (a push needs its transport), `_NO_TRANSPORT`."""
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", **{name: value for value, name in _FROM_ENV.items()})
+    return env if writes else dict(env, **_NO_TRANSPORT)
 
 
-def filter_drivers(cwd: Path) -> list[str]:
-    """Every filter driver git's configuration defines for the repository at `cwd`: the
-    system, global, repository and worktree files and what they include. Empty when git
-    is missing, fails, or `cwd` is in no repository."""
+def config_programs(cwd: Path) -> tuple[list[str], list[str]]:
+    """The filter drivers and the hooks git's configuration names for the repository at
+    `cwd`, each sorted: the system, global, repository and worktree files and what they
+    include. A name may be empty, and bytes that are not text come back as
+    `os.fsdecode` gives them, which `subprocess` turns into the same bytes.
+
+    Raises:
+        FileNotFoundError: git is not on PATH (`git_program`).
+        GitConfigUnread: git could not read its configuration, or a name in it cannot
+            be passed back to git (bytes that are not UTF-8, on Windows).
+    """
     try:
         proc = subprocess.run(
-            [git_program(), "-c", "core.fsmonitor=false", "config", "--null", "--get-regexp", _FILTER_KEY_RE],
-            cwd=str(cwd), env=safe_git_env(), capture_output=True, text=True, timeout=_TIMEOUT_SECONDS,
+            [git_program(), "-c", "core.fsmonitor=false", "config", "--null", "--name-only", "--list"],
+            cwd=str(cwd), env=safe_git_env(), capture_output=True, timeout=_TIMEOUT_SECONDS,
         )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    drivers: set[str] = set()
-    for item in proc.stdout.split("\0"):
-        key = item.partition("\n")[0]
-        # `filter.<driver>.<variable>`; the driver may itself hold dots.
-        driver = key[len("filter."):].rpartition(".")[0]
-        if key.startswith("filter.") and driver:
-            drivers.add(driver)
-    return sorted(drivers)
+        keys = os.fsdecode(proc.stdout).split("\0")
+    except (subprocess.SubprocessError, UnicodeDecodeError) as exc:
+        raise GitConfigUnread(f"git's configuration could not be read: {exc}") from exc
+    if proc.returncode != 0:
+        raise GitConfigUnread(f"git's configuration could not be read: `git config` exited {proc.returncode}")
+    named: dict[str, set[str]] = {"filter": set(), "hook": set()}
+    for key in keys:
+        # `filter.<driver>.<variable>`; the name may itself hold dots, or be empty.
+        # `hook.<variable>` names no hook.
+        section, dot, rest = key.partition(".")
+        name, last_dot, _variable = rest.rpartition(".")
+        if section in named and dot and last_dot:
+            named[section].add(name)
+    return sorted(named["filter"]), sorted(named["hook"])
 
 
 def _set(key: str, value: str) -> list[str]:
@@ -114,14 +148,18 @@ def safe_git_argv(cwd: Path, *args: str, writes: bool = False) -> list[str]:
 
     Raises:
         FileNotFoundError: git is not on PATH (`git_program`).
+        GitConfigUnread: a read, and git's configuration could not be read.
     """
     argv = [git_program(), "-c", "core.fsmonitor=false"]
     if not writes:
         argv += ["-c", f"core.hooksPath={os.devnull}"]
-        for driver in filter_drivers(cwd):
+        drivers, hooks = config_programs(cwd)
+        for driver in drivers:
             for key in _FILTER_KEYS:
                 argv += _set(f"filter.{driver}.{key}", "")
             argv += _set(f"filter.{driver}.required", "false")
+        for hook in hooks:
+            argv += _set(f"hook.{hook}.enabled", "false")
     if not args:
         return argv
     command, rest = args[0], list(args[1:])
