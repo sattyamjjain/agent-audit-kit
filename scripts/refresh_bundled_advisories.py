@@ -158,8 +158,9 @@ EXTRA_PACKAGES = (
 #: Found on 26 Dec 2026 in OSV's exports three ways: beside a package the lane admits in
 #: one advisory (Flowise's `flowise-components`), by an advisory text that speaks of MCP,
 #: agents or LLMs, and by a list of well-known names. Each had a live advisory the bundle
-#: left out. The stdio-to-SSE gateway `supergateway` and the Crush coding agent came from
-#: CVE records that only NVD publishes, which a rebuild at `--nvd-days 0` does not read.
+#: left out. The stdio-to-SSE gateway `supergateway`, the Crush coding agent and the agent
+#: server `aegra-cli` came from CVE records that only NVD publishes, which a rebuild at
+#: `--nvd-days 0` does not read.
 #: A general tool with an MCP or chat mode (coder, kubeshark, glances), a vector
 #: store or a machine-learning library (chromadb, milvus, ray, bentoml) stays out: `aak
 #: update` reads those, and `BUNDLED_ADVISORY_MAX_BYTES` bounds what the wheel carries.
@@ -176,7 +177,7 @@ AGENT_PACKAGES: dict[str, tuple[str, ...]] = {
         "open-webui", "openclaude", "openlore", "paperclipai", "supergateway", "taskflow-ai",
     ),
     "PyPI": (
-        "ag2", "agentos-taskweaver", "agixt", "agno", "aider-chat", "arize-phoenix", "autogen", "backpropagate",
+        "aegra-cli", "ag2", "agentos-taskweaver", "agixt", "agno", "aider-chat", "arize-phoenix", "autogen", "backpropagate",
         "banks", "boxlite", "browser-use", "cai-framework", "chainlit", "chuanhuchatgpt", "cognee", "composio",
         "composio-core", "composio-julep", "crawl4ai", "crewai-tools", "dbgpt", "decepticon", "decepticon-core",
         "decepticon-sdk", "dspy", "embedchain", "flexible-graphrag", "google-adk", "gpt-pilot", "gptcache",

@@ -20,6 +20,60 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-28 (b, unreleased): 11 records the watcher has not filed, 11 left to the advisory feed
+
+Vibe Kanban and Jupyter MCP Server publish advisories on their own repositories. The ten below have no
+CVE id, and OSV carried none of them on 2026-12-28. The feed now reads both repositories through reviewed
+rows of `agent_audit_kit/data/repo_advisory_sources.json`. It also admits `aegra-cli`, whose record only NVD
+publishes. The advisories, as GitHub's API returned them on 2026-12-28 and trimmed, are saved under
+tests/fixtures/repo_advisories, and NVD's record, unedited, under tests/fixtures/nvd_cna. Each claim is
+measured in tests/test_cve_batch_2026_12_28_feed.py, which also runs the watcher offline on these
+records: with this section it files none. This section adds no rule and moves no pin floor.
+
+### Vibe Kanban's six (not filed): left to the advisory feed
+
+**Five advisories of 2026-12-05 name `vibe-kanban` up to 0.1.47, all fixed in 0.1.48.** Three are
+critical, and each lets a web page or a crafted link reach the local API, which can run commands:
+GHSA-xjpw-fvhj-34hg (CVSS 3.1 9.6) through text the sign-in error page prints unescaped,
+GHSA-r5v8-r4wp-gwfc through the preview proxy, which will proxy the app itself, and GHSA-wqwj-87v4-mgm2
+through a preview route on the app's own origin. GHSA-x6h4-4gmc-prwv (8.3) runs a command through a
+workspace name in a macOS notification, and GHSA-4w59-4jrc-cmf3 (medium) through a repository's remote
+URL that git reads as an option. GHSA-rrhv-24wq-6q5j (8.5), of 2026-11-29, covers 0.1.20 to 0.1.46:
+requests through the relay reached two groups of routes with no signature. AAK-KNOWN-VULN-001 names the
+first five on 0.1.47 in one finding at CRITICAL, and none on 0.1.48, measured.
+
+### Jupyter MCP Server's four (not filed): left to the advisory feed
+
+**On 2.2.6, which clears both of the package's pins, two advisories still apply.** GHSA-7mw6-qj8c-mjw2
+(7.7; from 2.1.3 up to 2.2.6): the management routes trust any loopback caller, so behind a local proxy
+or tunnel every remote user passes. It names no fixed release. GHSA-wm9g-55r6-qgxx (medium; up to 2.2.6,
+fixed in 2.2.7): a notebook path that starts with a slash opens files outside the server's root. Below
+2.2.3, GHSA-ww23-6c43-m7qh (low) is an HTTP listener fixed at 0.0.0.0, and GHSA-26gq-g6jf-8hvv (low) a
+CORS policy that answers any origin with credentials. AAK-KNOWN-VULN-001 reports 2.2.6 at HIGH and
+names the first two, and is quiet on 2.2.7, measured. The pins keep their floors: these are other flaws.
+
+### CVE-2026-160625 (not filed): left to the advisory feed
+
+**`aegra-cli` before 0.14.1: `aegra dev` listened on every interface with no login.** It copied an
+example environment file that sets the host to 0.0.0.0 and authentication off, so anyone on the network
+could read and change the agent server's threads and start runs, through `/mcp` too. VulnCheck's record
+(CVSS 4.0 8.7; published 2026-12-28 at 00:19 UTC) names the PyPI package. The watcher's queries do not
+return it. AAK-KNOWN-VULN-001 reports 0.14.0 at HIGH and not 0.14.1, measured.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| GHSA-xjpw-fvhj-34hg | 9.6 | `vibe-kanban` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL up to 0.1.47, from the repository's advisory; not on 0.1.48, measured. | not filed |
+| GHSA-r5v8-r4wp-gwfc | n/a (critical) | `vibe-kanban` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL up to 0.1.47; not on 0.1.48, measured. | not filed |
+| GHSA-wqwj-87v4-mgm2 | n/a (critical) | `vibe-kanban` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at CRITICAL up to 0.1.47; not on 0.1.48, measured. | not filed |
+| GHSA-x6h4-4gmc-prwv | 8.3 | `vibe-kanban` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 names it up to 0.1.47, in one finding with the three above; not on 0.1.48, measured. | not filed |
+| GHSA-4w59-4jrc-cmf3 | n/a (medium) | `vibe-kanban` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 names it up to 0.1.47, in the same finding; not on 0.1.48, measured. | not filed |
+| GHSA-rrhv-24wq-6q5j | 8.5 | `vibe-kanban` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 names it from 0.1.20 up to 0.1.46, in the same finding; not on 0.1.47, measured. | not filed |
+| GHSA-7mw6-qj8c-mjw2 | 7.7 | `jupyter-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2.1.3 up to 2.2.6; not on 2.2.7, measured. | not filed |
+| GHSA-wm9g-55r6-qgxx | n/a (medium) | `jupyter-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 names it up to 2.2.6, in one finding with the one above; not on 2.2.7, measured. | not filed |
+| GHSA-ww23-6c43-m7qh | n/a (low) | `jupyter-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 names it below 2.2.3, in the same finding, measured. | not filed |
+| GHSA-26gq-g6jf-8hvv | n/a (low) | `jupyter-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 names it below 2.2.3, in the same finding, measured. | not filed |
+| CVE-2026-160625 | 8.7 (4.0) | `aegra-cli` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 0.14.1, from NVD's record; not on 0.14.1, measured. | not filed |
+
 ## 2026-12-28 (unreleased): 8 records, 7 filed as #1701 to #1707, 6 new pins, 2 out of scope
 
 The watcher filed two records of 27 December and five of 28 December, and a dry run with its caps
@@ -46,7 +100,8 @@ holds the same code; the record starts at 1.10.0, so 1.9.0 is a stated limitatio
 **`vibe-kanban` below 0.1.47 gets `AAK-VIBEKANBAN-CVE-2026-160695-001`.** Its local API accepted any
 request whose Origin matched its Host, which a DNS-rebinding page satisfies, and that API writes MCP
 servers into coding agents' configs and runs commands. The npm package downloads the server of its
-own version, so the version says which server runs.
+own version, so the version says which server runs. The project's advisory for it is
+GHSA-6x2m-grfc-8m6f.
 
 ### CVE-2026-160650 (#1706): new pin, HIGH
 

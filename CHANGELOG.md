@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bundled advisory feed admits the Go module `github.com/charmbracelet/crush`, the Crush coding agent. Before 1.2.0 a file name in a repository could add a flag to a `git grep` that Crush runs without asking, and that flag runs a command (CVE-2026-160396, HIGH). A go.mod that requires an affected release has a finding now.
 - The bundled advisory feed carries the three advisories zereight/gitlab-mcp published on 26 December 2026 for `@zereight/mcp-gitlab`. A scan reports 3.5.2 at MEDIUM and names all three. 3.5.3 fixes them.
 - Six new version pins, each range read in the published packages. AAK-MCP-OPENCOOP-CVE-2026-160567-001 (CRITICAL) reports npm `@opencoop/opencode-plugin` below 1.15.0, whose host mode served file tools with no authentication. AAK-ECC-CVE-2026-160584-001 (HIGH) reports `ecc-universal` from 1.10.0 below 2.2.2, AAK-VIBEKANBAN-CVE-2026-160695-001 (HIGH) `vibe-kanban` below 0.1.47, and AAK-MCP-JUPYTER-CVE-2026-160650-001 (HIGH) `jupyter-mcp-server` and its image from 0.22.1 below 2.2.6. AAK-MCP-DRAWIO-CVE-2026-160652-001 (MEDIUM) reports `drawio-mcp-server` below 2.6.0, and AAK-MCP-VOICEMODE-CVE-2026-160699-001 (MEDIUM) `voice-mode` from 2.16.0 below 9.2.0.
+- The bundled advisory feed reads the advisories Vibe Kanban and Jupyter MCP Server publish on their own repositories. A scan reports `vibe-kanban` 0.1.47 at CRITICAL and names five advisories, fixed in 0.1.48. It reports `jupyter-mcp-server` 2.2.6 at HIGH and names two.
+- The bundled advisory feed admits `aegra-cli`. Before 0.14.1 `aegra dev` listened on every interface with no login (CVE-2026-160625, HIGH).
 
 ### Changed
 
