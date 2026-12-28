@@ -4635,6 +4635,50 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001", "toolbox-core", ("toolbox-core",),
          (1, 2, 0), introduced=(0, 4, 0), fix_label="1.2.0 (affected from 0.4.0)",
          requires_version=True, ecosystem="py"),
+    # --- 2026-12-28: the records of #1701 to #1703, #1706 and #1707, and VoiceMode's ---
+    # OpenCOOP (npm `@opencoop/opencode-plugin`, Pajand/opencoop): host mode serves its MCP tools,
+    # write_file among them, with no authentication (CVE-2026-160567, CVSS 3.1 9.1, VulnCheck:
+    # below 1.15.0). Read in npm's 65 tarballs: 1.0.0, the first, already serves `/mcp` on every
+    # interface; 1.6.4 adds `/sse`; 1.15.0 resolves an identity for each request. `latest` is
+    # 1.16.0.
+    _Pin("AAK-MCP-OPENCOOP-CVE-2026-160567-001", "@opencoop/opencode-plugin",
+         ("@opencoop/opencode-plugin",), (1, 15, 0), fix_label="1.15.0", requires_version=True,
+         ecosystem="js"),
+    # ECC (npm `ecc-universal`, affaan-m/ECC): the MCP health-check hook writes a server name into
+    # ECC_MCP_RECONNECT_COMMAND and runs it through a shell (CVE-2026-160584, CVSS 3.1 7.5,
+    # VulnCheck: 1.10.0 below 2.2.2). Read in npm's tarballs: 1.9.0 has the same code, outside the
+    # record's range, so it stays a limitation; 2.2.2 passes an argument list with no shell.
+    # `latest` is 2.2.3.
+    _Pin("AAK-ECC-CVE-2026-160584-001", "ecc-universal", ("ecc-universal",), (2, 2, 2),
+         introduced=(1, 10, 0), fix_label="2.2.2 (affected from 1.10.0)", requires_version=True,
+         ecosystem="js"),
+    # Vibe Kanban (npm `vibe-kanban`, BloopAI/vibe-kanban): the local API accepts a request whose
+    # Origin matches its Host, so a DNS-rebinding page drives it (CVE-2026-160695, CVSS 3.1 8.8,
+    # MITRE: below 0.1.47). The launcher downloads the server of its own version (`BINARY_TAG`,
+    # read in 0.1.46 and 0.1.47); the fix, PR 3513, checks the Host first. `latest` is 0.1.48.
+    _Pin("AAK-VIBEKANBAN-CVE-2026-160695-001", "vibe-kanban", ("vibe-kanban",), (0, 1, 47),
+         fix_label="0.1.47", requires_version=True, ecosystem="js"),
+    # Jupyter MCP Server: the `connect_to_jupyter` tool points the server at any Jupyter host a
+    # caller names (CVE-2026-160650, CVSS 3.1 7.1, VulnCheck: 0.22.1 below 2.2.6). Read in all 100
+    # PyPI releases' wheels: 0.22.1 is the first with the tool and 2.2.6 the first that needs the
+    # `jupyter.connect` capability. A later flaw than the 2.1.3 row's, so it has its own floor.
+    # `latest` is 2.3.2. The image is a row of the same rule in container_image_pins.
+    _Pin("AAK-MCP-JUPYTER-CVE-2026-160650-001", "jupyter-mcp-server", ("jupyter-mcp-server",),
+         (2, 2, 6), introduced=(0, 22, 1), fix_label="2.2.6 (affected from 0.22.1)",
+         requires_version=True, ecosystem="py"),
+    # drawio-mcp-server (npm, lgazo/drawio-mcp-server): the WebSocket its browser extension joins
+    # on port 3333 checks neither Host nor Origin (CVE-2026-160652, CVSS 3.1 6.3, VulnCheck: below
+    # 2.6.0). Read in npm's 26 tarballs: 1.0.0, the first, to 2.5.0 have no check; 2.6.0 adds
+    # `verifyClient`. `latest` is 2.6.1.
+    _Pin("AAK-MCP-DRAWIO-CVE-2026-160652-001", "drawio-mcp-server", ("drawio-mcp-server",),
+         (2, 6, 0), fix_label="2.6.0", requires_version=True, ecosystem="js"),
+    # VoiceMode (PyPI `voice-mode`, mbailey/voicemode): `whisper_install` and `kokoro_install`
+    # delete or reset the `install_dir` a caller names (CVE-2026-160699, CVSS 3.1 4.2, MITRE:
+    # below 9.2.0). Read in PyPI's 142 releases: 2.16.0 is the first with the tools; 9.2.0 drops
+    # the parameter. The 8.10.2 floor above is another flaw's. `latest` is 9.3.0.
+    _Pin("AAK-MCP-VOICEMODE-CVE-2026-160699-001", "voice-mode", ("voice-mode",), (9, 2, 0),
+         introduced=(2, 16, 0), fix_label="9.2.0 (affected from 2.16.0)", requires_version=True,
+         ecosystem="py"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

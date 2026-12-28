@@ -20,6 +20,78 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-28 (unreleased): 8 records, 7 filed as #1701 to #1707, 6 new pins, 2 out of scope
+
+The watcher filed two records of 27 December and five of 28 December, and a dry run with its caps
+lifted on 28 December found one more, VoiceMode's. NVD's records, read from NVD's API between 10:45
+and 11:00 UTC on 2026-12-28, are saved unedited under tests/fixtures/nvd_cna. Each range was read in
+the packages npm and PyPI publish. Each claim is measured in tests/test_cve_batch_2026_12_28.py,
+which also runs the watcher offline on these records: with this section it files none.
+
+### CVE-2026-160567 (#1701): new pin, CRITICAL
+
+**OpenCOOP's `@opencoop/opencode-plugin` below 1.15.0 gets `AAK-MCP-OPENCOOP-CVE-2026-160567-001`.**
+In host mode it served its MCP tools, `write_file` among them, with no authentication on every
+interface. npm's first release, 1.0.0, already does; 1.15.0 asks any caller that is not local for a
+token.
+
+### CVE-2026-160584 (#1702): new pin, HIGH
+
+**ECC's `ecc-universal` from 1.10.0 below 2.2.2 gets `AAK-ECC-CVE-2026-160584-001`.** Its MCP
+health-check hook put a server's name into a reconnect command and ran it through a shell. 1.9.0
+holds the same code; the record starts at 1.10.0, so 1.9.0 is a stated limitation.
+
+### CVE-2026-160695 (#1703): new pin, HIGH
+
+**`vibe-kanban` below 0.1.47 gets `AAK-VIBEKANBAN-CVE-2026-160695-001`.** Its local API accepted any
+request whose Origin matched its Host, which a DNS-rebinding page satisfies, and that API writes MCP
+servers into coding agents' configs and runs commands. The npm package downloads the server of its
+own version, so the version says which server runs.
+
+### CVE-2026-160650 (#1706): new pin, HIGH
+
+**`jupyter-mcp-server` and the image `datalayer/jupyter-mcp-server` from 0.22.1 below 2.2.6 get
+`AAK-MCP-JUPYTER-CVE-2026-160650-001`.** The `connect_to_jupyter` tool let any tool caller point the
+server at another Jupyter host. The issue asks to raise the floor of the pin at 2.1.3. That floor
+fixes another flaw, the management routes' Host check, so it stays and this record has its own rule.
+
+### CVE-2026-160652 (#1707): new pin, MEDIUM
+
+**`drawio-mcp-server` below 2.6.0 gets `AAK-MCP-DRAWIO-CVE-2026-160652-001`.** The WebSocket its
+browser extension joins checked neither Host nor Origin, so a web page could pose as the extension.
+
+### CVE-2026-160699 (not filed): new pin, MEDIUM
+
+**`voice-mode` from 2.16.0 below 9.2.0 gets `AAK-MCP-VOICEMODE-CVE-2026-160699-001`.** Two opt-in
+install tools deleted or reset whatever folder the caller named. The record has no lower bound;
+2.16.0 is the first release with either tool. The record names no package, so `aak update` adds
+nothing for it.
+
+### CVE-2026-160676 (#1704): out of scope
+
+**The Magic Cloud MCP module (polterguy/mcp) is a folder copied into a Magic Cloud server.** Before
+1.0.1 its `tools.hl` ran endpoint files without the role checks around them. The repository has no
+tag, no release and no package, so no file AAK reads states its version. A package or a versioned
+image would reopen it.
+
+### CVE-2026-160654 (#1705): out of scope
+
+**Semantic Notes Vault MCP (aaronsb/obsidian-mcp-plugin) is an Obsidian plugin.** Before 0.13.4 a
+crafted `.base` file in a vault ran JavaScript when an MCP client queried it. Obsidian installs it
+into a vault from GitHub, and no file AAK reads states its version; npm's `obsidian-mcp-plugin` is
+another project's. A reader for a vault's plugin manifests would reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-160567 | 9.1 | `@opencoop/opencode-plugin` (npm) | **New pin** `AAK-MCP-OPENCOOP-CVE-2026-160567-001` (CRITICAL): below 1.15.0. | #1701 |
+| CVE-2026-160584 | 7.5 | `ecc-universal` (npm) | **New pin** `AAK-ECC-CVE-2026-160584-001` (HIGH): from 1.10.0 below 2.2.2. | #1702 |
+| CVE-2026-160695 | 8.8 | `vibe-kanban` (npm) | **New pin** `AAK-VIBEKANBAN-CVE-2026-160695-001` (HIGH): below 0.1.47. | #1703 |
+| CVE-2026-160676 | 8.1 | Magic Cloud MCP module (polterguy/mcp) | **Out of scope**, non-pinnable: no tag, release or package. Affected before 1.0.1. | #1704 |
+| CVE-2026-160654 | 7.8 | Semantic Notes Vault MCP (Obsidian plugin) | **Out of scope**, non-pinnable: no artifact AAK reads. Affected before 0.13.4. | #1705 |
+| CVE-2026-160650 | 7.1 | `jupyter-mcp-server` (PyPI, image `datalayer/jupyter-mcp-server`) | **New pin** `AAK-MCP-JUPYTER-CVE-2026-160650-001` (HIGH): from 0.22.1 below 2.2.6. | #1706 |
+| CVE-2026-160652 | 6.3 | `drawio-mcp-server` (npm) | **New pin** `AAK-MCP-DRAWIO-CVE-2026-160652-001` (MEDIUM): below 2.6.0. | #1707 |
+| CVE-2026-160699 | 4.2 | `voice-mode` (PyPI) | **New pin** `AAK-MCP-VOICEMODE-CVE-2026-160699-001` (MEDIUM): from 2.16.0 below 9.2.0. | not filed |
+
 ## 2026-12-27 (unreleased): 4 records, filed as #1683 to #1686, 3 left to the advisory feed, 1 out of scope
 
 The watcher filed zereight/gitlab-mcp's three advisories of 26 December at 21:50 UTC that day, and

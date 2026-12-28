@@ -1096,6 +1096,14 @@ _PINS: tuple[_ImagePin, ...] = (
         "AAK-MCP-JUPYTER-CVE-2026-137189-001", "Jupyter MCP Server", "datalayer/jupyter-mcp-server",
         (2, 1, 3), "below 2.1.3", "Fixed in 2.1.3.", ("CVE-2026-137189",),
     ),
+    # The same image for CVE-2026-160650 (the `connect_to_jupyter` tool). Docker Hub has 0.22.0,
+    # 0.22.1, the first with the tool, and every fixed release from 2.2.6. `latest` was the
+    # 2.3.2 digest on 2026-12-28.
+    _ImagePin(
+        "AAK-MCP-JUPYTER-CVE-2026-160650-001", "Jupyter MCP Server", "datalayer/jupyter-mcp-server",
+        (2, 2, 6), "from 0.22.1 below 2.2.6", "Fixed in 2.2.6.", ("CVE-2026-160650",),
+        introduced=(0, 22, 1),
+    ),
     # k8s-mcp-server (reza-gholizade, Go): the SSE server, the default mode, listens on
     # every interface with no credential (CVE-2026-130007). Read in main.go: v1.0.4 is
     # stdio only, v1.0.5 adds SSE, v1.0.25 calls `sse.Start(":" + port)` as it is, and

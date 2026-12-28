@@ -5761,6 +5761,60 @@
       "title": "apache-doris-mcp-server below 0.6.1 SQL injection"
     },
     {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-160584"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Filter and monitor output pipelines and chained execution (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI04 Agentic Supply Chain Vulnerabilities",
+        "ASI05 Unexpected Code Execution (RCE)"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-ECC-CVE-2026-160584-001",
+      "severity": "high",
+      "title": "ECC (ecc-universal) from 1.10.0 below 2.2.2: its MCP health-check hook puts a server name into a shell command, so a crafted name runs commands"
+    },
+    {
       "category": "legal-compliance",
       "cosai_mcp": [],
       "cve_references": [],
@@ -16982,6 +17036,56 @@
     {
       "category": "supply-chain",
       "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-160652"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-DRAWIO-CVE-2026-160652-001",
+      "severity": "medium",
+      "title": "drawio-mcp-server below 2.6.0: its extension WebSocket checks neither Host nor Origin, so a web page poses as the draw.io extension"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
         "MCP-T3",
         "MCP-T11"
       ],
@@ -20499,6 +20603,56 @@
       "rule_id": "AAK-MCP-JUPYTER-CVE-2026-137189-001",
       "severity": "critical",
       "title": "Jupyter MCP Server below 2.1.3: a request carrying Host: localhost passes the management routes' local-only check from any address"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-160650"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-JUPYTER-CVE-2026-160650-001",
+      "severity": "high",
+      "title": "Jupyter MCP Server from 0.22.1 below 2.2.6: the connect_to_jupyter tool lets any tool caller point the server at another Jupyter host"
     },
     {
       "category": "supply-chain",
@@ -26287,6 +26441,56 @@
       "rule_id": "AAK-MCP-OPENCOMPUTERUSE-CVE-2026-108721-001",
       "severity": "medium",
       "title": "Open Computer Use on macOS: a case-variant bundle id passes the password-manager denylist (no fixed release)"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-160567"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-OPENCOOP-CVE-2026-160567-001",
+      "severity": "critical",
+      "title": "OpenCOOP's opencode-plugin below 1.15.0: host mode answers MCP tool calls with no authentication on every interface, so anyone who reaches the port reads and writes workspace files"
     },
     {
       "category": "supply-chain",
@@ -32387,6 +32591,60 @@
       "rule_id": "AAK-MCP-VIDEOANALYZER-CVE-2026-138033-001",
       "severity": "medium",
       "title": "mcp-video-analyzer below 0.10.1: the direct video adapter fetches loopback, private and cloud metadata addresses"
+    },
+    {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T3",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-160699"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 9 - Risk Management",
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Validate parameters (p.11)",
+        "Constrain and sandbox tool execution (p.11)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI02 Tool Misuse and Exploitation",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025",
+        "LLM05:2025",
+        "LLM06:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP05:2025 Command Injection & Execution"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-MCP-VOICEMODE-CVE-2026-160699-001",
+      "severity": "medium",
+      "title": "VoiceMode from 2.16.0 below 9.2.0: the whisper_install and kokoro_install tools delete or reset the folder a caller names"
     },
     {
       "category": "supply-chain",
@@ -41916,6 +42174,56 @@
       "title": "Allow rule approves a destructive command with any arguments"
     },
     {
+      "category": "supply-chain",
+      "cosai_mcp": [
+        "MCP-T1",
+        "MCP-T2",
+        "MCP-T11"
+      ],
+      "cve_references": [
+        "CVE-2026-160695"
+      ],
+      "detection": "static",
+      "eu_ai_act": [
+        "Art. 10 - Data Governance",
+        "Art. 15 - Robustness & Security"
+      ],
+      "maestro": [
+        "MAESTRO-L3"
+      ],
+      "mitre_atlas": [],
+      "nist_ai_600_1": [
+        "NIST-600-1-12"
+      ],
+      "nsa_mcp_csi": [
+        "Choose supported MCP projects when possible (p.10)",
+        "Design for boundaries (p.10)",
+        "Sign and verify MCP messages (p.12)",
+        "Track and patch MCP related vulnerabilities (p.13)",
+        "Scan local network for open or vulnerable MCP servers (p.14)"
+      ],
+      "owasp_agentic": [
+        "ASI03 Identity and Privilege Abuse",
+        "ASI04 Agentic Supply Chain Vulnerabilities"
+      ],
+      "owasp_llm_2025": [
+        "LLM03:2025"
+      ],
+      "owasp_mcp": [
+        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
+        "MCP07:2025 Insufficient Authentication & Authorization"
+      ],
+      "reference_provenance": {
+        "cosai_mcp_references": "derived",
+        "maestro_references": "derived",
+        "nist_ai_600_1_references": "derived",
+        "owasp_llm_references": "derived"
+      },
+      "rule_id": "AAK-VIBEKANBAN-CVE-2026-160695-001",
+      "severity": "high",
+      "title": "Vibe Kanban below 0.1.47: its local API trusts any Origin that matches the Host header, so a DNS-rebinding page adds MCP servers and runs commands"
+    },
+    {
       "category": "transport-security",
       "cosai_mcp": [],
       "cve_references": [],
@@ -42243,19 +42551,19 @@
       "mcp-config": 83,
       "mcp-server-card": 4,
       "secret-exposure": 28,
-      "supply-chain": 478,
+      "supply-chain": 484,
       "taint-analysis": 49,
       "tool-poisoning": 43,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 241,
+      "MCP-T1": 245,
       "MCP-T10": 7,
-      "MCP-T11": 373,
+      "MCP-T11": 379,
       "MCP-T12": 5,
-      "MCP-T2": 228,
-      "MCP-T3": 224,
+      "MCP-T2": 232,
+      "MCP-T3": 226,
       "MCP-T4": 28,
       "MCP-T5": 35,
       "MCP-T6": 6,
@@ -42264,16 +42572,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 515,
+      "Art. 10 - Data Governance": 521,
       "Art. 13 - Transparency": 50,
       "Art. 14 - Human Oversight": 33,
-      "Art. 15 - Robustness & Security": 682,
-      "Art. 9 - Risk Management": 456
+      "Art. 15 - Robustness & Security": 688,
+      "Art. 9 - Risk Management": 458
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 618,
+      "MAESTRO-L3": 624,
       "MAESTRO-L4": 142,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -42310,25 +42618,25 @@
       "NIST-600-1-07": 32,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 359,
-      "NIST-600-1-12": 529
+      "NIST-600-1-12": 535
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 511,
-      "Constrain and sandbox tool execution (p.11)": 430,
-      "Design for boundaries (p.10)": 671,
-      "Filter and monitor output pipelines and chained execution (p.12)": 221,
+      "Choose supported MCP projects when possible (p.10)": 517,
+      "Constrain and sandbox tool execution (p.11)": 432,
+      "Design for boundaries (p.10)": 677,
+      "Filter and monitor output pipelines and chained execution (p.12)": 222,
       "Instrument for logging and detection (p.13)": 40,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 614,
-      "Sign and verify MCP messages (p.12)": 641,
-      "Track and patch MCP related vulnerabilities (p.13)": 516,
-      "Validate parameters (p.11)": 434
+      "Scan local network for open or vulnerable MCP servers (p.14)": 620,
+      "Sign and verify MCP messages (p.12)": 647,
+      "Track and patch MCP related vulnerabilities (p.13)": 522,
+      "Validate parameters (p.11)": 436
     },
     "by_owasp_agentic": {
       "ASI01": 27,
-      "ASI02": 242,
-      "ASI03": 288,
-      "ASI04": 509,
-      "ASI05": 200,
+      "ASI02": 243,
+      "ASI03": 292,
+      "ASI04": 515,
+      "ASI05": 201,
       "ASI06": 22,
       "ASI07": 43,
       "ASI08": 25,
@@ -42338,10 +42646,10 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 53,
       "LLM02:2025": 108,
-      "LLM03:2025": 509,
+      "LLM03:2025": 515,
       "LLM04:2025": 1,
-      "LLM05:2025": 228,
-      "LLM06:2025": 260,
+      "LLM05:2025": 230,
+      "LLM06:2025": 261,
       "LLM07:2025": 1,
       "LLM08:2025": 2,
       "LLM10:2025": 29
@@ -42350,28 +42658,28 @@
       "MCP01:2025": 74,
       "MCP02:2025": 53,
       "MCP03:2025": 26,
-      "MCP04:2025": 375,
-      "MCP05:2025": 228,
+      "MCP04:2025": 381,
+      "MCP05:2025": 230,
       "MCP06:2025": 7,
-      "MCP07:2025": 201,
+      "MCP07:2025": 205,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
       "MCP10:2025": 35
     },
     "by_severity": {
-      "critical": 152,
-      "high": 378,
+      "critical": 153,
+      "high": 381,
       "info": 15,
       "low": 47,
-      "medium": 271
+      "medium": 273
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1173,
+        "derived": 1189,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 875,
+        "derived": 881,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -42379,16 +42687,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 966,
+        "derived": 972,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1191,
+        "derived": 1200,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 910,
-    "total_rules": 863
+    "total_cves_covered": 916,
+    "total_rules": 869
   },
   "tool": "agent-audit-kit"
 }
