@@ -36,6 +36,9 @@ updates:
     directory: "/requirements"
     schedule:
       interval: "weekly"
+    # As in the pip entry above: the .in floors repeat pyproject.toml's, so only
+    # the pins in the .txt files move here.
+    versioning-strategy: increase-if-necessary
     groups:
       ci-requirements:
         patterns:
