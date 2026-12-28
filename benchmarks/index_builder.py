@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import hashlib
 import json
 import logging
 import re
@@ -84,6 +85,9 @@ _LEDGER_ENTRY_KEYS: frozenset[str] = frozenset({"notified_at", "channel", "remin
 # nothing, so it is rejected instead.
 _SLUG_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 _DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_DIGEST_RE = re.compile(r"[0-9a-f]{64}")
+# Read on every build, crawl and re-render alike, so no caller can leave it out.
+OMITTED_PATH = Path(__file__).resolve().parent / "index_omitted.json"
 
 
 class LedgerError(ValueError):
@@ -483,6 +487,32 @@ def load_ledger(ledger_path: Path | None, today: dt.date | None = None) -> dict[
     return ledger
 
 
+def load_omitted(path: Path = OMITTED_PATH) -> frozenset[str]:
+    """The SHA-256 of each slug the index leaves out (benchmarks/index_omitted.json).
+
+    A digest keeps the public list from naming the repository it takes off the
+    page. A missing or malformed list fails the build, since reading it as empty
+    would publish an entry again.
+
+    Raises:
+        LedgerError: The file is missing, not JSON, or holds anything but digests.
+    """
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise LedgerError(f"cannot read the omitted list {path}: {exc}") from None
+    digests = raw.get("omitted") if isinstance(raw, dict) else None
+    if not isinstance(digests, list) or not all(isinstance(d, str) and _DIGEST_RE.fullmatch(d) for d in digests):
+        raise LedgerError(f"omitted list {path}: 'omitted' must be a list of SHA-256 hex digests")
+    return frozenset(digests)
+
+
+def _drop_omitted(cards: list[ServerCard], omitted: frozenset[str]) -> list[ServerCard]:
+    """`cards` without every card whose slug the omitted list holds. A slug is one
+    repository, so all of its files go together."""
+    return [c for c in cards if hashlib.sha256(c.slug.encode("utf-8")).hexdigest() not in omitted]
+
+
 def _carry_first_seen(
     cards: list[ServerCard],
     prior_index: dict[str, dict],
@@ -731,6 +761,7 @@ def write_site(
         if prior_index is not None
         else _load_prior_index(site_dir)
     )
+    cards = _drop_omitted(cards, load_omitted())
     cards = _carry_first_seen(cards, prior_rows, now)
     cards = _apply_disclosure(cards, ledger or {}, now, allow_publish=not republish)
     cards = _withhold_names(cards, ledger or {})
