@@ -279,7 +279,23 @@ def _present(spec: BundleFile, members: Collection[str]) -> list[str]:
     return [name for name in spec.names if name in members]
 
 
-def _finding_line(open_: Counter[str], accepted: Counter[str]) -> str:
+def _judged(result: ScanResult) -> frozenset[str] | None:
+    # Imported here: `output.frameworks`, which `assessment` reads, imports this module's rule lists.
+    from agent_audit_kit.output.assessment import judged_rules
+
+    return judged_rules(result)
+
+
+def _assessed(rules: Collection[str], open_: Counter[str], accepted: Counter[str],
+              judged: Collection[str] | None) -> bool:
+    """Whether the scan could judge the record: a rule reported, or had a file to read."""
+    return bool(open_ or accepted) or judged is None or any(rule in judged for rule in rules)
+
+
+def _finding_line(open_: Counter[str], accepted: Counter[str], assessed: bool) -> str:
+    if not assessed:
+        return ("Findings in this scan from those rules: not assessed. None of them had a file to read, so "
+                "the absence of a finding says nothing about the record.")
     if not open_:
         head = "none open"
     else:
@@ -319,14 +335,16 @@ def _policy_line(result: ScanResult) -> list[str]:
             "deny lists, where it sets them, are what the AAK-ORGPOLICY-* rules judged.", ""]
 
 
-def _section(number: int, artefact: Artefact, result: ScanResult, members: Collection[str]) -> list[str]:
+def _section(number: int, artefact: Artefact, result: ScanResult, members: Collection[str],
+             judged: Collection[str] | None) -> list[str]:
     lines = [f"## {number}. {artefact.title}", "", "Asked for by:", ""]
     lines.extend(f"- {where}" for where in artefact.asked_by)
     lines.append("")
     lines.extend(_file_lines(artefact, members))
     lines.extend(_rule_lines(artefact))
     rules = frozenset(artefact.rules)
-    lines += [_finding_line(_counts(result.findings, rules), _counts(result.suppressed, rules)), ""]
+    open_, accepted = _counts(result.findings, rules), _counts(result.suppressed, rules)
+    lines += [_finding_line(open_, accepted, _assessed(rules, open_, accepted, judged)), ""]
     if artefact.key == "inventory":
         lines.extend(_policy_line(result))
     if artefact.elsewhere:
@@ -357,8 +375,9 @@ def render(result: ScanResult, members: Collection[str], aak_version: str) -> st
     lines += ["", "Read every row with these limits:", ""]
     lines.extend(f"- {limit}" for limit in _LIMITS)
     lines.append("")
+    judged = _judged(result)
     for number, artefact in enumerate(ARTEFACTS, start=1):
-        lines.extend(_section(number, artefact, result, members))
+        lines.extend(_section(number, artefact, result, members, judged))
     lines += [
         "## Checking this bundle", "",
         "`aak evidence verify <bundle>` checks every file against manifest.json; with "
@@ -369,14 +388,18 @@ def render(result: ScanResult, members: Collection[str], aak_version: str) -> st
 
 
 def summary(result: ScanResult, members: Collection[str]) -> dict[str, Any]:
-    """The manifest's `auditorIndex`: the page's path and, per record, its files and finding counts."""
+    """The manifest's `auditorIndex`: the page's path and, per record, its files, finding counts
+    and whether the scan could judge it."""
     artefacts: dict[str, Any] = {}
+    judged = _judged(result)
     for artefact in ARTEFACTS:
         rules = frozenset(artefact.rules)
+        open_, accepted = _counts(result.findings, rules), _counts(result.suppressed, rules)
         artefacts[artefact.key] = {
             "files": sorted(name for spec in artefact.files for name in _present(spec, members)),
             "rules": len(rules),
-            "openFindings": sum(_counts(result.findings, rules).values()),
-            "suppressed": sum(_counts(result.suppressed, rules).values()),
+            "assessed": _assessed(rules, open_, accepted, judged),
+            "openFindings": sum(open_.values()),
+            "suppressed": sum(accepted.values()),
         }
     return {"path": INDEX_NAME, "artefacts": artefacts}

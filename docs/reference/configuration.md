@@ -50,9 +50,7 @@ The tables on this page are written from `agent_audit_kit/commands/_config_keys.
 | `score` | boolean | `false` | `--score` | no | 0.2.0 | Show the security score and grade |
 | `owasp-report` | boolean | `false` | `--owasp-report` | no | 0.2.0 | Print the OWASP coverage matrix instead of the findings |
 | `compliance` | framework name (as `--compliance` takes it) | none | `--compliance` | no | 0.2.0 | Print a compliance report instead of the findings |
-| `verify-secrets` | boolean | `false` | `--verify-secrets` | no | 0.2.0 | Check whether detected keys are live (network) |
 | `diff` | git ref | none | `--diff` | no | 0.2.0 | Report only findings in files changed since the ref |
-| `llm-scan` | boolean | `false` | `--llm-scan` | no | 0.2.0 | Ask a model about tool metadata (network unless the model is local) |
 | `max-feed-age` | whole number of days, 0 or more | `3` | `--max-feed-age` | no | 0.6.37 | When the malicious-release and advisory feeds count as stale |
 | `max-scan-time` | whole number of seconds, 0 or more | `1800` | `--max-scan-time` | no | 0.7.17 | Stop the scanners after this many seconds and report the scan INCOMPLETE (0: no limit) |
 | `fail-on-stale-feed` | `true` | `false` | `--fail-on-stale-feed` | no | 0.6.37 | Exit 2 after the report when a feed is stale |
@@ -102,6 +100,8 @@ names the flag:
 | Flag | Why it has no key |
 |---|---|
 | `-o`, `--output` | A scanned repository must not choose where `aak scan` writes a file. The config's `output` was read before 0.7.0 |
+| `--verify-secrets` | It sends each key found in the scanned files to the service that issued it. An org policy the operator names (`--org-policy`, `AAK_ORG_POLICY`) may turn it on in its `defaults`. The config's `verify-secrets` was read through 0.7.17 |
+| `--llm-scan` | It sends tool descriptions and skill text to a model. An org policy the operator names (`--org-policy`, `AAK_ORG_POLICY`) may turn it on in its `defaults`. The config's `llm-scan` was read through 0.7.17 |
 | `--probe-tls` | It connects to hosts and ports the repository names |
 | `--live` | It starts the programs the repository's configs name and connects to its servers |
 | `--yes` | It approves starting those programs without asking |

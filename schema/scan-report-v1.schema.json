@@ -46,7 +46,7 @@
     },
     "notices": {
       "type": "array",
-      "description": "What the scan has to say about the suppressions themselves: a malformed or refused aak-ignore comment, an expired, expiring, long or unused waiver, stale baseline entries. Written only when there is one. A notice gates nothing.",
+      "description": "What the scan has to say about the suppressions themselves: a malformed or refused aak-ignore comment, an expired, expiring, long or unused waiver, stale baseline entries, or, with --diff, a change that loosens the scan's own config. Written only when there is one. A notice gates nothing.",
       "items": {"$ref": "#/$defs/notice"}
     },
     "dataFeeds": {
@@ -301,8 +301,8 @@
       "required": ["kind", "level", "message", "path", "line"],
       "additionalProperties": true,
       "properties": {
-        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale", "baseline-no-reason", "custom-rule-cap"]},
-        "level": {"enum": ["warning", "note"], "description": "warning for inline-invalid, inline-content-rule and waiver-expired; note otherwise."},
+        "kind": {"enum": ["inline-invalid", "inline-content-rule", "waiver-expired", "waiver-expiring", "waiver-long", "waiver-unused", "baseline-stale", "baseline-no-reason", "custom-rule-cap", "config-loosened"]},
+        "level": {"enum": ["warning", "note"], "description": "warning for inline-invalid, inline-content-rule, waiver-expired and config-loosened; note otherwise."},
         "message": {"type": "string"},
         "path": {"type": "string", "description": "The file the notice is about, or empty."},
         "line": {"type": ["integer", "null"], "description": "1-based, or null."}

@@ -66,6 +66,9 @@ def render_markdown(
     advisory = advisory_hidden_line(result.advisory_hidden)
     # A paragraph of its own under the heading, when advisory findings were hidden.
     hidden = f"_{advisory}_\n\n" if advisory else ""
+    loosened = _loosened_lines(result)
+    # Above the result it bears on, whatever that is.
+    hidden = "".join(f"{line}\n\n" for line in loosened) + hidden
     if total == 0 and suppressed:
         return (
             f"{PR_COMMENT_MARKER}\n"
@@ -124,6 +127,8 @@ def render_markdown(
     ]
     if result.grade and result.score is not None:
         lines.append(f"**Score:** {result.score}/100 ({result.grade})")
+    for line in loosened:
+        lines += ["", line]
     if suppressed:
         lines += ["", suppressed]
     if advisory:
@@ -161,6 +166,19 @@ def render_markdown(
             + ", and do not fail a build until it is._"
         )
     return "\n".join(lines) + "\n"
+
+
+def _loosened_lines(result: ScanResult) -> list[str]:
+    """The change under review loosens the scan's own config (`commands._config_change`),
+    which the pull request it judges should say. The message holds no text from the
+    repository but plain names, whose `*` and `_` are escaped here outside code spans."""
+    lines = []
+    for notice in result.notices:
+        if notice.kind == "config-loosened":
+            parts = notice.message.split("`")
+            parts[::2] = [part.replace("*", r"\*").replace("_", r"\_") for part in parts[::2]]
+            lines.append("**Warning:** " + "`".join(parts))
+    return lines
 
 
 def _suppressed_line(result: ScanResult) -> str:

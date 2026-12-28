@@ -29,7 +29,7 @@ def _make_finding(rule_id: str, severity: Severity = Severity.HIGH) -> Finding:
 
 
 def _make_empty_result() -> ScanResult:
-    return ScanResult(findings=[], rules_evaluated=50)
+    return ScanResult(findings=[], files_scanned=3, rules_evaluated=50)
 
 
 # ---------------------------------------------------------------------------

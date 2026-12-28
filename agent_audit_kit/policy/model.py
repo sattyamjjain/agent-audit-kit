@@ -157,6 +157,8 @@ class OrgPolicy:
         servers, hosts, packages: The allow and deny lists.
         unknown_rules: Rule ids and patterns no rule this run knows matches,
             each with where the policy names it.
+        from_operator: False when the scanned repository's `extends` named it;
+            such a policy turns on no command-line switch (`merge.operator_settings`).
     """
 
     name: str
@@ -169,6 +171,7 @@ class OrgPolicy:
     hosts: Lists = field(default_factory=Lists)
     packages: PackageLists = field(default_factory=PackageLists)
     unknown_rules: list[str] = field(default_factory=list)
+    from_operator: bool = True
 
     @property
     def has_lists(self) -> bool:
@@ -249,14 +252,14 @@ def _mapping(raw: object, where: str) -> dict[Any, Any]:
 
 
 def _defaults(raw: object, where: str) -> dict[str, Any]:
-    from agent_audit_kit.commands._config_keys import file_keys
+    from agent_audit_kit.commands._config_keys import file_keys, policy_keys
 
     defaults = _mapping(raw, f"{where} defaults")
     for key in defaults:
         name = str(key)
         if name in _REPO_ONLY_DEFAULTS:
             raise PolicyError(f"{where} defaults: {name} cannot be set by a policy: {_REPO_ONLY_DEFAULTS[name]}")
-        if name not in file_keys():
+        if name not in file_keys() and name not in policy_keys():
             raise PolicyError(f"{where} defaults: {name} is not a key of .agent-audit-kit.yml")
     return {str(k): v for k, v in defaults.items()}
 

@@ -4,7 +4,8 @@ AAK's scan is deterministic and offline. `--llm-scan` is the one opt-in step
 that sends text to a model: it asks the model you name whether each tool's
 metadata tries to manipulate the agent that reads it. Use it as a second
 opinion next to the AAK-POISON rules, never in their place. Nothing runs it
-unless you pass the flag.
+unless you pass the flag, or an org policy you name with `--org-policy` or
+`AAK_ORG_POLICY` turns it on; a scanned repository's config cannot.
 
 ```bash
 # Local, nothing leaves the machine (needs a running Ollama daemon)

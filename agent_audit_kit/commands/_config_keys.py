@@ -60,6 +60,7 @@ __all__ = [
     "given_params",
     "nested_config_warnings",
     "nested_keys",
+    "policy_keys",
     "WHERE",
 ]
 
@@ -124,6 +125,10 @@ class ConfigKey:
             (`every rule`, `stdout`).
         where: One of `WHERE`: whether a nested config (one in a subdirectory of
             the scanned project, `config_tree`) may set it for the files below it.
+        policy_settable: For a command-line-only switch, whether the `defaults` of
+            an org policy the operator names (`--org-policy`, `AAK_ORG_POLICY`)
+            may turn it on (`policy.merge.operator_settings`). A policy the
+            repository's own `extends` names may not.
     """
 
     name: str
@@ -138,6 +143,7 @@ class ConfigKey:
     value: str = ""
     default_doc: str = ""
     where: str = "root"
+    policy_settable: bool = False
 
     @property
     def flag(self) -> str:
@@ -152,8 +158,11 @@ def _accepts(name: str, since: str, what: str) -> ConfigKey:
     )
 
 
-def _cli_only(name: str, param: str, kind: str, since: str, why: str, default: object = None) -> ConfigKey:
-    return ConfigKey(name, param, kind, default=default, repo_settable=False, since=since, doc=why)
+def _cli_only(
+    name: str, param: str, kind: str, since: str, why: str, default: object = None, *, policy_settable: bool = False,
+) -> ConfigKey:
+    return ConfigKey(name, param, kind, default=default, repo_settable=False, since=since, doc=why,
+                     policy_settable=policy_settable)
 
 
 _LIVE_PART = "Part of `--live`, which has no key"
@@ -187,12 +196,8 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("compliance", "compliance", "choice", tuple(COMPLIANCE_CHOICES), since="0.2.0",
               value="framework name (as `--compliance` takes it)",
               doc="Print a compliance report instead of the findings"),
-    ConfigKey("verify-secrets", "verify_secrets", "bool", default=False, since="0.2.0",
-              doc="Check whether detected keys are live (network)"),
     ConfigKey("diff", "diff_base", "str", since="0.2.0", value="git ref",
               doc="Report only findings in files changed since the ref"),
-    ConfigKey("llm-scan", "llm_scan", "bool", default=False, since="0.2.0",
-              doc="Ask a model about tool metadata (network unless the model is local)"),
     ConfigKey("max-feed-age", "max_feed_age", "int", default=_MAX_FEED_AGE_DAYS, floor=True, since="0.6.37",
               value="whole number of days, 0 or more",
               doc="When the malicious-release and advisory feeds count as stale"),
@@ -256,6 +261,14 @@ CONFIG_KEYS: tuple[ConfigKey, ...] = (
     _cli_only("output", "output_file", "str", "0.2.0",
               "A scanned repository must not choose where `aak scan` writes a file. The config's `output` was "
               "read before 0.7.0"),
+    _cli_only("verify-secrets", "verify_secrets", "bool", "0.2.0",
+              "It sends each key found in the scanned files to the service that issued it. An org policy the "
+              "operator names (`--org-policy`, `AAK_ORG_POLICY`) may turn it on in its `defaults`. The config's "
+              "`verify-secrets` was read through 0.7.17", default=False, policy_settable=True),
+    _cli_only("llm-scan", "llm_scan", "bool", "0.2.0",
+              "It sends tool descriptions and skill text to a model. An org policy the operator names "
+              "(`--org-policy`, `AAK_ORG_POLICY`) may turn it on in its `defaults`. The config's `llm-scan` was "
+              "read through 0.7.17", default=False, policy_settable=True),
     _cli_only("probe-tls", "probe_tls", "bool", "0.6.39", "It connects to hosts and ports the repository names",
               default=False),
     _cli_only("live", "live", "bool", UNRELEASED,
@@ -312,6 +325,11 @@ def get(name: str) -> ConfigKey:
 def file_keys() -> tuple[str, ...]:
     """The top-level keys `.agent-audit-kit.yml` may set."""
     return tuple(k.name for k in CONFIG_KEYS if k.repo_settable and "." not in k.name)
+
+
+def policy_keys() -> tuple[str, ...]:
+    """The command-line switches an operator's org policy may turn on in its `defaults`."""
+    return tuple(k.name for k in CONFIG_KEYS if k.policy_settable)
 
 
 def given_params(ctx: Any) -> frozenset[str] | None:

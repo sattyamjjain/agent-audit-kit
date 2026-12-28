@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-28T15:52:11Z",
+  "last_updated": "2026-12-28T17:59:44Z",
   "aak_version": "0.7.17",
   "rule_count": 869,
   "coverage": [
@@ -2798,7 +2798,7 @@
         },
         {
           "id": "AAK-TRUST-004",
-          "severity": "high",
+          "severity": "medium",
           "cve_references": [],
           "aicm_references": [
             "IAM-02"

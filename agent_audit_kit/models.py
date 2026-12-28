@@ -116,7 +116,8 @@ class Notice:
     ``waiver-expired``, ``waiver-expiring``, ``waiver-long``, ``waiver-unused``
     ``baseline-stale`` and ``baseline-no-reason`` (findings the baseline accepted
     from entries with no `reason`), or ``custom-rule-cap`` when a custom rule stopped at
-    a cap (`custom_rules.evaluate`). A notice gates nothing; the reports print
+    a cap (`custom_rules.evaluate`), or ``config-loosened`` when a `--diff` change
+    loosens the scan's own config (`commands._config_change`). A notice gates nothing; the reports print
     it, JSON lists it under ``notices`` and SARIF as a tool configuration
     notification.
     """
@@ -129,12 +130,15 @@ class Notice:
     @property
     def level(self) -> str:
         """``warning`` when a suppression the user wrote is not doing what it
-        says (a malformed or refused comment, an expired waiver), else ``note``."""
+        says (a malformed or refused comment, an expired waiver) or the change under
+        review loosens the scan, else ``note``."""
         return "warning" if self.kind in WARNING_NOTICE_KINDS else "note"
 
 
 #: Notice kinds printed as warnings; the rest are notes.
-WARNING_NOTICE_KINDS: frozenset[str] = frozenset({"inline-invalid", "inline-content-rule", "waiver-expired"})
+WARNING_NOTICE_KINDS: frozenset[str] = frozenset({
+    "inline-invalid", "inline-content-rule", "waiver-expired", "config-loosened",
+})
 
 
 @dataclass
@@ -301,6 +305,12 @@ class ScanResult:
     # (`config_tree`), sorted; empty without one. `aak scan --split-by-config`
     # writes one SARIF run for the root and one for each.
     config_scopes: list[str] = field(default_factory=list)
+    # The rules in the run's rule set, and the scanner modules (dotted names) that
+    # read at least one file outside `ignore_paths` (`engine.run_scan`). None on a
+    # result built by hand. `output.assessment` reads them, so a framework report
+    # does not call a control met when nothing its rules read was scanned.
+    rules_run: frozenset[str] | None = None
+    modules_read: frozenset[str] | None = None
 
     @property
     def critical_count(self) -> int:

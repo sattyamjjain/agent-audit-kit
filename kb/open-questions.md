@@ -20,19 +20,6 @@ answered, record the answer as a decision and delete the question here.
   added and the record is disposed as not reported. Ask: Sattyam. Raised 2026-12-23 by sattyamjjain.
 ## Where the code and a ruling disagree
 
-- **Should a scanned repository's own config be able to switch on network use?** The 6 Dec 2026
-  build ruling (R13) says network and output-location settings are command line or environment
-  only, never repo-settable. In `agent_audit_kit/commands/_config_keys.py`, `verify-secrets` and
-  `llm-scan` are still ordinary config keys, while `probe-tls`, `live` and `output` are command
-  line only ([the ruling](decisions/2026-12-06-scanned-repo-cannot-choose-output-or-network.md)).
-  Make the two command line only, or record why they stay? Ask: Sattyam.
-  Raised 2026-12-07 by sattyamjjain.
-- **Should the compliance report print PASS for a control nothing judged?** The ruling says a
-  clean result is never called compliance, and a row the scanner cannot evidence says so instead
-  of printing a tick. `output/compliance.py` prints PASS and counts "Controls met" for any
-  control with no findings, even one with no mapped rule. Ask: Sattyam.
-  Raised 2026-12-11 by sattyamjjain.
-
 - **Should `aak check-file` ask Click whether `--severity` was given?** It compares the value with
   the default `low` (`commands/check_file.py`), so a config `severity` beats an explicit
   `--severity low`. The rule is that a flag given on the command line wins (0.7.0). Ask: the

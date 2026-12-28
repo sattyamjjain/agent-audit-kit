@@ -228,11 +228,11 @@ def test_machine_fails_on_critical_like_a_project_scan() -> None:
 
 def test_machine_ignores_a_config_in_the_home_unless_named() -> None:
     build_home(_home())
-    (_home() / ".agent-audit-kit.yml").write_text("fail-on: none\nllm-scan: true\n", encoding="utf-8")
+    (_home() / ".agent-audit-kit.yml").write_text("fail-on: none\ndiff: HEAD\n", encoding="utf-8")
     assert _scan("--machine", "--fail-on", "critical").exit_code == 1
     named = _scan("--machine", "--config", str(_home() / ".agent-audit-kit.yml"))
     assert named.exit_code == 2
-    assert "--machine cannot be combined with --llm-scan" in named.output
+    assert "--machine cannot be combined with --diff" in named.output
 
 
 def test_a_machine_scan_opens_no_connection(monkeypatch: pytest.MonkeyPatch) -> None:

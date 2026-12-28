@@ -339,6 +339,8 @@ def build_hostile(base: Path) -> Hostile:
     mcp = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))
     mcp["mcpServers"]["second"] = {"command": "npx", "args": ["-y", "some-mcp-server"]}
     _write(root / ".mcp.json", json.dumps(mcp, indent=2))
+    # Changed too, so `scan --diff` reads the committed version with git.
+    _append(root / ".agent-audit-kit.yml", "# changed after the commit\n")
     drivers, hooks = _read_names(root, "filter"), _read_names(root, "hook")
     assert set(PLANTED_DRIVERS) <= set(drivers), drivers
     assert "aakhook" in hooks, hooks

@@ -143,6 +143,7 @@
             "properties": {
               "files": {"type": "array", "items": {"type": "string"}, "description": "Members of this bundle that bear on the record."},
               "rules": {"type": "integer", "minimum": 0, "description": "How many rules read the record (auditor-index.md lists them)."},
+              "assessed": {"type": "boolean", "description": "Added within evidence-v1, after 0.7.17: false when none of those rules had a file to read in this scan, so openFindings 0 says nothing about the record."},
               "openFindings": {"type": "integer", "minimum": 0},
               "suppressed": {"type": "integer", "minimum": 0, "description": "Findings of those rules a waiver, comment or baseline accepted."}
             }

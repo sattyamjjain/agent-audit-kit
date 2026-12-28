@@ -77,8 +77,13 @@ starts or connects to, or that its findings are ignored.
   `--require-policy-sha256`, `--extra-report`, `--airlock-policy-out`, `--no-suppressions` and
   `--create-baseline` are command-line or environment only. In a config file they are ignored with a warning
   ([why](../decisions/2026-12-06-scanned-repo-cannot-choose-output-or-network.md)).
-- Every new network flag is command-line only. `verify-secrets` and `llm-scan` predate the rule and are
-  still settable from a config; whether to change that is an open question.
+- Every new network flag is command-line only. `verify-secrets` and `llm-scan` may also be turned on by
+  the `defaults` of an org policy the operator names (`--org-policy`, `AAK_ORG_POLICY`), never by a
+  repository's config or a policy its `extends` names
+  ([why](../decisions/2026-12-28-scanned-repo-cannot-turn-on-verify-secrets-or-llm-scan.md)).
+- Under `--diff`, a change that loosens the scan's own config gets a `config-loosened` notice. It is a
+  warning and gates nothing: an org policy's floor is what holds a setting. A full scan has no older
+  version to compare with, so it says nothing, the GitHub Action included.
 - `aak notify` reads its sinks and credentials only from the operator's own config under `AAK_HOME`,
   never from a `.aak-notify.yaml` in the scanned folder
   ([why](../decisions/2026-12-06-notify-destinations-set-by-operator.md)).
@@ -172,8 +177,10 @@ denials did not change. A new report path goes through one of the two doors name
 - A framework row maps only controls a rule really checks. RBI MRM para 54 is left unmapped, because a
   row built from loosely related rules would print PASS on a project whose gap no listed rule reads
   ([why](../decisions/2026-12-11-rbi-para-54-left-unmapped.md)).
-- Known bug, not fixed: the compliance console prints PASS, and "Controls met: N/N", for a control with
-  no findings even when nothing was judged. A framework with a `Scope` (`nist-800-53`, `nist-800-171`)
+- A control none of whose mapped rules had a file to read is NOT ASSESSED, never PASS, and "Controls met"
+  counts it as not met ([why](../decisions/2026-12-28-unread-control-is-not-assessed.md)). The answer
+  leans that way: a rule no scanner module names in its own code counts as not judged unless it
+  reported. A framework with a `Scope` (`nist-800-53`, `nist-800-171`)
   says above its controls, in the console, text and PDF reports, how many controls of the whole list
   it maps and that the rest are not judged, and its "Controls met" line says the same.
 - `nist-800-53` maps controls of the FedRAMP Rev. 5 Moderate baseline and `nist-800-171` the

@@ -34,6 +34,7 @@ __all__ = [
     "clamp_waivers",
     "layered_config",
     "locked_rule_ids",
+    "operator_settings",
     "setting_sources",
 ]
 
@@ -83,6 +84,18 @@ def layered_config(repo_config: Mapping[str, Any], policy: OrgPolicy | None) -> 
     return {**policy.defaults, **repo_config}
 
 
+def operator_settings(policy: OrgPolicy | None) -> dict[str, Any]:
+    """The command-line switches (`verify-secrets`, `llm-scan`) the policy's
+    `defaults` turn on, when the operator named the policy (`--org-policy`,
+    `AAK_ORG_POLICY`). Each sends something out, so a policy the scanned
+    repository's own `extends` names sets none."""
+    from agent_audit_kit.commands._config_keys import policy_keys
+
+    if policy is None or not policy.from_operator:
+        return {}
+    return {name: policy.defaults[name] for name in policy_keys() if name in policy.defaults}
+
+
 def setting_sources(repo_config: Mapping[str, Any], merged_from: Mapping[str, str]) -> dict[str, str]:
     """`scan` parameter -> `default`, `org-default`, `repo` or `cli`, from the
     `cli` / `file` / `default` that `_apply_config_defaults(sources=...)` recorded:
@@ -96,7 +109,7 @@ def setting_sources(repo_config: Mapping[str, Any], merged_from: Mapping[str, st
         if source is None:
             continue
         if source == "file":
-            source = "repo" if repo_config.get(key.name) is not None else "org-default"
+            source = "repo" if key.repo_settable and repo_config.get(key.name) is not None else "org-default"
         sources[str(key.param)] = source
     return sources
 

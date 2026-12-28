@@ -97,7 +97,7 @@ def test_mcp_2026_roadmap_framework_registered() -> None:
 
 def test_mcp_2026_roadmap_compliance_report_renders() -> None:
     """`--compliance mcp-2026-roadmap` should produce a controls-met report."""
-    result = ScanResult(findings=[], scan_duration_ms=1.0, files_scanned=0, rules_evaluated=0)
+    result = ScanResult(findings=[], scan_duration_ms=1.0, files_scanned=1, rules_evaluated=0)
     out = format_results(result, "mcp-2026-roadmap")
     assert "MCP 2026 Roadmap" in out
     assert "Transport Hardening" in out

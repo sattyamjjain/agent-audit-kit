@@ -227,6 +227,12 @@ def _masked(value: str) -> str:
     return f"{value[:3]}****{value[-1]}"
 
 
+def _masked_handle(handle: str) -> str:
+    """The first three characters of a UPI handle, fewer of a short one: at least half
+    is masked. A handle of three characters or fewer used to be shown whole."""
+    return f"{handle[:min(3, len(handle) // 2)]}***"
+
+
 def _check_file(path: Path, project_root: Path) -> list[Finding]:
     unplaced: list[tuple[Finding, int]] = []
     try:
@@ -236,7 +242,9 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
     rel = relative_posix(path, project_root)
 
     for m, digits_only in _aadhaar_matches(text):
-        masked = f"{digits_only[:4]}****{digits_only[-4:]}"
+        # Masked as UIDAI masks it, the last four digits alone. With the first four
+        # shown too and the checksum known, 1,000 numbers were left to try.
+        masked = f"XXXXXXXX{digits_only[-4:]}"
         unplaced.append((
             make_finding(
                 "AAK-INDIA-PII-001",
@@ -257,11 +265,12 @@ def _check_file(path: Path, project_root: Path) -> list[Finding]:
         ))
 
     for m in _upi_matches(text):
+        handle, psp = m.group(0).split("@")
         unplaced.append((
             make_finding(
                 "AAK-INDIA-PII-003",
                 rel,
-                f"UPI ID detected: {m.group(0).split('@')[0][:3]}***@{m.group(0).split('@')[1]}",
+                f"UPI ID detected: {_masked_handle(handle)}@{psp}",
             ),
             m.start(),
         ))
