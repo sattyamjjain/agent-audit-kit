@@ -25,10 +25,10 @@ from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._http_routes import is_mcp_endpoint_path
 from agent_audit_kit.scanners._route_scoped_auth import opens_mcp_route
 from agent_audit_kit.scanners._helpers import (
+    blank_js_comments,
     find_line_number,
     make_finding,
     in_skip_dir,
-    sub_up_to_last,
     read_text_refusing,
     relative_posix,
 )
@@ -79,10 +79,6 @@ _AUTH_BYPASS_WHEN_UNSET_RE = re.compile(
     r"|!\s*process\.env\.\w*TOKEN\w*",
     re.IGNORECASE,
 )
-
-# TS comment stripping so a commented mention can't create a false signal.
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 # ---------------------------------------------------------------------------
 # Config-file / Docker / inspector-startup surface (CVE-2026-23744 class).
@@ -151,10 +147,20 @@ _TS_SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".cjs")
 _CONFIG_SUFFIXES = (".json", ".yaml", ".yml")
 
 
+# `new Set(["0.0.0.0", "::"])`: hosts the code compares a bind against. drawio-mcp-server
+# keeps its wildcard hosts in one, and listens on 127.0.0.1 unless told otherwise.
+_JS_HOST_SET_RE = re.compile(r"\bnew\s+Set(?:\s*<[^<>]{0,100}>)?\s*\(\s*\[[^\[\]]{0,1000}\]\s*\)")
+
+
+def drop_host_sets(text: str) -> str:
+    """``text``, TS/JS source, with each `new Set([...])` written there emptied, so a
+    list of wildcard hosts is not read as a bind. A bind elsewhere in the file stays."""
+    return _JS_HOST_SET_RE.sub("new Set([])", text)
+
+
 def _strip_ts_comments(text: str) -> str:
-    text = sub_up_to_last(_TS_BLOCK_COMMENT_RE, " ", text, "*/")
-    text = _TS_LINE_COMMENT_RE.sub(" ", text)
-    return text
+    """Blank TS/JS comments, so a commented mention cannot make a signal."""
+    return blank_js_comments(text)
 
 
 def _is_http_mcp_server(text: str, is_python: bool) -> bool:
@@ -238,7 +244,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
         # --- Source files: server code binding 0.0.0.0/wildcard-CORS, no auth.
         if is_source:
             is_python = path.suffix in _PY_SUFFIXES
-            text = raw if is_python else _strip_ts_comments(raw)
+            text = raw if is_python else drop_host_sets(_strip_ts_comments(raw))
 
             if not _is_http_mcp_server(text, is_python):
                 continue

@@ -33,6 +33,7 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
+    blank_js_comments,
     in_skip_dir,
     find_line_number,
     make_finding,
@@ -45,6 +46,8 @@ _RULE_ID = "AAK-APPROVAL-PARSER-DESYNC-001"
 
 _SUFFIXES = (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".rs", ".go")
 
+# Rust and Go only: `blank_js_comments` reads JS, and would take a Rust lifetime (`'a`)
+# for a string and a backslash in a Go raw string for an escape.
 _TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 _TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
@@ -84,6 +87,8 @@ _SPAWN_RE = re.compile(
 def _strip_comments(text: str, path: Path) -> str:
     if path.suffix in (".py",):
         return text
+    if path.suffix not in (".rs", ".go"):
+        return blank_js_comments(text)
     return _TS_LINE_COMMENT_RE.sub(" ", sub_up_to_last(_TS_BLOCK_COMMENT_RE, " ", text, "*/"))
 
 

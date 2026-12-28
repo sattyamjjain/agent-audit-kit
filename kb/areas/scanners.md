@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-12
+last_verified: 2026-12-28
 ---
 # Scanners
 
@@ -294,6 +294,12 @@ whenever `NAME` is unset, and it is in the file whichever client reads it. Both 
 default only when it reads as a key (`secret_exposure.key_fallback`: 16 characters or more of key
 characters, a letter and a digit, neither filler nor a placeholder), a higher bar than a literal's, so
 `${KEY:-changeme}` stays quiet ([why](../decisions/2026-12-25-a-key-in-an-env-fallback-is-a-literal.md)).
+
+Blank JS and TS comments with `_helpers.blank_js_comments`, never with a pair of regexes: a pair takes the
+`/*` inside `*/*` for an opener, and OpenCOOP's open listener went with the comment (CVE-2026-160567). Pass
+`squeeze=True` where a pattern looks a bounded number of characters ahead, or a long comment uses that reach
+up. The reader is for JS only: a Rust lifetime (`'a`) opens a string in it, so the scanners that read Rust,
+Go or `#` lines too keep their own.
 
 ## The self-scan
 

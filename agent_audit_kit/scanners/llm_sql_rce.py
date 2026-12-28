@@ -54,6 +54,7 @@ from pathlib import Path
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
     blank_js_comments,
+    blank_js_comments as strip_js_comments,
     blank_py_comments,
     in_skip_dir,
     make_finding,
@@ -61,7 +62,6 @@ from agent_audit_kit.scanners._helpers import (
     read_text_refusing,
     refusing_overflow,
     relative_posix,
-    sub_up_to_last,
     unparse,
     walk_nodes,
 )
@@ -291,14 +291,9 @@ _TS_EXEC_RE = re.compile(
 )
 
 
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
-
-
 def _strip_ts_comments(text: str) -> str:
-    # Preserve newline count so reported line numbers stay accurate.
-    text = sub_up_to_last(_TS_BLOCK_COMMENT_RE, lambda m: "\n" * m.group(0).count("\n"), text, "*/")
-    return _TS_LINE_COMMENT_RE.sub("", text)
+    # Newlines stay, so reported line numbers stay accurate.
+    return strip_js_comments(text)
 
 
 def _arm_a_ts(text: str) -> int | None:

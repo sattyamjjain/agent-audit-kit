@@ -35,13 +35,13 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
+    blank_js_comments,
     in_skip_dir,
     make_finding,
     parse_python,
     read_text_capped,
     refusing_overflow,
     relative_posix,
-    sub_up_to_last,
     unparse,
     walk_nodes,
 )
@@ -179,8 +179,6 @@ def _scan_python(text: str, path: Path) -> int | None:
 # TS / JS (comment-stripped, line-ordered regex)
 # ---------------------------------------------------------------------------
 
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 _TS_SPAWN_RE = re.compile(
     r"(?:child_process|cp)?\.?(?:spawn|spawnSync|exec|execSync|execFile|"
     r"execFileSync)\s*\(\s*([A-Za-z_$][\w$]*)"
@@ -189,8 +187,7 @@ _TS_SPAWN_RE = re.compile(
 
 
 def _strip_ts_comments(text: str) -> str:
-    text = sub_up_to_last(_TS_BLOCK_COMMENT_RE, lambda m: "\n" * m.group(0).count("\n"), text, "*/")
-    return _TS_LINE_COMMENT_RE.sub("", text)
+    return blank_js_comments(text)
 
 
 def _scan_ts(text: str) -> int | None:

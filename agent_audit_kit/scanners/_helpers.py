@@ -2053,12 +2053,14 @@ def _js_skip_regex(text: str, start: int, stop: int | None = None) -> int:
             return end
 
 
-def blank_js_comments(text: str, *, literals: bool = False) -> str:
+def blank_js_comments(text: str, *, literals: bool = False, squeeze: bool = False) -> str:
     """Blank TS/JS comments with spaces, leaving every literal intact.
 
     `_ssrf_reach` stripped comments with two regexes, `/\\*.*?\\*/` and
-    `//[^\\n]*`, which do not know what a string is, and seven other scanners
-    still carry the same pair. `//` inside a literal therefore started a
+    `//[^\\n]*`, which do not know what a string is. Four other scanners still
+    carry the same pair, and `approval_parser_desync` does for Rust and Go, since
+    this reads JS only: `dns_rebind` and `transport_limits`, which strip `#` lines
+    too, and `mcp_ssrf_toolarg` and `mcp_auth_pathtraversal`, which read Rust. `//` inside a literal therefore started a
     "comment" that ran to the end of the line, and every URL with a scheme
     carries one: `fetch("http://169.254.169.254/latest/meta-data/")` came out as
     `fetch("http:` followed by spaces, the call lost its closing parenthesis, and
@@ -2081,6 +2083,11 @@ def blank_js_comments(text: str, *, literals: bool = False) -> str:
     so a reader looking for names and sources sees only code: a line of a
     script written out as a string (`'const p = process.env.LOG;'`) is not a
     binding. A regex literal is left as written.
+
+    With `squeeze`, each comment becomes one space and its newlines, so line
+    numbers still match and offsets do not. It is for a reader whose pattern
+    looks a bounded number of characters ahead: a comment left at full length
+    would use that reach up, and hide what follows it.
     """
     n = len(text)
     out = list(text)
@@ -2093,6 +2100,13 @@ def blank_js_comments(text: str, *, literals: bool = False) -> str:
         for k in range(start, end):
             if out[k] != "\n":
                 out[k] = " "
+
+    def erase(start: int, end: int) -> None:
+        blank(start, end)
+        if squeeze:
+            for k in range(start + 1, end):
+                if out[k] == " ":
+                    out[k] = ""
 
     while i < n:
         if in_template:
@@ -2144,12 +2158,12 @@ def blank_js_comments(text: str, *, literals: bool = False) -> str:
             if nxt == "/":
                 end = text.find("\n", at)
                 end = n if end == -1 else end
-                blank(at, end)
+                erase(at, end)
                 i = end
             elif nxt == "*":
                 end = text.find("*/", at + 2)
                 end = n if end == -1 else end + 2
-                blank(at, end)
+                erase(at, end)
                 i = end
             elif _js_regex_allowed(prev, word):
                 i = _js_skip_regex(text, at)

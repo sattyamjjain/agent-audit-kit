@@ -11,12 +11,16 @@ the time grew with the square of the file. `_helpers.sub_up_to_last`,
 from __future__ import annotations
 
 import importlib
+import re
 import time
 from pathlib import Path
+from typing import Callable
 
 import pytest
 
-from agent_audit_kit.scanners import _helpers, argv_toctou, dns_rebind, skill_poisoning, transport_limits
+from agent_audit_kit.scanners import _helpers, dns_rebind, skill_poisoning, transport_limits
+
+_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 _SHAPES = [
     "",
@@ -35,7 +39,7 @@ _SHAPES = [
 
 @pytest.mark.parametrize("text", _SHAPES)
 def test_the_helpers_strip_what_the_patterns_did(text: str) -> None:
-    block = argv_toctou._TS_BLOCK_COMMENT_RE
+    block = _BLOCK_COMMENT_RE
     assert _helpers.sub_up_to_last(block, " ", text, "*/") == block.sub(" ", text)
     html = skill_poisoning._HTML_COMMENT_RE
     assert [m.span() for m in _helpers.finditer_up_to_last(html, text, "-->")] == [m.span() for m in html.finditer(text)]
@@ -156,4 +160,97 @@ def test_blank_py_comments_ends_a_one_line_string_at_its_line_break() -> None:
 def test_blank_py_comments_reads_a_crafted_file_in_linear_time(text: str) -> None:
     started = time.perf_counter()
     _helpers.blank_py_comments(text)
+    assert time.perf_counter() - started < 5.0
+
+
+# ---- the ten strippers that read JS with `blank_js_comments` --------------------------------
+
+
+def _strip_with(module: str, function: str, *args: object) -> Callable[[str], str]:
+    strip = getattr(importlib.import_module(f"agent_audit_kit.scanners.{module}"), function)
+    return lambda text: strip(text, *args)
+
+
+_JS_STRIPPERS = {
+    "approval_parser_desync": _strip_with("approval_parser_desync", "_strip_comments", Path("x.ts")),
+    "argv_toctou": _strip_with("argv_toctou", "_strip_ts_comments"),
+    "llm_sql_rce": _strip_with("llm_sql_rce", "_strip_ts_comments"),
+    "mcp_env_placeholder_exfil": _strip_with("mcp_env_placeholder_exfil", "_strip_ts_comments"),
+    "mcp_http_noauth_server": _strip_with("mcp_http_noauth_server", "_strip_ts_comments"),
+    "mcp_toolgate_asymmetry": _strip_with("mcp_toolgate_asymmetry", "_strip_ts_comments"),
+    "mcp_tools_list_unbounded": _strip_with("mcp_tools_list_unbounded", "_strip_comments", False),
+    "mcp_transport_session_unauth": _strip_with("mcp_transport_session_unauth", "_strip_ts_comments"),
+    "policy_truncation": _strip_with("policy_truncation", "_strip_prose", False),
+    "ssrf_bracketed_host": _strip_with("ssrf_bracketed_host", "_strip_comments"),
+}
+
+
+@pytest.mark.parametrize("module", sorted(_JS_STRIPPERS))
+def test_a_comment_opener_in_a_string_or_a_line_comment_opens_nothing(module: str) -> None:
+    """`*/*` holds `/*`. The regex pair took it for an opener and dropped the code up to
+    the next `*/`, and took the `//` of a URL for a line comment."""
+    source = (
+        'const any = "*/*"; first();\n'
+        "// Accept: text/event-stream or */*.\n"
+        "second();\n"
+        'load("http://example.invalid/a"); third();\n'
+        "/* dropped\n   too */ fourth();\n"
+        "/** Closes. */\n"
+        "fifth();\n"
+    )
+    code = _JS_STRIPPERS[module](source)
+    for kept in ('"*/*"; first();', "second();", '"http://example.invalid/a"); third();', "fourth();", "fifth();"):
+        assert kept in code, kept
+    for gone in ("Accept", "dropped", "too", "Closes"):
+        assert gone not in code, gone
+    assert code.count("\n") == source.count("\n")
+    assert [i for i, line in enumerate(code.split("\n")) if "fifth" in line] == [7]
+
+
+@pytest.mark.parametrize("suffix", [".rs", ".go"])
+def test_the_approval_reader_keeps_its_patterns_for_rust_and_go(suffix: str) -> None:
+    """`blank_js_comments` would open a string at a Rust lifetime, or carry a Go raw
+    string on past a closing backtick that follows a backslash."""
+    from agent_audit_kit.scanners.approval_parser_desync import _strip_comments
+
+    code = {".rs": "fn f<'a>(x: &'a str) {} // --%\nrun();\n", ".go": "p := `C:\\` // --%\nrun()\n"}[suffix]
+    out = _strip_comments(code, Path(f"x{suffix}"))
+    assert "--%" not in out and "run()" in out
+
+
+def test_squeeze_leaves_one_space_and_the_line_breaks() -> None:
+    text = 'a /* b\n c */ d // e\nf "// g" `/* h */${ i /* j */ }`; r = /k\\/*/ // l'
+    assert _helpers.blank_js_comments(text, squeeze=True) == 'a  \n d  \nf "// g" `/* h */${ i   }`; r = /k\\/*/  '
+
+
+_LONG = "/* " + "why this is here " * 40 + "*/"
+
+
+@pytest.mark.parametrize(("module", "source"), [
+    ("mcp_transport_session_unauth",
+     'app.post("/mcp", h);\nconst t = req.headers.authorization COMMENT || process.env.API_TOKEN;\napp.listen(3000);\n'),
+    ("mcp_env_placeholder_exfil",
+     'const mcpServers = load();\nconst v = url.replace(/\\$\\{(\\w+)\\}/g, COMMENT (_, n) => process.env[n]);\n'),
+    ("ssrf_bracketed_host",
+     "function isSafeUrl(x) { const h = new URL(x COMMENT).hostname + 1; return !net.isIP(h); }\nfetch(x);\n"),
+    ("policy_truncation",
+     "const short = cmd.slice(0, 500);\nconst rules = denyPatterns; COMMENT\nif (short.match(p)) stop();\nrun(cmd); log(cmd);\n"),
+])
+def test_a_long_comment_does_not_use_up_a_bounded_reach(tmp_path: Path, module: str, source: str) -> None:
+    """These four look 60 to 400 characters ahead or around. A comment kept at its full length put
+    what follows it out of reach, so their strippers squeeze it."""
+    scan = importlib.import_module(f"agent_audit_kit.scanners.{module}").scan
+    for name, comment in (("without", ""), ("with", _LONG)):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "server.ts").write_text(source.replace("COMMENT", comment), encoding="utf-8")
+        assert len(scan(root)[0]) == 1, name
+
+
+@pytest.mark.parametrize("module", sorted(_JS_STRIPPERS))
+def test_a_file_that_is_one_comment_strips_and_scans_in_linear_time(tmp_path: Path, module: str) -> None:
+    text = 'const s = "/mcp list_tools mcpServers agent";\n/*' + " a" * 450_000 + "*/\nrun(s);\n"
+    (tmp_path / "agent.ts").write_text(text, encoding="utf-8")
+    started = time.perf_counter()
+    importlib.import_module(f"agent_audit_kit.scanners.{module}").scan(tmp_path)
     assert time.perf_counter() - started < 5.0

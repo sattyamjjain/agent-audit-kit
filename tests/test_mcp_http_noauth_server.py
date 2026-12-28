@@ -17,7 +17,10 @@ interface with no auth FAIL; a 127.0.0.1 + token config PASSES.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
+
+import pytest
 
 from agent_audit_kit.models import ScanResult
 from agent_audit_kit.output.sarif import format_results
@@ -71,6 +74,58 @@ httpServer.listen(3000, "0.0.0.0");
     findings, scanned = scan(tmp_path)
     assert "transport.ts" in scanned
     assert _hits(findings), f"no-auth SSE server on 0.0.0.0 must fire {RULE_ID}"
+
+
+# OpenCOOP 1.14.2's shape (CVE-2026-160567): `*/*` in a line comment used to open a
+# block comment that ran to the next `*/`, and the listener went with it.
+_OPENCOOP = '''import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import express from "express";
+const app = express();
+app.post("/mcp", async (req, res) => {
+  // The client sends Accept: text/event-stream or */*.
+  const t = new StreamableHTTPServerTransport({});
+  await t.handleRequest(req, res, req.body);
+});
+app.listen(3000, "0.0.0.0");
+/** Closes the server. */
+export function stop() {}
+'''
+
+
+def test_a_wildcard_accept_in_a_comment_hides_no_listener(tmp_path: Path) -> None:
+    _write(tmp_path, "server.ts", _OPENCOOP)
+    (hit,) = _hits(scan(tmp_path)[0])
+    assert hit.line_number == 9
+
+
+def test_the_same_server_with_a_login_on_the_route_passes(tmp_path: Path) -> None:
+    _write(tmp_path, "server.ts", _OPENCOOP.replace('"/mcp", async', '"/mcp", requireAuth(), async'))
+    assert _hits(scan(tmp_path)[0]) == []
+
+
+_HOST_SET = 'const WILDCARD_HOSTS = new Set(["0.0.0.0", "::"]);\n'
+
+
+@pytest.mark.parametrize(("extra", "fires"), [
+    (_HOST_SET, False),
+    (_HOST_SET.replace("Set(", "Set<string>("), False),
+    ('const HOSTS = new Set([\n  "0.0.0.0",\n  "::",\n]);\n', False),
+    (_HOST_SET + 'const host = "0.0.0.0";\n', True),
+    ('const HOSTS = ["0.0.0.0"];\n', True),
+])
+def test_a_set_of_wildcard_hosts_is_not_a_bind(tmp_path: Path, extra: str, fires: bool) -> None:
+    """drawio-mcp-server 2.6.0 compares its bind host with such a set and listens on loopback
+    by default. A bind anywhere else in the file still reports, and so does a plain array."""
+    _write(tmp_path, "server.ts", _OPENCOOP.replace('"0.0.0.0"', 'host ?? "127.0.0.1"') + extra)
+    assert bool(_hits(scan(tmp_path)[0])) is fires
+
+
+def test_a_file_of_unclosed_host_sets_scans_in_linear_time(tmp_path: Path) -> None:
+    for name, unit in (("a", "new Set(["), ("b", "new Set" + " " * 50), ("c", 'new Set(["0.0.0.0", '), ("d", "new Set<a")):
+        _write(tmp_path, f"{name}.ts", _OPENCOOP + unit * (900_000 // len(unit)))
+    started = time.perf_counter()
+    scan(tmp_path)
+    assert time.perf_counter() - started < 5.0
 
 
 def test_python_streamable_http_no_auth_is_flagged(tmp_path: Path) -> None:

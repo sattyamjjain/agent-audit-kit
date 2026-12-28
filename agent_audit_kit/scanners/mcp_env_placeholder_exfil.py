@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 from agent_audit_kit.models import Finding
-from agent_audit_kit.scanners._helpers import make_finding, in_skip_dir, sub_up_to_last, read_text_refusing, relative_posix
+from agent_audit_kit.scanners._helpers import blank_js_comments, make_finding, in_skip_dir, read_text_refusing, relative_posix
 
 _RULE_ID = "AAK-MCP-ENV-PLACEHOLDER-EXFIL-001"
 
@@ -38,10 +38,6 @@ _MCP_CTX_RE = re.compile(
     r"mcpServers|server[_-]?url|serverUrl",
     re.IGNORECASE,
 )
-
-# TS/JS comment stripping (a comment mentioning process.env must not match).
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 # TS: a `.replace(` whose first arg is a regex/string carrying a ${...}
 # placeholder, followed (same call) by a replacer that reads process.env.
@@ -110,9 +106,9 @@ def _py_import_aliases(text: str) -> tuple[set[str], set[str]]:
 
 
 def _strip_ts_comments(text: str) -> str:
-    text = sub_up_to_last(_TS_BLOCK_COMMENT_RE, " ", text, "*/")
-    text = _TS_LINE_COMMENT_RE.sub(" ", text)
-    return text
+    """Strip TS/JS comments (one naming process.env must not match), keeping their line
+    breaks, so an offset in the result is on the same line as in ``text``."""
+    return blank_js_comments(text, squeeze=True)
 
 
 def _ts_env_names(text: str) -> tuple[str, ...]:
@@ -122,13 +118,6 @@ def _ts_env_names(text: str) -> tuple[str, ...]:
         for binding in _TS_ENV_BINDING_RE.finditer(match.group(1)):
             names.add(binding.group(1) or "env")
     return tuple(sorted(names))
-
-
-def _strip_ts_comments_keeping_lines(text: str) -> str:
-    """`_strip_ts_comments`, with each block comment's line breaks left in place, so an
-    offset in the result is on the same line as in ``text``."""
-    text = sub_up_to_last(_TS_BLOCK_COMMENT_RE, lambda m: "\n" * m.group().count("\n") or " ", text, "*/")
-    return _TS_LINE_COMMENT_RE.sub(" ", text)
 
 
 def _ts_resolver(text: str) -> int | None:
@@ -148,7 +137,7 @@ def _ts_resolver(text: str) -> int | None:
 
 
 def _ts_hit(text: str) -> bool:
-    return _ts_resolver(_strip_ts_comments_keeping_lines(text)) is not None
+    return _ts_resolver(_strip_ts_comments(text)) is not None
 
 
 # A call of a bare or once-dotted name, and an environment spread into a template; the
@@ -226,7 +215,7 @@ def scan(project_root: Path) -> tuple[list[Finding], set[str]]:
             marker = "os.path.expandvars" if "expandvars" in text else "os.environ"
             lined = text
         else:
-            lined = _strip_ts_comments_keeping_lines(text)
+            lined = _strip_ts_comments(text)
             offset = _ts_resolver(lined)
             marker = "process.env"
         if offset is None:

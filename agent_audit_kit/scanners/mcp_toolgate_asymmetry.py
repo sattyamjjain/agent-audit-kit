@@ -25,12 +25,12 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
+    blank_js_comments,
     in_skip_dir,
     make_finding,
     parse_python,
     read_text_refusing,
     relative_posix,
-    sub_up_to_last,
     walk_nodes,
 )
 from agent_audit_kit.scanners._test_paths import is_test_path
@@ -151,16 +151,10 @@ def _region_kind(marker: str) -> str | None:
     return None
 
 
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
-
-
 def _strip_ts_comments(text: str) -> str:
     """Remove block + line comments so a comment mentioning the gate word
     (e.g. ``// TODO: add readOnly check``) cannot mask the asymmetry."""
-    text = sub_up_to_last(_TS_BLOCK_COMMENT_RE, " ", text, "*/")
-    text = _TS_LINE_COMMENT_RE.sub(" ", text)
-    return text
+    return blank_js_comments(text)
 
 
 def _scan_ts(text: str) -> bool:
