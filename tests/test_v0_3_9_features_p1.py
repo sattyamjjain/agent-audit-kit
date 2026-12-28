@@ -50,7 +50,7 @@ def test_aak_coverage_cli_text_output() -> None:
     runner = CliRunner()
     result = runner.invoke(cli, ["coverage", "--source", "ox", "--format", "text"])
     assert result.exit_code == 0
-    assert "OX-disclosed CVE coverage:" in result.output
+    assert "April 2026 MCP disclosures (AAK's own list):" in result.output
 
 
 def test_aak_coverage_cli_badge_output() -> None:
@@ -58,7 +58,7 @@ def test_aak_coverage_cli_badge_output() -> None:
     result = runner.invoke(cli, ["coverage", "--source", "ox", "--format", "badge"])
     assert result.exit_code == 0
     payload = json.loads(result.output)
-    assert payload["label"] == "OX coverage"
+    assert payload["label"] == "April 2026 MCP list"
     assert payload["schemaVersion"] == 1
     assert payload["color"] in {"green", "yellow", "red"}
 

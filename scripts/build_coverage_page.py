@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """F3 — Build the public coverage page (`aak.dev/coverage`).
 
-Reads every coverage source AAK ships with — currently OX-disclosed
-CVEs and the Prisma AIRS catalog — and emits a static HTML matrix at
+Reads every coverage source AAK ships with — two hand-made lists,
+April 2026 MCP disclosures and AI attack types — and emits a static HTML matrix at
 `site/coverage/index.html` (gh-pages target).
 
 Each row links back to the rule documentation and the upstream
@@ -92,8 +92,9 @@ def _render_ox(summary: dict) -> str:
             f"<td>{mark}</td><td>{_detection(entry['rules'])}</td><td>{rules}</td></tr>"
         )
     return (
-        f"<h2>OX-disclosed CVEs ({summary['covered']}/{summary['total']} "
+        f"<h2>April 2026 MCP disclosures ({summary['covered']}/{summary['total']} "
         f"= {summary['coverage_pct']}%)</h2>"
+        "<p>AgentAuditKit put this list together. OX Security did not publish, review or endorse it.</p>"
         "<table><tr><th>CVE / disclosure</th><th>Title</th><th>Status</th><th>Detection</th>"
         "<th>Covering rule(s)</th></tr>"
         + "".join(rows)
@@ -111,9 +112,11 @@ def _render_airs(summary: dict) -> str:
             f"<td>{mark}</td><td>{detection}</td><td>{rules}</td></tr>"
         )
     return (
-        f"<h2>Prisma AIRS attack catalog "
+        f"<h2>AI attack types "
         f"({summary['covered']}/{summary['total_static']} static-relevant "
         f"= {summary['coverage_pct']}%)</h2>"
+        "<p>This is AgentAuditKit's own list. No Palo Alto Networks source was found for its ids or titles, "
+        "and it says nothing about Prisma AIRS.</p>"
         "<table><tr><th>Attack ID</th><th>Title</th><th>Status</th><th>Detection</th>"
         "<th>Covering rule(s)</th></tr>"
         + "".join(rows)
@@ -122,7 +125,7 @@ def _render_airs(summary: dict) -> str:
 
 
 def _airs_status(entry: dict) -> tuple[str, str]:
-    """The status cell and the detection label of one Prisma AIRS row.
+    """The status cell and the detection label of one row of the attack types list.
 
     The catalog marks some attacks `runtime-only`: only a running system shows
     them, so the row says `dynamic: out of scope`, the label the OWASP pages use

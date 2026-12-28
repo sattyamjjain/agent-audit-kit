@@ -4,8 +4,18 @@ site_url: https://sattyamjjain.github.io/agent-audit-kit/docs/
 repo_url: https://github.com/sattyamjjain/agent-audit-kit
 repo_name: agent-audit-kit
 
+# The footer of every page. HTML is allowed here; the link is absolute because the same
+# text is used at every depth.
+copyright: >-
+  AgentAuditKit is an independent project. It is not affiliated with or endorsed by Anthropic,
+  OWASP, npm, GitHub or the Model Context Protocol project.
+  <a href="https://sattyamjjain.github.io/agent-audit-kit/docs/trust/privacy/">Privacy on this site</a>
+
 theme:
   name: material
+  # The reader's own system fonts. Material's default loads Roboto from Google Fonts, which
+  # sends every visitor's IP address to Google; docs/trust/privacy.md says the site does not.
+  font: false
   palette:
     primary: red
     accent: orange
@@ -140,6 +150,7 @@ nav:
   - Trust & security:
       - Overview: trust/index.md
       - Data handling: trust/data-handling.md
+      - Privacy on this site: trust/privacy.md
       - What a scan runs: trust/what-runs.md
       - Threat model: trust/threat-model.md
       - Support: trust/support.md

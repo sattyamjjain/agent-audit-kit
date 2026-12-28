@@ -985,7 +985,12 @@ def report_cmd(
 def coverage_cmd(
     source: str, fmt: str, output_file: str | None, fail_under: float | None
 ) -> None:
-    """Report AAK's coverage of external manifests (OX, Prisma AIRS)."""
+    """Report how many entries of two hand-made lists AAK's rules cover.
+
+    `ox` is a list of MCP disclosures from April 2026; `prisma-airs` is a list of
+    attack types. OX Security and Palo Alto Networks did not publish, review or
+    endorse either list.
+    """
     import json
 
     def _ox_row(e: dict) -> str:
@@ -1003,11 +1008,11 @@ def coverage_cmd(
 
         entries = load_manifest("ox")
         summary = ox_summarize(entries)
-        label = "OX coverage"
+        label = "April 2026 MCP list"
         total_key = "total"
         item_renderer = _ox_row
         header = (
-            f"OX-disclosed CVE coverage: "
+            f"April 2026 MCP disclosures (AAK's own list): "
             f"{summary['covered']}/{summary[total_key]} "
             f"({summary['coverage_pct']}%)"
         )
@@ -1015,11 +1020,11 @@ def coverage_cmd(
         from agent_audit_kit.translators.prisma_airs import summarize as airs_summarize
 
         summary = airs_summarize()
-        label = "Prisma AIRS coverage"
+        label = "AI attack types list"
         total_key = "total_static"
         item_renderer = _airs_row
         header = (
-            f"Prisma AIRS coverage (static-relevant only): "
+            f"AI attack types (AAK's own list, static-relevant only): "
             f"{summary['covered']}/{summary[total_key]} "
             f"({summary['coverage_pct']}%)"
         )

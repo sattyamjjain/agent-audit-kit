@@ -159,6 +159,8 @@ either is a bug.
 - The playground (`docs/playground/`) loads Pyodide from jsDelivr, pinned to one release with a
   Subresource Integrity hash, and checks Pyodide's package list and the AAK wheel against their hashes
   before using them. It is not self-hosted.
+- The site must load nothing from Google Fonts (`font: false`), and `docs/trust/privacy.md` lists every
+  outside host a page contacts. A theme feature, embed or script that adds one changes that page too.
 - Deploying the site is Sattyam's call (see below).
 
 ## If you are changing this

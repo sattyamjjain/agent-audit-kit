@@ -18,7 +18,7 @@ original was drafted.
 | Version | whatever `pyproject.toml` declares (PyPI, GHCR, GitHub Releases, Sigstore-signed bundle) |
 | Rules / scanners | **<!-- rule-count:total -->869<!-- /rule-count --> rules** across 14 security categories (<!-- rule-count:detection -->427<!-- /rule-count --> detection rules and <!-- rule-count:pins -->442<!-- /rule-count --> per-CVE version pins), 156 scanner modules |
 | Compliance frameworks | **<!-- framework-count:total -->18<!-- /framework-count -->** |
-| CVE-to-rule latency | generated in `docs/cve-latency.md`; quote it from there, never from memory |
+| CVE-to-rule latency | generated in `docs/cve-latency.md`; quote both medians from there, never from memory: the response median counts days from NVD publication to the merge to `main`, not to a release, and only CVEs handled within 30 days; the other covers every measured CVE |
 | Stars | read the repository page on the day you post |
 | Licence | Apache-2.0 |
 
@@ -110,7 +110,9 @@ The honest differentiators, in the order they hold up to scrutiny:
    cannot be evidenced say so instead of printing a tick.
 2. **A published CVE-to-rule latency number**, generated from the ledger rather
    than asserted, with a guard that fails if the doc drifts. Quote the current
-   median from `docs/cve-latency.md` on the day, not from this file.
+   response median and the all-CVE median together from `docs/cve-latency.md`
+   on the day, not from this file, and say they count to the merge to `main`,
+   not to the release.
 3. **Pin and verify.** `aak pin` fingerprints a tool surface at approval and
    `aak verify` re-checks it later. Ramparts keeps baseline fingerprints too
    (`docs/comparisons.md`), so make the case with

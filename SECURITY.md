@@ -78,7 +78,9 @@ check goes red. It doesn't block a release, and it isn't a promise to you.
 
 A report deferred to a stated date is judged against that date instead. The budgets
 live in [`scripts/check_cve_ageing.py`](scripts/check_cve_ageing.py), and the measured
-response times (median and p90) are in [`docs/cve-latency.md`](docs/cve-latency.md).
+times are in [`docs/cve-latency.md`](docs/cve-latency.md). They run from NVD publication
+to the day the rule merged to `main`, not to a release: the median and p90 cover CVEs
+handled within 30 days, and the median over every measured CVE is beside them.
 
 ## Supported Versions
 

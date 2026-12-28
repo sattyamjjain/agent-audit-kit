@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/docs/assets/demo.gif" alt="Terminal demo: aak --version, then aak scan . reports a CRITICAL AAK-MCP-008 finding, an MCP server whose headersHelper runs a shell command, then aak score . gives 30 out of 100, grade F" width="800"/>
+  <img src="https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/docs/assets/demo.gif" alt="Terminal demo: aak --version, then aak scan . reports a CRITICAL AAK-MCP-008 finding, an MCP server whose headersHelper runs a shell command, then aak score . gives 25 out of 100, grade F" width="800"/>
 </p>
 
 Static security scanner for MCP-connected AI agent pipelines. It finds
@@ -28,7 +28,8 @@ violations and tainted data flows across **25 agent platforms**, and maps what i
 finds to the controls of 18 compliance frameworks.
 
 It runs fully offline on Linux, macOS and Windows. No account, no telemetry, no
-model in the loop.
+model in the loop. An independent project, not affiliated with Anthropic, OWASP,
+npm, GitHub or the MCP project.
 
 ## Quick start
 
@@ -269,13 +270,11 @@ and a 90-day [disclosure policy](https://github.com/sattyamjjain/agent-audit-kit
 
 ## CVE response
 
-Newly disclosed MCP CVEs are triaged and turned into rules as they land,
-surfaced by a watcher that reads NVD for MCP-related CVEs, OSV for every
-package the pin tables name, malicious releases included, and GitHub repository
-advisories, and logged in
-[CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md). The measured disclosure-to-rule
-latency is published in [docs/cve-latency.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cve-latency.md) and
-regenerated from the ledger, not asserted. A summary of the ledger is on
+A watcher reads NVD for MCP-related CVEs, OSV for every package the pin tables
+name, malicious releases included, and GitHub repository advisories. New CVEs are
+triaged into rules and logged in
+[CHANGELOG.cves.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/CHANGELOG.cves.md). [docs/cve-latency.md](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/cve-latency.md)
+measures days from NVD publication to the merge, not to the release. A summary of the ledger is on
 [sattyamjjain.in](https://www.sattyamjjain.in/oss/agent-audit-kit/cve-ledger).
 
 ## Under the hood
@@ -289,7 +288,7 @@ published malware, and `known_vulns` checks them against OSV's, NVD's and reposi
 `aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->13,310<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->13,316<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->307<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->869<!-- /rule-count --> rules
@@ -330,5 +329,5 @@ publishes no fixed CVE-response SLA; it publishes the measured latency instead.
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/sattyamjjain/agent-audit-kit/blob/main/LICENSE). Apache-2.0 carries an explicit patent
-grant, which the organisations that adopt a security tool tend to ask about.
+Apache-2.0. See [LICENSE](https://github.com/sattyamjjain/agent-audit-kit/blob/main/LICENSE). The bundled
+vulnerability data keeps its own licences: [NOTICE](https://github.com/sattyamjjain/agent-audit-kit/blob/main/NOTICE).

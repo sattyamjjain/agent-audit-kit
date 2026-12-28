@@ -61,3 +61,9 @@ body[data-md-color-scheme="default"] {
 .md-typeset a:focus {
   text-decoration: underline;
 }
+
+/* The footer's privacy link sits in a sentence of the same colour, so it is underlined:
+   without that nothing but its position says it is a link (WCAG 1.4.1). */
+.md-copyright a {
+  text-decoration: underline;
+}

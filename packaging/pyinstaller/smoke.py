@@ -151,7 +151,7 @@ def _layout(top: Path, target: Any) -> str:
     main, second = (top / name for name in target.executables)
     assert main.is_file(), f"{main.name} is missing"
     assert (top / "_internal").is_dir(), "_internal/ is missing"
-    assert (top / "LICENSE").is_file() and (top / "licenses" / "INDEX.txt").is_file(), "licence files are missing"
+    assert (top / "LICENSE").is_file() and (top / "NOTICE").is_file() and (top / "licenses" / "INDEX.txt").is_file(), "licence files are missing"
     if target.os == "windows":
         assert second.is_file(), f"{second.name} is missing"
         return f"{main.name} and a copy, {second.name}"

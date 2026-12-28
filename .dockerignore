@@ -4,8 +4,8 @@
 # fixtures included, and Trivy reported the fake mlflow install under
 # tests/fixtures/known_vulns as the image's own (#1060).
 #
-# The wheel reads pyproject.toml, README.md (the long description), LICENSE
-# (hatchling's default license files), .gitignore (which hatchling honours when
+# The wheel reads pyproject.toml, README.md (the long description), LICENSE and
+# NOTICE (its license files), .gitignore (which hatchling honours when
 # it picks the package's files), agent_audit_kit/ and the skills and agents the
 # wheel force-includes from integrations/plugin/. /entrypoint.sh is copied by
 # name. requirements/image.txt holds the hashes the image installs its
@@ -15,6 +15,7 @@
 !pyproject.toml
 !README.md
 !LICENSE
+!NOTICE
 !.gitignore
 !entrypoint.sh
 !requirements/image.txt

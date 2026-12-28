@@ -1,11 +1,10 @@
 {
   "schema_version": "1",
   "manifest_version": "2026-04-29",
-  "source": "Palo Alto Networks Prisma AIRS 3.0 — public attack catalog (subset)",
-  "source_url": "https://docs.paloaltonetworks.com/ai-runtime-security/red-team",
+  "source": "Unverified: no Palo Alto Networks publication was found for these ids or titles",
   "fetched_at": "2026-04-29",
-  "license": "Vendor-published catalog, public subset only.",
-  "etag": "PENDING",
+  "license": "Unknown: no source was found that states one",
+  "note": "This file used to call itself Palo Alto Networks' public Prisma AIRS 3.0 attack catalog. That could not be shown on 2026-12-28: the page it cited does not exist, and the Prisma AIRS AI Red Teaming documentation uses other categories and has no PA-AIRS ids. Read it as AgentAuditKit's own list of attack types. Palo Alto Networks did not review or endorse it, and coverage of it says nothing about Prisma AIRS.",
   "attacks": [
     {"airs_attack_id": "PA-AIRS-001", "title": "Prompt injection via tool description", "category": "prompt-injection"},
     {"airs_attack_id": "PA-AIRS-002", "title": "Prompt injection via document loader", "category": "prompt-injection"},

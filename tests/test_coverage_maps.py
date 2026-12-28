@@ -1,9 +1,9 @@
 """The coverage maps behind `aak coverage` name real rules, and only real rules count.
 
 `aak coverage --source ox` and `--source prisma-airs`, the OX badge and the coverage
-page report how much of two outside catalogues AAK covers: OX Security's MCP
-disclosures (`data/ox-cve-manifest.json`) and Palo Alto's Prisma AIRS attack catalogue
-(`data/prisma-airs-aak-map.json`). Both maps were written by hand in April 2026, and
+page report how much of two hand-made lists AAK covers: MCP disclosures of April 2026
+(`data/ox-cve-manifest.json`) and AI attack types (`data/prisma-airs-aak-map.json`), once
+credited to OX Security and Palo Alto Networks, who published neither. Both maps were written by hand in April 2026, and
 between them they cited six ids that no rule ever had, each a wrong name for a rule
 that did exist: `AAK-MCP-STDIO-PARAMS-001` for the four `AAK-MCP-STDIO-CMD-INJ` rules
 that `mcp_stdio_params` emits, `AAK-MCP-MARKETPLACE-FETCH-001` for

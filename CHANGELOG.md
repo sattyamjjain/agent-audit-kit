@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A `NOTICE` file, in the package, the container image and the standalone binaries, credits the sources of the bundled vulnerability data, links their licences and says what was changed. The GitHub Advisory Database, PyPI Advisory Database and Go vulnerability database records are under CC BY 4.0, which asks for this.
+- A privacy page for the documentation site says what the site loads and who sees a request.
+
+### Changed
+
+- The documentation site no longer loads fonts from Google. It uses the reader's own system fonts.
+- The README and the footer of the documentation site say that AgentAuditKit is an independent project, not affiliated with Anthropic, OWASP, npm, GitHub or the MCP project.
+- `docs/cve-latency.md` shows the median over every measured CVE (4.0 days) beside the response median (1.0 days). It says that the response median covers only CVEs handled within 30 days and that both count to the merge to `main`, not to a release.
+- `aak coverage` calls its two lists what they are, AAK's own: "April 2026 MCP disclosures" for `--source ox` and "AI attack types" for `--source prisma-airs`. The text header and the badge label change; the options, ids and JSON keys do not.
+
+### Fixed
+
+- Four bundled data files named a source or licence that did not hold up. The OX list and the function-hijacking phrases are AAK's own work, the indirect-injection patterns were written after news reports and not copied from a catalogue, and no Palo Alto Networks source was found for the Prisma AIRS list. Each file now says so, and so do the descriptions of AAK-MCP-FHI-001 and AAK-IPI-WILD-CORPUS-001. No detection changed.
+- The comparison page said Microsoft's Agent Governance Toolkit is not a scanner. Its `mcp-scan` command lists and scans a live server's tools, and the page says so now.
+- `funding.json` listed its GitHub Sponsors plans as active and said PayPal was accepted. The sponsor page is not open, so the plans are inactive, and GitHub Sponsors does not take PayPal.
+
 ## [0.7.17] - 2026-12-28
 
 ### Added

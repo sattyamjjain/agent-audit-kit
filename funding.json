@@ -43,13 +43,13 @@
         "guid": "github-sponsors",
         "type": "payment-provider",
         "address": "https://github.com/sponsors/sattyamjjain",
-        "description": "GitHub Sponsors. Card and PayPal, handled by GitHub; no payment details reach the maintainer."
+        "description": "GitHub Sponsors. The sponsor page is not open yet, so no payment can be made here today."
       }
     ],
     "plans": [
       {
         "guid": "any-amount",
-        "status": "active",
+        "status": "inactive",
         "name": "Support ongoing maintenance",
         "description": "Any amount, one-off or recurring. Funds the time that goes into triaging newly disclosed MCP CVEs and turning them into rules.",
         "amount": 0,
@@ -61,7 +61,7 @@
       },
       {
         "guid": "monthly-cve-triage",
-        "status": "active",
+        "status": "inactive",
         "name": "Monthly CVE triage",
         "description": "Recurring support for the disclosed-CVE response loop: NVD watch, triage against published severity budgets, rule authoring and fixtures. Budgets and current queue depth are published at https://sattyamjjain.github.io/agent-audit-kit/docs/cve-triage/.",
         "amount": 25,

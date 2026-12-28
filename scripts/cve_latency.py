@@ -43,7 +43,8 @@ must not have, because the reader is using it to judge exactly that.
 
 It was not hypothetical. On 2026-09-22 the tracker held ten open `cve-response`
 issues opened 2026-09-19, one of them CRITICAL, none deferred and none
-commented, while this page published a median of 1.0 days. `check_cve_ageing.py`
+commented, while this page published a response median of 1.0 days
+(NVD publication to the merge, over rows that merged within 30 days). `check_cve_ageing.py`
 already knew — it holds critical to three days and runs daily — but the ageing
 signal had no path into the measurement. The fourth row is that path.
 
@@ -596,8 +597,10 @@ def render(
         add("## Summary")
         add("")
         add(
-            f"Response to newly disclosed CVEs — the {len(response)} rows shipped "
-            f"within {_BACKLOG_DAYS} days of publication:"
+            f"Response to newly disclosed CVEs: only the {len(response)} disposed within "
+            f"{_BACKLOG_DAYS} days of publication. Days run from NVD "
+            "publication to the merge to `main`, not to the release that carried it. The "
+            "last line is the median over every measured CVE, however long it took:"
         )
         add("")
         add("| Metric | Days |")
@@ -609,6 +612,7 @@ def render(
             add(f"| Slowest | {max(response)} |")
         else:
             add("| — | no rows in this population |")
+        add(f"| Median of all {len(measured)} measured CVEs | {statistics.median(measured):.1f} |")
         add("")
 
         # The scope of the figure, stated as a definition rather than a hedge.

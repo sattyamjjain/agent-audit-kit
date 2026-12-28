@@ -1,6 +1,7 @@
 {
   "schema_version": "1",
   "corpus_version": "2026-04-24",
+  "note": "The ten patterns are AgentAuditKit's own (Apache-2.0). They were written after the two linked news reports of indirect prompt injection found on public web pages, and are not a copy of a published list: of the ten, only WILD-01 matches a phrase the reports quote. Each source_url is background reading, not the origin of the pattern.",
   "source": "https://www.helpnetsecurity.com/2026/04/24/indirect-prompt-injection-in-the-wild/",
   "secondary_source": "https://www.infosecurity-magazine.com/news/researchers-10-wild-indirect/",
   "payloads": [

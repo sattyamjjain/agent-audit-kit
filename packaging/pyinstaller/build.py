@@ -9,7 +9,7 @@
    release attested, not a rebuild of the checkout.
 2. PyInstaller runs aak.spec there, told which extras the target ships.
 3. The directory becomes `agent-audit-kit_{version}_{os}_{arch}/` with the second
-   name beside `aak`, the project's LICENSE, and under licenses/ the licence
+   name beside `aak`, the project's LICENSE and NOTICE, and under licenses/ the licence
    files of every distribution the build environment held (PyInstaller keeps no
    package metadata, so without them the archive would ship third-party code
    without its notices). Then it is archived as the target's tar.gz or zip.
@@ -176,7 +176,8 @@ def build(version: str, wheel: Path, out: Path, python: str, work: Path) -> Path
         shutil.copy2(top / main_name, top / second_name)
     else:
         os.symlink(main_name, top / second_name)
-    shutil.copyfile(REPO / "LICENSE", top / "LICENSE")
+    for name in ("LICENSE", "NOTICE"):
+        shutil.copyfile(REPO / name, top / name)
     _run([vpy, str(Path(__file__).resolve()), "licenses", "--into", str(top / "licenses")], cwd=work, env=_clean_env())
 
     dest = archive(top, out / target.asset(version))

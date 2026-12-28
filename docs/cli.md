@@ -63,7 +63,7 @@ and which credential is read.
 | [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak evidence create`](#aak-evidence-create) | Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip. | Only with `--sign` (Sigstore and an OIDC sign-in) or `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; the config's `verify-secrets` and `llm-scan` are not run |
 | [`aak evidence verify`](#aak-evidence-verify) | Check every file of an evidence bundle against its manifest, and its signature with --signature. | Only with `--signature`, unless `--offline` |
-| [`aak coverage`](#aak-coverage) | Report AAK's coverage of external manifests (OX, Prisma AIRS). | No |
+| [`aak coverage`](#aak-coverage) | Report how many entries of two hand-made lists AAK's rules cover. | No |
 | [`aak export-rules`](#aak-export-rules) | Write a deterministic JSON bundle of every rule (for Sigstore signing). | No |
 | [`aak verify-bundle`](#aak-verify-bundle) | Verify a release file's SHA-256, or its Sigstore signature and signer. | Only with `--signature`, unless `--offline` |
 
@@ -412,7 +412,7 @@ Pull the corpus manifest and refresh local data files (SHA-256 pinned).
 
 ### `aak coverage`
 
-Report AAK's coverage of external manifests (OX, Prisma AIRS).
+Report how many entries of two hand-made lists AAK's rules cover.
 
 `aak coverage [OPTIONS]`
 

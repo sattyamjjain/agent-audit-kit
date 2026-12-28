@@ -1,7 +1,7 @@
 """AAK-IPI-WILD-CORPUS-001 — wild IPI payloads in checked-in templates.
 
-10 payload regexes from the 2026-04-24 Help Net Security + Infosec
-Magazine catalogue (`agent_audit_kit/data/ipi_wild_payloads_2026_04.json`).
+Ten regexes AAK wrote after the 2026-04-24 Help Net Security and Infosecurity
+Magazine reports (`agent_audit_kit/data/ipi_wild_payloads_2026_04.json`).
 Refresh with `aak corpus update --ipi`.
 
 Fires when source/config files (.md, .txt, .yml, .yaml, .json, .py

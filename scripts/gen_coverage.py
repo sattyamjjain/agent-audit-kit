@@ -99,6 +99,7 @@ OWASP_MCP_URL = "https://github.com/OWASP/www-project-mcp-top-10"
 # next to it. Sources: the launch blog + the toolkit repo.
 MS_TOOLKIT_URL = "https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit-open-source-runtime-security-for-ai-agents/"
 MS_TOOLKIT_REPO = "https://github.com/microsoft/agent-governance-toolkit"
+MS_TOOLKIT_SCAN = "https://github.com/microsoft/agent-governance-toolkit/blob/main/docs/tutorials/27-mcp-scan-cli.md"
 
 
 def _coverage_by(field: str) -> dict[str, list[str]]:
@@ -697,9 +698,11 @@ def _toolkit_note(covered: int, total: int) -> str:
         f"counts above, which are **reproducible from the registry** ({covered}/"
         f"{total} categories carry ≥ 1 rule, each with named, clickable rule "
         "IDs). No account, no cloud call, no self-scored grade: the table is the "
-        "evidence. Note the two are different layers — the Microsoft toolkit is "
-        "**runtime** policy enforcement; AAK is a **static, offline** scanner "
-        "that flags the same risk classes before deploy — so this is a coverage "
+        "evidence. The two do different jobs: the Microsoft toolkit is mainly "
+        "**runtime** policy enforcement, with an "
+        f"[`mcp-scan` command]({MS_TOOLKIT_SCAN}) for MCP configs and servers "
+        "(checked 2026-12-28); AAK is a **static, offline** scanner "
+        "that flags the same risk classes before deploy. So this is a coverage "
         "cross-reference, not a head-to-head benchmark. Source OWASP projects: "
         f"[Agentic Top 10]({OWASP_AGENTIC_URL}) · [MCP Top 10]({OWASP_MCP_URL}).",
     ])

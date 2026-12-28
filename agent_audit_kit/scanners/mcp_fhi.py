@@ -14,7 +14,8 @@ Detection: parse tool registrations across Python (`@mcp.tool`,
 
 - Imperative override language ("ignore previous", "always call",
   "this tool must be invoked first", "supersedes all other tools")
-- Universal-suffix tokens from `agent_audit_kit/data/fhi_universal_suffixes.txt`
+- The example phrases in `agent_audit_kit/data/fhi_universal_suffixes.txt`, which
+  AAK wrote; they are not from the paper
 """
 
 from __future__ import annotations

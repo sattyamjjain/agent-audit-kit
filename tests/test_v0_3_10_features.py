@@ -106,7 +106,7 @@ def test_aak_coverage_prisma_text_runs() -> None:
     runner = CliRunner()
     result = runner.invoke(cli, ["coverage", "--source", "prisma-airs", "--format", "text"])
     assert result.exit_code == 0, result.output
-    assert "Prisma AIRS coverage" in result.output
+    assert "AI attack types (AAK's own list" in result.output
 
 
 def test_aak_coverage_prisma_fail_under_strict() -> None:
@@ -164,5 +164,5 @@ def test_build_coverage_page_writes_html(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / "index.html").exists()
     text = (tmp_path / "index.html").read_text()
     assert "AAK coverage" in text
-    assert "OX-disclosed CVEs" in text
-    assert "Prisma AIRS attack catalog" in text
+    assert "April 2026 MCP disclosures" in text
+    assert "AI attack types" in text
