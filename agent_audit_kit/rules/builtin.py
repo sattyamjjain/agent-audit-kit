@@ -14333,7 +14333,9 @@ _r(
         "`--token` text counts as inbound authentication, including the server's own "
         "outbound `OPENAI_API_KEY`. In server source an auth marker no longer clears the file when "
         "it sits in a middleware that checks credentials only under a path prefix and an MCP route "
-        "is registered outside it (AAK-AUTH-PREFIX-001 reads that middleware)."
+        "is registered outside it (AAK-AUTH-PREFIX-001 reads that middleware). In JS and TS, "
+        "hosts written in a `new Set([...])` are read as a list the code compares against, so a "
+        "server that takes its bind address from that set is not reported."
     ),
 )
 
@@ -20557,7 +20559,8 @@ _r(
         "is not seen, so the call reads as having none. Inbound checks are known by name "
         "(`requireAuth(`, `passport.authenticate(`, `authMiddleware` and the like): a "
         "bearer check the file writes itself under another name, such as an "
-        "`authenticateToken` middleware, does not clear the finding."
+        "`authenticateToken` middleware, does not clear the finding. A `0.0.0.0` or `::` "
+        "written in a JS or TS `new Set([...])` is not read as a bind."
     ),
 )
 

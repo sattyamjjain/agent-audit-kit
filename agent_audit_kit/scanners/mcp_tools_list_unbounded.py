@@ -28,10 +28,10 @@ from pathlib import Path
 
 from agent_audit_kit.models import Finding
 from agent_audit_kit.scanners._helpers import (
+    blank_js_comments,
     in_skip_dir,
     find_line_number,
     make_finding,
-    sub_up_to_last,
     read_text_refusing,
     relative_posix,
 )
@@ -39,9 +39,6 @@ from agent_audit_kit.scanners._helpers import (
 _RULE_ID = "AAK-MCP-TOOLS-LIST-UNBOUNDED-001"
 
 _SUFFIXES = (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs")
-
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 # A tool-catalogue site: the MCP listing surface, in either language family.
 _TOOLS_LIST_RE = re.compile(
@@ -84,7 +81,7 @@ _BOUND_RE = re.compile(
 def _strip_comments(text: str, is_py: bool) -> str:
     if is_py:
         return text
-    return _TS_LINE_COMMENT_RE.sub(" ", sub_up_to_last(_TS_BLOCK_COMMENT_RE, " ", text, "*/"))
+    return blank_js_comments(text)
 
 
 def scan(project_root: Path) -> tuple[list[Finding], set[str]]:

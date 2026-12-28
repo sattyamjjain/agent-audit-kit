@@ -39,7 +39,7 @@ from typing import Callable, Iterator
 
 from agent_audit_kit.models import Finding
 
-from ._helpers import in_skip_dir, find_line_number, make_finding, sub_up_to_last, read_text_refusing, relative_posix
+from ._helpers import blank_js_comments, in_skip_dir, find_line_number, make_finding, read_text_refusing, relative_posix
 
 _RULE_ID = "AAK-POLICY-TRUNCATION-001"
 _MAX_FILE_BYTES = 1_000_000
@@ -117,8 +117,6 @@ _TEST_TEMPLATE = (
 _JS_SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".cjs")
 _PY_SUFFIXES = (".py",)
 
-_TS_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-_TS_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 _PY_DOCSTRING_RE = re.compile(r'""".*?"""|\'\'\'.*?\'\'\'', re.DOTALL)
 _PY_COMMENT_RE = re.compile(r"#[^\n]*")
 
@@ -127,7 +125,7 @@ def _strip_prose(text: str, is_python: bool) -> str:
     """Comments must not create or clear a finding."""
     if is_python:
         return _PY_COMMENT_RE.sub(" ", _PY_DOCSTRING_RE.sub(" ", text))
-    return _TS_LINE_COMMENT_RE.sub(" ", sub_up_to_last(_TS_BLOCK_COMMENT_RE, " ", text, "*/"))
+    return blank_js_comments(text, squeeze=True)
 
 
 # A reference to the untruncated source: not part of a longer name or a member
