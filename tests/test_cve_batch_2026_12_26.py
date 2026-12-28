@@ -742,9 +742,10 @@ def test_the_published_dates_come_from_the_saved_records() -> None:
         assert cve not in published, cve
 
 
-def test_the_changelog_lines_sit_under_unreleased() -> None:
+def test_the_changelog_lines_sit_above_0_7_16() -> None:
+    """Unreleased when written, and in a later release than 0.7.16 since."""
     text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased, released = text.index("## [Unreleased]"), text.index("\n## [", text.index("## [Unreleased]") + 1)
+    unreleased, released = text.index("## [Unreleased]"), text.index("\n## [0.7.16]")
     for rule_id in NEW_RULES:
         assert unreleased < text.index(rule_id) < released, rule_id
 

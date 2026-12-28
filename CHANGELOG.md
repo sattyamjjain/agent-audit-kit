@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.17] - 2026-12-28
+
 ### Added
 
 - `aak update` maps IBM's records for ContextForge to `mcp-contextforge-gateway`, and MongoDB's to `mongodb-mcp-server`. IBM published 11 ContextForge records on 23 December 2026 that name no package, so 0.7.16 reports none of them. A scan now reports 1.1.1 for all 11 and 1.1.2 for four.
@@ -28,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-28): the advisory feed holds 4,934 OSV entries for 791 packages, 1,067 NVD and 41 launch entries and 264 repository advisories read from GitHub (2.4 MB); the KEV catalog is CISA's 2026.12.23; and the malicious-release feed checked the 43 packages named by malware advisories since its last check and kept none, 256 entries in all. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - A repository can be taken off the MCP Security Index, at its maintainer's request or while a private notice is prepared. `benchmarks/index_omitted.json` lists each as a digest, never a name, and every index build reads it.
 - AAK-KNOWN-VULN-001 and -003 file one finding per release in one place, where they filed one per advisory. On 16 MCP server repositories one locked release printed 21 findings, all on one line, and the entry beside it 20 more. The finding now names every advisory that lists the release, with CISA's KEV listing where there is one, at the highest severity among them, and the lowest release that fixes them all, or the advisory that has no fix. A lockfile that resolves two affected releases of a package gets a finding at each. A version pin that reports one of the advisories still takes that advisory out of the finding.
 - An AAK-TAINT-001 finding from a pattern match is HIGH, where it was CRITICAL. A pattern shows that a file which looks like an MCP server starts a process, not that a tool's input reaches it, so only a data-flow finding is CRITICAL now. This covers TypeScript and JavaScript, with or without the `taint` extra, and Rust. The TypeScript and JavaScript patterns also no longer report a `child_process` call whose command and arguments are all written out as strings. On 16 vendors' MCP server repositories the rule's 43 CRITICAL findings on main, all from patterns, become 34 HIGH.
@@ -83,6 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Inside the current directory and the scanned project, `aak scan --ci` and every command's `-o` write a report only to a regular file or a new one. A symlink (one that stays inside the project too), a FIFO, or a directory that leads outside is refused with exit 2, however the path is spelled. A path anywhere else is written as given. The GitHub Action removes whatever the checkout holds under its two report names before it scans.
+- The git commands `aak scan --diff` and `aak evidence create` run no longer fetch from a remote, and turn off every hook and filter driver git's configuration defines, whatever its name. A git configuration that cannot be read stops the command. When git lacks an object that `--diff` needs, as in a partial clone, the scan reports every finding, as it does for a ref git cannot resolve.
 - The ContextForge, n8n and Agent Mesh records of 23 December, and the other records of 23 and 24 December the watcher held back, are disposed in CHANGELOG.cves.md. MCP Toolbox's CVE-2026-158188 joins AAK-MCP-TOOLBOX-CVE-2026-115487-001, LiteLLM's GHSA-92r7-2f3m-h55v joins AAK-MCP-LITELLM-PROXY-ADVISORIES-2026-12-001, and IBM's ContextForge records of September, CVE-2026-11918 and CVE-2026-77825, join AAK-MCP-CONTEXTFORGE-CVE-2026-77822-001. Google's Agent Mesh records, one-mcp's and Plannotator's name no package AAK reads, and are not reported.
 
 ## [0.7.16] - 2026-12-23

@@ -20,7 +20,8 @@ Verified 24 file(s) against manifest.json: created 2026-12-07T09:12:44Z by Agent
 Without `-o`, the bundle is `aak-evidence.zip` in the current directory, and a
 link, a FIFO or anything else that is not a regular file under that name is
 refused (exit 2), as `aak report` refuses one for its PDF. A path given with
-`-o` is written as given.
+`-o` is checked the same way inside the current directory, and written as given
+anywhere else.
 
 ## What is inside
 
@@ -148,7 +149,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: pip install agent-audit-kit==0.7.16
+      - run: pip install agent-audit-kit==0.7.17
       - run: |
           SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) \
             aak evidence create . -o evidence.zip --predicate predicate.json
