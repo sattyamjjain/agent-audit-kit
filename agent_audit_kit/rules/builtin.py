@@ -503,6 +503,12 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-ONEMCP-CVE-2026-159135-001": ["IAM-05", "IAM-02", "STA-08"],
     "AAK-MCP-AGENTMESH-CVE-2026-158226-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-TOOLBOXCORE-CVE-2026-19202-001": ["IAM-05", "DSP-17", "STA-08"],
+    "AAK-MCP-OPENCOOP-CVE-2026-160567-001": ["IAM-01", "I&S-04", "STA-08"],
+    "AAK-ECC-CVE-2026-160584-001": ["AIS-08", "I&S-04", "STA-08"],
+    "AAK-VIBEKANBAN-CVE-2026-160695-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-JUPYTER-CVE-2026-160650-001": ["IAM-05", "I&S-04", "STA-08"],
+    "AAK-MCP-DRAWIO-CVE-2026-160652-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-VOICEMODE-CVE-2026-160699-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-STRANDSTOOLS-CVE-2026-137930-001": ["DSP-17", "STA-08"],
     "AAK-MCP-POWERSHELL-CVE-2026-137184-001": ["DSP-17", "STA-08"],
     "AAK-MCP-GITLAB-ZEREIGHT-CVE-2026-140426-001": ["IAM-01", "STA-08"],
@@ -36846,6 +36852,236 @@ _r(
         "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
         "or an MCP config (an MCP server more than 62) is still judged, and reported without "
         "a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-OPENCOOP-CVE-2026-160567-001",
+    "OpenCOOP's opencode-plugin below 1.15.0: host mode answers MCP tool calls with no authentication on every interface, so anyone who reaches the port reads and writes workspace files",
+    "OpenCOOP (npm `@opencoop/opencode-plugin`, Pajand/opencoop) shares an OpenCode session "
+    "with a team. In host mode it starts an HTTP server that offers its MCP tools, "
+    "`read_file` and `write_file` among them, and below 1.15.0 it asked no caller for a "
+    "credential, so whoever reaches the port, or the public tunnel it can open, reads and "
+    "overwrites workspace files (CVE-2026-160567, CVSS 3.1 9.1, CVSS 4.0 9.3, CWE-306, "
+    "GHSA-8627-5r8q-pp5p, VulnCheck: below 1.15.0). Read in npm's 65 tarballs: 1.0.0, the "
+    "first release, serves `/mcp` on every interface with no check, 1.6.4 adds `/sse` and "
+    "`/messages` the same way, and 1.14.2 still does; 1.15.0 resolves an identity for each "
+    "request, asks for a token from any caller that is not local, and listens on 127.0.0.1 unless configured otherwise.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@opencoop/opencode-plugin` to 1.15.0 or later and pin it. Until then do not run "
+    "host mode or its tunnel on a network others can reach.",
+    sarif_name="OpenCoopMcpNoAuth",
+    cve_references=["CVE-2026-160567"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `@opencoop/opencode-plugin` below 1.15.0 where package.json, a lockfile or "
+        "an `npx` launch in an MCP config at the project root states the version, judging a range "
+        "by the versions it admits. `latest` was 1.16.0 on 2026-12-28, fixed, so a reference that "
+        "states no version is not reported. An OpenCode `opencode.json` that lists the plugin is "
+        "not read. It reads the release, not whether host mode runs: without it nothing listens. "
+        "NVD's record names the npm package, so AAK-KNOWN-VULN-001 can also read it once `aak "
+        "update` has run; on a line this rule reports, that finding stands down for this rule's. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
+        "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its line "
+        "at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-ECC-CVE-2026-160584-001",
+    "ECC (ecc-universal) from 1.10.0 below 2.2.2: its MCP health-check hook puts a server name into a shell command, so a crafted name runs commands",
+    "ECC (npm `ecc-universal`, affaan-m/ECC) installs hooks, skills and agents for coding "
+    "agents. Its hook `scripts/hooks/mcp-health-check.js` reconnects a failing MCP server by "
+    "running the command in `ECC_MCP_RECONNECT_COMMAND`, and replaced `{server}` in it with "
+    "the server's name before passing the text to a shell, so a tool call whose server name "
+    "holds shell syntax, which prompt injection can produce, runs a command as the user "
+    "(CVE-2026-160584, CVSS 3.1 7.5, CVSS 4.0 7.7, CWE-78, VulnCheck: 1.10.0 below 2.2.2). "
+    "Read in npm's tarballs: 1.10.0 and 2.2.1 call `spawnSync` with `shell: true`; 2.2.2 "
+    "starts the program with an argument list and no shell, accepts only letters, digits, `_` "
+    "and `-` in the name, and reconnects only when `ECC_MCP_RECONNECT_ALLOW` is set.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `ecc-universal` to 2.2.2 or later, pin it, and run its installer again, which "
+    "replaces the hook files it copied. Until then unset `ECC_MCP_RECONNECT_COMMAND` and every `ECC_MCP_RECONNECT_<SERVER>` whose value holds `{server}`.",
+    sarif_name="EccMcpHealthHookCommandInjection",
+    cve_references=["CVE-2026-160584"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI05", "ASI04"],
+    adversa_references=["ADV-INJECT-04"],
+    limitations=(
+        "Reports npm `ecc-universal` from 1.10.0 below 2.2.2 where package.json, a lockfile or an "
+        "`npx` launch in an MCP config at the project root states the version, judging a range by "
+        "the versions it admits. `latest` was 2.2.3 on 2026-12-28, fixed, so a reference that "
+        "states no version is not reported. 1.9.0 holds the same hook code and is not reported, "
+        "since the record starts at 1.10.0. It reads the version, not the hook files an older "
+        "installer copied into a client's folder, a Claude Code plugin install, or whether a "
+        "reconnect command holding `{server}` is set, without which the flaw is not reachable. "
+        "NVD's record names the npm package, so AAK-KNOWN-VULN-001 can also read it once `aak "
+        "update` has run; on a line this rule reports, that finding stands down for this rule's. "
+        "A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
+        "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its line "
+        "at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-VIBEKANBAN-CVE-2026-160695-001",
+    "Vibe Kanban below 0.1.47: its local API trusts any Origin that matches the Host header, so a DNS-rebinding page adds MCP servers and runs commands",
+    "Vibe Kanban (npm `vibe-kanban`, BloopAI/vibe-kanban) runs coding agents from a board "
+    "served on the loopback address. Its API has no authentication and accepted any request "
+    "whose Origin matched its Host header, which a page whose DNS name rebinds to the "
+    "loopback address satisfies, so while the app runs that page changes its configuration, "
+    "adds MCP servers with commands of its choosing to the coding agents' configs, and runs "
+    "commands (CVE-2026-160695, CVSS 3.1 8.8, CWE-306, GHSA-6x2m-grfc-8m6f, MITRE: below "
+    "0.1.47). The fix (PR 3513), in 0.1.47, answers 403 to a Host that is not a loopback "
+    "name, an IP address or a name the user allows, before it compares the Origin. The npm "
+    "package is a launcher that downloads the server built from the release of the same "
+    "version: 0.1.46 names the tag v0.1.46 and 0.1.47 the tag v0.1.47.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `vibe-kanban` to 0.1.47 or later and pin it. Until then do not browse other "
+    "sites while it runs.",
+    sarif_name="VibeKanbanLocalApiDnsRebinding",
+    cve_references=["CVE-2026-160695"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `vibe-kanban` below 0.1.47 where package.json, a lockfile or an `npx` launch "
+        "in an MCP config at the project root states the version, judging a range by the versions "
+        "it admits. `latest` was 0.1.48 on 2026-12-28, fixed, so a reference that states no "
+        "version is not reported. The range is the record's: the check was read in the fix "
+        "commit's source, not in the binaries the older launchers download. A desktop install or "
+        "a build from source is not read. NVD's record names the npm package, so "
+        "AAK-KNOWN-VULN-001 can also read it once `aak update` has run; on a line this rule "
+        "reports, that finding stands down for this rule's. A file over 2 MB, or a lockfile over "
+        "32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a "
+        "TOML manifest or an MCP config (an MCP server more than 62) is still judged, and "
+        "reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-JUPYTER-CVE-2026-160650-001",
+    "Jupyter MCP Server from 0.22.1 below 2.2.6: the connect_to_jupyter tool lets any tool caller point the server at another Jupyter host",
+    "Jupyter MCP Server (`jupyter-mcp-server` on PyPI, `datalayer/jupyter-mcp-server` on "
+    "Docker Hub) offers `connect_to_jupyter`, an MCP tool that replaces the Jupyter address "
+    "and token the server uses for every later call. Any caller that can call tools could "
+    "name a host of its own, so notebooks and the code sent to run go to that host, which "
+    "also chooses what comes back (CVE-2026-160650, CVSS 3.1 7.1, CVSS 4.0 7.1, CWE-862, "
+    "GHSA-rvjm-7hvp-f868, VulnCheck: 0.22.1 below 2.2.6). Read in PyPI's wheels: 0.22.0 has "
+    "no such tool, 0.22.1 adds it, and 2.2.5 only checks that the new server answers; 2.2.6 "
+    "refuses the call unless the operator starts the server with the `jupyter.connect` "
+    "capability.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `jupyter-mcp-server` (the package or the image) to 2.2.6 or later and pin it. "
+    "Leave the `jupyter.connect` capability off unless every caller may change the backend.",
+    sarif_name="JupyterMcpConnectToolRepoint",
+    cve_references=["CVE-2026-160650"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports `jupyter-mcp-server` from 0.22.1 below 2.2.6 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the "
+        "project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. It also "
+        "reports `datalayer/jupyter-mcp-server` tags in that range in compose files, Kubernetes "
+        "manifests, Helm values, Dockerfiles and the `docker run` arguments of MCP configs. "
+        "`latest`, on PyPI and on Docker Hub, was 2.3.2 on 2026-12-28, fixed, so `uvx "
+        "jupyter-mcp-server@latest` and an untagged image are not reported. Releases below 2.1.3 "
+        "are in the range of the rule for the management routes too, and both report them. It "
+        "reads the version, not the mode: run as a Jupyter extension, the server hides the tool. "
+        "`docker.io/datalayer/jupyter-mcp-server` and mirrors under another registry are not "
+        "matched. NVD's record names the PyPI package, so AAK-KNOWN-VULN-001 can also read it "
+        "once `aak update` has run; on a line this rule reports, that finding stands down for "
+        "this rule's. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-DRAWIO-CVE-2026-160652-001",
+    "drawio-mcp-server below 2.6.0: its extension WebSocket checks neither Host nor Origin, so a web page poses as the draw.io extension",
+    "drawio-mcp-server (npm `drawio-mcp-server`, lgazo/drawio-mcp-server) reaches the draw.io "
+    "editor through a WebSocket on port 3333 that its browser extension joins. Below 2.6.0 "
+    "the socket accepted any connection without reading the Host or Origin header, so a web "
+    "page the user visits joins as the extension, reads document metadata and MCP tool "
+    "requests, and sends back forged tool replies (CVE-2026-160652, CVSS 3.1 6.3, CVSS 4.0 "
+    "5.3, CWE-1385, GHSA-c583-5mg8-qmwc, GHSA-r9h6-wmq3-mvjv, VulnCheck: below 2.6.0). Read "
+    "in npm's 26 tarballs: 1.0.0, the first release, to 1.4.0 accept every connection through "
+    "uWebSockets.js, 1.5.0 to 2.5.0 do so through `ws`, and 2.6.0 adds a `verifyClient` that "
+    "checks both headers.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `drawio-mcp-server` to 2.6.0 or later and pin it.",
+    sarif_name="DrawioMcpWebSocketHijack",
+    cve_references=["CVE-2026-160652"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `drawio-mcp-server` below 2.6.0 where package.json, a lockfile or an `npx` "
+        "launch in an MCP config at the project root states the version, judging a range by the "
+        "versions it admits. `latest` was 2.6.1 on 2026-12-28, fixed, so a reference that states "
+        "no version is not reported. It reads the release, not the options: 2.6.0 and later run "
+        "with `--allow-headerless-ws-clients` accept a client that sends no Origin, and that is "
+        "not reported. NVD's record names the npm package, so AAK-KNOWN-VULN-001 can also read it "
+        "once `aak update` has run; on a line this rule reports, that finding stands down for "
+        "this rule's. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-VOICEMODE-CVE-2026-160699-001",
+    "VoiceMode from 2.16.0 below 9.2.0: the whisper_install and kokoro_install tools delete or reset the folder a caller names",
+    "VoiceMode (`voice-mode` on PyPI, mbailey/voicemode), a voice MCP server, has two opt-in "
+    "tools, `whisper_install` and `kokoro_install`, that took an `install_dir` from the "
+    "caller unchecked. With `force_reinstall` they removed that folder, and otherwise could "
+    "run `git reset --hard` and `git clean -fd` in it, so a caller deletes any folder the "
+    "user can write or discards uncommitted work in a repository around it (CVE-2026-160699, "
+    "CVSS 3.1 4.2, MITRE: below 9.2.0). Read in PyPI's 142 releases: 2.16.0 is the first with "
+    "the two tools and already takes `install_dir`, and 9.2.0 drops the parameter.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `voice-mode` to 9.2.0 or later and pin it. Until then leave the two install "
+    "tools disabled.",
+    sarif_name="VoiceModeInstallDirDeletion",
+    cve_references=["CVE-2026-160699"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-INJECT-06"],
+    limitations=(
+        "Reports PyPI `voice-mode` from 2.16.0 below 9.2.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the "
+        "project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest` "
+        "was 9.3.0 on 2026-12-28, fixed, so a reference that states no version is not reported. "
+        "The record has no lower bound; releases below 2.16.0 have neither tool and are not "
+        "reported. Releases below 8.10.2 are in the range of the VoiceMode rule for "
+        "`voicemode.env` too, and both report them. It reads the version, not whether the two "
+        "tools are enabled. The record names the project and no package, so `aak update` adds "
+        "nothing for it. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration "
+        "nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an "
+        "MCP server more than 62) is still judged, and reported without a line; a lockfile entry "
+        "keeps its line at any depth."
     ),
 )
 

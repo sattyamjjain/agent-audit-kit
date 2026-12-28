@@ -263,7 +263,8 @@ def test_jupyter_host_header_lockfile_and_npm_twin(tmp_path: Path) -> None:
 
 def test_jupyter_host_header_image_row() -> None:
     rows = {(p.image, p.rule_id): (p.introduced, p.floor, p.cves, p.floating_affected)
-            for p in container_image_pins._PINS if p.image == "datalayer/jupyter-mcp-server"}
+            for p in container_image_pins._PINS if p.image == "datalayer/jupyter-mcp-server"
+            and p.rule_id in (JUPYTER_ROUTES_PIN, JUPYTER_HOST_PIN)}
     assert rows == {
         ("datalayer/jupyter-mcp-server", JUPYTER_ROUTES_PIN): ((0, 5, 0), (1, 0, 3), ("CVE-2026-77318",), False),
         ("datalayer/jupyter-mcp-server", JUPYTER_HOST_PIN): (None, (2, 1, 3), (JUPYTER_HOST,), False),

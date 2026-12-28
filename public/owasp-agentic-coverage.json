@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-26T17:35:08Z",
+  "last_updated": "2026-12-28T10:50:37Z",
   "aak_version": "0.7.16",
-  "rule_count": 863,
+  "rule_count": 869,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -280,7 +280,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 242,
+      "rule_density": 243,
       "detection": [
         {
           "mode": "static",
@@ -2206,6 +2206,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-VOICEMODE-CVE-2026-160699-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-160699"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-WHATSAPP-CVE-2026-46555-001",
           "severity": "high",
           "cve_references": [
@@ -2835,7 +2847,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 288,
+      "rule_density": 292,
       "detection": [
         {
           "mode": "static",
@@ -3936,6 +3948,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-DRAWIO-CVE-2026-160652-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-160652"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-DYNATRACE-CVE-2026-123811-001",
           "severity": "high",
           "cve_references": [
@@ -4244,6 +4268,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-JUPYTER-CVE-2026-160650-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-160650"
+          ],
+          "aicm_references": [
+            "I&S-04",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -5012,6 +5048,18 @@
             "CVE-2026-62208"
           ],
           "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-OPENCOOP-CVE-2026-160567-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-160567"
+          ],
+          "aicm_references": [
+            "I&S-04",
             "IAM-01",
             "STA-08"
           ]
@@ -5996,13 +6044,25 @@
           "aicm_references": [
             "IAM-16"
           ]
+        },
+        {
+          "id": "AAK-VIBEKANBAN-CVE-2026-160695-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-160695"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
         }
       ]
     },
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 509,
+      "rule_density": 515,
       "detection": [
         {
           "mode": "static",
@@ -6345,6 +6405,18 @@
           "aicm_references": [
             "AIS-07",
             "DSP-07"
+          ]
+        },
+        {
+          "id": "AAK-ECC-CVE-2026-160584-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-160584"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "I&S-04",
+            "STA-08"
           ]
         },
         {
@@ -8099,6 +8171,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-DRAWIO-CVE-2026-160652-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-160652"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-DROIDMIND-CVE-2026-117559-001",
           "severity": "high",
           "cve_references": [
@@ -8710,6 +8794,18 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-JUPYTER-CVE-2026-160650-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-160650"
+          ],
+          "aicm_references": [
+            "I&S-04",
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -9972,6 +10068,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-OPENCOOP-CVE-2026-160567-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-160567"
+          ],
+          "aicm_references": [
+            "I&S-04",
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-OPENHUMAN-CVE-2026-54140-001",
           "severity": "high",
           "cve_references": [
@@ -10983,6 +11091,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-VOICEMODE-CVE-2026-160699-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-160699"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-VOICEMODE-CVE-2026-79535-001",
           "severity": "medium",
           "cve_references": [
@@ -11826,13 +11946,25 @@
           "aicm_references": [
             "IAM-02"
           ]
+        },
+        {
+          "id": "AAK-VIBEKANBAN-CVE-2026-160695-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-160695"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "IAM-01",
+            "STA-08"
+          ]
         }
       ]
     },
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 200,
+      "rule_density": 201,
       "detection": [
         {
           "mode": "static",
@@ -12068,6 +12200,18 @@
           "aicm_references": [
             "AIS-07",
             "I&S-04"
+          ]
+        },
+        {
+          "id": "AAK-ECC-CVE-2026-160584-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-160584"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "I&S-04",
+            "STA-08"
           ]
         },
         {
