@@ -3,11 +3,11 @@
 Reads the curated catalog + AAK map from `agent_audit_kit/data/` and
 produces a coverage summary similar to `aak coverage --source ox`.
 
-Public Prisma AIRS catalog only — entries flagged
-`status: catalog-private` are intentionally absent. `runtime-only`
+The catalog is AAK's own list of attack types: no Palo Alto Networks
+publication was found for its ids or titles, so it is not Prisma AIRS'
+catalog (the file's `note` has the details). `runtime-only`
 entries are listed but excluded from the covered/total math (AAK is
-static-only by design; runtime engines like Prisma AIRS are the
-canonical detector).
+static-only by design).
 
 Only a registered rule covers an attack, the rule `coverage.summarize` follows
 for the OX manifest. The map was written by hand and, until 2026-10-17, named

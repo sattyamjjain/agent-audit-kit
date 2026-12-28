@@ -64,6 +64,8 @@ traps. Related pages: [releases](releases.md) (the 2-day freshness gate and the 
   the 12 Dec malware entry went through `refresh_bundled_malicious.py`.
 - When a campaign's only gap is names missing from the bundled feed, the fix is a refresh through the
   normal feed path, not a hand edit and not a new rule.
+- The feeds keep their sources' licences, CC BY 4.0 for GitHub's, PyPA's and Go's records. A new source
+  needs its licence checked and a credit in `NOTICE`, which ships in the wheel, image and binaries.
 - Test convention: save the OSV record unedited as a fixture, and assert the bundled entry equals
   `osv_entries(record)` byte for byte. Edit the JSON as text, minimally: re-dumping it reformats untouched
   lines. `advisories.json` is one line; when two branches change it, merge by content from git's three

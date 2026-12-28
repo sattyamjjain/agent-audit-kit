@@ -382,6 +382,8 @@ def test_summary_reports_response_not_a_mixed_figure() -> None:
     summary = doc.split("## Summary")[1].split("## Coverage")[0]
 
     assert "| Median | 1.5 |" in summary, "median must cover the response rows only"
+    assert "| Median of all 3 measured CVEs | 2.0 |" in summary, "the all-CVE median sits beside it"
+    assert "not to the release" in summary
     assert "| Slowest | 2 |" in summary, "the 425-day backlog row must not be the slowest"
     assert "425" in summary, "the backlog range must still be disclosed"
     assert "not response times" in summary

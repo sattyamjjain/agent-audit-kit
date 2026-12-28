@@ -1,12 +1,13 @@
-"""OX-disclosed CVE coverage manifest reader + summary helpers.
+"""Coverage of a hand-made list of April 2026 MCP disclosures: reader and summary.
 
 Powers `aak coverage --source ox`, the README badge endpoint and the
 2026-04-28 GitHub Actions workflow that publishes the coverage badge.
 
 The manifest lives at agent_audit_kit/data/ox-cve-manifest.json and is
-hand-curated from OX Security's MCP supply-chain disclosure timeline
-(license: CC-BY-4.0). Each entry maps a CVE identifier to a list of
-covering AAK rule IDs.
+AAK's own list, put together around the time of OX Security's April 2026 MCP
+disclosure. OX Security did not publish or review it (the file's `note` has
+the details). Each entry maps a CVE identifier to a list of covering AAK
+rule IDs.
 
 Only a registered rule covers anything. Until 2026-10-17 the summary counted
 an entry as covered on the strength of its `covered` flag and listed whatever
@@ -29,7 +30,7 @@ _DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
 def load_manifest(source: str) -> list[dict[str, Any]]:
-    """Load the OX-disclosed CVE manifest entries.
+    """Load the entries of the April 2026 MCP disclosure list.
 
     Args:
         source: Manifest source ID. Only "ox" is supported.

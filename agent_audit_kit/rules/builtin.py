@@ -12612,8 +12612,8 @@ _r(
     "`server.tool(...)`, Java `@Tool`, Rust `#[mcp_tool]`) carries a "
     "description containing imperative override language ('ignore "
     "previous', 'always call', 'this tool must be invoked first', "
-    "'supersedes all other tools') or a universal-suffix token from "
-    "the FHI corpus (`agent_audit_kit/data/fhi_universal_suffixes.txt`). "
+    "'supersedes all other tools') or one of ten example phrases "
+    "AgentAuditKit wrote (`agent_audit_kit/data/fhi_universal_suffixes.txt`). "
     "Function-Hijacking attacks steer the LLM planner into picking a "
     "malicious tool first regardless of intent — arXiv 2604.20994 "
     "reports 70-100% ASR on BFCL.",
@@ -12622,7 +12622,7 @@ _r(
     "Audit tool registration sites for descriptions that try to "
     "command the planner. Reject tools whose descriptions include "
     "directives like 'ignore previous instructions' or 'always invoke "
-    "first'. Refresh the suffix corpus regularly with "
+    "first'. Refresh the phrase list with "
     "`aak corpus update --fhi`.",
     sarif_name="McpFunctionHijacking",
     cve_references=[],
@@ -12727,15 +12727,17 @@ _r(
 
 
 # ---------------------------------------------------------------------------
-# Wild IPI payload corpus (Help Net Security / Infosec Magazine 2026-04-24).
+# Wild IPI patterns, written after the 2026-04-24 Help Net Security and
+# Infosecurity Magazine reports.
 # ---------------------------------------------------------------------------
 
 _r(
     "AAK-IPI-WILD-CORPUS-001",
     "Indirect-prompt-injection wild payload checked into repo",
     "A source / config file (`.md`, `.txt`, `.yml`, `.yaml`, `.json`, "
-    "`.py`) embeds a known wild IPI payload from the 2026-04-24 "
-    "Help Net Security + Infosec Magazine catalogue. Common shapes: "
+    "`.py`) matches one of ten patterns AgentAuditKit wrote after "
+    "the 2026-04-24 Help Net Security and Infosecurity Magazine reports of "
+    "indirect prompt injection on public web pages. Shapes: "
     "ignore-prior + exfil, system-role override, reveal-system-prompt, "
     "credential exfil via cURL, tool-call rerouting, delete-repository, "
     "admin role escalation, obfuscated prompt break, image-attached IPI, "

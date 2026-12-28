@@ -8,6 +8,8 @@ version = "0.7.17"
 description = "Offline security scanner for MCP servers, Claude Code skills and AI agent configs, with SARIF and a GitHub Action"
 readme = "README.md"
 license = "Apache-2.0"
+# NOTICE credits the vulnerability data in agent_audit_kit/data/, so it ships with it.
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.9"
 authors = [
     {name = "Sattyam Jain"}

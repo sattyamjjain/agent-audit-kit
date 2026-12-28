@@ -52,7 +52,7 @@ agent_audit_kit/
   versioning.py        # Version order for the registries that are neither PEP 440 nor semver (Maven, NuGet, RubyGems, Composer), which `malicious_feed.version_order` dispatches to
   advisories.py        # Private GHSAs for CRITICAL findings (`scan --advisories`)
   feeds/, watch.py     # The `watch-cve` poller (only `nvd` is live, behind `--online`); the `watch` pin-drift daemon
-  coverage.py, bundle.py   # OX CVE manifest behind `aak coverage --source ox` (prisma-airs is translators/prisma_airs.py); rule-bundle export + optional sigstore verify
+  coverage.py, bundle.py   # AAK's own list of April 2026 MCP disclosures behind `aak coverage --source ox` (prisma-airs, a list with no source found, is translators/prisma_airs.py); rule-bundle export + optional sigstore verify
   sessions/            # Session transcript adapters (adapters.py)
   checks/, sanitizers/ # Runtime guards shipped to users, each paired with a rule (e.g. checks/economic_drift.py ↔ AAK-PROJECT-DEAL-DRIFT-001); not scanner helpers
   output/              # Report formatters, one module each, and `FORMATTERS` (Conventions below); compact.py is `--format compact` (`compact-v1`), the short JSON an agent reads; junit.py, gitlab_sast.py (schema 15.2.4), csv_report.py and html_report.py share _common.py; fleet_report.py writes `aak inventory merge`'s CSV and HTML; notices.py the lines about what a scan read (advisory-hidden count, policy, no agent surface)

@@ -145,3 +145,11 @@ def test_the_deploy_stages_the_manifest() -> None:
 def test_the_manifest_is_not_left_only_on_gh_pages() -> None:
     """It must be in the source tree, because the deploy copies from here."""
     assert MANIFEST.is_file(), "funding.json must live in the repo root"
+
+
+def test_plans_are_inactive_while_no_sponsor_page_is_configured() -> None:
+    """An active plan with nowhere to pay it asks a fund to trust a dead link."""
+    lines = (REPO_ROOT / ".github" / "FUNDING.yml").read_text(encoding="utf-8").splitlines()
+    open_page = any(line.strip() and not line.startswith("#") for line in lines)
+    for plan in _manifest()["funding"]["plans"]:
+        assert plan["status"] == ("active" if open_page else "inactive"), plan["guid"]

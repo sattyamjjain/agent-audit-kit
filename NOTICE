@@ -1,0 +1,104 @@
+AgentAuditKit
+Copyright the AgentAuditKit contributors. Licensed under the Apache License 2.0 (see LICENSE).
+
+AgentAuditKit is an independent project. It is not affiliated with, sponsored by or endorsed
+by any organisation named in this file.
+
+This package includes vulnerability data from other projects, under agent_audit_kit/data/.
+That data stays under its own licence, listed here. The Apache License 2.0 covers
+AgentAuditKit's code and its own data, not the data below.
+
+CHANGES MADE TO THE DATA
+
+Every record below was changed. AgentAuditKit keeps only what a scan needs to match a release
+and rank it: ids and aliases, package names, version ranges, fixed versions, severity, dates
+and a link. It drops descriptions and other text, leaves out records for most packages,
+splits one record into one entry per package, may work out a severity from the record's
+score, and in some cases corrects a range or a severity. The `source` field at the top of
+each data file says how the file was built and when. The original records are at the
+links below; please do not hold their authors responsible for changes made here.
+
+CREATIVE COMMONS ATTRIBUTION 4.0 INTERNATIONAL (CC BY 4.0)
+Licence: https://creativecommons.org/licenses/by/4.0/
+
+- GitHub Advisory Database, by GitHub and its contributors.
+  Source: https://github.com/advisories (https://github.com/github/advisory-database)
+  Files: advisories.json, malicious_releases.json, runtime_advisories.json (ids that start
+  with GHSA-)
+- PyPI Advisory Database, by the Python Packaging Authority (PyPA) and its contributors.
+  Source: https://github.com/pypa/advisory-database
+  Files: advisories.json (ids that start with PYSEC-)
+- Go Vulnerability Database, by the Go project.
+  Source: https://go.dev/doc/security/vuln/database (https://github.com/golang/vulndb)
+  Files: advisories.json (ids that start with GO-)
+
+APACHE LICENSE 2.0
+Licence: https://www.apache.org/licenses/LICENSE-2.0
+
+- OpenSSF Malicious Packages, by the Open Source Security Foundation and its contributors.
+  Source: https://github.com/ossf/malicious-packages
+  Files: malicious_releases.json, vuln_db.json (ids that start with MAL-)
+
+MIT LICENSE
+Licence: https://opensource.org/license/mit
+
+- Drupal Advisory Database, Copyright (c) 2025 Ackama. Its licence text follows.
+  Source: https://github.com/DrupalSecurityTeam/drupal-advisory-database
+  Files: advisories.json (ids that start with DRUPAL-)
+
+  The MIT License (MIT)
+
+  Copyright (c) 2025 Ackama
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.
+
+CC0 1.0 (PUBLIC DOMAIN DEDICATION)
+Licence: https://creativecommons.org/publicdomain/zero/1.0/
+
+- RustSec Advisory Database. Source: https://github.com/rustsec/advisory-db
+  Files: advisories.json (ids that start with RUSTSEC-)
+- Known Exploited Vulnerabilities catalog, by CISA.
+  Source: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  Files: kev.json, and the KEV dates in the other feeds. CISA and the Department of
+  Homeland Security do not endorse this product.
+
+NATIONAL VULNERABILITY DATABASE (NVD) AND CVE
+
+- This product uses the NVD API but is not endorsed or certified by the NVD.
+  Files: advisories.json (the entries under `nvd` and `launch`), runtime_advisories.json,
+  host_advisories.json. The entries are changed as described above, so they are
+  AgentAuditKit's reading of the records and not NVD content. NIST says its publications are in the public domain:
+  https://nvd.nist.gov/general/FAQ-Sections/General-FAQs
+- CVE ids and record data come from the CVE Program. Copyright (c) 1999-2026,
+  The MITRE Corporation. CVE is a trademark of The MITRE Corporation.
+  Terms: https://www.cve.org/Legal/TermsOfUse
+  CVE Usage: MITRE hereby grants you a perpetual, worldwide, non-exclusive, no-charge,
+  royalty-free, irrevocable copyright license to reproduce, prepare derivative works of,
+  publicly display, publicly perform, sublicense, and distribute Common Vulnerabilities and
+  Exposures (CVE(TM)). Any copy you make for such purposes is authorized provided that you
+  reproduce MITRE's copyright designation and this license in any such copy.
+
+HOW THE DATA WAS FETCHED
+
+- OSV (https://osv.dev), run by Google, distributes the GitHub, PyPI, Go, Rust, Drupal and
+  OpenSSF records above in one format. OSV lists each database's licence at
+  https://google.github.io/osv.dev/data/ and each keeps its own.
+- Some entries in advisories.json (under `repo_advisories`) are facts read from security
+  advisories that projects publish on their own GitHub repositories. Each entry links to the
+  advisory it came from.

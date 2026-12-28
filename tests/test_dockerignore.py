@@ -91,7 +91,7 @@ def test_no_test_fixture_or_other_tree_reaches_the_build_context() -> None:
     kept = [p for p in _tracked() if not _excluded(p, rules)]
     assert kept, ".dockerignore leaves nothing to build from"
     tops = {p.split("/")[0] for p in kept}
-    assert tops == {".gitignore", "LICENSE", "README.md", "agent_audit_kit", "entrypoint.sh", "integrations",
+    assert tops == {".gitignore", "LICENSE", "NOTICE", "README.md", "agent_audit_kit", "entrypoint.sh", "integrations",
                     "pyproject.toml", "requirements"}
     # The hashes the image installs its dependencies under, and no other requirements file.
     assert [p for p in kept if p.startswith("requirements/")] == ["requirements/image.txt"]

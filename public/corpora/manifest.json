@@ -10,7 +10,7 @@
       "body_url": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/agent_audit_kit/data/ipi_wild_payloads_2026_04.json",
       "sha256": "PENDING_INITIAL_PUBLISH",
       "source_url": "https://www.helpnetsecurity.com/2026/04/24/indirect-prompt-injection-in-the-wild/",
-      "license": "CC-BY-4.0",
+      "license": "Apache-2.0",
       "first_seen": "2026-04-24",
       "fetched_at": "2026-04-28"
     },
@@ -20,7 +20,7 @@
       "body_url": "https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/agent_audit_kit/data/fhi_universal_suffixes.txt",
       "sha256": "PENDING_INITIAL_PUBLISH",
       "source_url": "https://arxiv.org/abs/2604.20994",
-      "license": "arXiv non-exclusive license to distribute",
+      "license": "Apache-2.0",
       "first_seen": "2026-04-23",
       "fetched_at": "2026-04-28"
     }

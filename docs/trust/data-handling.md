@@ -146,6 +146,19 @@ base image and installs the package and its dependencies from PyPI before
 the scan starts. The published image at `ghcr.io/sattyamjjain/agent-audit-kit` is
 built the same way in the release workflow.
 
+## Licences of the bundled data
+
+The feeds that ship in the package come from the GitHub Advisory Database, the
+PyPI Advisory Database and the Go vulnerability database
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), OpenSSF Malicious
+Packages (Apache-2.0), the Drupal Advisory Database (MIT), RustSec and CISA's KEV
+catalog (CC0), and NVD. AgentAuditKit changed the data: it keeps the fields a scan
+needs and drops the rest.
+[NOTICE](https://github.com/sattyamjjain/agent-audit-kit/blob/main/NOTICE) credits
+each source, links its licence and says what was changed. It ships in the package
+and in the container image. This product uses the NVD API but is not endorsed or
+certified by the NVD.
+
 ## The browser playground
 
 The [playground](../playground/index.html) runs AgentAuditKit in the reader's
