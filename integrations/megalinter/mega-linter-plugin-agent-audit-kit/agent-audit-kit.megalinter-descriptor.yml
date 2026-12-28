@@ -1,0 +1,47 @@
+# MegaLinter plugin for AgentAuditKit. How to turn it on: docs/integrations/megalinter.md
+descriptor_id: AGENT_AUDIT_KIT
+descriptor_type: other
+descriptor_flavors:
+  - all_flavors
+  - ci_light
+  - security
+linters:
+  - linter_name: agent-audit-kit
+    name: AGENT_AUDIT_KIT
+    linter_text: |
+      **agent-audit-kit** checks MCP server configs, agent settings, hooks, skills, instruction
+      files and the code behind them for security problems. The scan is offline.
+    linter_url: https://github.com/sattyamjjain/agent-audit-kit
+    linter_repo: https://github.com/sattyamjjain/agent-audit-kit
+    linter_spdx_license: Apache-2.0
+    linter_rules_url: https://sattyamjjain.github.io/agent-audit-kit/docs/rules/
+    linter_rules_configuration_url: https://sattyamjjain.github.io/agent-audit-kit/docs/reference/configuration/
+    linter_rules_inline_disable_url: https://sattyamjjain.github.io/agent-audit-kit/docs/how-to/suppress-and-baseline/
+    linter_speed: 4
+    cli_executable: /venvs/agent-audit-kit/bin/agent-audit-kit
+    # One scan of the whole project: rules read configs together, so a file list would miss some.
+    cli_lint_mode: project
+    lint_all_files: true
+    # The scan reads the project's own .agent-audit-kit.yml, so no config is passed. No
+    # --ignore-paths either: on the command line it replaces the project's `ignore-paths`.
+    cli_lint_extra_args:
+      - scan
+      - "."
+    can_output_sarif: true
+    cli_sarif_args:
+      - --format
+      - sarif
+      - --output
+      - "{{SARIF_OUTPUT_FILE}}"
+    cli_version_arg_name: --version
+    cli_help_arg_name: --help
+    cli_lint_errors_count: sarif
+    examples:
+      - agent-audit-kit scan .
+      - agent-audit-kit scan . --format sarif --output agent-audit-kit.sarif
+    # A virtual environment of its own, so its dependencies never replace MegaLinter's.
+    install:
+      dockerfile:
+        # One command on each line: MegaLinter 10.2.0 does not join a line that ends in a backslash.
+        - RUN python3 -m venv /venvs/agent-audit-kit
+        - RUN /venvs/agent-audit-kit/bin/pip install --no-cache-dir "agent-audit-kit==0.7.17"

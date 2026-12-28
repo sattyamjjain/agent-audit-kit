@@ -102,7 +102,7 @@ benchmarks/            # Benchmark crawler and the measurements, each a folder w
 launch/, releases/     # Launch notes; releases/ holds only legacy per-version notes (current ones are CHANGELOG.md). releases/ is count-guard exempt, launch/ only for the files named in EXCLUDE_EXACT
 public/, site/         # Generated: the OX coverage badge JSON (badge-ox-coverage.yml) and OWASP coverage (gen_owasp_coverage.py) in public/, but public/corpora/manifest.json is hand-kept (`aak corpus update` fetches it from main); the coverage page (site/coverage/, a nightly bot PR)
 schema/, editors/, ci/ # JSON schemas of every versioned output; the Zed extension (Rust/WASM); CI templates per platform, rendered by scripts/render_ci_templates.py
-integrations/          # plugin/: the agent plugin (files from scripts/gen_plugin_files.py, `make plugin-files-check`; dist by scripts/build_plugin_dist.py); the MCP Registry entry and Docker MCP catalog draft
+integrations/          # plugin/: the agent plugin (files from scripts/gen_plugin_files.py, `make plugin-files-check`; dist by scripts/build_plugin_dist.py); the MCP Registry entry, the MegaLinter plugin and the Docker MCP catalog draft
 packaging/, deploy/    # Standalone binaries (pyinstaller/, targets in assets.py) and the Homebrew/Scoop/winget templates scripts/render_packaging.py fills; MDM scripts and the osquery pack (scripts/gen_osquery_pack.py)
 vscode-extension/      # VS Code extension (TypeScript) — separate subtree, has its own CLAUDE.md
 ```

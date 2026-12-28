@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A MegaLinter plugin runs `aak scan` in a MegaLinter job and adds the findings to its report and SARIF file ([how to turn it on](docs/integrations/megalinter.md)). MegaLinter's catalog does not list it.
 - A `NOTICE` file, in the package, the container image and the standalone binaries, credits the sources of the bundled vulnerability data, links their licences and says what was changed. The GitHub Advisory Database, PyPI Advisory Database and Go vulnerability database records are under CC BY 4.0, which asks for this.
 - A privacy page for the documentation site says what the site loads and who sees a request.
 - `aak scan --diff REF` warns when the change edits the scan's own config and loosens it: rules turned off, paths ignored, a lower `fail-on`, a higher `severity`, waivers, another baseline or an edit to the one in use. The warning names what changed, in the console or on stderr, in JSON and SARIF as the notice `config-loosened`, and in the job summary and pull-request comment. It gates nothing.

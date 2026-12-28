@@ -363,6 +363,8 @@ EXAMPLE_FILES: tuple[Path, ...] = (
     REPO_ROOT / "examples" / "ci-integration" / "github-actions-sarif.yml",
     REPO_ROOT / "examples" / "ci-integration" / "pre-commit-config.yaml",
     REPO_ROOT / "integrations" / "mcp-registry" / "server.json",
+    REPO_ROOT / "integrations" / "megalinter" / "mega-linter-plugin-agent-audit-kit"
+    / "agent-audit-kit.megalinter-descriptor.yml",
 )
 # The CI templates a user includes, applies or copies whole (GitLab, Azure
 # Pipelines, Jenkins, Bitbucket, CircleCI, Tekton): every file under ci/, each
