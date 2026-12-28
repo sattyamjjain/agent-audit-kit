@@ -1,0 +1,6 @@
+{
+  "_about": "Repositories the MCP Security Index leaves out, as the SHA-256 of the index slug (lowercase, '/' written as '__', '.' as '_'), read on every build by load_omitted in benchmarks/index_builder.py. An entry is added at a maintainer's request or while a private notice is prepared. This file is public: never write a repository's name or the reason here.",
+  "omitted": [
+    "31b7a4eccdecf658fb89fffc2506a4ea2d5e946c14aab67b9a8a292868a0aef5"
+  ]
+}

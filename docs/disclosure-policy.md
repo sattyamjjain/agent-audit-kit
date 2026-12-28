@@ -76,6 +76,14 @@ records a notice to its maintainer. The name and link appear with the first
 weekly snapshot after the notice is recorded. A server graded A, B or C is
 named from its first snapshot.
 
+## Entries we leave out
+
+A maintainer can ask us to take a repository off the index, for any reason
+and at no cost, through the private channel under [Where](#where). We may
+also leave one out while we prepare a private notice. `benchmarks/index_omitted.json`
+lists each one as a SHA-256 digest, not a name, and every build reads it. An
+omitted repository has no row, no card and no place in the totals.
+
 ## Disputing a grade
 
 A grade on the MCP Security Index says what one committed file says, read
@@ -130,7 +138,8 @@ appears only in a snapshot that includes the file.
 
 Only a re-scan changes a grade. No one edits a grade by hand. A grade is
 never paid for: no payment, sponsorship or support arrangement changes one,
-and no one can pay to have a grade changed or removed.
+and no one can pay to have a grade changed or removed. Taking an entry off
+the index is free, and is not a grade ([Entries we leave out](#entries-we-leave-out)).
 
 ### Where corrections are logged
 
@@ -171,3 +180,4 @@ the affected project's own policy and has its own timeline.
 | 2026-12-19 | Added "Disputing a grade": who can dispute, the private channel, what to include, what happens, that only a re-scan changes a grade and none is ever paid for, and where corrections are logged. The method is on the new page [How the MCP Security Index grades](explanation/index-method.md). Nothing the index publishes changed. |
 | 2026-12-20 | A notice now follows the affected project's `SECURITY.md` and threat model, names the commit it was checked on, is confirmed and sent by a person, opens with a short paragraph, says what could not be reproduced, and names any AI help in an `Assisted-by:` line. Nothing the index publishes changed. |
 | 2026-12-25 | A server graded D or F is shown unnamed, as "Server #n (unnamed until notified)" with no link to its repository, until the ledger records a notice to its maintainer. Its grade, score and severity totals are still published. |
+| 2026-12-28 | Added "Entries we leave out": a maintainer can have a repository taken off the index, and we can hold one back while a private notice is prepared. |

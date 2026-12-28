@@ -208,6 +208,9 @@ each weekly snapshot until someone re-renders it.
   snapshot", on purpose ([why](../decisions/2026-12-25-index-unnamed-d-f-lands-with-mcp-001.md)).
   `tests/test_index_unnamed.py` pins the method page, the policy and the guide to the builder's grades
   and label.
+- `benchmarks/index_omitted.json` takes a repository off the Index: SHA-256 digests of slugs, read on
+  every build (`load_omitted`). A maintainer's request or a pending private notice puts one there. Never
+  write the name or the reason in the file, a commit or a pull request.
 - A grade is disputed through a private advisory on this repo (a public issue if the maintainer
   prefers), and a re-scan decides it. No one edits a grade by hand and none is ever paid for; a reply to
   a maintainer not yet notified is recorded in the ledger as the notice. A corrected grade gets a row
