@@ -84,6 +84,20 @@
       "repo": "https://github.com/n8n-io/n8n",
       "reviewed": "2026-12-24",
       "checked": "npm's registry record for n8n (latest 2.50.20) gives repository.url git+https://github.com/n8n-io/n8n.git."
+    },
+    {
+      "ecosystem": "npm",
+      "name": "vibe-kanban",
+      "repo": "https://github.com/BloopAI/vibe-kanban",
+      "reviewed": "2026-12-28",
+      "checked": "npm's registry record for vibe-kanban (latest 0.1.48) gives repository.url git+https://github.com/BloopAI/vibe-kanban.git."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "jupyter-mcp-server",
+      "repo": "https://github.com/datalayer/jupyter-mcp-server",
+      "reviewed": "2026-12-28",
+      "checked": "pypi.org's record for jupyter-mcp-server names https://github.com/datalayer/jupyter-mcp-server as its Home project URL."
     }
   ]
 }

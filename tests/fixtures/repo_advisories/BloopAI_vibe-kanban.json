@@ -1,0 +1,219 @@
+[
+ {
+  "ghsa_id": "GHSA-4w59-4jrc-cmf3",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-4w59-4jrc-cmf3",
+  "summary": "Git argument injection via a malicious repository's remote URL leads to command execution",
+  "severity": "medium",
+  "state": "published",
+  "published_at": "2026-12-05T10:43:41Z",
+  "updated_at": "2026-12-05T10:43:41Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": "<= 0.1.47",
+    "patched_versions": "0.1.48"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-6x2m-grfc-8m6f",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-6x2m-grfc-8m6f",
+  "summary": "Local API: DNS rebinding lets a web page run commands on the machine",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-11-29T10:37:06Z",
+  "updated_at": "2026-11-29T10:37:06Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": "<= 0.1.46",
+    "patched_versions": "0.1.47"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+    "score": 8.8
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-r5v8-r4wp-gwfc",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-r5v8-r4wp-gwfc",
+  "summary": "Preview proxy proxies Vibe Kanban backend to itself and injects unauthenticated postMessage goto handler (same-origin XSS to local API)",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-05T10:42:11Z",
+  "updated_at": "2026-12-05T10:42:12Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": "<= 0.1.47",
+    "patched_versions": "0.1.48"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-rrhv-24wq-6q5j",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-rrhv-24wq-6q5j",
+  "summary": "Relay: unsigned relayed requests could manage paired devices and proxy to other paired hosts",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-11-29T10:36:52Z",
+  "updated_at": "2026-11-29T10:36:52Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": ">= 0.1.20, <= 0.1.46",
+    "patched_versions": "0.1.47"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:H",
+    "score": 8.5
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-wqwj-87v4-mgm2",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-wqwj-87v4-mgm2",
+  "summary": "Main-origin /api/preview/{target_port} relays arbitrary local HTML without CSP and allows self-proxying to Vibe Kanban's main port",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-05T10:42:34Z",
+  "updated_at": "2026-12-05T10:42:34Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": "<= 0.1.47",
+    "patched_versions": "0.1.48"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": null,
+    "score": null
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-x6h4-4gmc-prwv",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-x6h4-4gmc-prwv",
+  "summary": "AppleScript injection in macOS notifications allows arbitrary command execution on the host",
+  "severity": "high",
+  "state": "published",
+  "published_at": "2026-12-05T07:34:53Z",
+  "updated_at": "2026-12-05T10:42:54Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": "<= 0.1.47",
+    "patched_versions": "0.1.48"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:H/A:H",
+    "score": 8.3
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ },
+ {
+  "ghsa_id": "GHSA-xjpw-fvhj-34hg",
+  "cve_id": null,
+  "html_url": "https://github.com/BloopAI/vibe-kanban/security/advisories/GHSA-xjpw-fvhj-34hg",
+  "summary": "Reflected XSS in the local OAuth error page leads to local API access and command execution",
+  "severity": "critical",
+  "state": "published",
+  "published_at": "2026-12-05T10:41:13Z",
+  "updated_at": "2026-12-05T10:41:30Z",
+  "withdrawn_at": null,
+  "vulnerabilities": [
+   {
+    "package": {
+     "ecosystem": "npm",
+     "name": "vibe-kanban"
+    },
+    "vulnerable_version_range": "<= 0.1.47",
+    "patched_versions": "0.1.48"
+   }
+  ],
+  "cvss_severities": {
+   "cvss_v3": {
+    "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H",
+    "score": 9.6
+   },
+   "cvss_v4": {
+    "vector_string": null,
+    "score": null
+   }
+  }
+ }
+]

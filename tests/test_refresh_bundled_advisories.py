@@ -179,6 +179,7 @@ def _written(path: Path) -> dict[str, Any]:
         ("Maven", "org.apache.camel:camel-spring-ai-tools", "AGENT_PACKAGES"),
         ("Packagist", "Neuron-Core/neuron-ai", "AGENT_PACKAGES"),
         ("npm", "supergateway", "AGENT_PACKAGES"),   # an MCP gateway; NVD alone publishes its records
+        ("PyPI", "aegra-cli", "AGENT_PACKAGES"),   # an agent server that also serves /mcp; NVD alone
         ("Go", "github.com/charmbracelet/crush", "AGENT_PACKAGES"),   # the Crush coding agent; NVD alone, too
         ("npm", "@charmland/crush", None),   # its npm launcher, which the record does not name
         ("PyPI", "chromadb", None),   # a vector store: `aak update` reads it

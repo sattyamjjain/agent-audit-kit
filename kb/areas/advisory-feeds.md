@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-26
+last_verified: 2026-12-28
 ---
 # Advisory feeds
 
@@ -133,7 +133,7 @@ nothing for litellm 1.114.0 ([why](../decisions/2026-12-21-read-advisories-publi
   package's own registry record names the repository (`checked` says which field). The rows: litellm,
   mcp-server-git, @modelcontextprotocol/server-filesystem, @modelcontextprotocol/inspector,
   langgraph-checkpoint, open-webui, awslabs.aws-serverless-mcp-server, @zereight/mcp-gitlab, fastmcp,
-  fastmcp-slim, eve and n8n. A repository's advisories for packages no row names are not read (FastMCP's
+  fastmcp-slim, eve, n8n, vibe-kanban and jupyter-mcp-server. A repository's advisories for packages no row names are not read (FastMCP's
   for npm `@prefecthq/fastmcp-ts`, gitlab-mcp's and n8n's for their Docker images).
 - `fastmcp` requires `fastmcp-slim` at its own version, and FastMCP's advisories name both, so a file
   that declares both gets one finding per package, each naming every advisory. The @zereight/mcp-gitlab row is there for
@@ -284,7 +284,7 @@ Rules and traps:
   every KEV-listed entry. The lane reads names, so an agent, MCP or LLM package whose name holds no lane
   token (`langgraph`, `rmcp`) is missing until `AGENT_PACKAGES` lists it. A name added there gets only its
   OSV entries from a rebuild with `--nvd-days 0`, which carries the NVD half over from the previous copy:
-  its NVD-only records (VulnCheck's for `supergateway` and Go's `github.com/charmbracelet/crush`) arrive
+  its NVD-only records (VulnCheck's for `supergateway`, `aegra-cli` and Go's `github.com/charmbracelet/crush`) arrive
   at the next refresh that reads NVD: the release cut's, or one the change that adds the name runs. A
   rebuild with no token carries the repository advisories over the same way. A general tool with an MCP mode, a vector store or a machine-learning
   library is left to `aak update`; SiYuan's Go kernel module is also too big, at 228 OSV entries and about
