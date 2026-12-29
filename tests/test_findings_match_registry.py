@@ -54,6 +54,10 @@ REGISTRY_FIELDS = (
 # A field that must differ from the registry goes through `dataclasses.replace`
 # on a `make_finding` result, and only severity has a reason to so far.
 SEVERITY_OVERRIDE_MODULES = {
+    "taint_analysis.py": (
+        "AAK-TAINT-005 is HIGH, the registry's level, for a caller's whole query and MEDIUM for a "
+        "parameter built into a statement, which missed the 80% precision bar on a fresh sample"
+    ),
     "git_config.py": (
         "AAK-GIT-CONFIG-EXEC-001 is CRITICAL in a nested repository or a git directory a "
         "gitdir: line names, which the tree planted, and HIGH in the project's own .git/config"
@@ -193,6 +197,7 @@ SEVERITY_OVERRIDE_MODULES = {
     ),
 }
 SEVERITY_OVERRIDE_RULES = {
+    "AAK-TAINT-005": {Severity.MEDIUM},
     "AAK-GIT-CONFIG-EXEC-001": {Severity.CRITICAL},
     "AAK-IDE-TASK-001": {Severity.CRITICAL},
     "AAK-MCP-001": {Severity.CRITICAL},
