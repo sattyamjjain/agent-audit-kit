@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/cve-latency.md` shows the median over every measured CVE (4.0 days) beside the response median (1.0 days). It says that the response median covers only CVEs handled within 30 days and that both count to the merge to `main`, not to a release.
 - `aak coverage` calls its two lists what they are, AAK's own: "April 2026 MCP disclosures" for `--source ox` and "AI attack types" for `--source prisma-airs`. The text header and the badge label change; the options, ids and JSON keys do not.
 - `verify-secrets` and `llm-scan` in a `.agent-audit-kit.yml` are ignored with a warning. The first sends each key found to the service that issued it and the second sends tool text to a model, so a scanned repository no longer turns either on. Pass `--verify-secrets` or `--llm-scan`, or set them in the `defaults` of an org policy named by `--org-policy` or `AAK_ORG_POLICY`.
+- The README and the disclosure policy say that the MCP Security Index grades public MCP server configs, not servers. `docs/cve-latency.md` heads its date column "Merged to main" where it said "Rule shipped".
 - AAK-TRUST-004 (allow entries with no deny list) is MEDIUM. It was HIGH, so a settings file that allowed two harmless commands failed `--ci`, the GitHub Action and pre-commit.
 
 ### Fixed

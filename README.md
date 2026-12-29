@@ -262,7 +262,7 @@ lists the boundary. The rule-by-rule NSA MCP CSI and OWASP Agentic view is the
 
 ## MCP Security Index
 
-A public leaderboard of scanned public MCP servers, with per-server grade cards
+A public leaderboard of public MCP server configs, with a grade card for each
 and a 90-day [disclosure policy](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/disclosure-policy.md):
 [sattyamjjain.github.io/agent-audit-kit](https://sattyamjjain.github.io/agent-audit-kit/).
 

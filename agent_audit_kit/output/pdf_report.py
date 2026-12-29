@@ -401,7 +401,7 @@ def emit_report_pdf(
         Paragraph(escape(subtitle), styles["Heading3"]),
         Paragraph(escape(corpus), body),
         Spacer(1, 0.2 * inch),
-        Paragraph("<b>Headline findings — % of public MCP servers</b>", styles["Heading2"]),
+        Paragraph("<b>Headline findings — % of public MCP server configs</b>", styles["Heading2"]),
     ]
     # The frame is 6.5 in wide on letter paper. The rule column fits the longest id now in
     # the report at 7 pt; Finding takes the rest and wraps.
