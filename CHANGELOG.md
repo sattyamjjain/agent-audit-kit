@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AAK-SKILL-004 no longer reports a skill named `docker`, `db`, `pr` or `docs` as a hijack of `docx` or `pdf`. It compared letters up to the end of the shorter name and ignored the rest. A name one letter away, such as `pdff`, is still HIGH.
 - Ten advisories of 28 December 2026 are read. The MCP TypeScript SDK's CVE-2026-160880 joins the rule that already reported its releases, and LiteLLM's advisory for stdio MCP servers joins its rule, which now names 1.104.0 as the fix. The bundled advisory feed carries LiteLLM's six others, FastMCP's of that day and `ccglass`'s CVE-2026-160871.
 - Four bundled data files named a source or licence that did not hold up. The OX list and the function-hijacking phrases are AAK's own work, the indirect-injection patterns were written after news reports and not copied from a catalogue, and no Palo Alto Networks source was found for the Prisma AIRS list. Each file now says so, and so do the descriptions of AAK-MCP-FHI-001 and AAK-IPI-WILD-CORPUS-001. No detection changed.
 - The comparison page said Microsoft's Agent Governance Toolkit is not a scanner. Its `mcp-scan` command lists and scans a live server's tools, and the page says so now.
