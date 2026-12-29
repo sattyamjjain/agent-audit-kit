@@ -122,14 +122,14 @@ class TestNistAiRmf:
 
 
 # ---------------------------------------------------------------------------
-# PASS / FAIL indicators
+# NO FINDING / FAIL indicators
 # ---------------------------------------------------------------------------
 
 
 class TestPassFailIndicators:
     def test_pass_status_for_clean_result(self) -> None:
         output = format_results(_make_empty_result(), "eu-ai-act")
-        assert "PASS" in output
+        assert "NO FINDING" in output
 
     def test_fail_status_when_findings_present(self) -> None:
         # AAK-MCP-001 maps to ASI03 via owasp_agentic_references
@@ -143,8 +143,8 @@ class TestPassFailIndicators:
         for key in FRAMEWORKS:
             result = _make_empty_result()
             output = format_results(result, key)
-            has_indicator = "PASS" in output or "FAIL" in output
-            assert has_indicator, f"Framework {key!r} output lacks PASS/FAIL indicator"
+            has_indicator = "NO FINDING" in output or "FAIL" in output
+            assert has_indicator, f"Framework {key!r} output lacks a NO FINDING/FAIL indicator"
 
 
 # ---------------------------------------------------------------------------
@@ -155,7 +155,7 @@ class TestPassFailIndicators:
 class TestMetadataDisplay:
     def test_controls_met_count(self) -> None:
         output = format_results(_make_empty_result(), "eu-ai-act")
-        assert "Controls met:" in output
+        assert "Controls with no finding:" in output
 
     def test_score_displayed_when_set(self) -> None:
         result = ScanResult(findings=[], rules_evaluated=50, score=95, grade="A")

@@ -149,7 +149,7 @@ def test_a_finding_no_control_covers_is_listed_as_unmapped_in_both() -> None:
     assert finding.category.value in fw.FRAMEWORKS["soc2"].unmapped_categories
     result = _result([finding])
     console = format_results(result, "soc2")
-    assert "Controls met: 7/7 (100%)" in console
+    assert "Controls with no finding: 7/7 (100%)" in console
     assert "Findings: 1 from 1 rule(s) (AAK-ADMT-001)" in console
     assert "[Unmapped]  (1 finding)" in _text_report(result, "soc2")
 
@@ -165,8 +165,8 @@ def test_a_finding_that_evidences_several_controls_is_listed_under_each() -> Non
 
 def test_category_mapped_framework_groups_by_category() -> None:
     finding = make_finding("AAK-A2A-001", "agent.json", "e", 1)
-    grouped = fw.group_findings([finding], "colorado-admt")
-    expected = fw.category_controls("colorado-admt")["a2a-protocol"]
+    grouped = fw.group_findings([finding], "india-dpdp")
+    expected = fw.category_controls("india-dpdp")["a2a-protocol"]
     assert [n for n, fs in grouped.items() if fs] == [expected]
 
 
@@ -197,7 +197,7 @@ def test_scan_compliance_takes_every_key(key: str, tmp_path: Path) -> None:
     res = CliRunner().invoke(cli, ["scan", str(tmp_path), "--compliance", key])
     assert res.exit_code in (0, 1), res.output
     assert fw.FRAMEWORKS[key].title in res.output
-    assert "Controls met:" in res.output
+    assert "Controls with no finding:" in res.output
 
 
 @pytest.mark.parametrize("key", fw.FRAMEWORK_KEYS)
@@ -221,3 +221,67 @@ def test_each_command_keeps_its_own_extra_mode(command: list[str]) -> None:
     res = CliRunner().invoke(cli, command)
     assert res.exit_code == 2
     assert "Invalid value" in res.output
+
+
+# ---------------------------------------------------------------------------
+# What each law says, held to the text it was read from on 29 December 2026
+# ---------------------------------------------------------------------------
+
+#: The rows and the clauses listed apart, by their official numbers.
+_READ_FROM_THE_TEXT = {
+    # Act No. 22 of 2023, section 8: (2) processors, (3) accuracy, (5) safeguards, (6) breach, (7) erasure.
+    "india-dpdp": ["s.8(5) Reasonable security safeguards", "s.5 and s.6 Notice and consent",
+                   "s.8(2) Engaging a Data Processor", "s.8(3) Completeness, accuracy", "s.8(6) Intimation of a",
+                   "s.8(7) Erasure"],
+    # HB351 Enrolled: 5 consumer rights, 7(a)(2) security, 7(c) sale, 7(d) notice, 8 processors.
+    "alabama-dppa": ["Section 7(a)(2) Data security", "Section 7(c) Disclosing sale", "Section 7(d) Privacy notice",
+                     "Section 5 Answering consumer requests", "Section 7(b)(2) Consent", "Section 8 Contracts"],
+    # Regulation (EU) 2024/1689: (a) evaluation, (b) risks, (c) incidents, (d) cybersecurity.
+    "eu-ai-act-art55": ["Art. 55(1)(d) Cybersecurity", "Art. 55(1)(a) Model evaluation, including adversarial",
+                        "Art. 55(1)(b) Assessing", "Art. 55(1)(c) Tracking, documenting and reporting serious"],
+    "singapore-agentic": ["2.1 Assess and bound the risks upfront", "2.2 Make humans meaningfully accountable",
+                          "2.3 Implement technical controls and processes", "2.4 Enable end-user responsibility"],
+    # NIST's AI RMF to ISO/IEC 42001 crosswalk.
+    "iso42001": ["A.6.2.5 — AI system deployment", "A.6.2.6 — AI system operation and monitoring",
+                 "A.6.2.8 — AI system recording of event logs", "A.7.4 — Quality of data for AI systems",
+                 "A.10.3 — Suppliers", "Clauses 6.1.2 and 8.2 AI risk assessment",
+                 "Clauses 6.1.3 and 8.3 AI risk treatment", "Clauses 6.1.4 and 8.4 AI system impact assessment"],
+}
+
+
+@pytest.mark.parametrize("key", sorted(_READ_FROM_THE_TEXT))
+def test_clause_numbers_are_the_ones_in_the_official_text(key: str) -> None:
+    framework = fw.FRAMEWORKS[key]
+    names = [*framework.controls, *(clause for clause, _ in framework.not_evidenced)]
+    assert len(names) == len(_READ_FROM_THE_TEXT[key])
+    for name, expected in zip(names, _READ_FROM_THE_TEXT[key]):
+        assert name.startswith(expected), (key, name)
+    assert framework.source["url"].startswith("https://") and framework.source["checked"]
+
+
+_LAWS_WITH_DATES = ("eu-ai-act", "eu-ai-act-art50", "eu-ai-act-art55", "india-dpdp", "alabama-dppa",
+                    "tennessee-sb1580", "colorado-admt")
+
+
+@pytest.mark.parametrize("key", _LAWS_WITH_DATES)
+def test_every_law_says_whom_it_binds_and_from_when(key: str) -> None:
+    result = _result([])
+    for text in (format_results(result, key), _text_report(result, key)):
+        assert "Applies to: " in text and "In force from: " in text and "Text last checked: " in text
+
+
+@pytest.mark.parametrize("key", fw.FRAMEWORK_KEYS)
+def test_every_report_says_it_is_not_a_finding_of_compliance(key: str) -> None:
+    result = _result([])
+    for text in (format_results(result, key), _text_report(result, key)):
+        assert fw.LIMITS_NOTE in text
+        assert "PASS" not in text
+
+
+def test_a_leaked_key_is_filed_only_under_duties_it_bears_on() -> None:
+    finding = make_finding("AAK-SECRET-001", "x.py", "e", 1)
+    for key in ("tennessee-sb1580", "colorado-admt", "eu-ai-act-art50"):
+        assert [n for n, fs in fw.group_findings([finding], key).items() if fs] == [fw.UNMAPPED]
+    assert [n for n, fs in fw.group_findings([finding], "iso27001").items() if fs][-1] == (
+        "A.8.12 - Data Leakage Prevention"
+    )

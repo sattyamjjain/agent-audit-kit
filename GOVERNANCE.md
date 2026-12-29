@@ -29,6 +29,15 @@ released (SECURITY.md).
   three maintainers; from three, a majority of maintainers decides. The same
   rule decides a nomination ([MAINTAINERS.md](MAINTAINERS.md)).
 
+## How changes are written
+
+AI coding agents (Claude Code sessions) write most of the code, tests and
+documentation. On the maintainer's instruction they also merge pull requests
+once the required checks pass, through the maintainer's account, so a merge does
+not show that a person read every line. The maintainer decides what gets built
+and answers for it, and approves each publication to PyPI by hand.
+[The threat model](docs/trust/threat-model.md) covers the risks.
+
 ## Review wanted
 
 With one maintainer, most changes merge without a second reader. An outside

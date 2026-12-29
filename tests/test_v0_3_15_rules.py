@@ -101,6 +101,6 @@ def test_mcp_2026_roadmap_compliance_report_renders() -> None:
     out = format_results(result, "mcp-2026-roadmap")
     assert "MCP 2026 Roadmap" in out
     assert "Transport Hardening" in out
-    assert "Controls met:" in out
+    assert "Controls with no finding:" in out
     # Empty findings → all controls pass
     assert "5/5" in out or "100%" in out

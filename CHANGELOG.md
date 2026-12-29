@@ -19,8 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A GitHub Release appears once every file is attached to it. It used to appear first, and the feed bundle and the CI templates were added about a minute later.
+- Compliance reports say whom each law binds, from when, and when its text was last checked. A control with no findings says NO FINDING where it said PASS, and the total reads "Controls with no finding" where it read "Controls met".
 - AAK-MCP-LITELLM-CVE-2026-136535-001 names 1.104.0 as the fixed release. LiteLLM's advisory of 28 December (GHSA-c582-j33c-cgm3) lists it as patched. Leave `LITELLM_ENABLE_MCP_STDIO` unset, since setting it turns stdio servers back on.
 - AAK-MCP-TSSDK-CVE-2026-111768-001 also names CVE-2026-160880, the CVE record of 28 December for GHSA-f897-62hf-6gxq. Its versions stay the same.
+- `GOVERNANCE.md` says that AI coding agents write most of the changes and merge pull requests on the maintainer's instruction.
 - The README shows a still of the terminal demo, which opens the animation. The animation used to play by itself with no way to pause it.
 - The documentation site no longer loads fonts from Google. It uses the reader's own system fonts.
 - The README and the footer of the documentation site say that AgentAuditKit is an independent project, not affiliated with Anthropic, OWASP, npm, GitHub or the MCP project.
@@ -32,11 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Compliance reports cite the right clauses. India DPDP, Alabama HB 351, EU AI Act Article 55, Singapore and ISO/IEC 42001 had wrong section numbers or headings, and so did ISO/IEC 27001 A.8.12 and three NIST AI RMF rows. Do not rely on those rows in a report from 0.7.17 or earlier.
+- The Tennessee, Colorado and EU AI Act Article 50 reports list only findings from the rules written for those laws. Other findings are under Unmapped, where a leaked key used to sit under a duty about training data.
+- The India PII rules cite section 8(5) of the DPDP Act and rule 6 of the 2025 Rules, and no longer call an Aadhaar number in code a reportable breach. AAK-EU-AI-ACT-ART15-LOCALE-001 no longer says that Article 15 asks for tests in each language.
+- The README no longer says that every compliance row cites a real clause. It and `docs/vex.md` also had a wrong corpus size for an interview and a wrong Cyber Resilience Act deadline.
 - AAK-SKILL-004 no longer reports a skill named `docker`, `db`, `pr` or `docs` as a hijack of `docx` or `pdf`. It compared letters up to the end of the shorter name and ignored the rest. A name one letter away, such as `pdff`, is still HIGH.
 - Four bundled data files named a source or licence that did not hold up. The OX list and the function-hijacking phrases are AAK's own work, the indirect-injection patterns were written after news reports and not copied from a catalogue, and no Palo Alto Networks source was found for the Prisma AIRS list. Each file now says so, and so do the descriptions of AAK-MCP-FHI-001 and AAK-IPI-WILD-CORPUS-001. No detection changed.
 - The comparison page said Microsoft's Agent Governance Toolkit is not a scanner. Its `mcp-scan` command lists and scans a live server's tools, and the page says so now.
 - `funding.json` listed its GitHub Sponsors plans as active and said PayPal was accepted. The sponsor page is not open, so the plans are inactive, and GitHub Sponsors does not take PayPal.
-- Compliance reports no longer call a control met when nothing was read for it. Such a control says NOT ASSESSED and counts as not met, so an empty folder meets 0% of a framework's controls, where it met 100%. The PDF and text reports list these controls, and the evidence bundle's `auditor-index.md` and manifest say which records were not assessed.
+- Compliance reports no longer call a control met when nothing was read for it. Such a control says NOT ASSESSED and is not counted, so an empty folder scores 0% where it scored 100%. The PDF and text reports list these controls, and the evidence bundle's `auditor-index.md` and manifest say which records were not assessed.
 - AAK-INDIA-PII-001 shows only the last four digits of an Aadhaar number in its evidence. It showed the first four too. AAK-INDIA-PII-003 no longer shows the whole of a UPI handle of three characters or fewer.
 
 ## [0.7.17] - 2026-12-28

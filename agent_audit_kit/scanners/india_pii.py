@@ -3,7 +3,7 @@
 Fires AAK-INDIA-PII-001..006 — Aadhaar, PAN, UPI, IFSC, Indian phone
 numbers, and Indian vehicle registration. Paired with the
 `--framework india-dpdp` compliance report to give Indian customers
-DPDP Act 2023 §8(4) "reasonable security safeguards" evidence.
+DPDP Act 2023 §8(5) "reasonable security safeguards" evidence.
 
 Patterns use the canonical structures; false-positive risk is low because
 each identifier has specific length + checksum / prefix semantics that

@@ -212,7 +212,7 @@ def test_the_console_states_the_slice(key: str) -> None:
     mapped, total = FIGURES[key]
     assert f"the other {total - mapped} " in line
     # The tally under the controls says the same, so "N/N (100%)" is not read as the framework.
-    assert (f"Controls met: {mapped}/{mapped} (100%) of the {mapped} mapped; "
+    assert (f"Controls with no finding: {mapped}/{mapped} (100%) of the {mapped} mapped; "
             f"the other {total - mapped} of {total} are not judged") in out
 
 

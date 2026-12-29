@@ -107,7 +107,10 @@ The EU Cyber Resilience Act's reporting obligations are **already live**. Since
 manufacturer to report an actively exploited vulnerability in a product with
 digital elements to ENISA and the coordinating CSIRT on a staged clock: an early
 warning within **24 hours** of becoming aware, a technical notification within
-**72 hours**, and a final report within **14 days**. It applies to products
+**72 hours**, and a final report no later than **14 days** after a fix or
+mitigation is available. Severe incidents have a separate track, whose final
+report is due one month after the 72-hour notification. This page is general
+information, not legal advice. The Article applies to products
 already on the EU market, not only to ones placed on it after that date. The
 Annex I obligations, including the machine-readable SBOM and CE marking, follow
 at **11 December 2027**.

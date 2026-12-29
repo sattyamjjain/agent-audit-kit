@@ -4108,7 +4108,7 @@
       "category": "legal-compliance",
       "cosai_mcp_references": [],
       "cve_references": [],
-      "description": "An agent config declares two or more locales (or `multilingual: true`) for a user-facing surface, but the repository's eval / test fixtures reference only a single language. Cross-lingual robustness is a required-evidence axis under EU AI Act Article 15 (binding for Annex III high-risk use cases on 2027-12-02 and for Annex I product-embedded high-risk systems on 2028-08-02), and Ford et al. 2026 (arXiv:2605.23157) document that single-language safety eval misses language-specific jailbreak / refusal-regression vectors that scale non-uniformly across languages.",
+      "description": "An agent config declares two or more locales (or `multilingual: true`) for a user-facing surface, but the repository's eval / test fixtures reference only a single language. Testing each language is good practice that may support the robustness duty in EU AI Act Article 15 (binding for Annex III high-risk use cases on 2027-12-02 and for Annex I product-embedded high-risk systems on 2028-08-02); the Article does not mention languages. Ford et al. 2026 (arXiv:2605.23157) document that single-language safety eval misses language-specific jailbreak / refusal-regression vectors that scale non-uniformly across languages.",
       "incident_references": [],
       "limitations": "Counts a locale as evaluated when its code appears in the path of any file under a directory named `evals`, `fixtures`, `scenarios`, `i18n`, `locales`, `benchmarks` and the like, whatever the file holds, so `locales/fr.json`, a file of UI strings, counts as an eval for French. It recognises 30 two-letter language codes (`ta` and `te` are not among them) and finds agent configs by file name (`agent.yaml`, `crew.yaml`, `manifest.yaml` and a few more; `config.yaml` is not read). A config file over 1 MB is not read.",
       "maestro_references": [
@@ -4125,7 +4125,7 @@
         "maestro_references": "derived",
         "nist_ai_600_1_references": "derived"
       },
-      "remediation": "Add per-locale eval fixtures matching the declared locale set (one scenario file per language, or a parametrized eval matrix), or narrow the agent config's declared locales to the set you can evidence. The EU AI Act Article 15 evidence pack must show robustness testing across each user-facing language.",
+      "remediation": "Add per-locale eval fixtures matching the declared locale set (one scenario file per language, or a parametrized eval matrix), or narrow the agent config's declared locales to the set you can evidence.",
       "rule_id": "AAK-EU-AI-ACT-ART15-LOCALE-001",
       "sarif_name": "EuAiActArt15LocaleCoverage",
       "severity": "info",
@@ -5608,7 +5608,7 @@
         "MCP-T5"
       ],
       "cve_references": [],
-      "description": "A 12-digit Aadhaar number passed the Verhoeff checksum and is embedded in project text. Aadhaar is restricted under the UIDAI Act and India DPDP \u00a78(4). Storing in code is a reportable breach.",
+      "description": "A 12-digit Aadhaar number passed the Verhoeff checksum and is embedded in project text. Aadhaar is restricted under the UIDAI Act, and is personal data that India DPDP \u00a78(5) will require to be secured from 13 May 2027. Code is no place to keep it.",
       "incident_references": [],
       "limitations": "Reads source, config and text files by extension (`.py`, `.ts`, `.json`, `.yaml`, `.toml`, `.ini`, `.txt`, `.md` and a few more) and env files (`.env`, `.env.local`) for a Verhoeff-valid Aadhaar number. Any other extension is never opened: the rows of a customer export saved as `.csv` are not reported, while the same rows in a `.txt` file are. A 12-digit run that shares a character with a UUID (8-4-4-4-12 hex digits in either case, braced or not) is not read as an Aadhaar number, nor is a run grouped by spaces or hyphens that another number joins through a space or a hyphen, before or after it, as in the fields of a `/proc/<pid>/stat` line (`S 2345 6789 0124 0`): an Aadhaar number written into a UUID or into such a row of numbers is not reported. A bare run of 12 digits, with no space or hyphen between its groups, is reported only when `aadhaar`, `aadhar`, `uidai`, `uid` as a word, or the Hindi word for Aadhaar, in any case, lies within the 64 characters before it or the 24 after it: an unlabelled number, or one whose label is further away, is not reported. A finding in a test or fixture file is reported one level below the rule's severity (CRITICAL as HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO), its evidence saying so; `--verify-secrets` reports a key the provider confirms live CRITICAL wherever it sits. A test or fixture file is one under a folder named `test`, `tests`, `testdata`, `e2e`, `__tests__`, `fixture` or `fixtures`, or one whose name ends in `test` or `tests` (`unittests/`, and so `attest/` too), a mock or fake (`mock_server.py`, `fakes/`, `server-mocks/`), or a file named as a test (`*_test.go`, `test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`). A folder spelt with a hyphen (`integration-tests/`) or RSpec's `spec/` is not one, so a finding there keeps its severity, and so does one in a user's or a machine-wide file.",
       "maestro_references": [
@@ -5648,7 +5648,7 @@
         "MCP-T5"
       ],
       "cve_references": [],
-      "description": "A 10-char PAN (5 letters + 4 digits + 1 letter) was detected. PAN is tax-linked personal data under DPDP \u00a78(4).",
+      "description": "A 10-char PAN (5 letters + 4 digits + 1 letter) was detected. A PAN identifies a taxpayer: personal data that DPDP \u00a78(5) covers.",
       "incident_references": [],
       "limitations": "Reads a PAN written in capitals: five letters, four digits and a letter. The same PAN in lower case (`abcde1234f`) is not reported. A finding in a test or fixture file is reported one level below the rule's severity (CRITICAL as HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO), its evidence saying so; `--verify-secrets` reports a key the provider confirms live CRITICAL wherever it sits. A test or fixture file is one under a folder named `test`, `tests`, `testdata`, `e2e`, `__tests__`, `fixture` or `fixtures`, or one whose name ends in `test` or `tests` (`unittests/`, and so `attest/` too), a mock or fake (`mock_server.py`, `fakes/`, `server-mocks/`), or a file named as a test (`*_test.go`, `test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`). A folder spelt with a hyphen (`integration-tests/`) or RSpec's `spec/` is not one, so a finding there keeps its severity, and so does one in a user's or a machine-wide file.",
       "maestro_references": [
@@ -5688,7 +5688,7 @@
         "MCP-T5"
       ],
       "cve_references": [],
-      "description": "A UPI VPA (<handle>@<psp>) was detected. UPI IDs are payment identifiers regulated by NPCI and covered by DPDP \u00a78(4).",
+      "description": "A UPI VPA (<handle>@<psp>) was detected. UPI IDs are payment identifiers regulated by NPCI, and personal data that DPDP \u00a78(5) covers.",
       "incident_references": [],
       "limitations": "Reads a UPI ID only when the handle after the `@` is one of fifteen payment-app handles (`@oksbi`, `@ybl`, `@paytm`, `@upi` and eleven more). An ID at any other handle, such as `@kotak`, is not reported. A finding in a test or fixture file is reported one level below the rule's severity (CRITICAL as HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO), its evidence saying so; `--verify-secrets` reports a key the provider confirms live CRITICAL wherever it sits. A test or fixture file is one under a folder named `test`, `tests`, `testdata`, `e2e`, `__tests__`, `fixture` or `fixtures`, or one whose name ends in `test` or `tests` (`unittests/`, and so `attest/` too), a mock or fake (`mock_server.py`, `fakes/`, `server-mocks/`), or a file named as a test (`*_test.go`, `test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`). A folder spelt with a hyphen (`integration-tests/`) or RSpec's `spec/` is not one, so a finding there keeps its severity, and so does one in a user's or a machine-wide file.",
       "maestro_references": [
@@ -5728,7 +5728,7 @@
         "MCP-T5"
       ],
       "cve_references": [],
-      "description": "An IFSC code (4 letters + 0 + 6 alnum) was detected. IFSC is a banking identifier; pairing it with an account number constitutes DPDP \u00a78(4) 'sensitive personal data'.",
+      "description": "An IFSC code (4 letters + 0 + 6 alnum) was detected. IFSC is a identifier of a bank branch, public on its own; beside an account number it locates a person's account, which is personal data under the DPDP Act.",
       "incident_references": [],
       "limitations": "Reads an IFSC code written in capitals: four letters, a `0` and six letters or digits. The same code in lower case (`sbin0001234`) is not reported. A finding in a test or fixture file is reported one level below the rule's severity (CRITICAL as HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO), its evidence saying so; `--verify-secrets` reports a key the provider confirms live CRITICAL wherever it sits. A test or fixture file is one under a folder named `test`, `tests`, `testdata`, `e2e`, `__tests__`, `fixture` or `fixtures`, or one whose name ends in `test` or `tests` (`unittests/`, and so `attest/` too), a mock or fake (`mock_server.py`, `fakes/`, `server-mocks/`), or a file named as a test (`*_test.go`, `test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`). A folder spelt with a hyphen (`integration-tests/`) or RSpec's `spec/` is not one, so a finding there keeps its severity, and so does one in a user's or a machine-wide file.",
       "maestro_references": [
@@ -5768,7 +5768,7 @@
         "MCP-T5"
       ],
       "cve_references": [],
-      "description": "An Indian +91 mobile number (starting 6/7/8/9) was detected. Phone numbers are personal data under DPDP \u00a78(4).",
+      "description": "An Indian +91 mobile number (starting 6/7/8/9) was detected. Phone numbers are personal data that DPDP \u00a78(5) covers.",
       "incident_references": [],
       "limitations": "Reads a `+91` mobile number whose ten digits follow the country code without a break (`+91 9876543210`). The same number grouped in fives, `+91 98765 43210`, is not reported. A finding in a test or fixture file is reported one level below the rule's severity (CRITICAL as HIGH, HIGH as MEDIUM, MEDIUM as LOW, LOW as INFO), its evidence saying so; `--verify-secrets` reports a key the provider confirms live CRITICAL wherever it sits. A test or fixture file is one under a folder named `test`, `tests`, `testdata`, `e2e`, `__tests__`, `fixture` or `fixtures`, or one whose name ends in `test` or `tests` (`unittests/`, and so `attest/` too), a mock or fake (`mock_server.py`, `fakes/`, `server-mocks/`), or a file named as a test (`*_test.go`, `test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`). A folder spelt with a hyphen (`integration-tests/`) or RSpec's `spec/` is not one, so a finding there keeps its severity, and so does one in a user's or a machine-wide file.",
       "maestro_references": [

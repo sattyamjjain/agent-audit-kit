@@ -10077,10 +10077,10 @@ _r(
 # India DPDP PII rule pack (AAK-INDIA-PII-001..006)
 #
 # References:
-#   - India Digital Personal Data Protection Act 2023 §8(4) "reasonable
-#     security safeguards"; §8(5) breach notification.
-#   - DPDP Rules 2023, Rule 5(1)(a) — technical and organizational
-#     measures to protect personal data.
+#   - India Digital Personal Data Protection Act 2023 §8(5) "reasonable
+#     security safeguards"; §8(6) breach intimation.
+#   - DPDP Rules 2025, Rule 6 — reasonable security safeguards
+#     (in force from 13 May 2027, as section 8 is).
 #   - UIDAI Aadhaar Act; RBI circulars on UPI/IFSC.
 #   - CWE-200 (Information Exposure), CWE-312 (Cleartext Storage of
 #     Sensitive Information).
@@ -10091,7 +10091,8 @@ _r(
     "Aadhaar number in source / config",
     "A 12-digit Aadhaar number passed the Verhoeff checksum and is "
     "embedded in project text. Aadhaar is restricted under the UIDAI "
-    "Act and India DPDP §8(4). Storing in code is a reportable breach.",
+    "Act, and is personal data that India DPDP §8(5) will require to be "
+    "secured from 13 May 2027. Code is no place to keep it.",
     Severity.CRITICAL,
     Category.SECRET_EXPOSURE,
     "Remove the Aadhaar number. If Aadhaar is genuinely needed, route it "
@@ -10122,7 +10123,7 @@ _r(
     "AAK-INDIA-PII-002",
     "PAN (Permanent Account Number) in source / config",
     "A 10-char PAN (5 letters + 4 digits + 1 letter) was detected. "
-    "PAN is tax-linked personal data under DPDP §8(4).",
+    "A PAN identifies a taxpayer: personal data that DPDP §8(5) covers.",
     Severity.HIGH,
     Category.SECRET_EXPOSURE,
     "Remove the PAN. If needed for processing, tokenize it and store "
@@ -10139,7 +10140,7 @@ _r(
     "AAK-INDIA-PII-003",
     "UPI ID in source / config",
     "A UPI VPA (<handle>@<psp>) was detected. UPI IDs are payment identifiers "
-    "regulated by NPCI and covered by DPDP §8(4).",
+    "regulated by NPCI, and personal data that DPDP §8(5) covers.",
     Severity.HIGH,
     Category.SECRET_EXPOSURE,
     "Remove the UPI ID. Accept UPI addresses as runtime input only.",
@@ -10156,8 +10157,9 @@ _r(
     "AAK-INDIA-PII-004",
     "IFSC code in source / config",
     "An IFSC code (4 letters + 0 + 6 alnum) was detected. IFSC is a "
-    "banking identifier; pairing it with an account number constitutes "
-    "DPDP §8(4) 'sensitive personal data'.",
+    "identifier of a bank branch, public on its own; beside an account "
+    "number it locates a person's account, which is personal data under "
+    "the DPDP Act.",
     Severity.MEDIUM,
     Category.SECRET_EXPOSURE,
     "Move IFSC codes out of source; look them up at runtime from RBI's "
@@ -10174,7 +10176,7 @@ _r(
     "AAK-INDIA-PII-005",
     "Indian mobile number in source / config",
     "An Indian +91 mobile number (starting 6/7/8/9) was detected. Phone "
-    "numbers are personal data under DPDP §8(4).",
+    "numbers are personal data that DPDP §8(5) covers.",
     Severity.MEDIUM,
     Category.SECRET_EXPOSURE,
     "Remove the phone number. Never log raw phone numbers — hash them.",
@@ -10853,10 +10855,11 @@ _r(
     "Multilingual user-facing agent lacks per-locale eval coverage",
     "An agent config declares two or more locales (or `multilingual: true`) "
     "for a user-facing surface, but the repository's eval / test fixtures "
-    "reference only a single language. Cross-lingual robustness is a "
-    "required-evidence axis under EU AI Act Article 15 (binding for "
-    "Annex III high-risk use cases on 2027-12-02 and for Annex I "
-    "product-embedded high-risk systems on 2028-08-02), and Ford et al. 2026 "
+    "reference only a single language. Testing each language is good "
+    "practice that may support the robustness duty in EU AI Act Article 15 "
+    "(binding for Annex III high-risk use cases on 2027-12-02 and for Annex I "
+    "product-embedded high-risk systems on 2028-08-02); the Article does not "
+    "mention languages. Ford et al. 2026 "
     "(arXiv:2605.23157) document that single-language safety eval misses "
     "language-specific jailbreak / refusal-regression vectors that scale "
     "non-uniformly across languages.",
@@ -10865,8 +10868,7 @@ _r(
     "Add per-locale eval fixtures matching the declared locale set (one "
     "scenario file per language, or a parametrized eval matrix), or "
     "narrow the agent config's declared locales to the set you can "
-    "evidence. The EU AI Act Article 15 evidence pack must show "
-    "robustness testing across each user-facing language.",
+    "evidence.",
     sarif_name="EuAiActArt15LocaleCoverage",
     limitations=(
         "Counts a locale as evaluated when its code appears in the path of any file "

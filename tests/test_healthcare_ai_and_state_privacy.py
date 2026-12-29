@@ -392,8 +392,7 @@ def test_tennessee_report_mentions_pra(tmp_path: Path) -> None:
     result = run_scan(tmp_path)
     text = _text_report(result, "tennessee-sb1580")
     assert "Tennessee SB 1580" in text
-    # The framework maps every category to prohibition / TCPA citation.
-    assert "Prohibition" in text or "TCPA" in text
+    assert "[Prohibition on representing an AI system as a qualified mental health professional]  (1 finding)" in text
 
 
 def test_alabama_report_mentions_hb351(tmp_path: Path) -> None:

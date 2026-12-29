@@ -175,14 +175,14 @@ denials did not change. A new report path goes through one of the two doors name
   An unknown framework exits 2. The merge regrouped some PDF sections, noted in the CHANGELOG for
   auditors ([why](../decisions/2026-12-06-one-compliance-framework-table.md)).
 - A framework row maps only controls a rule really checks. RBI MRM para 54 is left unmapped, because a
-  row built from loosely related rules would print PASS on a project whose gap no listed rule reads
+  row built from loosely related rules would look clean on a project whose gap no listed rule reads
   ([why](../decisions/2026-12-11-rbi-para-54-left-unmapped.md)).
-- A control none of whose mapped rules had a file to read is NOT ASSESSED, never PASS, and "Controls met"
-  counts it as not met ([why](../decisions/2026-12-28-unread-control-is-not-assessed.md)). The answer
+- A control none of whose mapped rules had a file to read is NOT ASSESSED, never NO FINDING, and
+  "Controls with no finding" does not count it ([why](../decisions/2026-12-28-unread-control-is-not-assessed.md)). The answer
   leans that way: a rule no scanner module names in its own code counts as not judged unless it
   reported. A framework with a `Scope` (`nist-800-53`, `nist-800-171`)
   says above its controls, in the console, text and PDF reports, how many controls of the whole list
-  it maps and that the rest are not judged, and its "Controls met" line says the same.
+  it maps and that the rest are not judged, and its "Controls with no finding" line says the same.
 - `nist-800-53` maps controls of the FedRAMP Rev. 5 Moderate baseline and `nist-800-171` the
   requirements of NIST SP 800-171 Rev. 2 (CMMC Level 2, DFARS 252.204-7012). The figures are counted
   from the lists in `output/federal_baselines.py`, which say where each came from; each 800-171 row
@@ -195,11 +195,15 @@ denials did not change. A new report path goes through one of the two doors name
   memory. The exception is CERT-In's AI Security Auditing Guidelines (`cert-in-ai-audit-2026`): no
   licence, so rows cite section numbers and name controls in AAK's own words
   ([why](../decisions/2026-12-19-cert-in-text-never-quoted.md)).
-- A clause no file can evidence goes in the framework's `not_evidenced`, printed apart, never as PASS
-  and not in "Controls met"; it is never made a control
+- A clause no file can evidence goes in the framework's `not_evidenced`, printed apart, never as NO FINDING
+  and not in "Controls with no finding"; it is never made a control
   ([why](../decisions/2026-12-19-clauses-a-scan-cannot-evidence-listed-apart.md)).
 - `cert-in-ai-audit-2026`'s s.9.7 rows read the rule lists of `output/auditor_index.py`, so the
   framework report and the evidence bundle's `auditor-index.md` cannot disagree on a record.
+- A law's or standard's row carries the number and heading its official text gives, the pack's `source`
+  says whom it binds, from when and when the text was last read, and only findings that bear on the duty
+  sit under it. Everything else is Unmapped. A row says NO FINDING, never PASS or met
+  ([why](../decisions/2026-12-29-legal-rows-follow-the-official-text.md)).
 - A new framework moves the guarded framework count and the GitHub About text
   ([counts-and-generated-pages](counts-and-generated-pages.md)).
 

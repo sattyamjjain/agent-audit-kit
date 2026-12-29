@@ -487,7 +487,8 @@ def test_iso42001_text_report_renders_with_tunnel_finding(tmp_path: Path) -> Non
     assert "ISO/IEC 42001" in text
     # Our TUNNEL-001 rule (ASI02 / ASI05) must surface under at least one
     # iso42001 clause that maps to those ASI tokens.
-    assert "Clause 6.1.2" in text or "A.6.2.3" in text or "A.6.2.4" in text
+    deployment = text.split("A.6.2.5", 1)[1].split("A.6.2.6", 1)[0]
+    assert "FAIL" in deployment
 
 
 def test_eu_ai_act_art15_picks_up_tunnel_rules(tmp_path: Path) -> None:
