@@ -4677,6 +4677,18 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-VOICEMODE-CVE-2026-160699-001", "voice-mode", ("voice-mode",), (9, 2, 0),
          introduced=(2, 16, 0), fix_label="9.2.0 (affected from 2.16.0)", requires_version=True,
          ecosystem="py"),
+    # --- 2026-12-29: ccglass, first left to the feed (CHANGELOG.cves.md, 29 December) ---
+    # ccglass (npm, jianshuo/ccglass) logs a coding agent's model traffic, and joined a
+    # session name or entry id onto its log folder unchecked, so `../` reads JSON files
+    # outside it (CVE-2026-160871, CVSS 3.1 5.0, VulnCheck: 0.2.0 below 1.1.3). Its own
+    # advisory, GHSA-hrh4-95q4-r3w2, names the MCP tools `recent_requests` and
+    # `request_detail` beside the dashboard. Read in npm's tarballs: src/mcp.js first ships in
+    # 0.3.0; 0.4.0 adds `tryMigrate`, which rewrites the file it read; 1.1.2 has no check;
+    # 1.1.3 (2026-12-28) adds `isSafeSegment`. 0.1.0 joins the name unchecked too, below the
+    # record's range, which this keeps. `latest` is 1.1.3.
+    _Pin("AAK-MCP-CCGLASS-CVE-2026-160871-001", "ccglass", ("ccglass",),
+         (1, 1, 3), introduced=(0, 2, 0), fix_label="1.1.3 (affected from 0.2.0)",
+         requires_version=True, ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config
