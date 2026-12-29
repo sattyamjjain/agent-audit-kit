@@ -69,9 +69,8 @@ itself, not hand him commands ([why](../decisions/2026-11-11-run-steps-yourself.
   the required reviewer ([why](../decisions/2026-12-10-release-environments.md)). On 12 Dec 2026
   he told Claude to approve it, but the permission system will not keep that as a standing rule,
   so ask in one line each release.
-- A minor release tag. A tag that published anything never moves: cut the next patch instead.
-  Re-creating a tag that published nothing is within the standing ownership
-  ([why](../decisions/2026-12-09-recreate-tag-that-published-nothing.md)).
+- A minor release tag. No `v*` tag moves or is deleted, whether or not it published: re-run the
+  failed jobs or cut the next patch ([why](../decisions/2026-12-29-release-tags-locked.md)).
 - Hand verdicts on precision samples, and his "rules ok" on each pre-registered decision rule.
   Agents build blind sheets and write the rule in advance; they never judge findings
   ([why](../decisions/2026-12-06-pre-registered-decision-rules.md)).

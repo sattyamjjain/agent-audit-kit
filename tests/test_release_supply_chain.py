@@ -302,8 +302,8 @@ def test_a_pushing_build_runs_only_for_its_own_tag(
 def test_verify_attestations_uses_the_documented_signer_and_gates_nothing() -> None:
     jobs = _jobs(RELEASE)
     job = jobs["verify-attestations"]
-    assert _needs(job) == {"build", "github-release"}
-    assert job["if"] == "${{ !cancelled() && needs.github-release.result == 'success' }}"
+    assert _needs(job) == {"build", "publish-release"}
+    assert job["if"] == "${{ !cancelled() && needs.publish-release.result == 'success' }}"
     assert not [key for key, other in jobs.items() if "verify-attestations" in _needs(other)]
     assert job["permissions"] == {"contents": "read", "attestations": "read", "packages": "read"}
     assert job["env"]["SIGNER"] == SIGNER and job["env"]["IMAGE"] == IMAGE
@@ -370,8 +370,8 @@ def test_each_channel_job_publishes_the_release_from_the_distribution_environmen
     for name in CHANNEL_JOBS:
         job = jobs[name]
         assert job["environment"] == "distribution", name
-        assert _needs(job) == {"github-release"}, name
-        assert job["if"] == "${{ !cancelled() && needs.github-release.result == 'success' }}", name
+        assert _needs(job) == {"publish-release"}, name
+        assert job["if"] == "${{ !cancelled() && needs.publish-release.result == 'success' }}", name
         assert job["permissions"] == {"contents": "read"}, name
         runs = _runs(job)
         assert 'gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY"' in runs, name

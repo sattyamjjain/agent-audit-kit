@@ -312,8 +312,8 @@ jobs:
   #     PR now runs `make bundled-feeds`; this job checks the tagged commit's files
   #     and does not rewrite them, because the wheel, the image and the signed
   #     bundle must be the bytes the tag points at. A tag more than 2 days after
-  #     the refresh fails here and nothing publishes: refresh in a new PR and tag
-  #     its merge. Offline; the script imports only the standard library.
+  #     the refresh fails here and nothing publishes: refresh in the next patch
+  #     version's PR, since a pushed tag cannot move. Offline; the script imports only the standard library.
   # --------------------------------------------------------------------------
   bundled-feeds:
     name: Bundled feeds fresh at tag
@@ -481,24 +481,34 @@ jobs:
           if-no-files-found: warn
 
   # --------------------------------------------------------------------------
-  # 4. Create GitHub Release with auto-generated notes + signed bundle
+  # 4. The GitHub Release: drafted, filled, then published.
+  #
+  #    `github-release` creates a DRAFT with the auto-generated notes, the signed
+  #    bundle and the binaries; `feeds-bundle-attach` and `ci-templates` add
+  #    theirs; `publish-release` publishes it once it holds exactly what those
+  #    jobs attached. A published immutable release takes no new or replaced
+  #    asset, so nothing may attach one after `publish-release`
+  #    (tests/test_release_publish_order.py), and every job that reads the public
+  #    release waits for it. A failure on the way leaves the draft: nobody but
+  #    the maintainers sees it, the run is red, and "Re-run failed jobs" carries
+  #    on from it. scripts/release_assets.py makes each step safe to run again.
   # --------------------------------------------------------------------------
   # --------------------------------------------------------------------------
   # 5. Sync repo metadata.
   #
   #    Called directly rather than left to sync-repo-metadata.yml's own
-  #    `release: published` trigger, which cannot fire: the release above is
-  #    created with GITHUB_TOKEN, and GitHub does not raise workflow triggers
+  #    `release: published` trigger, which cannot fire: the release is
+  #    published with GITHUB_TOKEN, and GitHub does not raise workflow triggers
   #    from GITHUB_TOKEN events. That is why that workflow had never run once,
   #    and why the repo description drifted on every release while
   #    `description-liveness` caught it and a human pasted the fix by hand.
   # --------------------------------------------------------------------------
   metadata-sync:
     name: Sync repo metadata
-    needs: github-release
+    needs: publish-release
     # Explicit, because the implicit success() also reads the jobs behind
-    # github-release, and the VS Code extension job is allowed to fail there.
-    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    # publish-release, and the VS Code extension job is allowed to fail there.
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' }}
     uses: ./.github/workflows/sync-repo-metadata.yml
     # A called workflow's job gets no more than this grant: it pushes a branch
     # and opens a pull request with the README and docs pins.
@@ -508,15 +518,19 @@ jobs:
     secrets: inherit
 
   github-release:
-    name: Create GitHub Release
+    name: Draft the GitHub Release
     runs-on: ubuntu-latest
-    # vscode-extension is optional: the release is created whether that job
+    # vscode-extension is optional: the release is drafted whether that job
     # succeeded, failed or skipped, and carries its .vsix whenever it packaged
     # one. Only the three publish jobs decide.
     needs: [pypi, build, bundle-and-sign, vscode-extension]
     if: ${{ !cancelled() && needs.pypi.result == 'success' && needs.build.result == 'success' && needs.bundle-and-sign.result == 'success' }}
     permissions:
       contents: write
+    outputs:
+      id: ${{ steps.attached.outputs.id }}
+      # Name to sha256 of each file attached here, for publish-release.
+      assets: ${{ steps.attached.outputs.assets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -558,9 +572,20 @@ jobs:
           python3 scripts/build_plugin_dist.py --out "$RUNNER_TEMP/codex-directory" \
             --target codex-directory --zip "agent-audit-kit-codex-${VERSION}.zip"
 
+      # A re-run after publishing must not turn the release back into a draft or
+      # touch its assets: the step below is skipped then, and the last one checks.
+      - name: Look for this tag's release
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/release_assets.py state
+
       - name: Create release
+        id: create
+        if: steps.existing.outputs.state != 'published'
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
+          draft: true
           generate_release_notes: true
           files: |
             signed/rules.json
@@ -586,7 +611,7 @@ jobs:
             docker pull ghcr.io/sattyamjjain/agent-audit-kit:${{ steps.version.outputs.version }}
             ```
 
-            Image digest: `${{ needs.build.outputs.image-digest }}`. `ci-templates-${{ steps.version.outputs.version }}.tar.gz`, attached once this release exists, holds the CI templates (GitLab, Azure Pipelines, Jenkins, Bitbucket, CircleCI, Tekton) pinned to it.
+            Image digest: `${{ needs.build.outputs.image-digest }}`. `ci-templates-${{ steps.version.outputs.version }}.tar.gz`, attached to this release, holds the CI templates (GitLab, Azure Pipelines, Jenkins, Bitbucket, CircleCI, Tekton) pinned to it.
 
             **GitHub Action:**
             ```yaml
@@ -645,65 +670,24 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The repo `description` needs repo-admin scope, which the default
-      # GITHUB_TOKEN does not have. docs/RELEASING.md promised to wire this by
-      # v0.4.0; it was still manual at v0.5.1 and was set by hand three times in
-      # one day, which is the argument for automating it rather than for
-      # reminding harder.
-      #
-      # REPO_ADMIN_TOKEN is a fine-grained PAT with Administration: write. When
-      # it is absent the job SKIPS and falls back to printing the line, so a
-      # release never breaks on a missing secret -- the behaviour is exactly
-      # what it was before, minus the automation.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-
-      # One step, branching in shell rather than on a step-level `if:`. The
-      # `secrets` context is not dependable in step conditions, and a condition
-      # that silently evaluated false would reintroduce the manual step while
-      # looking automated -- the exact failure mode this repository keeps
-      # finding in its own guards.
-      - name: Set the repo description, or print it if no admin token is configured
+      - name: The release holds every file above, byte for byte
+        id: attached
         env:
-          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.create.outputs.id || steps.existing.outputs.id }}
         run: |
           set -euo pipefail
-          # One implementation of the rendering, in render_repo_metadata.py, so
-          # this and the description-liveness job cannot disagree. Retyping the
-          # sentence is how docs/RELEASING.md drifted from the template by a
-          # single character and set a description that then failed the guard.
-          desc="$(PYTHONPATH=. python scripts/render_repo_metadata.py)"
-
-          if [ -n "${GH_TOKEN:-}" ]; then
-            gh repo edit "$GITHUB_REPOSITORY" --description "$desc"
-            # Verify with the same comparison the liveness job runs rather than
-            # trusting the write. A silent no-op would be worse than the manual
-            # step this replaces.
-            PYTHONPATH=. python scripts/render_repo_metadata.py --check-live "$GITHUB_REPOSITORY"
-            echo "Repo description set and verified." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::notice title=Paste repo description into Settings > About::$desc"
-            {
-              echo "### Repo description — paste into Settings > About"
-              echo ""
-              echo "No \`REPO_ADMIN_TOKEN\` secret is configured, so this was not set automatically."
-              echo ""
-              echo '```'
-              echo "$desc"
-              echo '```'
-              echo ""
-              echo "To automate it, create a fine-grained PAT with **Administration: write** on this repository and save it as the \`REPO_ADMIN_TOKEN\` secret."
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+          shopt -s nullglob
+          python3 scripts/release_assets.py attach "$RELEASE_ID" \
+            signed/* binaries/agent-audit-kit_* vsix/*.vsix agent-audit-kit-codex-*.zip
+          echo "id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
 
   # --------------------------------------------------------------------------
   # 6. Publishing beyond PyPI and GHCR: the MCP Registry, the agent plugin's
   #    own repository, and the two VS Code extension registries.
   #
   #    None of these is a dependency of pypi, build or bundle-and-sign, and
-  #    github-release does not wait on their success. Like the liveness jobs,
+  #    neither github-release nor publish-release waits on their success. Like the liveness jobs,
   #    a failure turns the run red and blocks nothing already published.
   #    A job that needs something only the owner can set up (a deploy key, a
   #    registry account) checks for it first; when it is missing, the job says
@@ -1010,7 +994,7 @@ jobs:
   # 6b. Package managers: the Homebrew tap, the Scoop bucket and winget.
   #
   #     Each renders its files with scripts/render_packaging.py from the
-  #     checksums file the release has just attached, so a formula or manifest
+  #     checksums file of the release just published, so a formula or manifest
   #     names the archives users download and their SHA-256, and nothing else.
   #     They run in the `distribution` environment, which holds their tokens
   #     (and, once the owner adds one, a required reviewer). Like the jobs
@@ -1021,9 +1005,9 @@ jobs:
   # --------------------------------------------------------------------------
   homebrew-tap:
     name: Update the Homebrew tap
-    needs: github-release
+    needs: publish-release
     # Explicit, for the same reason as metadata-sync.
-    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' }}
     runs-on: ubuntu-latest
     environment: distribution
     # Read-only on this repository: the push goes to sattyamjjain/homebrew-tap
@@ -1102,9 +1086,9 @@ jobs:
 
   scoop-bucket:
     name: Update the Scoop bucket
-    needs: github-release
+    needs: publish-release
     # Explicit, for the same reason as metadata-sync.
-    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' }}
     runs-on: ubuntu-latest
     environment: distribution
     # Read-only on this repository: the push goes to sattyamjjain/scoop-bucket
@@ -1180,9 +1164,9 @@ jobs:
 
   winget:
     name: Submit to winget
-    needs: github-release
+    needs: publish-release
     # Explicit, for the same reason as metadata-sync.
-    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' }}
     # wingetcreate is a Windows program.
     runs-on: windows-2025
     environment: distribution
@@ -1301,11 +1285,11 @@ jobs:
   #    signs it as release.yml at this tag, the identity
   #    `aak update --import --signature ... --release-tag <tag>` checks. It
   #    publishes nothing, so it holds no write scope beyond the OIDC token;
-  #    `feeds-bundle-attach` adds the three files to the release once
-  #    `github-release` has made it. Both are self-contained, so neither the
-  #    publishing jobs nor the release they make wait on, or change with, a
-  #    feed download: a failure here leaves a release without the bundle,
-  #    which the next tag (or a re-run of these two jobs) attaches.
+  #    `feeds-bundle-attach` adds the three files to the draft
+  #    `github-release` makes. PyPI and the image do not wait for a feed
+  #    download, but the release does: a published release can never gain the
+  #    bundle, so a failure here leaves the release a draft until "Re-run failed
+  #    jobs" attaches it.
   # --------------------------------------------------------------------------
   feeds-bundle:
     name: Feed bundle (Sigstore)
@@ -1375,33 +1359,40 @@ jobs:
     needs: [feeds-bundle, github-release]
     # Explicit, for the same reason as metadata-sync: the implicit success()
     # also reads the jobs behind github-release, so a failed vscode-extension
-    # would skip this job and leave the release without its feed bundle.
+    # would skip this job and leave the release a draft.
     if: ${{ !cancelled() && needs.feeds-bundle.result == 'success' && needs.github-release.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      assets: ${{ steps.attach.outputs.assets }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Download the signed bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: feeds-bundle
           path: feeds
 
-      - name: Attach it to the release
+      - name: Attach it to the draft release
+        id: attach
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUNDLE: ${{ needs.feeds-bundle.outputs.bundle }}
+          RELEASE_ID: ${{ needs.github-release.outputs.id }}
         run: |
           set -euo pipefail
-          cd feeds
-          sha256sum --check "$BUNDLE.sha256"
-          gh release upload "$GITHUB_REF_NAME" "$BUNDLE" "$BUNDLE.sha256" "$BUNDLE.sigstore.json" \
-            --repo "$GITHUB_REPOSITORY" --clobber
+          (cd feeds && sha256sum --check "$BUNDLE.sha256")
+          python3 scripts/release_assets.py attach "$RELEASE_ID" \
+            "feeds/$BUNDLE" "feeds/$BUNDLE.sha256" "feeds/$BUNDLE.sigstore.json"
 
   # The CI templates pinned to this release's image digest and wheel hash, which
   # build-and-attest.yml rendered and attested (scripts/render_ci_templates.py).
-  # Attached after the release exists, like the feed bundle, so a failure here
-  # leaves the release without the archive and holds nothing else.
+  # Attached to the draft, like the feed bundle, so a failure here holds the
+  # release back until a re-run attaches the archive.
   ci-templates:
     name: Attach the CI templates
     needs: [build, github-release]
@@ -1409,27 +1400,123 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      assets: ${{ steps.attach.outputs.assets }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Download the rendered templates
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.build.outputs.ci-templates-artifact }}
           path: ci-templates
 
-      - name: Attach them to the release
+      - name: Attach them to the draft release
+        id: attach
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.github-release.outputs.id }}
+        run: |
+          python3 scripts/release_assets.py attach "$RELEASE_ID" "ci-templates/ci-templates-${GITHUB_REF_NAME#v}.tar.gz"
+
+  # The one step that makes the release public, after every job that attaches a
+  # file to it. It runs even when an attaching job failed, to say in red that the
+  # release is still a draft and how to finish it, rather than skip in silence.
+  publish-release:
+    name: Publish the GitHub Release
+    needs: [github-release, feeds-bundle-attach, ci-templates]
+    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Every asset job finished
+        env:
+          FEEDS: ${{ needs.feeds-bundle-attach.result }}
+          TEMPLATES: ${{ needs.ci-templates.result }}
         run: |
           set -euo pipefail
-          gh release upload "$GITHUB_REF_NAME" "ci-templates/ci-templates-${GITHUB_REF_NAME#v}.tar.gz" \
-            --repo "$GITHUB_REPOSITORY" --clobber
+          if [ "$FEEDS" = "success" ] && [ "$TEMPLATES" = "success" ]; then
+            exit 0
+          fi
+          echo "::error title=The GitHub Release was not published::Attach the feed bundle: ${FEEDS}; Attach the CI templates: ${TEMPLATES}. ${GITHUB_REF_NAME} stays as it was, a draft unless an earlier attempt published it. Use Re-run failed jobs on this run; see docs/RELEASING.md section 2."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.github-release.outputs.id }}
+          RELEASE_ASSETS: ${{ needs.github-release.outputs.assets }}
+          FEEDS_ASSETS: ${{ needs.feeds-bundle-attach.outputs.assets }}
+          TEMPLATES_ASSETS: ${{ needs.ci-templates.outputs.assets }}
+        run: |
+          python3 scripts/release_assets.py publish "$RELEASE_ID" "$RELEASE_ASSETS" "$FEEDS_ASSETS" "$TEMPLATES_ASSETS"
+
+      # The repo `description` needs repo-admin scope, which the default
+      # GITHUB_TOKEN does not have. docs/RELEASING.md promised to wire this by
+      # v0.4.0; it was still manual at v0.5.1 and was set by hand three times in
+      # one day, which is the argument for automating it rather than for
+      # reminding harder.
+      #
+      # REPO_ADMIN_TOKEN is a fine-grained PAT with Administration: write. When
+      # it is absent the job SKIPS and falls back to printing the line, so a
+      # release never breaks on a missing secret -- the behaviour is exactly
+      # what it was before, minus the automation.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      # One step, branching in shell rather than on a step-level `if:`. The
+      # `secrets` context is not dependable in step conditions, and a condition
+      # that silently evaluated false would reintroduce the manual step while
+      # looking automated -- the exact failure mode this repository keeps
+      # finding in its own guards.
+      - name: Set the repo description, or print it if no admin token is configured
+        env:
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          # One implementation of the rendering, in render_repo_metadata.py, so
+          # this and the description-liveness job cannot disagree. Retyping the
+          # sentence is how docs/RELEASING.md drifted from the template by a
+          # single character and set a description that then failed the guard.
+          desc="$(PYTHONPATH=. python scripts/render_repo_metadata.py)"
+
+          if [ -n "${GH_TOKEN:-}" ]; then
+            gh repo edit "$GITHUB_REPOSITORY" --description "$desc"
+            # Verify with the same comparison the liveness job runs rather than
+            # trusting the write. A silent no-op would be worse than the manual
+            # step this replaces.
+            PYTHONPATH=. python scripts/render_repo_metadata.py --check-live "$GITHUB_REPOSITORY"
+            echo "Repo description set and verified." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::notice title=Paste repo description into Settings > About::$desc"
+            {
+              echo "### Repo description — paste into Settings > About"
+              echo ""
+              echo "No \`REPO_ADMIN_TOKEN\` secret is configured, so this was not set automatically."
+              echo ""
+              echo '```'
+              echo "$desc"
+              echo '```'
+              echo ""
+              echo "To automate it, create a fine-grained PAT with **Administration: write** on this repository and save it as the \`REPO_ADMIN_TOKEN\` secret."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   # --------------------------------------------------------------------------
   # 8. Use the published release as a user would (docs/verify.md).
   #
   #    A green run proves the assets were produced, not that they verify or
   #    work: four broken release assets shipped through v0.6.9 with every job
-  #    green. Once the GitHub Release exists, this runs docs/verify.md's
+  #    green. Once the GitHub Release is published, this runs docs/verify.md's
   #    commands against what was published: the image's provenance and SBOM
   #    attestations, the wheel's and sdist's provenance, PyPI's PEP 740
   #    attestations, the bytes PyPI serves against the attested ones, the
@@ -1441,10 +1528,10 @@ jobs:
   # --------------------------------------------------------------------------
   verify-attestations:
     name: Verify the published release
-    needs: [build, github-release]
+    needs: [build, publish-release]
     # Explicit, for the same reason as metadata-sync: the implicit success()
-    # also reads the jobs behind github-release, and vscode-extension may fail.
-    if: ${{ !cancelled() && needs.github-release.result == 'success' }}
+    # also reads the jobs behind publish-release, and vscode-extension may fail.
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

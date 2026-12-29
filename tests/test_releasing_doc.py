@@ -8,7 +8,7 @@ never on the list a release watcher reads (#1060).
 The MCP Registry, plugin mirror and VS Code extension jobs publish after PyPI and
 gate nothing, and so do the Homebrew tap, Scoop bucket and winget jobs, after the
 GitHub Release. The doc promises that none of them can hold back PyPI, the image
-or the signed bundle, that the GitHub Release is created whatever the extension
+or the signed bundle, that the GitHub Release is drafted whatever the extension
 job did, that a job whose owner setup is missing skips with a notice instead of
 failing, and it lists each secret, variable and environment the owner sets. The
 tests below hold release.yml to those promises, and to the house rules for the
@@ -111,7 +111,7 @@ def test_each_job_that_publishes_beyond_pypi_sits_behind_the_gates_and_pypi() ->
         assert GATES <= ancestors and "pypi" in ancestors, (name, sorted(ancestors))
 
 
-def test_the_github_release_is_created_whatever_the_extension_job_did() -> None:
+def test_the_github_release_is_drafted_whatever_the_extension_job_did() -> None:
     jobs = _jobs()
     release = jobs["github-release"]
     assert "vscode-extension" in _needs(release)
@@ -120,9 +120,9 @@ def test_the_github_release_is_created_whatever_the_extension_job_did() -> None:
     for name in PUBLISH_JOBS:
         assert f"needs.{name}.result == 'success'" in condition
     assert "needs.vscode-extension.result" not in condition
-    # The implicit success() of a job behind github-release reads every job
+    # The implicit success() of a job behind publish-release reads every job
     # behind it too, the extension job included, so the sync says what it waits for.
-    assert jobs["metadata-sync"]["if"] == "${{ !cancelled() && needs.github-release.result == 'success' }}"
+    assert jobs["metadata-sync"]["if"] == "${{ !cancelled() && needs.publish-release.result == 'success' }}"
 
 
 def test_the_feed_bundle_is_attached_whatever_the_extension_job_did() -> None:
@@ -132,12 +132,17 @@ def test_the_feed_bundle_is_attached_whatever_the_extension_job_did() -> None:
     assert jobs["feeds-bundle-attach"]["if"] == (
         "${{ !cancelled() && needs.feeds-bundle.result == 'success' && needs.github-release.result == 'success' }}"
     )
-    # Every job behind github-release says what it waits for, for the same reason.
-    behind = [key for key, job in jobs.items() if "github-release" in _needs(job)]
-    assert set(behind) >= {"metadata-sync", "feeds-bundle-attach"}
-    for key in behind:
-        condition = str(jobs[key].get("if", ""))
-        assert condition.startswith("${{ !cancelled() &&") and "needs.github-release.result == 'success'" in condition, key
+    # Every job behind the draft or the published release says what it waits for,
+    # for the same reason.
+    for waited, expected in (
+        ("github-release", {"feeds-bundle-attach", "ci-templates", "publish-release"}),
+        ("publish-release", {"metadata-sync", "verify-attestations", *CHANNEL_JOBS}),
+    ):
+        behind = {key for key, job in jobs.items() if waited in _needs(job)}
+        assert behind == expected, waited
+        for key in behind:
+            condition = str(jobs[key].get("if", ""))
+            assert condition.startswith("${{ !cancelled() &&") and f"needs.{waited}.result == 'success'" in condition, key
 
 
 def test_the_release_attaches_the_vsix_and_the_codex_zip() -> None:
