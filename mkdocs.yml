@@ -93,6 +93,7 @@ nav:
       - Integrations:
           - 'Notifications: Slack, PagerDuty, Linear, Jira, Teams, webhook': integrations/notify.md
           - DefectDojo: integrations/defectdojo.md
+          - MegaLinter: integrations/megalinter.md
           - 'Fleet inventory: MDM scripts and osquery': fleet.md
   - Reference:
       - CLI reference: cli.md

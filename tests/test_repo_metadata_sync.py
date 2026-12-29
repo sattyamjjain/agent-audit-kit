@@ -61,7 +61,9 @@ def test_example_pins_are_under_the_sync() -> None:
         # The MCP Registry entry pins the release as its image tag and in its `version` fields.
         images = re.findall(r"ghcr\.io/sattyamjjain/agent-audit-kit:(\d+\.\d+\.\d+)", text)
         registry = re.findall(r'"version"\s*:\s*"(\d+\.\d+\.\d+)"', text) if example.name == "server.json" else []
-        found_pins = (*pins, *revs, *gitlab, *raw_tags, *images, *registry)
+        # The MegaLinter plugin installs the release from PyPI.
+        required = re.findall(r"agent-audit-kit==(\d+\.\d+\.\d+)", text)
+        found_pins = (*pins, *revs, *gitlab, *raw_tags, *images, *registry, *required)
         assert found_pins, f"{example} pins no release, so it does not belong in EXAMPLE_FILES"
         for found in found_pins:
             assert found == version, (

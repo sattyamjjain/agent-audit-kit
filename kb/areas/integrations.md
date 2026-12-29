@@ -188,6 +188,7 @@ All are submitted in Sattyam's name, so each waits for him.
 | Kiro | A registry form; `integrations/plugin` already loads as a Kiro power. |
 | github/awesome-copilot | The External Plugin issue form, not a PR. |
 | Docker MCP Catalog | Draft in `integrations/docker-mcp/`: release commit, icon, `disableNetwork: true`, project mounted read-only. |
+| MegaLinter | The plugin is `integrations/megalinter/`, built on his exception to the no-new-features order, for MegaLinter only ([why](../decisions/2026-12-28-megalinter-plugin-is-an-exception.md)). Listing is a PR to `.automation/plugins.yml` there. Their `CLAUDE.md` sets the steps an agent's PR must follow and bars any mention of Claude in it, so whether and how to submit is his call. Released MegaLinter (10.2.0) refuses descriptor keys its development docs already ask for. |
 | Glama, then the punkpeye list | Glama first; the list wants a Glama badge and backlink. |
 | awesome-mcp-security | Tool listings need 50 stars, so the State of MCP report goes in as research. |
 
