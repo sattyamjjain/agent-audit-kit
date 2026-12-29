@@ -10033,8 +10033,13 @@ _r(
     adversa_references=["ADV-SKILL-04"],
     limitations=(
         "Compares only the frontmatter `name` of a `SKILL.md` with sixteen "
-        "first-party skill names, and only a name within two characters of one in "
-        "length (`pdfs`). A name that adds a qualifier (`pdf-pro`, `official-pdf`) "
+        "first-party skill names. It reports a name that contains one of them and is at "
+        "most two characters longer (`pdfs`), a part of one with at least three letters "
+        "and at most two characters fewer, and a name one letter away: replaced, added or "
+        "dropped. An ordinary word can be that close, so skills named `dock` and `pdb` are "
+        "reported, while `doc`, `docs`, `ppt` and `xls` are exempt by name. Two swapped "
+        "letters (`pfd`) are two changes and are not matched. "
+        "A name that adds a qualifier (`pdf-pro`, `official-pdf`) "
         "is not matched, nor is a skill named exactly `pdf` that shadows the "
         "first-party one, and a description that says to use the skill instead of "
         "`pdf` is never compared."

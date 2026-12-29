@@ -52,6 +52,39 @@ def test_looks_like() -> None:
     assert not skill_poisoning._looks_like("pdf", "pdf")  # exact match excluded
 
 
+def _resembles(name: str) -> list[str]:
+    return sorted(t for t in skill_poisoning._TRUSTED_NAMES if skill_poisoning._looks_like(name, t))
+
+
+@pytest.mark.parametrize("name", [
+    "docker", "db", "pr", "doctor", "dot", "dog", "doc", "docs", "ppt", "xls",
+    "pd", "df", "pfd", *"abcdefghijklmnopqrstuvwxyz",
+])
+def test_an_everyday_name_is_not_a_copy_of_a_trusted_one(name: str) -> None:
+    """`docker` shares d, o and c with `docx`; the old check counted those three and ignored the rest."""
+    assert _resembles(name) == []
+
+
+@pytest.mark.parametrize(("name", "trusted"), [
+    ("pdfs", "pdf"), ("pdf2", "pdf"), ("pdx", "pdf"), ("pdff", "pdf"), ("docx2", "docx"), ("docxx", "docx"),
+    ("ocx", "docx"), ("pptxs", "pptx"), ("mcp-builders", "mcp-builder"), ("skill-creatr", "skill-creator"),
+    ("skill-creater", "skill-creator"), ("webapp-testin", "webapp-testing"), ("theme-factorys", "theme-factory"),
+    ("mcpbuilder", "mcp-builder"),
+    ("dock", "docx"), ("pdb", "pdf"),   # ordinary words one letter away: the rule's limitations say so
+])
+def test_a_name_one_letter_away_still_is(name: str, trusted: str) -> None:
+    assert _resembles(name) == [trusted]
+
+
+@pytest.mark.parametrize(("name", "reported"), [("docker", False), ("docs", False), ("PDFF", True), ("pdfs", True)])
+def test_the_rule_reports_the_copy_and_not_the_everyday_name(tmp_path: Path, name: str, reported: bool) -> None:
+    skill = tmp_path / "skills" / "one"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Runs things.\n---\n\nbody\n", encoding="utf-8")
+    findings, _ = skill_poisoning.scan(tmp_path)
+    assert [f.rule_id for f in findings if f.rule_id == "AAK-SKILL-004"] == (["AAK-SKILL-004"] if reported else [])
+
+
 def _scan_skill(tmp_path: Path, body: str, frontmatter: str = "description: Keeps notes.") -> list[str]:
     skill = tmp_path / "skills" / "notes"
     skill.mkdir(parents=True)

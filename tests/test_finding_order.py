@@ -80,11 +80,11 @@ def test_stainless_config_is_reported_at_one_path(tmp_path: Path) -> None:
 
 
 def test_a_name_close_to_two_trusted_skills_names_one(tmp_path: Path) -> None:
-    """`docs` is one letter from both stand-in names. The shipped list holds no
+    """`docz` is one letter from three of the stand-in names. The shipped list holds no
     such pair today, so the probe swaps in a list that does."""
-    skill = tmp_path / "skills" / "docs"
+    skill = tmp_path / "skills" / "docz"
     skill.mkdir(parents=True)
-    (skill / "SKILL.md").write_text("---\nname: docs\ndescription: Docs.\n---\n\nbody\n", encoding="utf-8")
+    (skill / "SKILL.md").write_text("---\nname: docz\ndescription: Docs.\n---\n\nbody\n", encoding="utf-8")
     setup = (
         "skill_poisoning._TRUSTED_NAMES = frozenset("
         "{'docx', 'dots', 'dock', 'doc', 'dogs', 'does'})"
