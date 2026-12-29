@@ -183,7 +183,7 @@ All are submitted in Sattyam's name, so each waits for him.
 | Where | State and rules |
 |---|---|
 | Anthropic plugin directory | Submit from the mirror: the main repo is over the 10,000-file limit. Pinned `uvx` launchers are held until a reviewer clears each version, a hold, not a rejection. |
-| OpenAI (Codex) directory | A plugin with a local stdio server is desktop-only and partner-allowlisted. Needs a verified developer identity, a short description of 30 characters or fewer, and an icon. A skills-only package is listed instead ([why](../decisions/2026-12-13-codex-skills-only-package.md)). |
+| OpenAI (Codex) directory | A plugin with a local stdio server is desktop-only and partner-allowlisted. Needs a verified developer identity, a short description of 30 characters or fewer, and an icon. A skills-only package was the way in ([why](../decisions/2026-12-13-codex-skills-only-package.md)), but OpenAI refused it at upload on 29 December 2026: no more skills-only submissions for now. His identity is verified. A hosted MCP version needs his decision. |
 | Grok Build | A PR to `xai-org/plugin-marketplace` pinned by commit, keywords naming the product. Reviewers are told the Cursor-format `beforeShellExecution` hook has no matcher and is fail-open, with an offer to drop it. |
 | Kiro | A registry form; `integrations/plugin` already loads as a Kiro power. |
 | github/awesome-copilot | The External Plugin issue form, not a PR. Submitted for 0.7.16 on 27 December 2026 (github/awesome-copilot issue 7554), waiting for a maintainer; do not open a second one. |
