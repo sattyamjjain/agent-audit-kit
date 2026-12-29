@@ -60,7 +60,7 @@ ALLOWED_PUSHES = {
 #: the job that drafts the release, the jobs that attach the feed bundle and the
 #: pinned CI templates to the draft, the job that publishes it, and release.yml's call into sync-repo-metadata.yml.
 OTHER_CONTENT_WRITERS = {
-    ("mcp-security-index.yml", "snapshot"),
+    ("mcp-security-index.yml", "publish"),
     ("release.yml", "github-release"),
     ("release.yml", "feeds-bundle-attach"),
     ("release.yml", "ci-templates"),
