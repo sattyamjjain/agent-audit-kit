@@ -16,6 +16,7 @@ from agent_audit_kit.scanners._helpers import (
     walk_nodes,
     walk_tree,
 )
+from agent_audit_kit.scanners._py_sql_format import CallerText
 # The decorator checks live with the other entry points; `_ssrf_reach` and
 # `quoted_shell_interp` import them from here, so they are re-exported.
 from agent_audit_kit.scanners._py_tool_entries import (
@@ -351,19 +352,17 @@ def _fixed_target(node: ast.Call, callee: tuple[str | None, str]) -> bool:
     return bool(node.args) and _is_literal(node.args[0])
 
 
-# AAK-TAINT-005 and a query built from the caller's value. Only a parameter
-# passed as the whole query is reported, so `cursor.execute(f"... WHERE title =
-# '{title}'")` scans clean, as the rule's limitation says. An arm that also read
-# the values formatted into the query (an f-string, `.format()`, `%` or `+`
-# with a parameter or a followed local in it) was measured on the same 7,915
-# tool and handler files as the allow-list skip below: 22 of its 66 findings
-# were true, 33% (17 of 40 for a parameter, 5 of 26 for a handler local), under
-# the 80% bar it had to clear. Of the 44 others, 32 put the value where it
-# cannot extend the statement (a sqlite PRAGMA argument, or DESCRIBE, SHOW or
-# USE on a driver that runs one statement per call), 10 format a number that
-# FastMCP or the tool's inputSchema has already validated, and 2 check or
-# escape it first. So it was left off; the arm and its tests are kept on the
-# local, unpushed branch `wip/taint-locals-formatted`.
+# AAK-TAINT-005 has two arms. Here a parameter passed as the whole query is reported, on
+# the three receivers `_SINKS` names. `_py_sql_format.CallerText` reads the other shape,
+# a parameter built into the text of the query, and says what was measured and why it
+# reads only part of it.
+
+
+def _reported_as_whole(call: ast.Call, param_names: set[str]) -> bool:
+    """Whether the whole-query arm reports `call`, which has a built statement."""
+    return _SINK_LOOKUP.get(_resolve_callee(call) or (None, "")) == "AAK-TAINT-005" and _call_uses_param(
+        call, param_names
+    )
 
 
 # ---- An entry point's locals ----
@@ -1224,11 +1223,23 @@ def _analyse_tool_function(
     # Track which rule categories have dangerous sinks (for AAK-TAINT-008)
     triggered_categories: set[str] = set()
     guarded: frozenset[int] | None = None
+    caller_text = CallerText(func_def, param_names, dispatcher=entry.kind == "call_tool")
 
     # Walk function body for Call nodes
     for node in walk_nodes(func_def):
         if not isinstance(node, ast.Call):
             continue
+
+        # AAK-TAINT-005's second arm: the parameter's text built into the statement.
+        # A call the arm below reports is left to it, so a call is reported once.
+        built_from = caller_text.built_into(node)
+        if built_from is not None and not _reported_as_whole(node, param_names):
+            findings.append(make_finding(
+                "AAK-TAINT-005",
+                rel_path,
+                f"Function '{func_name}': parameter '{built_from}' is built into the SQL statement it runs",
+                getattr(node, "lineno", func_def.lineno),
+            ))
 
         callee = _resolve_sink(node, imported or {})
         if callee is None:

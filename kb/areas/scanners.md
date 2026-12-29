@@ -204,6 +204,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
   ([why](../decisions/2026-12-06-drop-rust-unsafe-blanket-arm.md)).
 - AAK-TAINT-002's skip is straight-line; a path-sensitive version was rejected
   ([why](../decisions/2026-10-17-taint-002-straight-line-skip.md)).
+- AAK-TAINT-005 reads SQL a Python tool builds from its caller's text only in the shapes that measured above
+  the 80% bar; `_py_sql_format.py`'s docstring holds the counts of both measurements. Do not widen it (a
+  `PRAGMA`, a typed number, a query built in a variable, a name the tool looked up first) without a new one.
 - The `taint` extra's tree-sitter floor differs on Python 3.9
   ([why](../decisions/2026-12-07-taint-extra-tree-sitter-floors.md)). At each release cut, fresh installs are
   tested and the floor raised if a grammar fails to load.

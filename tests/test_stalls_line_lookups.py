@@ -3263,6 +3263,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "keys.cfg": "API_KEY=sk-" + _counting_runs(k) + "\n"}, 50_000, False),
     "secret-filler-token-per-line": (secret_exposure.scan, lambda k: {
         "keys.cfg": "".join(f"T{i}=ghp_" + "x" * 36 + "\n" for i in range(k))}, 2_000, False),
+    # AAK-TAINT-005's built-query arm, before it was released: one tool with thousands of SQL
+    # calls (the function's checks are read once), and one call with thousands of values.
+    "sql-built-calls": (taint_analysis.scan, lambda k: {"a.py": (
+        "@mcp.tool()\ndef f(name: str):\n" + "    c.execute(f'SELECT {name}')\n" * k)}, 1_000, True),
+    "sql-built-percent": (taint_analysis.scan, lambda k: {"a.py": (
+        "@mcp.tool()\ndef f(name: str):\n    c.execute('SELECT " + "%s" * k + "' % (" + "x, " * k + "))\n")},
+        5_000, False),
     # runtime_advisories, before it was released: shlex grew a FROM word one character at a
     # time (900,000 characters, 5.2 s), and a `.tool-versions` value was reported once per
     # repetition (140,000, 14 s). Its per-value line searches are timed by
