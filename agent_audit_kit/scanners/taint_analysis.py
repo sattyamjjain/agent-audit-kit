@@ -3,9 +3,10 @@ from __future__ import annotations
 import ast
 import string
 from collections.abc import Iterator, Mapping
+from dataclasses import replace
 from pathlib import Path
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners._helpers import (
     in_skip_dir,
     make_finding,
@@ -1234,12 +1235,13 @@ def _analyse_tool_function(
         # A call the arm below reports is left to it, so a call is reported once.
         built_from = caller_text.built_into(node)
         if built_from is not None and not _reported_as_whole(node, param_names):
-            findings.append(make_finding(
+            # MEDIUM, so no default gate fails on it: it missed the 80% bar (`_py_sql_format`).
+            findings.append(replace(make_finding(
                 "AAK-TAINT-005",
                 rel_path,
                 f"Function '{func_name}': parameter '{built_from}' is built into the SQL statement it runs",
                 getattr(node, "lineno", func_def.lineno),
-            ))
+            ), severity=Severity.MEDIUM))
 
         callee = _resolve_sink(node, imported or {})
         if callee is None:

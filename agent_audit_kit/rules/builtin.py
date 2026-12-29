@@ -4838,7 +4838,9 @@ _r(
         "(`{title.strip()}`), a number, a `PRAGMA`, `DESCRIBE` or `SHOW`, or a "
         "parameter the function assigns again, tests with `in`, converts, passes as a bound "
         "value to a query, or passes to a function whose name says it checks, escapes or "
-        "quotes, even if the check is wrong."
+        "quotes, even if the check is wrong. A parameter built into a statement is reported at "
+        "medium severity: on a fresh sample 5 of 8 such findings were right, and the other three "
+        "checked the value against a list in another function, which is not followed."
         + _TS_FLOW_LIMITATION
         + " It reports SQL built from the argument by a template literal with an "
         "interpolation or by concatenation, at the call or in a variable first, "

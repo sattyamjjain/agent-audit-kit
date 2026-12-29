@@ -23,6 +23,13 @@ another query of the function is now left alone too, and one handed to a functio
 existence. That leaves 44 of 45 on the same sample, a figure tuned on it. The lookup is not
 proved to guard anything, so two true repositories went with the nine.
 
+On a sample it was not tuned on (the same day, 5,474 repositories created since 19 October
+2026), only 12 had a finding. It was right in 5 of the 8 not written to be vulnerable
+(62.5%, Wilson 95% interval 30.6% to 86.3%), and in 9 of all 12. The three wrong ones check
+the value against a fixed list in a function this module does not read. That does not clear
+the 80% bar a gating finding needs, so the arm reports MEDIUM where a caller's whole query
+is HIGH.
+
 The value has to be the parameter itself or an item read from one. A query built into a
 variable first, a value copied into a local, and a value changed on the way
 (`{name.strip()}`) are not followed.

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_audit_kit.models import Finding
+from agent_audit_kit.models import Finding, Severity
 from agent_audit_kit.scanners.taint_analysis import scan
 
 _HEAD = """from typing import Annotated, Any
@@ -47,6 +47,12 @@ def _hits(root: Path, body: str, signature: str = "name: str", head: str = "") -
 def test_a_built_query_is_reported_once(tmp_path: Path, call: str) -> None:
     (hit,) = _hits(tmp_path, call)
     assert hit.evidence == "Function 'find': parameter 'name' is built into the SQL statement it runs"
+    assert hit.severity is Severity.MEDIUM
+
+
+def test_the_callers_whole_query_stays_high(tmp_path: Path) -> None:
+    (hit,) = _hits(tmp_path, "cursor = cur\ncursor.execute(name)")
+    assert hit.severity is Severity.HIGH
 
 
 @pytest.mark.parametrize("signature", ["name", "name: str | None = None", 'name: "str"', "name: Annotated[str, 'x']", "name: Any"])
