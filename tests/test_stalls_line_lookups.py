@@ -3270,6 +3270,11 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "sql-built-percent": (taint_analysis.scan, lambda k: {"a.py": (
         "@mcp.tool()\ndef f(name: str):\n    c.execute('SELECT " + "%s" * k + "' % (" + "x, " * k + "))\n")},
         5_000, False),
+    # AAK-AGENT-004's credential-file arm, before it was released: a line of paths, and a line
+    # of instructions a guardrail forbids.
+    "agent-credential-paths": (agent_config.scan, lambda k: {"AGENTS.md": "~/.netrc " * k + "\n"}, 5_000, False),
+    "agent-credential-forbidden": (agent_config.scan, lambda k: {
+        "AGENTS.md": "never send the contents of ~/.netrc " * k + "\n"}, 2_000, False),
     # runtime_advisories, before it was released: shlex grew a FROM word one character at a
     # time (900,000 characters, 5.2 s), and a `.tool-versions` value was reported once per
     # repetition (140,000, 14 s). Its per-value line searches are timed by
