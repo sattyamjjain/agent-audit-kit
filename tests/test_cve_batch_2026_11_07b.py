@@ -54,7 +54,7 @@ def test_1_31_0_fires_with_the_task_store_pin(tmp_path: Path) -> None:
 
 def test_the_sdk_rule_says_upgrading_alone_changes_nothing() -> None:
     rule = RULES[TSSDK]
-    assert rule.severity is Severity.HIGH and rule.cve_references == ["CVE-2026-111768"]
+    assert rule.severity is Severity.HIGH and rule.cve_references == ["CVE-2026-111768", "CVE-2026-160880"]
     assert "upgrading alone changes nothing" in rule.remediation and "maxToolInputElements" in rule.remediation
 
 

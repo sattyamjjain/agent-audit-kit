@@ -257,7 +257,7 @@ def test_praisonai_feed_record_stands_down_for_the_rule() -> None:
 
 def test_the_sdk_rule_names_the_body_size_record() -> None:
     rule = RULES[TSSDK]
-    assert rule.incident_references == [SDK_F897] and rule.cve_references == ["CVE-2026-111768"]
+    assert rule.incident_references == [SDK_F897] and rule.cve_references == ["CVE-2026-111768", "CVE-2026-160880"]
     assert "@modelcontextprotocol/node" in rule.limitations and "@modelcontextprotocol/hono" in rule.limitations
 
 

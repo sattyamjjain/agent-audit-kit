@@ -158,9 +158,9 @@ EXTRA_PACKAGES = (
 #: Found on 26 Dec 2026 in OSV's exports three ways: beside a package the lane admits in
 #: one advisory (Flowise's `flowise-components`), by an advisory text that speaks of MCP,
 #: agents or LLMs, and by a list of well-known names. Each had a live advisory the bundle
-#: left out. The stdio-to-SSE gateway `supergateway`, the Crush coding agent and the agent
-#: server `aegra-cli` came from CVE records that only NVD publishes, which a rebuild at
-#: `--nvd-days 0` does not read.
+#: left out. The stdio-to-SSE gateway `supergateway`, the Crush coding agent, the agent
+#: server `aegra-cli` and the coding-agent traffic logger `ccglass` came from CVE records
+#: that only NVD publishes, which a rebuild at `--nvd-days 0` does not read.
 #: A general tool with an MCP or chat mode (coder, kubeshark, glances), a vector
 #: store or a machine-learning library (chromadb, milvus, ray, bentoml) stays out: `aak
 #: update` reads those, and `BUNDLED_ADVISORY_MAX_BYTES` bounds what the wheel carries.
@@ -171,7 +171,7 @@ AGENT_PACKAGES: dict[str, tuple[str, ...]] = {
         "@grackle-ai/plugin-core", "@kozou/api", "@kozou/core", "@lobehub/chat", "@lobehub/lobehub",
         "@merill/lokka", "@n8n/task-runner", "@paperclipai/server", "@prompty/core", "@theia/ai-chat",
         "@theia/ai-chat-ui", "@theia/ai-code-completion", "@theia/ai-core", "@theia/ai-editor", "@theia/ai-ide",
-        "@utcp/http", "ai", "automagik-genie", "browser-use", "clawdbot", "engramx", "flowise-components",
+        "@utcp/http", "ai", "automagik-genie", "browser-use", "ccglass", "clawdbot", "engramx", "flowise-components",
         "flowise-embed", "flowise-ui", "hyperterse", "kozou", "langsmith", "mem0ai", "moltbot",
         "n8n-nodes-base", "n8n-workflow", "obsidian-local-rest-api", "omniroute", "open-websearch",
         "open-webui", "openclaude", "openlore", "paperclipai", "supergateway", "taskflow-ai",

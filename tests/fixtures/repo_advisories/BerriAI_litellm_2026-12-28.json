@@ -1,0 +1,226 @@
+[
+  {
+    "ghsa_id": "GHSA-42mp-q53c-99w9",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-42mp-q53c-99w9",
+    "summary": "Non-admin users can exempt their keys from default-on guardrails with disable_global_guardrails",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-28T16:18:00Z",
+    "updated_at": "2026-12-28T16:18:00Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "< 1.104.0",
+        "patched_versions": "1.104.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-prcw-c8v3-8g7h",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-prcw-c8v3-8g7h",
+    "summary": "Batch retrieve and cancel did not check ownership for provider-format batch ids",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-28T16:05:21Z",
+    "updated_at": "2026-12-28T16:05:21Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "< 1.101.0",
+        "patched_versions": "1.101.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+        "score": 4.2
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-c582-j33c-cgm3",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-c582-j33c-cgm3",
+    "summary": "Stdio MCP servers enabled by default",
+    "severity": "high",
+    "state": "published",
+    "published_at": "2026-12-28T15:54:42Z",
+    "updated_at": "2026-12-28T15:54:42Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "<1.104.0",
+        "patched_versions": "1.104.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+        "score": 7.2
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9phw-h4rp-238j",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-9phw-h4rp-238j",
+    "summary": "Gemini API key returned in /health responses when a health check failed",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-28T14:43:05Z",
+    "updated_at": "2026-12-28T14:43:05Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "< 1.83.9",
+        "patched_versions": "1.83.9",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:N/A:N",
+        "score": 5.7
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-63cq-ff98-f9f4",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-63cq-ff98-f9f4",
+    "summary": "Microsoft SSO sign-ins with no user profile received a session that could view other users' key metadata",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-28T14:37:12Z",
+    "updated_at": "2026-12-28T14:37:12Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "< 1.108.0",
+        "patched_versions": "1.108.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L",
+        "score": 6.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-9g8j-2vg9-6qwv",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-9g8j-2vg9-6qwv",
+    "summary": "Batch creation accepted another user's LiteLLM-managed file as input",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-28T13:56:03Z",
+    "updated_at": "2026-12-28T13:56:03Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": "< 1.108.0",
+        "patched_versions": "1.108.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N",
+        "score": 4.3
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  },
+  {
+    "ghsa_id": "GHSA-cg6f-jmwh-j4qj",
+    "cve_id": null,
+    "html_url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-cg6f-jmwh-j4qj",
+    "summary": "A2A message/send and message/stream forwarded caller-supplied x-litellm-* headers to agents",
+    "severity": "medium",
+    "state": "published",
+    "published_at": "2026-12-28T13:24:49Z",
+    "updated_at": "2026-12-28T13:24:49Z",
+    "withdrawn_at": null,
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "litellm"
+        },
+        "vulnerable_version_range": ">= 1.86.0, < 1.102.0",
+        "patched_versions": "1.102.0",
+        "vulnerable_functions": []
+      }
+    ],
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
+        "score": 5.4
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": null
+      }
+    }
+  }
+]

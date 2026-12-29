@@ -20,6 +20,72 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-29 (unreleased): 10 records, 5 filed as #1720 to #1724, 2 join a rule, 8 left to the advisory feed
+
+LiteLLM published seven advisories on its repository on 28 December and FastMCP one, none with a CVE id.
+The watcher filed four of LiteLLM's; the rest waited behind its cap. VulnCheck published two CVE records
+the same day.
+The advisories, as GitHub's API returned them and trimmed, are saved under
+tests/fixtures/repo_advisories, and NVD's two records, unedited, under tests/fixtures/nvd_cna. Each
+claim is measured in tests/test_cve_batch_2026_12_29.py, which also runs the watcher offline on these
+records: with this section it files none. This section adds no rule and moves no pin floor.
+
+### CVE-2026-160880 (#1720): joins the MCP TypeScript SDK's memory-exhaustion rule of 7 November
+
+**The SDK's HTTP transports put no limit on a request body's size or on a JSON-RPC batch's length.** The
+record is the CVE id of the advisory that joined that rule on 2026-11-11 (#1141). Its ranges,
+`@modelcontextprotocol/sdk` 1.10.0 up to 1.30.0 and `@modelcontextprotocol/server` 2.0.0, sit inside the
+rule's at the same severity, HIGH, so the rule now cites the CVE too. The issue names the SDK's MEDIUM
+rule of the same week as the stale floor; that floor belongs to another flaw. Read in npm's tarballs:
+`server/requestBody.js` and the batch limit are in 1.30.1 and not in 1.30.0. The two adapters the
+advisory also names, `@modelcontextprotocol/node` 2.0.0 and `@modelcontextprotocol/hono` 2.0.0, are left
+to the feed, which reports both at HIGH and neither node 2.1.0 nor hono 2.0.1, measured.
+
+### GHSA-c582-j33c-cgm3 (#1721): joins LiteLLM's stdio MCP server rule of 4 December
+
+**LiteLLM's own advisory for stdio MCP servers being on by default, below 1.104.0.** It is the flaw ZDI
+reported as a 0-day, and 1.104.0, which turns them off, is where the rule's range already ends. ZDI named
+no fixed release and LiteLLM now does, so the rule's title and fix say 1.104.0. The rule starts at 1.74.3,
+the first release with a stdio transport. The feed's finding for the advisory stands down on the rule's
+line, measured on 1.103.11.
+
+### GHSA-63cq-ff98-f9f4 (#1722), GHSA-9phw-h4rp-238j (#1723), GHSA-cg6f-jmwh-j4qj (#1724), GHSA-42mp-q53c-99w9, GHSA-prcw-c8v3-8g7h and GHSA-9g8j-2vg9-6qwv (not filed): left to the advisory feed
+
+**Six medium advisories for LiteLLM's proxy, off the MCP path.** A Microsoft sign-in with no user profile
+got a session that saw other users' key metadata (below 1.108.0). A failed health check returned the
+Gemini key (below 1.83.9). The A2A routes forwarded a caller's `x-litellm-*` headers to agents (1.86.0 up
+to 1.102.0). A user could exempt a key from default guardrails (below 1.104.0), read or cancel another
+user's batch (below 1.101.0), and start a batch from another user's file (below 1.108.0). The feed reads
+them through the litellm row, one finding per release line, measured at both ends of each range.
+
+### GHSA-fv6q-rxqh-729h (not filed): left to the advisory feed
+
+**`fastmcp` and `fastmcp-slim` 4.2.11 and 3.4.17, whose fix of 22 December was incomplete.** An OAuth
+client that keeps its tokens on disk could still send a saved refresh token to an authorization server
+that did not issue it, if the MCP server named that server. The feed reads FastMCP's repository and
+reports exactly those two releases, not 4.2.12 or 3.4.18, measured. Upgrading does not cover logins the
+two releases saved: the advisory says to delete the stored tokens and log in again.
+
+### CVE-2026-160871 (not filed): left to the advisory feed
+
+**`ccglass` from 0.2.0 below 1.1.3 read JSON files outside its log folder.** It logs a coding agent's
+model traffic and gives the agent MCP tools over that log. A session name or entry id from a web page or
+an MCP call was joined to a path unchecked. Read in npm's tarballs: 1.1.3 adds `isSafeSegment`, which 1.1.2
+lacks. NVD's record alone names the package, so this change admits it to the bundled feed's list.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-160880 | 7.5 | `@modelcontextprotocol/sdk`, `@modelcontextprotocol/server` (npm) | **Joins** the SDK's memory-exhaustion rule of 7 November (HIGH): sdk 1.10.0 up to 1.30.0 and server 2.0.0, inside its ranges. The node and hono adapters at 2.0.0 are the advisory feed's, at HIGH, measured. | #1720 |
+| GHSA-c582-j33c-cgm3 | 7.2 | `litellm` (PyPI) | **Joins** the stdio MCP server rule of 4 December (HIGH) as an advisory reference: below 1.104.0, where the rule's range ends. | #1721 |
+| GHSA-63cq-ff98-f9f4 | 6.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.108.0; not on 1.108.0, measured. | #1722 |
+| GHSA-9phw-h4rp-238j | 5.7 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.83.9; not on 1.83.9, measured. | #1723 |
+| GHSA-fv6q-rxqh-729h | 5.3 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on 3.4.17 and 4.2.11; not on 3.4.18 or 4.2.12, measured. | not filed |
+| GHSA-cg6f-jmwh-j4qj | 5.4 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 1.86.0 below 1.102.0; not on 1.102.0, measured. | #1724 |
+| GHSA-42mp-q53c-99w9 | 4.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.104.0; not on 1.104.0, measured. | not filed |
+| GHSA-9g8j-2vg9-6qwv | 4.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.108.0; not on 1.108.0, measured. | not filed |
+| GHSA-prcw-c8v3-8g7h | 4.2 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.101.0; not on 1.101.0, measured. | not filed |
+| CVE-2026-160871 | 5.0 | `ccglass` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.2.0 below 1.1.3, from NVD's record; not on 1.1.3, measured. | not filed |
+
 ## 2026-12-28 (v0.7.17, b): 11 records the watcher has not filed, 11 left to the advisory feed
 
 Vibe Kanban and Jupyter MCP Server publish advisories on their own repositories. The ten below have no
