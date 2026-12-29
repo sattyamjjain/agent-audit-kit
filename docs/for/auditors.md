@@ -86,8 +86,8 @@ None of these documents' authors reviewed AAK or these mappings.
   configs are read by `aak scan --machine` and `aak discover`, which name hosts
   and users and so stay out of the bundle.
 - A rule that found nothing shows only that: no finding in the files the scan
-  read. A framework report's PASS means the same. A control whose rules had no
-  file to read is NOT ASSESSED, and "Controls met" never counts it.
+  read. A framework report's NO FINDING means the same. A control whose rules had no
+  file to read is NOT ASSESSED, and "Controls with no finding" never counts it.
 - A scan sets no risk tier.
 - A mapping is not an audit opinion.
 - A bundle covers the rules and advisories of its AAK release and feeds; an

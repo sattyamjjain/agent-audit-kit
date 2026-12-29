@@ -6,7 +6,7 @@ AAK's own short words. The mapping is AAK's reading, reviewed by neither CERT-In
 nor an auditor, so it is labelled derived; and the guidelines' s.7.5 says design
 documents alone cannot show a control is effective, so every row is labelled
 design evidence. Clauses only run-time records, testing or judgement can settle
-are listed apart, never printed as PASS and never counted in "Controls met".
+are listed apart, never printed as PASS and never counted in "Controls with no finding".
 """
 
 from __future__ import annotations
@@ -65,12 +65,12 @@ def test_the_s97_rows_map_the_auditor_index_rule_lists() -> None:
 def test_clauses_no_file_can_evidence_are_printed_apart_and_never_pass() -> None:
     result = ScanResult(files_scanned=1)
     console = format_results(result, KEY)
-    block = console.split("  Not evidenced by a scan of files", 1)[1].split("Controls met:", 1)[0]
+    block = console.split("  Not evidenced by a scan of files", 1)[1].split("Controls with no finding:", 1)[0]
     for clause, where in FRAMEWORK.not_evidenced:
         assert f"    {clause}: {where}" in block
     assert "PASS" not in block and "FAIL" not in block
     total = len(FRAMEWORK.controls)
-    assert f"Controls met: {total}/{total} (100%)" in console  # the not-evidenced clauses are not counted
+    assert f"Controls with no finding: {total}/{total} (100%)" in console  # the not-evidenced clauses are not counted
     text = _text_report(result, KEY)
     assert all(f"- {clause}: {where}" in text for clause, where in FRAMEWORK.not_evidenced)
     clauses = [clause for clause, _ in FRAMEWORK.not_evidenced]
@@ -84,11 +84,10 @@ def test_the_source_block_prints_the_mapping_label() -> None:
     assert "    Mapping:     Derived:" in format_results(ScanResult(), KEY)
 
 
-def test_other_frameworks_print_no_not_evidenced_block() -> None:
+def test_a_framework_prints_the_block_only_when_it_lists_such_clauses() -> None:
     for key, framework in fw.FRAMEWORKS.items():
-        if key != KEY:
-            assert not framework.not_evidenced, key
-            assert "Not evidenced by a scan of files" not in format_results(ScanResult(), key)
+        printed = "Not evidenced by a scan of files" in format_results(ScanResult(), key)
+        assert printed == bool(framework.not_evidenced), key
 
 
 def test_findings_land_on_the_clause_that_reads_them() -> None:

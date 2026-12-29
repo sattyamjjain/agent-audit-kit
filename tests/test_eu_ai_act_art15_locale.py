@@ -138,7 +138,7 @@ def test_report_subsection_renders_when_no_finding() -> None:
     out = compliance.format_results(ScanResult(files_scanned=1), "eu-ai-act")
     assert "Article 15 — Accuracy, Robustness & Cybersecurity (evidence)" in out
     assert "multilingual-locale-declared: n/a" in out
-    assert "multilingual-eval-coverage: evidenced or not applicable" in out
+    assert "multilingual-eval-coverage: no finding" in out
 
 
 def test_report_subsection_renders_when_finding_present() -> None:
@@ -151,17 +151,17 @@ def test_report_subsection_renders_when_finding_present() -> None:
 
 def test_art15_control_not_failed_by_advisory_finding() -> None:
     """The advisory locale-coverage rule must NOT flip the Art. 15 control to
-    FAIL — it has no ASI tags, so the OWASP-Agentic PASS/FAIL path ignores
+    FAIL — it has no ASI tags, so the OWASP-Agentic status path ignores
     it. This is the critical invariant that lets evidence and control
     status coexist."""
     out = compliance.format_results(_make_result_with_finding(), "eu-ai-act")
-    # Find the Art. 15 control block and assert Status: PASS sits above
+    # Find the Art. 15 control block and assert the status sits above
     # the subsection.
     idx = out.find("Art. 15 - Robustness & Security")
     assert idx != -1
     block = out[idx:idx + 800]
-    assert "Status: ✅ PASS" in block, \
-        "Art. 15 must stay PASS even with the advisory finding present"
+    assert "Status: ✅ NO FINDING" in block, \
+        "Art. 15 must show no finding even with the advisory finding present"
 
 
 def test_subsection_only_under_eu_ai_act() -> None:

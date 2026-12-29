@@ -1,4 +1,4 @@
-"""Auditor-ready PDF compliance report.
+"""PDF compliance report.
 
 When `reportlab` is installed, produces a cleanly-laid-out PDF for one
 framework, its findings grouped by control, with a severity summary. When
@@ -22,7 +22,7 @@ from agent_audit_kit._output_file import write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.assessment import judged_rules, not_assessed
-from agent_audit_kit.output.frameworks import FRAMEWORKS, group_findings, scope_line
+from agent_audit_kit.output.frameworks import FRAMEWORKS, applicability_lines, group_findings, scope_line
 
 
 def _group_by_control(result: ScanResult, framework: str) -> dict[str, list[Finding]]:
@@ -79,6 +79,11 @@ def _severity_summary(findings: Iterable) -> str:
     return f"CRITICAL={c[Severity.CRITICAL]} HIGH={c[Severity.HIGH]} MEDIUM={c[Severity.MEDIUM]} LOW={c[Severity.LOW]} INFO={c[Severity.INFO]}"
 
 
+def _applicability(framework: str) -> list[str]:
+    entry = FRAMEWORKS.get(framework)
+    return applicability_lines(entry) if entry else []
+
+
 def _text_report(result: ScanResult, framework: str) -> str:
     title = _title(framework)
     lines: list[str] = []
@@ -86,6 +91,8 @@ def _text_report(result: ScanResult, framework: str) -> str:
     lines.append(f"Generated: {datetime.now(timezone.utc).isoformat()}")
     lines.append(f"Scanner: agent-audit-kit {__version__}")
     lines.append("")
+    if _applicability(framework):
+        lines.extend([*_applicability(framework), ""])
     if _scope(framework):
         lines.extend([_scope(framework), ""])
     lines.append("Summary")
@@ -236,6 +243,10 @@ def _build_pdf(result: ScanResult, framework: str, target: str | IO[bytes]) -> b
     story.append(Paragraph(title, styles["Heading2"]))
     story.append(Paragraph(f"Generated: {datetime.now(timezone.utc).isoformat()}", body_style))
     story.append(Paragraph(f"Scanner: agent-audit-kit {__version__}", body_style))
+    for line in _applicability(framework):
+        from xml.sax.saxutils import escape as _escape_line
+
+        story.append(Paragraph(_escape_line(line), body_style))
     if _scope(framework):
         from xml.sax.saxutils import escape as _escape
 

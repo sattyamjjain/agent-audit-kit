@@ -22,9 +22,9 @@ from _cli import split_runner
 @pytest.mark.parametrize("key", FRAMEWORK_KEYS)
 def test_an_empty_folder_meets_no_control(tmp_path: Path, key: str) -> None:
     text = compliance.format_results(_empty(tmp_path), key)
-    assert "PASS" not in text.split("Controls met")[0].replace("a PASS means", "")
+    assert "\u2705" not in text
     total = len(FRAMEWORKS[key].controls)
-    assert f"Controls met: 0/{total} (0%" in text
+    assert f"Controls with no finding: 0/{total} (0%" in text
     assert f"{total} not assessed" in text
 
 
@@ -40,7 +40,7 @@ def test_only_controls_whose_rules_read_a_file_pass(tmp_path: Path) -> None:
     assert judged and 0 < len(unread) < len(FRAMEWORKS["soc2"].controls)
     text = compliance.format_results(result, "soc2")
     assert text.count("NOT ASSESSED") == len(unread)
-    met = re.search(r"Controls met: (\d+)/(\d+)", text)
+    met = re.search(r"Controls with no finding: (\d+)/(\d+)", text)
     assert met and int(met[1]) == int(met[2]) - len(unread)
 
 
@@ -56,7 +56,7 @@ def test_a_control_with_a_finding_fails_even_when_nothing_else_was_read() -> Non
     result = ScanResult(findings=[make_finding("AAK-MCP-001", ".mcp.json", "x", 1)],
                         rules_run=frozenset(), modules_read=frozenset())
     text = compliance.format_results(result, "soc2")
-    assert "FAIL (1 finding(s)" in text and "PASS" not in text
+    assert "FAIL (1 finding(s)" in text and "\u2705" not in text
 
 
 def test_a_result_built_by_hand_that_read_files_keeps_its_answer() -> None:
@@ -94,7 +94,7 @@ def test_the_evidence_bundle_claims_nothing_for_an_empty_folder(tmp_path: Path) 
     assert run.exit_code == 0, run.stderr
     with zipfile.ZipFile(out) as archive:
         bundle = {name: archive.read(name).decode("utf-8") for name in archive.namelist()}
-    assert "Controls met: 0/7 (0%)" in bundle["frameworks/soc2.txt"]
+    assert "Controls with no finding: 0/7 (0%)" in bundle["frameworks/soc2.txt"]
     index = bundle["auditor-index.md"]
     assert index.count("not assessed. None of them had a file to read") == 5
     artefacts = json.loads(bundle["manifest.json"])["auditorIndex"]["artefacts"]

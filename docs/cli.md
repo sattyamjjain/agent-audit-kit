@@ -57,7 +57,7 @@ and which credential is read.
 
 | Command | What it does | Network |
 |---|---|---|
-| [`aak report`](#aak-report) | Produce an auditor-ready compliance report (EU AI Act Article 15 etc.). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
+| [`aak report`](#aak-report) | Produce a compliance report for your own review (EU AI Act Article 15 etc.). | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.7 SBOM or AI-BOM (`--format aibom`), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
 | [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
@@ -692,7 +692,7 @@ Log-and-inspect proxy for one MCP server, Streamable HTTP or stdio.
 
 ### `aak report`
 
-Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
+Produce a compliance report for your own review (EU AI Act Article 15 etc.).
 
 `aak report [OPTIONS] [PATH]`
 

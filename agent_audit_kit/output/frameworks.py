@@ -152,7 +152,7 @@ class Framework:
     unmapped_categories: tuple[str, ...] = ()
     #: Clauses of the framework that no file can evidence, each with where the
     #: evidence lives instead. Both reports print them apart from the controls,
-    #: never as PASS and never in "Controls met", because no rule judged them.
+    #: never as NO FINDING and never in "Controls with no finding", because no rule judged them.
     not_evidenced: tuple[tuple[str, str], ...] = ()
     #: The control list the rows are a slice of; every report prints `scope_line`.
     scope: Scope | None = None
@@ -162,22 +162,20 @@ def _asi(*tokens: str) -> ControlSpec:
     return ControlSpec(asi=tokens)
 
 
-def _by_category(rows: dict[str, str]) -> dict[str, ControlSpec]:
-    """Controls from a category -> control table, in first-appearance order.
-
-    The regional and EU Art. 50/55 packs were written one row per category,
-    with the legal reasoning on each row; they stay that way, and this turns
-    them into controls."""
-    grouped: dict[str, list[str]] = {}
-    for category, control in rows.items():
-        grouped.setdefault(control, []).append(category)
-    return {control: ControlSpec(categories=tuple(cats)) for control, cats in grouped.items()}
-
-
 #: The three categories added after the per-category packs were written. No
 #: clause of those packs was read against them, so they map to nothing rather
 #: than to a guessed clause.
 _LATER_CATEGORIES = ("mcp-server-card", "composition", "agentic-skill")
+
+#: The categories whose findings bear on a duty to keep data or a system secure.
+_SECURITY_CATEGORIES = (
+    "mcp-config", "hook-injection", "trust-boundary", "secret-exposure", "supply-chain", "agent-config",
+    "tool-poisoning", "taint-analysis", "transport-security", "a2a-protocol",
+)
+_SECURITY = ControlSpec(categories=_SECURITY_CATEGORIES)
+
+#: What a pack that lists only its own law's rules leaves out.
+_ALL_BUT_LEGAL = _SECURITY_CATEGORIES + _LATER_CATEGORIES
 
 #: The legal-compliance rules evidence licences, privacy statutes and the EU AI
 #: Act packs; none carries an ASI token or rule id these controls list.
@@ -655,6 +653,14 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
         key="eu-ai-act",
         title="EU AI Act — High-risk system requirements (Art. 9, 10, 13, 14, 15)",
         kind="regulation",
+        source={
+            "title": "Regulation (EU) 2024/1689, Articles 9 to 15, as amended by the AI Omnibus Regulation",
+            "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+            "applies_to": "High-risk AI systems only. A scan cannot tell whether a project is one.",
+            "in_force": "2 December 2027 for Annex III uses, 2 August 2028 for AI inside Annex I products; "
+                        "not in force before those dates",
+            "checked": "29 December 2026",
+        },
         controls={
             "Art. 9 - Risk Management": _asi("ASI01", "ASI02", "ASI05", "ASI10"),
             "Art. 10 - Data Governance": _asi("ASI06", "ASI04"),
@@ -667,20 +673,23 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
         key="eu-ai-act-art55",
         title="EU AI Act — Article 55 GPAI Systemic Risk Obligations",
         kind="regulation",
-        controls=_by_category({
-            "mcp-config": "Art. 55(1)(a) Model evaluation obligation",
-            "hook-injection": "Art. 55(1)(b) Systemic-risk mitigation",
-            "trust-boundary": "Art. 55(1)(c) Adversarial testing",
-            "secret-exposure": "Art. 55(1)(d) Serious incident reporting",
-            "supply-chain": "Art. 55(1)(b) Systemic-risk mitigation (supply chain)",
-            "agent-config": "Art. 55(1)(a) Model evaluation obligation",
-            "tool-poisoning": "Art. 55(1)(b) Systemic-risk mitigation",
-            "taint-analysis": "Art. 55(1)(c) Adversarial testing",
-            "transport-security": "Art. 55(1)(d) Cybersecurity protection",
-            "a2a-protocol": "Art. 55(1)(d) Cybersecurity protection",
-            "legal-compliance": "Art. 55(1)(d) Documentation obligation",
-        }),
-        unmapped_categories=_LATER_CATEGORIES,
+        source={
+            "title": "Regulation (EU) 2024/1689, Article 55(1)(a) to (d)",
+            "url": "https://artificialintelligenceact.eu/article/55/",
+            "applies_to": "Only providers of general-purpose AI models with systemic risk. A project that uses "
+                          "such a model is not one.",
+            "in_force": "2 August 2025",
+            "checked": "29 December 2026",
+        },
+        # (d) is the only paragraph a scan of files bears on. (a) to (c) are the
+        # provider's own work on the model, listed below instead.
+        controls={"Art. 55(1)(d) Cybersecurity protection for the model and its physical infrastructure": _SECURITY},
+        not_evidenced=(
+            ("Art. 55(1)(a) Model evaluation, including adversarial testing", "the provider's evaluation records"),
+            ("Art. 55(1)(b) Assessing and mitigating systemic risks", "the provider's risk assessment"),
+            ("Art. 55(1)(c) Tracking, documenting and reporting serious incidents", "the incident register"),
+        ),
+        unmapped_categories=_LATER_CATEGORIES + _LEGAL_ONLY,
     ),
     Framework(
         key="soc2",
@@ -710,7 +719,7 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
             "A.8.25 - Secure Development": _asi("ASI05", "ASI04"),
             "A.8.28 - Secure Coding": _asi("ASI05", "ASI02"),
             "A.5.23 - Cloud Security": _asi("ASI03", "ASI04"),
-            "A.8.12 - Data Classification": _asi("ASI06"),
+            "A.8.12 - Data Leakage Prevention": ControlSpec(categories=("secret-exposure",)),
         },
         unmapped_categories=_LEGAL_ONLY,
     ),
@@ -718,21 +727,27 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
         key="iso42001",
         title="ISO/IEC 42001:2023 — AI Management System",
         kind="standard",
-        # Annex A (normative) controls and clauses 6 and 8 of the body.
-        controls={
-            "Clause 6.1.2 — AI risk assessment": _asi("ASI01", "ASI02", "ASI05", "ASI08"),
-            "Clause 6.1.3 — AI risk treatment": _asi("ASI04", "ASI10"),
-            "Clause 8.2 — AI system risk assessment": _asi("ASI02", "ASI05", "ASI08"),
-            "Clause 8.3 — AI system impact assessment": _asi("ASI05", "ASI09"),
-            "A.5.1 — Leadership & governance": _asi("ASI01", "ASI09"),
-            "A.6.2.3 — AI system operational controls": _asi("ASI02", "ASI05"),
-            "A.6.2.4 — AI system boundaries": _asi("ASI02", "ASI05"),
-            "A.6.2.6 — AI verification": _asi("ASI04", "ASI05"),
-            "A.7.4 — Data handling": _asi("ASI06"),
-            "A.8.2 — Data for AI": _asi("ASI02", "ASI06"),
-            "A.8.3 — Data quality & integrity": _asi("ASI04", "ASI06"),
-            "A.10.1 — Supplier AI agreements": _asi("ASI03", "ASI04"),
+        source={
+            "title": "ISO/IEC 42001:2023, Annex A controls",
+            "url": "https://airc.nist.gov/docs/NIST_AI_RMF_to_ISO_IEC_42001_Crosswalk.pdf",
+            "mapping": "Control titles are read from NIST's crosswalk, which lists them by their Annex B number "
+                       "(B.6.2.5 guides A.6.2.5), not from the standard itself. Which findings bear on a "
+                       "control is AAK's own reading, reviewed by no auditor.",
+            "checked": "29 December 2026",
         },
+        controls={
+            "A.6.2.5 — AI system deployment": _asi("ASI01", "ASI02", "ASI03", "ASI05", "ASI07"),
+            "A.6.2.6 — AI system operation and monitoring": _asi("ASI08", "ASI10"),
+            "A.6.2.8 — AI system recording of event logs": ControlSpec(rule_ids=_LOGGING_OFF_RULES),
+            "A.7.4 — Quality of data for AI systems": _asi("ASI06"),
+            "A.10.3 — Suppliers": _asi("ASI04"),
+        },
+        not_evidenced=(
+            ("Clauses 6.1.2 and 8.2 AI risk assessment", "the organisation's risk register"),
+            ("Clauses 6.1.3 and 8.3 AI risk treatment", "the risk treatment plan and statement of applicability"),
+            ("Clauses 6.1.4 and 8.4 AI system impact assessment", "the impact assessments"),
+        ),
+        unmapped_categories=_LEGAL_ONLY,
     ),
     Framework(
         key="hipaa",
@@ -752,11 +767,13 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
         title="NIST AI RMF 1.0 — GOVERN, MAP, MEASURE, MANAGE",
         kind="standard",
         controls={
-            "GOVERN 1.1 - AI Policies": _asi("ASI01", "ASI09"),
-            "MAP 1.5 - Risk Identification": _asi("ASI02", "ASI05", "ASI08"),
-            "MEASURE 2.6 - Safety Metrics": _asi("ASI05", "ASI08"),
-            "MANAGE 2.2 - Risk Treatment": _asi("ASI04", "ASI10"),
-            "MANAGE 4.1 - Incident Response": _asi("ASI08", "ASI10"),
+            "GOVERN 1.1 - Legal and Regulatory Requirements": ControlSpec(categories=("legal-compliance",)),
+            "MEASURE 2.6 - Safety Risks": _asi("ASI05", "ASI08"),
+            "MEASURE 2.7 - Security and Resilience": _asi(
+                "ASI01", "ASI02", "ASI03", "ASI04", "ASI05", "ASI06", "ASI07",
+            ),
+            "MANAGE 3.1 - Risks from Third-Party Resources": _asi("ASI04"),
+            "MANAGE 4.1 - Post-Deployment Monitoring": _asi("ASI08", "ASI10"),
         },
     ),
     Framework(
@@ -769,147 +786,175 @@ _FRAMEWORK_LIST: tuple[Framework, ...] = (
     ),
     Framework(
         key="singapore-agentic",
-        title="Singapore Agentic AI Governance Framework (Jan 2026)",
+        title="Singapore Model AI Governance Framework for Agentic AI (version 1.5, May 2026)",
         kind="standard",
-        controls=_by_category({
-            "mcp-config": "Pillar 3 — Safe & Secure Deployment",
-            "hook-injection": "Pillar 3 — Safe & Secure Deployment",
-            "trust-boundary": "Pillar 2 — Trustworthy AI Development",
-            "secret-exposure": "Pillar 3 — Safe & Secure Deployment",
-            "supply-chain": "Pillar 4 — Third-Party Ecosystem",
-            "agent-config": "Pillar 1 — Internal Governance",
-            "tool-poisoning": "Pillar 3 — Safe & Secure Deployment",
-            "taint-analysis": "Pillar 2 — Trustworthy AI Development",
-            "transport-security": "Pillar 3 — Safe & Secure Deployment",
-            "a2a-protocol": "Pillar 4 — Third-Party Ecosystem",
-            "legal-compliance": "Pillar 1 — Internal Governance",
-        }),
-        unmapped_categories=_LATER_CATEGORIES,
+        source={
+            "title": "Model AI Governance Framework for Agentic AI, version 1.5, sections 2.1 to 2.4",
+            "publisher": "Infocomm Media Development Authority (IMDA), Singapore",
+            "published": "20 May 2026, updated 5 June 2026",
+            "url": "https://www.imda.gov.sg/-/media/imda/files/about/emerging-tech-and-research/"
+                   "artificial-intelligence/mgf-for-agentic-ai.pdf",
+            "applies_to": "Voluntary guidance for organisations that deploy AI agents. It is not a law.",
+            "checked": "29 December 2026",
+        },
+        controls={
+            # 2.1.2: bound risks through design by defining agents' limits and permissions.
+            "2.1 Assess and bound the risks upfront": ControlSpec(categories=("trust-boundary", "agent-config")),
+            # 2.2.2: design for meaningful human oversight.
+            "2.2 Make humans meaningfully accountable": ControlSpec(rule_ids=APPROVAL_GATE_RULES),
+            "2.3 Implement technical controls and processes": ControlSpec(categories=(
+                "mcp-config", "hook-injection", "secret-exposure", "supply-chain", "tool-poisoning",
+                "taint-analysis", "transport-security", "a2a-protocol",
+            )),
+        },
+        not_evidenced=(
+            ("2.4 Enable end-user responsibility", "user training and the information given to users"),
+        ),
+        unmapped_categories=_LATER_CATEGORIES + _LEGAL_ONLY,
     ),
     Framework(
         key="india-dpdp",
         title="India Digital Personal Data Protection Act 2023",
         kind="regulation",
-        controls=_by_category({
-            "mcp-config": "s.8(4) Reasonable security safeguards",
-            "hook-injection": "s.8(5) Data breach notification",
-            "trust-boundary": "s.8(4) Reasonable security safeguards",
-            "secret-exposure": "s.8(5) Data breach notification",
-            "supply-chain": "s.8(7) Processor obligations",
-            "agent-config": "s.6 Notice & consent",
-            "tool-poisoning": "s.8(4) Reasonable security safeguards",
-            "taint-analysis": "s.8(3) Accuracy of processing",
-            "transport-security": "s.8(4) Reasonable security safeguards",
-            "a2a-protocol": "s.8(7) Processor obligations",
-            "legal-compliance": "s.5 DPDP Rules 2023 alignment",
-        }),
-        unmapped_categories=_LATER_CATEGORIES,
+        source={
+            "title": "Digital Personal Data Protection Act, 2023 (No. 22 of 2023), section 8; Digital Personal "
+                     "Data Protection Rules, 2025, rule 6",
+            "publisher": "Ministry of Electronics and Information Technology, Government of India",
+            "url": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+            "applies_to": "A Data Fiduciary: whoever decides why and how digital personal data is processed. "
+                          "A scan cannot tell whether a project processes any.",
+            "in_force": "13 May 2027 for section 8 and rule 6; not in force before that date",
+            "checked": "29 December 2026 (the Act read directly; the dates and the rule from published summaries "
+                       "of notifications G.S.R. 843(E) and 846(E))",
+        },
+        controls={"s.8(5) Reasonable security safeguards (DPDP Rules 2025, rule 6)": _SECURITY},
+        not_evidenced=(
+            ("s.5 and s.6 Notice and consent", "the notices shown and the consent records"),
+            ("s.8(2) Engaging a Data Processor only under a valid contract", "the processor contracts"),
+            ("s.8(3) Completeness, accuracy and consistency of personal data", "the data-quality records"),
+            ("s.8(6) Intimation of a personal data breach", "the breach register and the notices sent"),
+            ("s.8(7) Erasure of personal data", "the retention schedule and the deletion records"),
+        ),
+        unmapped_categories=_LATER_CATEGORIES + _LEGAL_ONLY,
     ),
     Framework(
         key="alabama-dppa",
         title="Alabama Personal Data Protection Act (HB 351, 2026)",
         kind="regulation",
-        # HB 351 sections. Alabama's structure follows the VCDPA/CCPA lineage.
-        controls=_by_category({
-            "mcp-config": "§3(b) Reasonable data-security practices",
-            "hook-injection": "§5 Security incident response",
-            "trust-boundary": "§3(b) Reasonable data-security practices",
-            "secret-exposure": "§4 Sensitive data additional protections",
-            "supply-chain": "§6 Processor contracts",
-            "agent-config": "§3(a) Controller obligations",
-            "tool-poisoning": "§3(b) Reasonable data-security practices",
-            "taint-analysis": "§3(b) Reasonable data-security practices",
-            "transport-security": "§3(b) Reasonable data-security practices",
-            "a2a-protocol": "§6 Processor contracts",
-            "legal-compliance": "§2 Privacy-notice content; §10 45-day cure",
-        }),
+        source={
+            "title": "HB351 Enrolled, 2026 Regular Session, sections 3 to 12",
+            "publisher": "Alabama Legislature",
+            "url": "https://alison.legislature.state.al.us/files/pdf/SearchableInstruments/2026RS/HB351-enr.pdf",
+            "applies_to": "Controllers over the thresholds in section 3 and outside the exemptions in section 4. "
+                          "A scan cannot tell whether a project is one.",
+            "in_force": "1 May 2027; not in force before that date",
+            "checked": "29 December 2026",
+        },
+        controls={
+            "Section 7(a)(2) Data security practices": _SECURITY,
+            "Section 7(c) Disclosing sale and targeted advertising, and how to opt out": ControlSpec(
+                rule_ids=("AAK-STATE-PRIVACY-001",),
+            ),
+            "Section 7(d) Privacy notice: contact and how to exercise rights": ControlSpec(
+                rule_ids=("AAK-STATE-PRIVACY-002", "AAK-STATE-PRIVACY-003"),
+            ),
+        },
+        not_evidenced=(
+            ("Section 5 Answering consumer requests within 45 days", "the request log"),
+            ("Section 7(b)(2) Consent before processing sensitive data", "the consent records"),
+            ("Section 8 Contracts between controllers and processors", "the processor contracts"),
+        ),
         unmapped_categories=_LATER_CATEGORIES,
     ),
     Framework(
         key="tennessee-sb1580",
-        title="Tennessee SB 1580 — Health Care AI (PRA)",
+        title="Tennessee SB 1580 — AI represented as a mental health professional",
         kind="regulation",
-        # Very narrow law; mapping reflects that the whole control set folds
-        # into "don't represent AI as a mental-health professional".
-        controls=_by_category({
-            "mcp-config": "Prohibition §1 — no mental-health-professional representation",
-            "hook-injection": "Prohibition §1 — no mental-health-professional representation",
-            "trust-boundary": "Prohibition §1 — no mental-health-professional representation",
-            "secret-exposure": "TCPA §47-18-104 unfair-or-deceptive practice",
-            "supply-chain": "Prohibition §1 applied to 3rd-party agents",
-            "agent-config": "Prohibition §1 — no mental-health-professional representation",
-            "tool-poisoning": "Prohibition §1 — no mental-health-professional representation",
-            "taint-analysis": "Prohibition §1 — no mental-health-professional representation",
-            "transport-security": "TCPA §47-18-104 unfair-or-deceptive practice",
-            "a2a-protocol": "Prohibition §1 — no mental-health-professional representation",
-            "legal-compliance": "TCPA §47-18-109 private right of action ($5,000/violation)",
-        }),
-        unmapped_categories=_LATER_CATEGORIES,
+        source={
+            "title": "SB 1580 (signed 1 April 2026)",
+            "url": "https://www.sheppard.com/insights/blogs/tennessee-joins-states-regulating-use-of-ai-in-mental-health",
+            "applies_to": "Anyone who develops or deploys an AI system and advertises or represents it to the public",
+            "in_force": "1 July 2026",
+            "checked": "29 December 2026, from published summaries; the act's own text was not read",
+        },
+        # The act has one prohibition, so one rule bears on it. A leaked key or
+        # an unsafe MCP config is not evidence about it and stays Unmapped.
+        controls={
+            "Prohibition on representing an AI system as a qualified mental health professional": ControlSpec(
+                rule_ids=("AAK-HEALTHCARE-AI-001",),
+            ),
+        },
+        unmapped_categories=_ALL_BUT_LEGAL,
     ),
     Framework(
         key="colorado-admt",
         title="Colorado SB 26-189 — Automated Decision-Making Technology (eff. 2027-01-01)",
         kind="regulation",
-        # Colorado SB 26-189, C.R.S. part 17 of article 1 of title 6. Section
-        # numbers read from the signed act on 2026-09-12:
-        # https://leg.colorado.gov/bill_files/116489/download
-        # Every row below is EVIDENCE TOWARD a duty. None of them is a
-        # determination that the duty attaches: 6-1-1702 binds the developer of
-        # a "covered ADMT", which 6-1-1701(5) defines as an ADMT "USED TO
-        # MATERIALLY INFLUENCE A CONSEQUENTIAL DECISION", and an MCP
-        # configuration scan does not establish that a project is one. Rows that
-        # the scanner cannot evidence at all say so rather than printing a
-        # control number.
-        controls=_by_category({
-            "mcp-config": "6-1-1702(1)(d) Instructions for appropriate use and monitoring",
-            "hook-injection": "6-1-1702(2)(a) Notice of material updates and substantial modifications",
-            "trust-boundary": "6-1-1702(1)(c) Known limitations, risks, and circumstances of non-use",
-            "secret-exposure": "6-1-1702(1)(b) Categories of data, including personal data, used to train",
-            "supply-chain": "6-1-1702(4) Three-year retention: system version identifiers and changelogs",
-            "agent-config": "6-1-1702(1)(a) Intended uses and known harmful or inappropriate uses",
-            "tool-poisoning": "6-1-1702(2)(a) Notice of changes to intended use, limitations, or risk mitigation",
-            "taint-analysis": "6-1-1702(1)(c) Known limitations, risks, and circumstances of non-use",
-            "transport-security": "6-1-1702(1)(e) Information the deployer needs to satisfy 6-1-1704",
-            # No subsection cited on purpose. 6-1-1703 is the deployer's
-            # retention duty and 6-1-1705 the consumer's human-review right;
-            # neither binds the developer, and nothing in 6-1-1702 maps onto
-            # agent-to-agent transport. A number here would be a citation to a
-            # duty this row does not evidence.
-            "a2a-protocol": "Developer-to-deployer handoff (no developer subsection in 6-1-1702 governs this)",
-            "legal-compliance": "6-1-1702(1)(a)-(d) Developer documentation; 6-1-1702(4) three-year record retention",
-        }),
-        unmapped_categories=_LATER_CATEGORIES,
+        source={
+            "title": "Senate Bill 26-189, C.R.S. 6-1-1702 (developer responsibilities)",
+            "publisher": "Colorado General Assembly",
+            "url": "https://leg.colorado.gov/bill_files/116489/download",
+            "applies_to": "Developers of a covered ADMT: one used to materially influence a consequential "
+                          "decision. A scan cannot tell whether a project is one.",
+            "in_force": "1 January 2027; not in force before that date",
+            "checked": "29 December 2026",
+        },
+        # Only the four rules written for this act bear on it. Every row is
+        # EVIDENCE TOWARD a duty, never a determination that the duty attaches:
+        # 6-1-1702 binds the developer of a "covered ADMT", which 6-1-1701(5)
+        # defines as an ADMT "USED TO MATERIALLY INFLUENCE A CONSEQUENTIAL
+        # DECISION", and a scan of files does not establish that.
+        controls={
+            "6-1-1702(1)(a) Statement of intended uses and known harmful or inappropriate uses": ControlSpec(
+                rule_ids=("AAK-ADMT-001",),
+            ),
+            "6-1-1702(1)(b) Categories of data, including personal data, used to train": ControlSpec(
+                rule_ids=("AAK-ADMT-001", "AAK-ADMT-002"),
+            ),
+            "6-1-1702(1)(c) Known limitations, risks and circumstances of non-use": ControlSpec(
+                rule_ids=("AAK-ADMT-001", "AAK-ADMT-003"),
+            ),
+            "6-1-1702(1)(d) Instructions for appropriate use, monitoring and human review": ControlSpec(
+                rule_ids=("AAK-ADMT-001", "AAK-ADMT-004"),
+            ),
+        },
+        not_evidenced=(
+            ("6-1-1702(1)(e) Information the deployer needs to meet 6-1-1704", "what was sent to each deployer"),
+            ("6-1-1702(2)(a) Notice of material updates and substantial modifications", "the notices sent"),
+            ("6-1-1702(4) Three-year retention of version identifiers, changelogs and notices", "the record store"),
+        ),
+        unmapped_categories=_ALL_BUT_LEGAL,
     ),
     Framework(
         key="eu-ai-act-art50",
         title="EU AI Act — Article 50 Transparency Obligations (in force 2026-08-02)",
         kind="regulation",
-        # Paragraph numbers read from the consolidated article on 2026-09-12:
-        # https://artificialintelligenceact.eu/article/50/
-        # In force since 2026-08-02, unlike Article 15, which the AI Omnibus
-        # deferred to 2027-12-02 (Annex III) and 2028-08-02 (Annex I). Every row
-        # is evidence toward a duty. Art. 50(1) exempts what is "obvious from
-        # context to a reasonably informed person", and 50(2) and 50(4) exempt
-        # assistive editing and artistic or editorially-reviewed work; none of
-        # those can be settled by reading a repository.
-        controls=_by_category({
-            "mcp-config": "Art. 50(5) Clear and distinguishable, at first interaction",
-            "hook-injection": "Art. 50(1) Disclosure integrity: the notice a hook must not suppress",
-            "trust-boundary": "Art. 50(1) Informing the natural person interacting with the system",
-            "secret-exposure": "Art. 50(2) Provenance marking integrity (a marking signed with a leaked key proves nothing)",
-            "supply-chain": "Art. 50(2) Machine-readable marking across generation dependencies",
-            "agent-config": "Art. 50(1) System designed so the person is informed",
-            "tool-poisoning": "Art. 50(4) Disclosure that content is artificially generated or manipulated",
-            "taint-analysis": "Art. 50(2) Marking survives the transformation path to the output",
-            # No paragraph cited. Article 50 governs what is disclosed to a
-            # person, not how bytes move; the transport-security findings under
-            # it are supporting evidence for the integrity of a disclosure, not
-            # evidence of a transparency duty in their own right.
-            "transport-security": "Supporting evidence only (no Art. 50 paragraph governs transport)",
-            "a2a-protocol": "Art. 50(1) Disclosure obligation is not discharged by an upstream agent",
-            "legal-compliance": "Art. 50(1)-(2), (4)-(5) Transparency; 50(3) emotion recognition is not evidenced by this scanner",
-        }),
-        unmapped_categories=_LATER_CATEGORIES,
+        source={
+            "title": "Regulation (EU) 2024/1689, Article 50",
+            "url": "https://artificialintelligenceact.eu/article/50/",
+            "applies_to": "Providers and deployers of the AI systems each paragraph names. The exemptions, such "
+                          "as a fact obvious from context, cannot be judged from files.",
+            "in_force": "2 August 2026",
+            "checked": "12 September 2026",
+        },
+        # Only the rules written for the article bear on it. Every row is
+        # evidence toward a duty, not a determination that it applies.
+        controls={
+            "Art. 50(1) Informing people that they are interacting with an AI system": ControlSpec(
+                rule_ids=("AAK-AIACT50-001", "AAK-HEALTHCARE-AI-004"),
+            ),
+            "Art. 50(2) Machine-readable marking of synthetic output": ControlSpec(rule_ids=("AAK-AIACT50-002",)),
+            "Art. 50(4) Disclosing deep fakes and generated public-interest text": ControlSpec(
+                rule_ids=("AAK-AIACT50-003",),
+            ),
+            "Art. 50(5) Clear and distinguishable, at first interaction or exposure": ControlSpec(
+                rule_ids=("AAK-AIACT50-001", "AAK-AIACT50-003"),
+            ),
+        },
+        not_evidenced=(
+            ("Art. 50(3) Emotion recognition and biometric categorisation", "the notices given to the people exposed"),
+        ),
+        unmapped_categories=_ALL_BUT_LEGAL,
     ),
     Framework(
         key="rbi-mrm-2026",
@@ -1028,8 +1073,25 @@ def scope_line(framework: Framework) -> str:
     return (
         f"Scope: {mapped} of the {total} {framework.scope.unit} in {framework.scope.name} are mapped here. "
         f"A scan of an agent's files evidences only these; the other {total - mapped} are not judged, and "
-        "a PASS means only that no rule mapped to that control found anything."
+        "NO FINDING means only that no rule mapped to that control found anything."
     )
+
+
+#: Printed on every framework report, so no row or total reads as more than it is.
+LIMITS_NOTE = (
+    "This report groups a scan's findings under related controls to help your own review. It is not an audit, "
+    "a certification or legal advice, and a control with no findings is not evidence that it is met."
+)
+
+
+def applicability_lines(framework: Framework) -> list[str]:
+    """`LIMITS_NOTE`, then who the framework binds, from when, and when its text was last read."""
+    lines = [LIMITS_NOTE]
+    for field_name, label in (("applies_to", "Applies to"), ("in_force", "In force from"),
+                              ("checked", "Text last checked")):
+        if framework.source.get(field_name):
+            lines.append(f"{label}: {framework.source[field_name]}")
+    return lines
 
 
 def _finding_asi(finding: Finding) -> set[str]:

@@ -28,12 +28,12 @@ def test_all_frameworks_have_titles() -> None:
         assert FRAMEWORKS[fw].title
 
 
-def test_singapore_framework_emits_pillar_controls(tmp_path: Path) -> None:
+def test_singapore_framework_emits_its_sections(tmp_path: Path) -> None:
     (tmp_path / ".env").write_text("OPENAI_API_KEY=sk-liveKey12345")
-    result = run_scan(tmp_path)
-    text = _text_report(result, "singapore-agentic")
-    assert "Singapore Agentic AI" in text
-    assert "Pillar" in text
+    text = _text_report(run_scan(tmp_path), "singapore-agentic")
+    assert "Singapore Model AI Governance Framework for Agentic AI" in text
+    assert "2.3 Implement technical controls and processes" in text
+    assert "Pillar" not in text
 
 
 def test_india_dpdp_framework_emits_sections(tmp_path: Path) -> None:
@@ -41,7 +41,8 @@ def test_india_dpdp_framework_emits_sections(tmp_path: Path) -> None:
     result = run_scan(tmp_path)
     text = _text_report(result, "india-dpdp")
     assert "DPDP" in text or "Digital Personal Data Protection" in text
-    assert "s.8" in text  # section reference
+    assert "s.8(5) Reasonable security safeguards" in text
+    assert "13 May 2027; not in force before that date" in text.replace(" for section 8 and rule 6", "")
 
 
 def test_iso42001_framework_emits_annex_controls(tmp_path: Path) -> None:

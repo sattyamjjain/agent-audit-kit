@@ -159,9 +159,9 @@ def test_compliance_report_renders_with_doc_id_citation() -> None:
 
 def test_compliance_report_pass_when_no_findings() -> None:
     out = format_results(_empty_result(), FRAMEWORK_KEY)
-    assert "Controls met: 9/9 (100%)" in out
+    assert "Controls with no finding: 9/9 (100%)" in out
     assert "FAIL" not in out
-    assert "PASS" in out
+    assert "NO FINDING" in out
 
 
 def test_compliance_report_fails_when_mapped_rule_triggered() -> None:
@@ -172,7 +172,7 @@ def test_compliance_report_fails_when_mapped_rule_triggered() -> None:
     """
     out = format_results(_result_with_finding("AAK-MCP-001"), FRAMEWORK_KEY)
     assert "FAIL" in out
-    # That specific control must show FAIL; others should still PASS.
+    # That specific control must show FAIL; others still show no finding.
     lines = out.splitlines()
     scan_idx = next(
         i for i, ln in enumerate(lines)

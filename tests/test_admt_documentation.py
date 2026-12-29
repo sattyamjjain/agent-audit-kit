@@ -23,10 +23,11 @@ from click.testing import CliRunner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
-from agent_audit_kit.output.frameworks import FRAMEWORKS, category_controls
+from agent_audit_kit.output.frameworks import FRAMEWORKS, UNMAPPED, group_findings, rules_for_control
 from agent_audit_kit.output.pdf_report import _text_report
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.scanners import admt_documentation
+from agent_audit_kit.scanners._helpers import make_finding
 
 FIXTURES = Path(__file__).parent / "fixtures" / "admt"
 EXAMPLES = Path(__file__).parent.parent / "examples" / "vulnerable-configs"
@@ -246,37 +247,26 @@ def test_all_four_rules_are_registered_under_legal_compliance() -> None:
         assert RULES[rule_id].sarif_name
 
 
-def test_framework_arm_covers_the_same_categories_as_its_peers() -> None:
-    assert set(category_controls("colorado-admt")) == set(
-        category_controls("alabama-dppa")
-    )
-    assert "2027-01-01" in FRAMEWORKS["colorado-admt"].title
+def test_only_the_rules_written_for_the_act_bear_on_it() -> None:
+    """A leaked key is not evidence about training-data categories: it is Unmapped."""
+    framework = FRAMEWORKS["colorado-admt"]
+    mapped = {rule for spec in framework.controls.values() for rule in rules_for_control(spec)}
+    assert mapped == set(ADMT_RULES)
+    grouped = group_findings([make_finding("AAK-SECRET-001", "x.py", "e", 1)], "colorado-admt")
+    assert [name for name, found in grouped.items() if found] == [UNMAPPED]
+    assert "2027-01-01" in framework.title
 
 
-def test_rows_that_cannot_be_evidenced_carry_no_subsection() -> None:
-    """a2a-protocol has no developer duty in 6-1-1702 behind it.
-
-    The row says so instead of printing a control number, which is the whole
-    reason the arm is hand-written rather than filled in for symmetry.
-    """
-    row = category_controls("colorado-admt")["a2a-protocol"]
-    assert "6-1-1702(" not in row
-    assert "no developer subsection" in row
-
-
-def test_every_other_row_cites_a_subsection_that_exists_in_the_act() -> None:
-    # Subsections read from the signed act on 2026-09-12. 6-1-1702 runs (1)(a)
-    # through (1)(e), (2)(a), (2)(b), (3), (4) and (5).
-    real = {
+def test_every_row_cites_a_subsection_that_exists_in_the_act() -> None:
+    # Subsections read from the signed act on 2026-09-12 and again on 2026-12-29.
+    # 6-1-1702 runs (1)(a) through (1)(e), (2)(a), (2)(b), (3), (4) and (5).
+    framework = FRAMEWORKS["colorado-admt"]
+    assert [name.split(" ", 1)[0] for name in framework.controls] == [
         "6-1-1702(1)(a)", "6-1-1702(1)(b)", "6-1-1702(1)(c)", "6-1-1702(1)(d)",
+    ]
+    assert [clause.split(" ", 1)[0] for clause, _ in framework.not_evidenced] == [
         "6-1-1702(1)(e)", "6-1-1702(2)(a)", "6-1-1702(4)",
-        "6-1-1702(1)(a)-(d)",
-    }
-    for category, row in category_controls("colorado-admt").items():
-        if "6-1-1702(" not in row:
-            continue
-        cited = [token for token in real if token in row]
-        assert cited, (category, row)
+    ]
 
 
 def test_scan_surfaces_admt_findings_end_to_end() -> None:

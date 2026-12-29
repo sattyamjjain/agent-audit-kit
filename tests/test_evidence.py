@@ -148,7 +148,7 @@ def test_the_reports_are_the_commands_own(project: Path, tmp_path: Path) -> None
         doc = json.loads(members[name])
         assert doc["specVersion"] == "1.7" and doc["metadata"]["timestamp"] == "2025-12-06T05:46:40+00:00"
     assert json.loads(members["openvex.json"])["timestamp"] == "2025-12-06T05:46:40+00:00"
-    assert b"Controls met:" in members["frameworks/soc2.txt"]
+    assert b"Controls with no finding:" in members["frameworks/soc2.txt"]
 
 
 def test_two_runs_on_one_tree_are_byte_identical(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:

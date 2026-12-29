@@ -863,7 +863,7 @@ def vex_cmd(path: str, vex_format: str, output_file: str | None) -> None:
 def report_cmd(
     path: str, framework: str, report_format: str | None, output_file: str | None, include_advisory: bool,
 ) -> None:
-    """Produce an auditor-ready compliance report (EU AI Act Article 15 etc.).
+    """Produce a compliance report for your own review (EU AI Act Article 15 etc.).
 
     Without --output, the PDF (or, without reportlab and without --format, the text
     version, with a NOTE saying so) goes into the current directory; exits 2,

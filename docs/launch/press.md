@@ -56,7 +56,7 @@ The 2026-12-15 snapshot had 141 servers, 22 of them at D or F.
 - Link to the Index data, which is public:
   `https://sattyamjjain.github.io/agent-audit-kit/data/index.json`. There is no
   press page.
-- One-pager PDF: auditor-ready compliance mapping (generate with
+- One-pager PDF: compliance mapping for your own review (generate with
   `agent-audit-kit report . --framework eu-ai-act --format pdf`)
 - Founder bio, 1 paragraph
 - Technical contact for fact-checking (you)
