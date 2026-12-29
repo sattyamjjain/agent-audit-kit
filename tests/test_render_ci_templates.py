@@ -189,16 +189,16 @@ def test_the_build_renders_after_the_push_and_attests_the_archive() -> None:
     )
 
 
-def test_the_release_attaches_the_archive_once_it_exists() -> None:
+def test_the_archive_is_attached_to_the_draft_release() -> None:
     jobs = _jobs("release.yml")
     job = jobs["ci-templates"]
     assert set(job["needs"]) == {"build", "github-release"}
     assert job["if"].startswith("${{ !cancelled() &&")
     assert "needs.github-release.result == 'success'" in job["if"]
     assert job["permissions"] == {"contents": "write"}
-    download, attach = job["steps"]
+    _checkout, download, attach = job["steps"]
     assert download["with"]["name"] == "${{ needs.build.outputs.ci-templates-artifact }}"
-    assert 'gh release upload "$GITHUB_REF_NAME" "ci-templates/ci-templates-${GITHUB_REF_NAME#v}.tar.gz"' in attach["run"]
-    assert not [key for key, other in jobs.items() if "ci-templates" in (other.get("needs") or [])]
+    assert 'release_assets.py attach "$RELEASE_ID" "ci-templates/ci-templates-${GITHUB_REF_NAME#v}.tar.gz"' in attach["run"]
+    assert [key for key, other in jobs.items() if "ci-templates" in (other.get("needs") or [])] == ["publish-release"]
     body = next(s["with"]["body"] for s in jobs["github-release"]["steps"] if s.get("name") == "Create release")
     assert "${{ needs.build.outputs.image-digest }}" in body

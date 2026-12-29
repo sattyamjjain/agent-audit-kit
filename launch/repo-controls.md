@@ -126,5 +126,5 @@ file has to follow: `tests/test_repo_controls.py` fails when it names a check
 **After Step B.** Every change to `main` arrives by pull request, the bots'
 too. Merge the coverage-page pull request at least once a week: CI's counts
 job fails every pull request once the committed page's CVE-latency figure is
-more than 7 days old. Tags are not covered by the ruleset, so release tagging
-does not change.
+more than 7 days old. This ruleset does not cover tags. A second one, "release
+tags", has refused to move or delete a `v*` tag since 29 December 2026.

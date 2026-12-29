@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A GitHub Release appears once every file is attached to it. It used to appear first, and the feed bundle and the CI templates were added about a minute later.
 - AAK-MCP-LITELLM-CVE-2026-136535-001 names 1.104.0 as the fixed release. LiteLLM's advisory of 28 December (GHSA-c582-j33c-cgm3) lists it as patched. Leave `LITELLM_ENABLE_MCP_STDIO` unset, since setting it turns stdio servers back on.
 - AAK-MCP-TSSDK-CVE-2026-111768-001 also names CVE-2026-160880, the CVE record of 28 December for GHSA-f897-62hf-6gxq. Its versions stay the same.
 - The README shows a still of the terminal demo, which opens the animation. The animation used to play by itself with no way to pause it.
