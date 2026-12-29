@@ -191,7 +191,6 @@ Rules for the cut:
   prove it published: read the VS Code, MCP Registry, plugin mirror and store jobs' summaries.
 - Every job that needs `github-release` or `publish-release` carries `!cancelled()` in its `if:`, and a test
   requires it. A failed VS Code job once also skipped attaching the feed bundle.
-- The `pypi` environment has no protection rules, so nothing waits for a reviewer on PyPI (open question).
 - Date-dependent tests can fail a later tag. 0.6.32 failed because two tests recomputed the CVE-latency
   figure with the run's date against a page built the day before; #1178 made them read the date the page
   records.
@@ -283,7 +282,7 @@ list and a local asset-check script runs most of it. Why each part exists:
 
 | Channel | State on 25 Dec 2026 |
 |---|---|
-| PyPI | Trusted publishing with PEP 740 provenance. The `pypi` environment has no reviewers. |
+| PyPI | Trusted publishing with PEP 740 provenance. Sattyam is the `pypi` environment's required reviewer. |
 | GHCR image | amd64 and arm64, provenance and SBOM attestations from `build-and-attest.yml`. |
 | Binaries (six targets) | Since 0.7.0. Unsigned for 0.7.x ([why](../decisions/2026-12-10-binaries-stay-unsigned.md)); checksums and attestations instead. |
 | MCP Registry | Live since 0.7.0; the job publishes each release through OIDC. |

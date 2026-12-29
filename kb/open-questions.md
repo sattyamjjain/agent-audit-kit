@@ -172,8 +172,6 @@ answered, record the answer as a decision and delete the question here.
 
 ## Releases
 
-- **Add required reviewers to the `pypi` environment?** It has no protection rules (checked 12 Dec), so
-  nothing waits before a PyPI publish. Ask: Sattyam. Raised 2026-11-12 by sattyamjjain.
 - **Should the release's Trivy step gate on image CVEs?** It sets no exit code today. Ask: Sattyam.
   Raised 2026-10-21 by sattyamjjain.
 - **Should `tests/test_repo_metadata_sync.py` write to a temp copy?** It runs `--write` on the real
