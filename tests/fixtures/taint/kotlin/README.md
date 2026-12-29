@@ -11,3 +11,4 @@ The handler shapes follow the SDK's own documentation, checked on 2026-12-20:
 | Directory | Shape | Source |
 |---|---|---|
 | `mcp-sdk/` | `server.addTool(...) { request -> ... }` in a file importing `io.modelcontextprotocol.kotlin`, reading `request.arguments` or `request.params.arguments` (and `it.arguments`) | MCP Kotlin SDK, [README.md](https://github.com/modelcontextprotocol/kotlin-sdk/blob/main/README.md), "Tools" |
+| `langchain4j/` | Method annotated `@Tool` (`dev.langchain4j.agent.tool`) with `@P` parameters (`@ToolMemoryId` excluded) | LangChain4j, [tutorials/tools](https://docs.langchain4j.dev/tutorials/tools), "Tools (Function Calling)" |

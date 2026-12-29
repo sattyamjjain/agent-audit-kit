@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Kotlin `langchain4j` tool-handler fixtures under `tests/fixtures/taint/kotlin/langchain4j/` (ported from the Java fixtures) and a matching row in `tests/fixtures/taint/kotlin/README.md` (#1506).
 - AAK-MCP-CCGLASS-CVE-2026-160871-001 (MEDIUM) reports npm `ccglass` from 0.2.0 below 1.1.3. It joined a session name onto its log folder without checking it, so a web page or an MCP tool call could read JSON files outside that folder, and from 0.4.0 overwrite them (CVE-2026-160871).
 - The bundled advisory feed carries four more advisories of 28 December 2026: three for `litellm`, fixed in 1.101.0 and 1.104.0, and one for `fastmcp`, fixed in 3.4.18 and 4.2.12. It also carries one of 29 December for `jupyter-mcp-server`, fixed in 2.3.8.
 - A MegaLinter plugin runs `aak scan` in a MegaLinter job and adds the findings to its report and SARIF file ([how to turn it on](docs/integrations/megalinter.md)). MegaLinter's catalog does not list it.
