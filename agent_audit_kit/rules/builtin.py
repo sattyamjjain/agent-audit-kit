@@ -3089,7 +3089,8 @@ _r(
     "AAK-SECRET-004",
     "Generic high-entropy secret",
     "A value assigned to a secret-like key has high Shannon entropy, "
-    "indicating a likely credential or API key.",
+    "indicating a likely credential or API key, or a database, cache or broker "
+    "connection URL carries a literal password.",
     Severity.HIGH,
     Category.SECRET_EXPOSURE,
     "Move to environment variables or secrets manager.",
@@ -3110,7 +3111,14 @@ _r(
         "56% precision on 1,527 YAML and 1,909 Markdown files from public MCP repositories. "
         "A value that clears the bar but is filler throughout (its quotes and a closing `;` or `,` "
         "aside) is not reported: one that counts up in runs of letters and of digits "
-        "(`sk-abc123def456...`), or one of the example keys AWS publishes, as AAK-SECRET-003 skips them."
+        "(`sk-abc123def456...`), or one of the example keys AWS publishes, as AAK-SECRET-003 skips them. "
+        "In a connection URL (postgres, cockroachdb, mysql, mariadb, mssql, oracle, clickhouse, "
+        "mongodb, redis, amqp), whatever the variable is called, a password of 8 or more characters is "
+        "reported, one finding a line. Not reported: a reference or a placeholder, letters in one case "
+        "only, the user's own name, a common development default (`postgres123`), under 40 characters "
+        "one holding test, demo, password, 1234 or abcd, a loopback host or one with no dot in its name (a compose service such as `@postgres:5432`), "
+        "a password containing a raw `/` or `@`, a user name, password or host over 256 characters, "
+        "and any other scheme, `https://user:password@host` among them."
         " A file over 1,000,000 bytes is not read."
     ),
 )
@@ -3273,7 +3281,8 @@ _r(
         "hard-coded value whose "
         "variable name contains KEY, SECRET, TOKEN, PASSWORD, CREDENTIAL, ANTHROPIC, "
         "OPENAI or AWS_. The name alone decides: a credential under any other name, "
-        "such as a `DATABASE_URL` that carries `user:password@host`, is not reported."
+        "such as a `DATABASE_URL` that carries `user:password@host`, is not reported here "
+        "(AAK-SECRET-004 reads the password in a connection URL)."
         " A value that is wholly one `${...}` reference is not reported, unless it is one "
         "`${NAME:-default}` whose default reads as a key: at least 16 characters of "
         "letters, digits and `_+/=.~-`, a letter and a digit among them, not starting as a "

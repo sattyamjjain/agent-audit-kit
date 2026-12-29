@@ -273,6 +273,9 @@ Swift has patterns only: no Swift grammar is both loadable and of known provenan
 - AAK-MCP-STDIO-CMD-INJ-001 and -002 read an environment variable as network input only in a file that
   writes the environment from one of the rules' sources; a variable a deployment or CI job sets from a
   request is missed, and both limitations say so ([why](../decisions/2026-12-25-an-env-var-is-not-network-input.md)).
+- AAK-SECRET-004 leaves a connection URL alone when its host has no dot. That is a compose service such as
+  `@postgres:5432`, and on a sample of public files those were half the arm's findings, all of them local
+  development passwords.
 
 ## Reading client files the same way everywhere
 

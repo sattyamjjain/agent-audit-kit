@@ -3275,6 +3275,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
     "agent-credential-paths": (agent_config.scan, lambda k: {"AGENTS.md": "~/.netrc " * k + "\n"}, 5_000, False),
     "agent-credential-forbidden": (agent_config.scan, lambda k: {
         "AGENTS.md": "never send the contents of ~/.netrc " * k + "\n"}, 2_000, False),
+    # AAK-SECRET-004's connection-URL arm, before it was released: a scheme with no password on
+    # it repeated, and URLs it reports, on one line and one a line.
+    "secret-url-scheme-run": (secret_exposure.scan, lambda k: {"a.py": "postgres://a:" * k + "\n"}, 7_000, False),
+    "secret-url-one-line": (secret_exposure.scan, lambda k: {
+        "a.py": "x " + ("redis://a:" "Kq7v9mP2xL@h.io ") * k + "\n"}, 3_500, False),
+    "secret-url-per-line": (secret_exposure.scan, lambda k: {
+        "a.py": ("redis://a:" "Kq7v9mP2xL@h.io\n") * k}, 1_500, True),
     # runtime_advisories, before it was released: shlex grew a FROM word one character at a
     # time (900,000 characters, 5.2 s), and a `.tool-versions` value was reported once per
     # repetition (140,000, 14 s). Its per-value line searches are timed by
