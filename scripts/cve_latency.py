@@ -747,12 +747,12 @@ def render(
         "`docs/data/cve-published.json`."
     )
     add(
-        "- **Shipped** is the date of the `CHANGELOG.cves.md` section carrying the "
+        "- **Merged to main** is the date of the `CHANGELOG.cves.md` section carrying the "
         "CVE. A section marked `(unreleased)` is attributed to the next tagged "
         "release above it."
     )
     add(
-        "- **Days** is calendar days, `shipped - published`. A negative value "
+        "- **Days** is calendar days, `merged - published`. A negative value "
         "means coverage landed before NVD published, which happens when a rule "
         "is written from a vendor advisory ahead of NVD enrichment, or when the "
         "shape was already covered generically. Those rows are a separate "
@@ -796,7 +796,7 @@ def render(
             "figure; read these as the backlog:"
         )
         add("")
-        add("| CVE | Published | Rule shipped | Days |")
+        add("| CVE | Published | Merged to main | Days |")
         add("|---|---|---|---|")
         for r in sorted(outliers, key=lambda r: -r.days):
             add(f"| {r.cve} | {r.published.isoformat()} | {r.shipped.isoformat()} | {r.days} |")
@@ -804,7 +804,7 @@ def render(
 
     add("## Rows")
     add("")
-    add("| CVE | Published | Rule shipped | Release | Days |")
+    add("| CVE | Published | Merged to main | Release | Days |")
     add("|---|---|---|---|---|")
     for r in rows:
         add(f"| {r.cve} | {r.published.isoformat()} | {r.shipped.isoformat()} | {r.release} | {r.days} |")

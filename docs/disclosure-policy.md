@@ -1,7 +1,7 @@
 # Coordinated disclosure policy
 
 agent-audit-kit publishes the **MCP Security Index**, an automated
-leaderboard grading public MCP servers. Before a finding is ever visible
+leaderboard grading public MCP server configs. Before a finding is ever visible
 on that leaderboard, we follow this policy.
 
 ## Reporting to maintainers
