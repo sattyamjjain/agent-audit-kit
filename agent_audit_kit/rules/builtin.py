@@ -1033,7 +1033,7 @@ _r(
 _r(
     "AAK-MCP-003",
     "MCP server environment exposes secrets",
-    "Hardcoded secrets found in mcpServers env block. "
+    "Hardcoded secrets found in an MCP server's env block, arguments or headers. "
     "Secrets in project-scoped MCP config are committed to git.",
     Severity.HIGH,
     Category.MCP_CONFIG,
@@ -1044,7 +1044,9 @@ _r(
     "`agent-audit-kit fix --unsafe-fixes` makes the substitution (`${env:NAME}` in VS "
     "Code's `servers`) for the variables this rule reports, in an `mcpServers` or "
     "`servers` map of a config that is plain JSON, and leaves a JSONC config with "
-    "comments, or another client's map, for you to edit.",
+    "comments, or another client's map, for you to edit. It does not rewrite a secret in "
+    "an argument or a header: move that one to a reference by hand, or to the server's "
+    "`env` block when the client does not expand references there.",
     sarif_name="McpEnvExposesSecrets",
     owasp_mcp_references=["MCP01:2025"],
     owasp_agentic_references=["ASI03"],
@@ -1055,10 +1057,16 @@ _r(
         "Code's `.vscode/mcp.json`, and flags a value that is not a bare `${VAR}` when "
         "the variable name contains KEY, SECRET, TOKEN, PASSWORD, CREDENTIAL, "
         "ANTHROPIC or OPENAI (an `AWS_` name counts only when it holds one of those "
-        "words, so `AWS_REGION` and `AWS_PROFILE` are not read). A literal secret in "
-        "`headers` (`Authorization: "
-        "Bearer ...`) or inside a connection string under another name "
-        "(`DATABASE_URL=postgres://user:pass@host/db`) is not matched. A value is "
+        "words, so `AWS_REGION` and `AWS_PROFILE` are not read). It also reads a value "
+        "after a secret-named option in `args` (`--token v`, `--api-key=v`, docker's "
+        "`-e NAME=v`, or a header such as `Authorization: Bearer v`), and a value in "
+        "`headers` under an authentication header's name. There a value is reported only "
+        "when it reads as a generated key: at least 16 characters of letters, digits and "
+        "`_+/=.~-`, with a letter and a digit, no placeholder word, no variable's name, "
+        "and, under 40 characters, none of test, demo, password, 1234 or abcd. So a short "
+        "or word-like password there is not reported, and neither is a key passed with no "
+        "option name before it. A password inside a connection URL is AAK-SECRET-004's. "
+        "A value in `env` is "
         "taken for a setting or a dummy, and not reported, when it is under six "
         "characters, holds a `${...}`, `{{...}}` or `<...>` reference or a "
         "placeholder word (your, change-me, placeholder, redacted, dummy, example, "
@@ -3089,7 +3097,8 @@ _r(
     "AAK-SECRET-004",
     "Generic high-entropy secret",
     "A value assigned to a secret-like key has high Shannon entropy, "
-    "indicating a likely credential or API key.",
+    "indicating a likely credential or API key, or a database, cache or broker "
+    "connection URL carries a literal password.",
     Severity.HIGH,
     Category.SECRET_EXPOSURE,
     "Move to environment variables or secrets manager.",
@@ -3110,7 +3119,14 @@ _r(
         "56% precision on 1,527 YAML and 1,909 Markdown files from public MCP repositories. "
         "A value that clears the bar but is filler throughout (its quotes and a closing `;` or `,` "
         "aside) is not reported: one that counts up in runs of letters and of digits "
-        "(`sk-abc123def456...`), or one of the example keys AWS publishes, as AAK-SECRET-003 skips them."
+        "(`sk-abc123def456...`), or one of the example keys AWS publishes, as AAK-SECRET-003 skips them. "
+        "In a connection URL (postgres, cockroachdb, mysql, mariadb, mssql, oracle, clickhouse, "
+        "mongodb, redis, amqp), whatever the variable is called, a password of 8 or more characters is "
+        "reported, one finding a line. Not reported: a reference or a placeholder, letters in one case "
+        "only, the user's own name, a common development default (`postgres123`), under 40 characters "
+        "one holding test, demo, password, 1234 or abcd, a loopback host or one with no dot in its name (a compose service such as `@postgres:5432`), "
+        "a password containing a raw `/` or `@`, a user name, password or host over 256 characters, "
+        "and any other scheme, `https://user:password@host` among them."
         " A file over 1,000,000 bytes is not read."
     ),
 )
@@ -3273,7 +3289,8 @@ _r(
         "hard-coded value whose "
         "variable name contains KEY, SECRET, TOKEN, PASSWORD, CREDENTIAL, ANTHROPIC, "
         "OPENAI or AWS_. The name alone decides: a credential under any other name, "
-        "such as a `DATABASE_URL` that carries `user:password@host`, is not reported."
+        "such as a `DATABASE_URL` that carries `user:password@host`, is not reported here "
+        "(AAK-SECRET-004 reads the password in a connection URL)."
         " A value that is wholly one `${...}` reference is not reported, unless it is one "
         "`${NAME:-default}` whose default reads as a key: at least 16 characters of "
         "letters, digits and `_+/=.~-`, a letter and a digit among them, not starting as a "

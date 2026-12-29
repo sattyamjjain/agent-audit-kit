@@ -268,18 +268,20 @@ def key_fallback(value: str) -> tuple[str, str] | None:
     stand-in by) and, under 40 characters, holds none of AAK-MCP-003's demo markers.
     """
     found = reference_fallback(value)
-    if found is None:
-        return None
-    default = found[1]
-    if len(default) < FALLBACK_KEY_MIN or not _ONE_WORD_RE.fullmatch(default):
-        return None
-    if not (_HAS_LETTER_RE.search(default) and _HAS_DIGIT_RE.search(default)) or _PATH_START_RE.match(default):
-        return None
-    if _is_filler(default) or _is_placeholder(default):
-        return None
-    if len(default) < 40 and any(marker in default.lower() for marker in _FALLBACK_DUMMY_MARKERS):
-        return None
-    return found
+    return found if found is not None and reads_as_key(found[1]) else None
+
+
+def reads_as_key(value: str) -> bool:
+    """Whether a value reads as a generated key rather than a word, a path, a reference
+    or a stand-in: the bar `key_fallback` states. AAK-MCP-003 also holds a literal in a
+    server's arguments and headers to it."""
+    if len(value) < FALLBACK_KEY_MIN or not _ONE_WORD_RE.fullmatch(value):
+        return False
+    if not (_HAS_LETTER_RE.search(value) and _HAS_DIGIT_RE.search(value)) or _PATH_START_RE.match(value):
+        return False
+    if _is_filler(value) or _is_placeholder(value):
+        return False
+    return not (len(value) < 40 and any(marker in value.lower() for marker in _FALLBACK_DUMMY_MARKERS))
 
 
 def _is_placeholder(value: str) -> bool:
@@ -455,6 +457,80 @@ def _secret_assignments(line: str, code: bool = False) -> list[tuple[str, str]]:
     return quoted + bare
 
 
+# AAK-SECRET-004's second arm: the password in a database, cache or broker URL
+# (`postgresql://app:<password>@db.example.com/app`). The variable holding one is
+# `DATABASE_URL` or `REDIS_DSN`, which names no secret, and a password is too short for
+# the entropy bar, so no such URL was reported. The URL's own shape is the evidence here,
+# so the variable's name is not read. Every part is a bounded class that stops at the
+# character the next part starts with, so a crafted line costs its length.
+_CONNECTION_URL = re.compile(
+    r"(?<![\w+.-])(postgres|postgresql|cockroachdb|mysql|mariadb|mssql|oracle|clickhouse|mongodb|redis|rediss|amqp|amqps)"
+    r"(?:\+\w{1,32})?://([^\s:/@\"'`<>]{0,256}):([^\s/@\"'`]{1,256})@([^\s/\"'`?#:,;)]{1,256})",
+    re.IGNORECASE,
+)
+#: The shortest password reported: the usual minimum a database or a cloud console sets.
+_URL_PASSWORD_MIN = 8
+# A password the program or the reader fills in: `${DB_PASS}`, `{password}`, `%s`,
+# `%(pw)s`, `<password>`, `[PASSWORD]`, `*****`, `...`.
+_FILLED_IN = re.compile(r"[{}<>\[\]*]|^\$|%s|%\(|\.\.\.")
+_NOT_A_LETTER = re.compile(r"[^a-z]+")
+# What local databases, tutorials and compose files set, compared with a password's
+# letters alone, so `Postgres123!` is one and a random password is not.
+_DEV_PASSWORDS = frozenset({
+    "postgres", "postgresql", "mysql", "mariadb", "mongo", "mongodb", "redis", "rabbitmq", "guest", "root",
+    "admin", "administrator", "user", "username", "pass", "passwd", "pwd", "mypass", "userpass", "dbpass",
+    "dbuser", "secret", "mysecret", "supersecret", "dev", "devpass", "development", "local", "localdev",
+    "docker", "database", "letmein", "welcome", "qwerty", "foobar", "sa", "dbpwd", "redacted", "dummy", "sample",
+})
+# A host this machine or its own container network resolves: loopback, and any name with
+# no dot, which is a compose service (`@postgres:5432`) or a stand-in (`host`). On a
+# sample of public files (2026-12-29) those were half the findings and all of them
+# development passwords.
+_LOCAL_HOST = re.compile(
+    r"[^.]*|.*\.localhost|127\..*|0\.0\.0\.0|\[.*|host\.docker\.internal|.*[{}<>$].*", re.IGNORECASE,
+)
+
+
+def _url_password_is_literal(user: str, password: str, host: str) -> bool:
+    """Whether a connection URL's password is a literal credential for another machine.
+
+    Quiet on a reference, a placeholder, a password of letters in one case only (a word),
+    the user's own name, a tutorial's default (`_DEV_PASSWORDS`, and the demo markers
+    `key_fallback` uses) and a host with no dot in its name (`_LOCAL_HOST`)."""
+    if len(password) < _URL_PASSWORD_MIN or _FILLED_IN.search(password) or _LOCAL_HOST.fullmatch(host):
+        return False
+    lowered = password.lower()
+    if password in (lowered, password.upper()) and password.isalpha():
+        return False
+    if _is_filler(password) or _is_placeholder(password):
+        return False
+    letters = _NOT_A_LETTER.sub("", lowered)
+    if letters in _DEV_PASSWORDS or letters == _NOT_A_LETTER.sub("", user.lower()):
+        return False
+    return not (len(password) < 40 and any(marker in lowered for marker in _FALLBACK_DUMMY_MARKERS))
+
+
+def _connection_url_findings(
+    content: str, rel_path: str, lines: LineIndex, reported: list[Finding],
+) -> list[Finding]:
+    """AAK-SECRET-004 on each line with a connection URL that carries a literal password.
+
+    One finding a line, and none on a line the entropy arm has reported already. The
+    evidence names the scheme, never the user, the password or the host."""
+    seen = {f.line_number for f in reported if f.rule_id == "AAK-SECRET-004"}
+    found: list[Finding] = []
+    for match in _CONNECTION_URL.finditer(content):
+        if not _url_password_is_literal(match.group(2), match.group(3), match.group(4)):
+            continue
+        line = lines.at(match.start())
+        if line not in seen:
+            seen.add(line)
+            found.append(_make_finding(
+                "AAK-SECRET-004", rel_path, f"{match.group(1).lower()} connection URL holds a literal password", line,
+            ))
+    return found
+
+
 def _should_scan_file(path: Path) -> bool:
     name = path.name
     suffix = path.suffix.lower()
@@ -590,6 +666,9 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
                     line_num,
                 ))
 
+    # AAK-SECRET-004: a password in a connection URL, whatever the variable is called.
+    url_findings = [] if docs else _connection_url_findings(content, rel_path, lines, findings)
+
     # AAK-SECRET-007: Secret in MCP server environment block (for non-.mcp.json files).
     # Both server maps: VS Code keeps its servers under `servers` in
     # .vscode/mcp.json, and reading `mcpServers` alone passed every literal there.
@@ -621,9 +700,13 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
 
     # AAK-SECRET-010: a credential Claude Code saved inside a permission rule.
     if data is not None and is_permission_file(file_path):
-        findings.extend(_permission_rule_findings(data, content, rel_path, lines, findings))
+        rule_findings = _permission_rule_findings(data, content, rel_path, lines, findings)
+        findings.extend(rule_findings)
+        # A URL inside a permission rule is AAK-SECRET-010's, which says where it sits.
+        in_rules = {f.line_number for f in rule_findings}
+        url_findings = [f for f in url_findings if f.line_number not in in_rules]
 
-    return findings
+    return findings + url_findings
 
 
 #: The MCP dialects a `.json` file is read in as it was before the dialect reader.
