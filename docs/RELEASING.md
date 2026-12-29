@@ -449,10 +449,15 @@ changes.
 
 1. MCP Registry: confirm the entry (the job's summary links it) and that
    GitHub's MCP registry picks it up.
-2. Anthropic plugin directory: work through
+2. GitHub Marketplace, on every release: a release the workflow creates is not
+   listed there, so edit it on GitHub, tick "Publish this Action to the GitHub
+   Marketplace", click Update release and confirm access. GitHub's Confirm access
+   page can drop the first save, so check that the release page shows the
+   Marketplace badge and the listing shows X. It stayed on 0.7.4 until 0.7.17.
+3. Anthropic plugin directory: work through
    `claude.com/docs/plugins/pre-submission-checklist`, then submit the mirror
    repository at claude.ai/directory/manage (needs a paid claude.ai plan).
-3. Codex and ChatGPT plugin directory: complete the verified developer identity
+4. Codex and ChatGPT plugin directory: complete the verified developer identity
    at platform.openai.com, then upload `agent-audit-kit-codex-X.zip` from the
    GitHub Release through "Submit desktop-only plugins". The zip carries no
    hooks, which that directory does not accept. Its `mcp.json` starts a local
@@ -460,32 +465,32 @@ changes.
    OpenAI representative has allowlisted; a package without `mcp.json`, marked
    `requires_local_executor`, is the self-serve route, and a skills-only plugin
    cannot add an MCP server later.
-4. Copilot `awesome-copilot`: open an external-plugin issue (not a pull request
+5. Copilot `awesome-copilot`: open an external-plugin issue (not a pull request
    to `plugins/external.json`) naming the mirror repository,
    `source.source: "github"`, tag `vX` and the 40-hex commit the Mirror the
    agent plugin job printed.
-5. Grok Build marketplace: open a pull request to `xai-org/plugin-marketplace`
+6. Grok Build marketplace: open a pull request to `xai-org/plugin-marketplace`
    adding one remote-source entry to `.grok-plugin/marketplace.json`, pinned
    to a 40-hex commit, as its CONTRIBUTING.md describes. Its keywords must name
    the product, not generic terms.
-6. Kiro: submit the mirror repository's URL at kiro.dev/registry/submit
+7. Kiro: submit the mirror repository's URL at kiro.dev/registry/submit
    (kiro.dev/powers/submit redirects there).
-7. Zed: open a pull request to `zed-industries/extensions` that adds this
+8. Zed: open a pull request to `zed-industries/extensions` that adds this
    repository as the submodule `extensions/agent-audit-kit-lsp`, an
    `extensions.toml` entry `[agent-audit-kit-lsp]` with
    `submodule = "extensions/agent-audit-kit-lsp"`, `path = "editors/zed"` and
    `version = "X"`, and runs `pnpm sort-extensions`. Repeat it only when
    `editors/zed/` changes.
-8. Glama: claim the server's listing, then open the punkpeye/awesome-mcp-servers
+9. Glama: claim the server's listing, then open the punkpeye/awesome-mcp-servers
    pull request that links it.
-9. Set the GitHub About text (§3) if the CLI command count in it moved.
-10. aqua (once): open a pull request to `aquaproj/aqua-registry` adding
+10. Set the GitHub About text (§3) if the CLI command count in it moved.
+11. aqua (once): open a pull request to `aquaproj/aqua-registry` adding
     `pkgs/sattyamjjain/agent-audit-kit/registry.yaml` from the draft in
     `packaging/aqua/registry.yaml`, with the version constraint that leaves
     out the releases before the first one with binaries, following that
     repository's contributing guide. Users then run
     `aqua g -i sattyamjjain/agent-audit-kit`.
-11. mise: nothing to submit. mise accepts no outside pull requests, and its
+12. mise: nothing to submit. mise accepts no outside pull requests, and its
     registry normally takes tools with thousands of stars. Users run
     `mise use github:sattyamjjain/agent-audit-kit`, which reads the release
     assets directly, or `mise use aqua:sattyamjjain/agent-audit-kit` once the
