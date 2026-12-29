@@ -62,7 +62,7 @@ The first two are also results (`AAK-INTERNAL-SCANNER-FAIL` and `AAK-LLM-002`),
 so a tool that reads only `results` still sees them.
 
 `toolConfigurationNotifications` is written only when the suppressions have
-something to say about themselves ([Suppress findings and adopt a
+something to say about themselves, or a change loosens the scan's own config ([Suppress findings and adopt a
 baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 `descriptor.id` `AAK-NOTICE-SUPPRESSION` (a notification id, not a rule), a
 `properties` bag with `aakNotice` naming the kind, and `locations` (a
@@ -73,6 +73,7 @@ baseline](../how-to/suppress-and-baseline.md)). Each has a `level`, a `message`,
 | `inline-invalid` | `warning` | An `aak-ignore` comment next to a finding is malformed (no reason, no rule id, an unknown or retired id) or sits in a file type whose comments AAK does not read |
 | `inline-content-rule` | `warning` | An `aak-ignore` comment names a rule that only a waiver may suppress |
 | `waiver-expired` | `warning` | A waiver is past its `expires` date; its findings are open again |
+| `config-loosened` | `warning` | With `--diff`: the change edits the scan's own config and loosens it, or edits the baseline ([why](../how-to/org-policy.md#when-a-change-loosens-the-config)) |
 | `waiver-expiring` | `note` | A waiver ends within 14 days |
 | `waiver-long` | `note` | A waiver ends more than 365 days out |
 | `waiver-unused` | `note` | A waiver matched no finding (not raised when `--rules`, `--exclude-rules`, `--diff` or a preset narrowed the run) |

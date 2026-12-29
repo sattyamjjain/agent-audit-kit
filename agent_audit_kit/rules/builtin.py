@@ -2345,8 +2345,9 @@ _r(
     "AAK-TRUST-004",
     "No deny rules defined",
     "Settings file has permission allows but empty or missing deny rules. "
-    "Defense-in-depth requires explicit deny rules for sensitive operations.",
-    Severity.HIGH,
+    "Defense-in-depth requires explicit deny rules for sensitive operations. Medium, because "
+    "a missing deny list grants nothing by itself: a dangerous allow entry has its own rule.",
+    Severity.MEDIUM,
     Category.TRUST_BOUNDARY,
     "Add deny rules for: file system operations outside project, network tools, credential-accessing tools.",
     sarif_name="MissingDenyRules",
@@ -2357,7 +2358,8 @@ _r(
     limitations=(
         "Fires when `permissions.allow` has entries and `permissions.deny` is empty or "
         "missing. Any non-empty deny list clears it, whatever it denies: "
-        "`Read(./docs/notes.md)` beside `Bash(curl:*)` passes."
+        "`Read(./docs/notes.md)` beside `Bash(curl:*)` passes. What the allow entries "
+        "grant is not judged here, so a list of two harmless commands fires as a broad one does."
     ),
 )
 

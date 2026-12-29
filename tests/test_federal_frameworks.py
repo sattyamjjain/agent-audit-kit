@@ -205,7 +205,7 @@ def _figure_text(key: str) -> str:
 
 @pytest.mark.parametrize("key", [NIST_53, NIST_171])
 def test_the_console_states_the_slice(key: str) -> None:
-    out = format_results(ScanResult(), key)
+    out = format_results(ScanResult(files_scanned=1), key)
     line = fw.scope_line(fw.FRAMEWORKS[key])
     assert f"  {line}" in out
     assert _figure_text(key) in line and "not judged" in line

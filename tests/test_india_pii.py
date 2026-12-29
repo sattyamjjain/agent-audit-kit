@@ -8,7 +8,10 @@ import uuid
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
+from agent_audit_kit.cli import cli
+from agent_audit_kit.commands._config_keys import SCAN_FORMATS
 from agent_audit_kit.scanners import india_pii
 
 FIX = Path(__file__).parent / "fixtures" / "cves" / "india_pii"
@@ -43,8 +46,29 @@ def test_aadhaar_masked_in_evidence(tmp_path: Path) -> None:
     (tmp_path / "d.txt").write_text("aadhaar: 234567897432")
     findings, _ = india_pii.scan(tmp_path)
     aadhaar = next(f for f in findings if f.rule_id == "AAK-INDIA-PII-001")
-    assert "****" in aadhaar.evidence
-    assert "234567897432" not in aadhaar.evidence
+    assert aadhaar.evidence == "Aadhaar number (Verhoeff-valid): XXXXXXXX7432"
+
+
+@pytest.mark.parametrize("fmt", SCAN_FORMATS)
+def test_no_report_shows_the_first_digits_of_an_aadhaar_number(tmp_path: Path, fmt: str) -> None:
+    """The first four with the last four and the checksum left 1,000 numbers to try."""
+    groups = ["8765", "9431", "2468"]  # apart, so a scan of this file does not report the number
+    (tmp_path / "d.txt").write_text(f"aadhaar: {' '.join(groups)}\naadhaar {''.join(groups)}\n", encoding="utf-8")
+    out = tmp_path / "report"
+    run = CliRunner().invoke(cli, ["scan", str(tmp_path), "--format", fmt, "-o", str(out), "--fail-on", "none"])
+    assert run.exit_code == 0, run.output
+    text = out.read_text(encoding="utf-8")
+    assert "AAK-INDIA-PII-001" in text
+    for shown in ("8765****", "87659431", "8765 9431", "9431 2468", "94312468"):
+        assert shown not in text
+
+
+@pytest.mark.parametrize(("handle", "shown"), [("ab", "a***"), ("abc", "a***"), ("abcd", "ab***"),
+                                                ("ramesh.k", "ram***")])
+def test_a_short_upi_handle_is_not_shown_whole(tmp_path: Path, handle: str, shown: str) -> None:
+    (tmp_path / "d.txt").write_text(f"pay {handle}@upi\n", encoding="utf-8")
+    findings, _ = india_pii.scan(tmp_path)
+    assert [f.evidence for f in findings] == [f"UPI ID detected: {shown}@upi"]
 
 
 def test_pan_masked_in_evidence(tmp_path: Path) -> None:
@@ -198,7 +222,7 @@ def test_an_aadhaar_number_still_fires(tmp_path: Path, text: str) -> None:
     (tmp_path / "kyc.txt").write_text(text, encoding="utf-8")
     findings, _ = india_pii.scan(tmp_path)
     assert [f.evidence for f in findings if f.rule_id == "AAK-INDIA-PII-001"] == [
-        "Aadhaar number (Verhoeff-valid): 2345****0124"
+        "Aadhaar number (Verhoeff-valid): XXXXXXXX0124"
     ]
 
 

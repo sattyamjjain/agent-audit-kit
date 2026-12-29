@@ -62,6 +62,12 @@ body[data-md-color-scheme="default"] {
   text-decoration: underline;
 }
 
+/* The footer's sentence says who the project is not affiliated with. Material sets it at 45%
+   white, 4.5:1 with nothing to spare; its 70% shade is about 9:1 (WCAG 1.4.3). */
+.md-copyright {
+  color: var(--md-footer-fg-color--light);
+}
+
 /* The footer's privacy link sits in a sentence of the same colour, so it is underlined:
    without that nothing but its position says it is a link (WCAG 1.4.1). */
 .md-copyright a {

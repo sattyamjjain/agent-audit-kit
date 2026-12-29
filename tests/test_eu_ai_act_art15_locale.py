@@ -112,7 +112,7 @@ def test_no_config_no_finding(tmp_path: Path) -> None:
 # --------------------------------------------------------------------------
 
 def _make_result_with_finding() -> ScanResult:
-    result = ScanResult()
+    result = ScanResult(files_scanned=1)
     result.findings.append(Finding(
         rule_id=RULE_ID,
         title="Multilingual user-facing agent lacks per-locale eval coverage",
@@ -135,7 +135,7 @@ def _make_result_with_finding() -> ScanResult:
 def test_report_subsection_renders_when_no_finding() -> None:
     """Default Art. 15 subsection lines must be present even on a clean scan
     so the report shape stays stable for auditors."""
-    out = compliance.format_results(ScanResult(), "eu-ai-act")
+    out = compliance.format_results(ScanResult(files_scanned=1), "eu-ai-act")
     assert "Article 15 — Accuracy, Robustness & Cybersecurity (evidence)" in out
     assert "multilingual-locale-declared: n/a" in out
     assert "multilingual-eval-coverage: evidenced or not applicable" in out
@@ -231,7 +231,7 @@ def test_named_locales_are_judged_as_before_when_the_flag_is_set(tmp_path: Path)
 
 def test_the_report_reads_a_multilingual_finding(tmp_path: Path) -> None:
     """The line read "1 locale(s) (en)" for an agent that declared itself multilingual."""
-    result = ScanResult()
+    result = ScanResult(files_scanned=1)
     result.findings.extend(_locale_project(tmp_path, _MULTILINGUAL + "default_locale: en\n", ("welcome.en.yaml",)))
     out = compliance.format_results(result, "eu-ai-act")
     assert "multilingual-locale-declared: multilingual: true, 1 named locale(s) (en)" in out

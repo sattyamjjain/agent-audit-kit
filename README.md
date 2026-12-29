@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/docs/assets/demo.gif" alt="Terminal demo: aak --version, then aak scan . reports a CRITICAL AAK-MCP-008 finding, an MCP server whose headersHelper runs a shell command, then aak score . gives 25 out of 100, grade F" width="800"/>
+  <a href="https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/docs/assets/demo.gif"><img src="https://raw.githubusercontent.com/sattyamjjain/agent-audit-kit/main/docs/assets/demo.png" alt="Terminal demo, opens the animated version: aak --version, then aak scan . reports a CRITICAL AAK-MCP-008 finding, an MCP server whose headersHelper runs a shell command, then aak score . gives 25 out of 100, grade F" width="800"/></a>
 </p>
 
 Static security scanner for MCP-connected AI agent pipelines. It finds
@@ -266,7 +266,7 @@ A public leaderboard of scanned public MCP servers, with per-server grade cards
 and a 90-day [disclosure policy](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/disclosure-policy.md):
 [sattyamjjain.github.io/agent-audit-kit](https://sattyamjjain.github.io/agent-audit-kit/).
 
-<!-- index-cadence -->Last published snapshot: **2026-12-21** (20 snapshots in [`history.json`](https://sattyamjjain.github.io/agent-audit-kit/data/history.json)). The build fails if this date falls more than 10 days behind, so a stalled index reports itself.<!-- /index-cadence -->
+<!-- index-cadence -->Last published snapshot: **2026-12-28** (21 snapshots in [`history.json`](https://sattyamjjain.github.io/agent-audit-kit/data/history.json)). The build fails if this date falls more than 10 days behind, so a stalled index reports itself.<!-- /index-cadence -->
 
 ## CVE response
 
@@ -288,7 +288,7 @@ published malware, and `known_vulns` checks them against OSV's, NVD's and reposi
 `aak update` refreshes both feeds; scans stay offline. All seven, with what each reads:
 [install, launch and runtime checks](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/launch-and-runtime-scanners.md).
 
-<!-- test-count:total -->13,316<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
+<!-- test-count:total -->13,347<!-- /test-count --> test functions. 36 CLI commands. Releases are Sigstore-signed,
 [SLSA-attested](https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/verify.md), with a deterministic rule bundle.
 
 Mechanical fix recipes cover <!-- fix-recipe-coverage:count -->307<!-- /fix-recipe-coverage --> of <!-- rule-count:total -->869<!-- /rule-count --> rules

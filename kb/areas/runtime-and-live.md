@@ -23,8 +23,8 @@ Related pages: [scan and outputs](scan-and-outputs.md) (where these findings joi
   scanned repo's `.agent-audit-kit.yml` ([why](../decisions/2026-12-06-scanned-repo-cannot-choose-output-or-network.md)).
   A repo under scan must not make CI connect to hosts it chose, or write where it chose. `--probe-tls`,
   the `--live` options and `output` follow this.
-- `verify-secrets` and `llm-scan` predate that ruling and are still config keys in
-  `commands/_config_keys.py`. Whether they become command-line only is an open owner call.
+- `verify-secrets` and `llm-scan` follow it too, with one more way in: the `defaults` of an org policy
+  the operator names ([why](../decisions/2026-12-28-scanned-repo-cannot-turn-on-verify-secrets-or-llm-scan.md)).
 - The 6 Dec completeness research put runtime gateways, hosted dashboards and red teaming in an
   out-of-scope register: a static read cannot judge them, and they break the offline, no-SaaS stance.
   `--live` is the one bounded exception, because 6 of 11 head-on open-source scanners enumerate live

@@ -59,6 +59,9 @@ Severity says what the setting does to a user today, not what the file intends.
 - A rule that alone fails most real files at low precision drops a level. AAK-HOOK-004 went to LOW
   after failing 121 of 159 real settings files
   ([why](../decisions/2026-10-15-hook-004-lowered-to-low.md)).
+- A missing safeguard that grants nothing by itself does not fail a default gate. AAK-TRUST-004 (allow
+  entries with no deny list) is MEDIUM, as AAK-TRUST-006 is on the same file
+  ([why](../decisions/2026-12-28-trust-004-no-deny-list-is-medium.md)).
 - A command a skill tells the agent to run is HIGH; one the client runs by itself is CRITICAL.
   AAK-SKILL-001 is HIGH, and CRITICAL for a command in Claude Code's dynamic context injection,
   which runs when the skill is invoked with no prompt

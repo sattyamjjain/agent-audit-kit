@@ -141,8 +141,9 @@ baseline](../how-to/suppress-and-baseline.md). In the report, a finding's
 | `owner`, `expires`, `ticket` | string | The waiver's owner, end date (`YYYY-MM-DD`) and ticket; empty for the other kinds |
 
 Each entry of `notices` is `{kind, level, message, path, line}`. `kind` is one
-of `inline-invalid`, `inline-content-rule`, `waiver-expired` (each `level`
-`warning`), `waiver-expiring`, `waiver-long`, `waiver-unused`,
+of `inline-invalid`, `inline-content-rule`, `waiver-expired`, `config-loosened`
+(with `--diff`: the change edits the scan's own config and loosens it, or edits
+the baseline) (each `level` `warning`), `waiver-expiring`, `waiver-long`, `waiver-unused`,
 `baseline-stale`, `baseline-no-reason` (findings the baseline accepted from
 entries with no `reason`) and `custom-rule-cap` (a custom rule stopped at a cap; `note`);
 `path` is empty and `line` null when the notice is not about one place. A notice

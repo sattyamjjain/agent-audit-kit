@@ -100,8 +100,12 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
             "service that issued it. AWS, GCP and OpenAI admin keys are reported without a request"
         ),
         auth_used="The keys found in the scanned files, read again from the file; none of yours",
-        repo_settable=True,
-        notes="`verify-secrets: true` in `.agent-audit-kit.yml` turns it on",
+        repo_settable=False,
+        notes=(
+            "Command line only, or an org policy's `defaults` when `--org-policy` or `AAK_ORG_POLICY` names the "
+            "policy: the repository holds the keys, so its config cannot have them sent. Use it only on keys "
+            "you are authorised to test"
+        ),
         modules=("agent_audit_kit/verification.py",),
     ),
     NetworkSurface(
@@ -137,10 +141,10 @@ NETWORK_SURFACES: tuple[NetworkSurface, ...] = (
             "its SKILL.md text. At most 100,000 characters per tool, with a fixed system prompt"
         ),
         auth_used="`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`, for the provider `--llm` names",
-        repo_settable=True,
+        repo_settable=False,
         notes=(
-            "`llm-scan: true` in `.agent-audit-kit.yml` turns it on. `--llm` has no config key, so a "
-            "repository's config reaches only the local default"
+            "Command line only, or an org policy's `defaults` when `--org-policy` or `AAK_ORG_POLICY` names the "
+            "policy; `--llm` has no key anywhere"
         ),
         modules=("agent_audit_kit/llm_scan.py",),
     ),
@@ -699,7 +703,7 @@ COMMAND_NETWORK: dict[str, str] = {
     "discover": "No (it reads local files only, the machine-wide inventory included)",
     "evidence create": (
         "Only with `--sign` (Sigstore and an OIDC sign-in) or `AAK_FETCH_SERVER_CARD_URL` set, which its scan "
-        "reads as `aak scan` does; the config's `verify-secrets` and `llm-scan` are not run"
+        "reads as `aak scan` does; an org policy's `verify-secrets` and `llm-scan` are not run"
     ),
     "evidence verify": "Only with `--signature`, unless `--offline`",
     "export-rules": "No",

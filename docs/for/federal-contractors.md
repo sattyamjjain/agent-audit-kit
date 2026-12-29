@@ -26,7 +26,8 @@ those. So each framework maps only the controls a rule actually reads:
 
 Every report prints the same figures above its controls, and again under them.
 A control the report does not list is not judged. A PASS means only that no
-rule mapped to that control found anything in the files scanned. Each row is
+rule mapped to that control found anything in the files scanned, and a control
+whose rules had no file to read is NOT ASSESSED and not counted as met. Each row is
 evidence about configured design, never a finding that a control is met or
 operating. A mapping is not an assessment, and neither NIST, FedRAMP nor DoD
 reviewed these.

@@ -63,7 +63,7 @@ def test_the_s97_rows_map_the_auditor_index_rule_lists() -> None:
 
 
 def test_clauses_no_file_can_evidence_are_printed_apart_and_never_pass() -> None:
-    result = ScanResult()
+    result = ScanResult(files_scanned=1)
     console = format_results(result, KEY)
     block = console.split("  Not evidenced by a scan of files", 1)[1].split("Controls met:", 1)[0]
     for clause, where in FRAMEWORK.not_evidenced:

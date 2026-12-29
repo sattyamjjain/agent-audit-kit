@@ -162,6 +162,13 @@ def load(
             )
     known = _known_rule_ids()
     if run.policy is not None:
+        from agent_audit_kit.commands._config_keys import policy_keys
+
+        for key in policy_keys():
+            if key in run.policy.defaults and not run.policy.from_operator:
+                run.say(f"Note: {run.policy.label}: {key} in its defaults is ignored, because the repository's own "
+                        f"extends names the policy; pass --{key}, or name the policy with --org-policy or "
+                        "AAK_ORG_POLICY")
         for where in run.policy.unknown_rules:
             run.say(f"Warning: {where} names no rule this release knows, so it applies to nothing")
         run.locked = merge.locked_rule_ids(run.policy, known)

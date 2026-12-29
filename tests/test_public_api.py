@@ -91,6 +91,8 @@ SCAN_RESULT_FIELDS = (
     "advisory_hidden",
     "policy",
     "config_scopes",
+    "rules_run",
+    "modules_read",
 )
 SEVERITY_MEMBERS = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low", "INFO": "info"}
 CATEGORY_MEMBERS = {

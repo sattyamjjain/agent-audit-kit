@@ -324,3 +324,17 @@ def test_the_home_directory_scanned_as_a_project_is_read_once(tmp_path: Path) ->
         ("AAK-TRUST-001", ".claude/settings.json"), ("AAK-TRUST-002", ".claude/settings.json"),
     ]
     assert _by_rule(findings, "AAK-TRUST-002")[0].evidence.endswith(_USER_SCOPE)
+
+
+def test_two_harmless_allows_with_no_deny_list_pass_the_ci_gate(tmp_path: Path) -> None:
+    """AAK-TRUST-004 was HIGH, so this file alone failed `--ci`, the Action and pre-commit."""
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text('{"permissions": {"allow": ["Bash(npm run test)", "Bash(git diff)"]}}\n', encoding="utf-8")
+    from click.testing import CliRunner
+
+    from agent_audit_kit.cli import cli
+
+    result = CliRunner().invoke(cli, ["scan", str(tmp_path), "--fail-on", "high"])
+    assert result.exit_code == 0, result.output
+    assert "AAK-TRUST-004" in result.output

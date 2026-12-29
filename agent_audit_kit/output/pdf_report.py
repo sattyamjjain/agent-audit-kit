@@ -21,6 +21,7 @@ from typing import IO, Callable, Iterable
 from agent_audit_kit._output_file import write_output
 from agent_audit_kit import __version__
 from agent_audit_kit.models import Finding, ScanResult, Severity
+from agent_audit_kit.output.assessment import judged_rules, not_assessed
 from agent_audit_kit.output.frameworks import FRAMEWORKS, group_findings, scope_line
 
 
@@ -50,6 +51,25 @@ _MULTI_CONTROL_NOTE = "A finding that evidences more than one control is listed 
 
 #: The heading over a framework's `not_evidenced` clauses in the text and the PDF.
 _NOT_EVIDENCED_HEADING = "Not evidenced by a scan of files (judge these from the records named)"
+
+
+#: The heading over the controls the scan could not judge, and the line under it.
+_NOT_ASSESSED_HEADING = "Controls not assessed"
+_NOT_ASSESSED_NOTE = (
+    "No rule mapped to these controls had a file to read in this scan, so the absence of a finding "
+    "under one says nothing about it."
+)
+
+
+def _not_assessed(result: ScanResult, framework: str) -> tuple[str, ...]:
+    return not_assessed(result, framework, judged_rules(result))
+
+
+def _not_assessed_text(result: ScanResult, framework: str) -> list[str]:
+    controls = _not_assessed(result, framework)
+    if not controls:
+        return []
+    return [_NOT_ASSESSED_HEADING, "-" * 60, _NOT_ASSESSED_NOTE, *(f"- {control}" for control in controls), ""]
 
 
 def _severity_summary(findings: Iterable) -> str:
@@ -88,6 +108,7 @@ def _text_report(result: ScanResult, framework: str) -> str:
             if f.remediation:
                 lines.append(f"    fix: {f.remediation}")
         lines.append("")
+    lines.extend(_not_assessed_text(result, framework))
     lines.extend(_not_evidenced_text(framework))
     return "\n".join(lines)
 
@@ -250,6 +271,15 @@ def _build_pdf(result: ScanResult, framework: str, target: str | IO[bytes]) -> b
             )
         )
         story.append(tbl)
+        story.append(Spacer(1, 0.15 * inch))
+
+    unread = _not_assessed(result, framework)
+    if unread:
+        from xml.sax.saxutils import escape as _esc
+
+        story.append(Paragraph(f"<b>{_NOT_ASSESSED_HEADING}</b>", styles["Heading3"]))
+        story.append(Paragraph(_NOT_ASSESSED_NOTE, body_style))
+        story.extend(Paragraph(_esc(control), body_style) for control in unread)
         story.append(Spacer(1, 0.15 * inch))
 
     clauses = _not_evidenced(framework)

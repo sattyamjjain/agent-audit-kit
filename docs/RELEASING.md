@@ -92,8 +92,10 @@ next planned cut. The policy users read is in
   release](verify.md)). Rule bundle + SBOM (Sigstore) waits for the same three
   gates and the build, and signs the rule bundle, the package SBOMs and the
   binaries' checksums file. Publish
-  to PyPI waits for the same three gates and the build, and publishes the wheel
-  and sdist the build attested. Three more publish what the release describes,
+  to PyPI waits for the same three gates, the build, and Sattyam's approval of the
+  `pypi` environment (Review deployments on the run's page), and publishes the wheel
+  and sdist the build attested. The run pauses there until he approves; nobody approves
+  it for him. Three more publish what the release describes,
   once PyPI has it: Publish the VS Code extension waits for the same three gates
   and PyPI; Publish to the MCP Registry waits for PyPI and the build; Mirror the
   agent plugin waits for PyPI. Create GitHub Release waits for PyPI, the build

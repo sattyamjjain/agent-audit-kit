@@ -11,7 +11,7 @@ bundle sorted by the five records an auditor asks for, and
 `agent_audit_kit/evidence.py` adds the manifest and packs the zip;
 `docs/evidence.md` lists the contents.
 
-It is offline: the config's `verify-secrets` and `llm-scan` are not run. `--sign`
+It is offline: `verify-secrets` and `llm-scan` in an org policy's defaults are not run. `--sign`
 is the one network use (Sigstore, as `aak update --export --sign` signs), and
 `verify --signature` refreshes Sigstore's trust root unless `--offline`.
 """
@@ -45,7 +45,7 @@ from agent_audit_kit.commands._config_keys import config_warnings
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import ScanResult, Severity
 from agent_audit_kit.output.frameworks import FRAMEWORK_KEYS
-from agent_audit_kit.policy.merge import layered_config
+from agent_audit_kit.policy.merge import layered_config, operator_settings
 from agent_audit_kit.rules import lookup
 from agent_audit_kit.sarif.fingerprints import LineCache
 
@@ -247,10 +247,9 @@ def _setup(project: Path, config_path: str | None) -> _Setup:
     except (ValueError, OSError, yaml.YAMLError) as exc:
         click.echo(f"Error: {exc}. Nothing was written.", err=True)
         sys.exit(EXIT_ERROR)
-    skipped = [key for key, param in (("verify-secrets", "verify_secrets"), ("llm-scan", "llm_scan"))
-               if merged.get(param)]
+    skipped = sorted(key for key, value in operator_settings(policy_run.policy).items() if value is True)
     if skipped:
-        click.echo(f"Note: {' and '.join(skipped)} in the config are not run; the evidence scan is offline.",
+        click.echo(f"Note: {' and '.join(skipped)} in the org policy are not run; the evidence scan is offline.",
                    err=True)
     default_file = project / ".agent-audit-kit.yml"
     config_file = Path(config_path) if config_path else (default_file if default_file.is_file() else None)

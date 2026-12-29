@@ -76,7 +76,7 @@ def _settings(
         layered, output_format="console", min_severity="low", fail_on=None, output_file=None,
         include_user_config=False, ignore_paths=None, rules=None, exclude_rules=None, verbose=False,
         show_score=False, owasp_report=False, compliance=None, verify_secrets=False, diff_base=None,
-        llm_scan=False, given=frozenset(), sources=merged_from,
+        llm_scan=False, given=frozenset(), sources=merged_from, operator=merge.operator_settings(policy),
     )
     sources = merge.setting_sources(config, merged_from)
     clamps: list[merge.Clamp] = []
@@ -95,7 +95,7 @@ def _settings(
         clamps += merge.clamp_waivers(waivers, policy, locked, utc_today())[1]
     rows = [
         {"key": key.name, "value": merged[key.param], "source": sources.get(key.param, "default")}
-        for key in CONFIG_KEYS if key.param in merged and key.repo_settable
+        for key in CONFIG_KEYS if key.param in merged and (key.repo_settable or key.policy_settable)
     ]
     return {
         "schemaVersion": SHOW_SCHEMA_VERSION,

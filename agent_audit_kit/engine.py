@@ -569,6 +569,8 @@ def _scan(
     if exclude_rules:
         active_rules -= set(exclude_rules)
     result.rules_evaluated = len(active_rules)
+    result.rules_run = frozenset(active_rules)
+    read_by: dict[str, set[str]] = {}
 
     all_scanned_files: set[str] = set()
     all_findings: list[Finding] = []
@@ -636,6 +638,7 @@ def _scan(
             all_findings.extend(findings)
             all_findings.extend(_refused_file_findings(reg.name, refused, project_root))
             all_scanned_files.update(files)
+            read_by.setdefault(reg.scan_fn.__module__, set()).update(files)
             if files_read is not None:
                 files_read.setdefault(_module_of(reg), set()).update(
                     _posix(f) if _BACKSLASH_PATHS and isinstance(f, str) else f for f in files
@@ -706,6 +709,10 @@ def _scan(
             normalised == prefix or normalised.startswith(prefix + "/")
             for prefix in ignore_path_prefixes
         )
+
+    # Each path is judged once, however many modules read it.
+    ignored = {f for f in set().union(*read_by.values()) if _is_ignored(_posix(f) if _BACKSLASH_PATHS else f)}
+    result.modules_read = frozenset(module for module, files in read_by.items() if not files <= ignored)
 
     kept: list[Finding] = []
     for finding in all_findings:

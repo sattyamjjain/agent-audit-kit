@@ -268,7 +268,9 @@ def load_policy(source: PolicySource, *, allow_fetch: bool = False) -> OrgPolicy
         if isinstance(exc, RefusedYAML):
             raise PolicyRefused(source.shown, str(exc)) from None
         raise PolicyError(f"{source.origin}: {source.shown} is not valid YAML ({_first_line(exc)})") from None
-    return parse_policy(document, source=source.shown, sha256=digest)
+    policy = parse_policy(document, source=source.shown, sha256=digest)
+    policy.from_operator = source.origin != EXTENDS
+    return policy
 
 
 def _first_line(exc: Exception) -> str:

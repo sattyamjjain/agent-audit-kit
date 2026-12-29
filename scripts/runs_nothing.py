@@ -67,8 +67,8 @@ COVERED: tuple[Covered, ...] = (
     Covered(
         name="scan --diff",
         args=("scan", "{root}", "--diff", "HEAD", "--format", "json", "--fail-on", "none"),
-        git=("diff", "ls-files"),
-        notes="Lists the changed and untracked files with git",
+        git=("cat-file", "diff", "ls-files"),
+        notes="Lists the changed and untracked files with git, and reads the older version of a changed config",
     ),
     Covered(
         name="discover",
@@ -256,10 +256,10 @@ PROCESS_USES: tuple[ProcessUse, ...] = (
         command="scan",
         trigger="`--diff REF`, or `diff` in `.agent-audit-kit.yml`",
         flag="--diff",
-        starts="git `diff` and `ls-files`, through the hardened command line",
+        starts="git `diff`, `ls-files` and `cat-file`, through the hardened command line",
         repo_settable=True,
         modules=("agent_audit_kit/diff.py", "agent_audit_kit/_safe_git.py"),
-        callers=("agent_audit_kit/commands/scan.py",),
+        callers=("agent_audit_kit/commands/_config_change.py", "agent_audit_kit/commands/scan.py"),
     ),
     ProcessUse(
         command="evidence create",

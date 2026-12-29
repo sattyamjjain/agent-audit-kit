@@ -331,6 +331,15 @@ def test_the_overrides_outrank_materials_own_palette_rules() -> None:
     assert checked >= 3
 
 
+def test_the_footer_sentence_has_contrast_to_spare() -> None:
+    """Material sets the copyright text at 45% white, 4.5:1 with no margin; the 70% shade is used."""
+    footer = over("rgba(0,0,0,0.32)", over("rgba(0,0,0,0.87)", "#ffffff"))
+    styles = dict(rules(CSS.read_text(encoding="utf-8")))
+    assert styles[".md-copyright"]["color"] == "var(--md-footer-fg-color--light)"
+    assert contrast(over("rgba(255,255,255,0.7)", footer), footer) > 8
+    assert styles[".md-copyright a"]["text-decoration"] == "underline", "the link has the text's colour"
+
+
 def test_the_stylesheet_is_wired_into_the_site() -> None:
     config = mkdocs_config()
     assert "stylesheets/extra.css" in config.get("extra_css", [])

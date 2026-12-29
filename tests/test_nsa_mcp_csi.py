@@ -126,7 +126,7 @@ def test_no_invented_asi_tokens() -> None:
 
 
 def _empty_result() -> ScanResult:
-    return ScanResult(findings=[], files_scanned=0, rules_evaluated=0)
+    return ScanResult(findings=[], files_scanned=1, rules_evaluated=0)
 
 
 def _result_with_finding(rule_id: str, severity: Severity = Severity.CRITICAL) -> ScanResult:

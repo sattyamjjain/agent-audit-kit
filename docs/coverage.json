@@ -41908,7 +41908,7 @@
         "owasp_llm_references": "derived"
       },
       "rule_id": "AAK-TRUST-004",
-      "severity": "high",
+      "severity": "medium",
       "title": "No deny rules defined"
     },
     {
@@ -42668,10 +42668,10 @@
     },
     "by_severity": {
       "critical": 153,
-      "high": 381,
+      "high": 380,
       "info": 15,
       "low": 47,
-      "medium": 273
+      "medium": 274
     },
     "reference_provenance": {
       "cosai_mcp": {

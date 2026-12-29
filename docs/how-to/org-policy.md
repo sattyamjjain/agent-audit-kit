@@ -108,6 +108,27 @@ each came from (`default`, `org-default`, `repo`, `cli`, `floor`), the clamps an
 the locked rules, without scanning. Every report names the policy too: the JSON
 report's `policy`, the SARIF run's `policy` property and a console footer line.
 
+## When a change loosens the config
+
+A pull request can edit `.agent-audit-kit.yml` beside the code it changes. With
+`--diff REF`, `aak scan` compares each config it used with the version the diff
+starts from, and prints a warning that names what got looser: rules turned off,
+paths ignored, a lower `fail-on`, a higher `severity`, waivers, another baseline or
+an edit to the one in use. The warning is on stderr or in the console footer, in the
+JSON and SARIF reports, and in the job summary and pull-request comment. It gates
+nothing; the floor above is what holds a setting. A scan without `--diff` has no
+older version to compare with and says nothing, and that includes the GitHub Action,
+which has no `diff` input. A setting given on the command line is not compared. Pass
+`--diff` on the command line: a `diff` key in the config is the pull request's to
+change too.
+
+## Network switches in `defaults`
+
+`verify-secrets: true` and `llm-scan: true` in a policy's `defaults` turn those on
+when `--org-policy` or `AAK_ORG_POLICY` names the policy. They are ignored, with a
+note, when the repository's own `extends` names it, and in a repository's config:
+both send something out of the machine, which the scanned repository must not choose.
+
 ## Severity overrides
 
 `severity-overrides` maps a rule id, or a prefix ending in `*`, to the severity

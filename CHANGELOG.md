@@ -11,19 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A `NOTICE` file, in the package, the container image and the standalone binaries, credits the sources of the bundled vulnerability data, links their licences and says what was changed. The GitHub Advisory Database, PyPI Advisory Database and Go vulnerability database records are under CC BY 4.0, which asks for this.
 - A privacy page for the documentation site says what the site loads and who sees a request.
+- `aak scan --diff REF` warns when the change edits the scan's own config and loosens it: rules turned off, paths ignored, a lower `fail-on`, a higher `severity`, waivers, another baseline or an edit to the one in use. The warning names what changed, in the console or on stderr, in JSON and SARIF as the notice `config-loosened`, and in the job summary and pull-request comment. It gates nothing.
 
 ### Changed
 
+- The README shows a still of the terminal demo, which opens the animation. The animation used to play by itself with no way to pause it.
 - The documentation site no longer loads fonts from Google. It uses the reader's own system fonts.
 - The README and the footer of the documentation site say that AgentAuditKit is an independent project, not affiliated with Anthropic, OWASP, npm, GitHub or the MCP project.
 - `docs/cve-latency.md` shows the median over every measured CVE (4.0 days) beside the response median (1.0 days). It says that the response median covers only CVEs handled within 30 days and that both count to the merge to `main`, not to a release.
 - `aak coverage` calls its two lists what they are, AAK's own: "April 2026 MCP disclosures" for `--source ox` and "AI attack types" for `--source prisma-airs`. The text header and the badge label change; the options, ids and JSON keys do not.
+- `verify-secrets` and `llm-scan` in a `.agent-audit-kit.yml` are ignored with a warning. The first sends each key found to the service that issued it and the second sends tool text to a model, so a scanned repository no longer turns either on. Pass `--verify-secrets` or `--llm-scan`, or set them in the `defaults` of an org policy named by `--org-policy` or `AAK_ORG_POLICY`.
+- AAK-TRUST-004 (allow entries with no deny list) is MEDIUM. It was HIGH, so a settings file that allowed two harmless commands failed `--ci`, the GitHub Action and pre-commit.
 
 ### Fixed
 
 - Four bundled data files named a source or licence that did not hold up. The OX list and the function-hijacking phrases are AAK's own work, the indirect-injection patterns were written after news reports and not copied from a catalogue, and no Palo Alto Networks source was found for the Prisma AIRS list. Each file now says so, and so do the descriptions of AAK-MCP-FHI-001 and AAK-IPI-WILD-CORPUS-001. No detection changed.
 - The comparison page said Microsoft's Agent Governance Toolkit is not a scanner. Its `mcp-scan` command lists and scans a live server's tools, and the page says so now.
 - `funding.json` listed its GitHub Sponsors plans as active and said PayPal was accepted. The sponsor page is not open, so the plans are inactive, and GitHub Sponsors does not take PayPal.
+- Compliance reports no longer call a control met when nothing was read for it. Such a control says NOT ASSESSED and counts as not met, so an empty folder meets 0% of a framework's controls, where it met 100%. The PDF and text reports list these controls, and the evidence bundle's `auditor-index.md` and manifest say which records were not assessed.
+- AAK-INDIA-PII-001 shows only the last four digits of an Aadhaar number in its evidence. It showed the first four too. AAK-INDIA-PII-003 no longer shows the whole of a UPI handle of three characters or fewer.
 
 ## [0.7.17] - 2026-12-28
 

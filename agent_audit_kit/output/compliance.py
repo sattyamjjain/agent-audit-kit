@@ -1,4 +1,7 @@
-"""`aak scan --compliance`: a framework's controls, each PASS or FAIL.
+"""`aak scan --compliance`: a framework's controls, each PASS, FAIL or NOT ASSESSED.
+
+A control is NOT ASSESSED when no rule mapped to it had a file to read
+(`output/assessment.py`), and "Controls met" never counts it.
 
 The frameworks, their controls and what maps to each live in
 `output/frameworks.py`, which `aak report --framework` reads too, so both
@@ -12,6 +15,7 @@ from typing import Any
 
 from agent_audit_kit.models import ScanResult
 from agent_audit_kit.output import frameworks as _table
+from agent_audit_kit.output.assessment import judged_rules, not_assessed
 from agent_audit_kit.output.frameworks import UNMAPPED, ControlSpec, group_findings, rules_for_control, scope_line
 
 #: The table in its pre-0.13.0 shape (``name``, ``controls``, ``source``), kept
@@ -43,12 +47,13 @@ _DECLARED_RE = re.compile(r"locales=\[([^\]]*)\]")
 _COVERED_RE = re.compile(r"fixtures cover locales=\[([^\]]*)\]")
 
 
-def _art15_locale_subsection(result: ScanResult) -> list[str]:
+def _art15_locale_subsection(result: ScanResult, assessed: bool = True) -> list[str]:
     """Emit Article-15 evidence sub-items beneath the Art. 15 control row.
 
     Two stable line items are emitted on every eu-ai-act report (so the
     evidence shape stays deterministic for auditors), with the values
     derived from `AAK-EU-AI-ACT-ART15-LOCALE-001` findings when present.
+    Both say "not assessed" when the scan read nothing for the control.
     """
     findings = [f for f in result.findings if f.rule_id == _ART15_LOCALE_RULE]
     lines: list[str] = []
@@ -86,6 +91,9 @@ def _art15_locale_subsection(result: ScanResult) -> list[str]:
             f"covered=[{covered_str}], "
             f"{len(findings)} finding(s) ({_ART15_LOCALE_RULE})"
         )
+    elif not assessed:
+        lines.append("      multilingual-locale-declared: not assessed")
+        lines.append("      multilingual-eval-coverage: not assessed")
     else:
         lines.append(
             "      multilingual-locale-declared: n/a "
@@ -181,12 +189,16 @@ def format_results(result: ScanResult, framework_key: str) -> str:
         lines.extend([f"  {scope}", ""])
 
     grouped = group_findings(result.findings, framework_key)
+    judged = judged_rules(result)
+    unread = not_assessed(result, framework_key, judged)
     controls_met = 0
     controls_total = len(framework.controls)
     for control, spec in framework.controls.items():
         mapped_rules = rules_for_control(spec)
         findings = grouped[control]
-        if not findings:
+        if control in unread:
+            status = "\u26aa NOT ASSESSED (no rule mapped to it had a file to read)"
+        elif not findings:
             status = "\u2705 PASS"
             controls_met += 1
         else:
@@ -196,8 +208,10 @@ def format_results(result: ScanResult, framework_key: str) -> str:
         lines.append(f"  {control}")
         lines.append(f"    Status: {status}")
         lines.append(f"    Mapped rules: {len(mapped_rules)} ({_preview(mapped_rules)})")
+        if judged is not None:
+            lines.append(f"    Rules with a file to read: {sum(1 for rule in mapped_rules if rule in judged)}")
         if framework_key == "eu-ai-act" and control.startswith("Art. 15"):
-            lines.extend(_art15_locale_subsection(result))
+            lines.extend(_art15_locale_subsection(result, control not in unread))
         lines.append("")
 
     # Not a control of the framework, so not counted in "Controls met": the
@@ -219,6 +233,8 @@ def format_results(result: ScanResult, framework_key: str) -> str:
         # "8/8 (100%)" alone would read as the whole framework.
         mapped, total = counts
         met += f" of the {mapped} mapped; the other {total - mapped} of {total} are not judged"
+    if unread:
+        met += f"; {len(unread)} not assessed, which count as not met"
     lines.append(met)
 
     if result.score is not None:

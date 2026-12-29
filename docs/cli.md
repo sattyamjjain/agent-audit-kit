@@ -61,7 +61,7 @@ and which credential is read.
 | [`aak score`](#aak-score) | Score a project (legacy AAK letter grade) OR annotate a SARIF file with AIVSS v0.8 scores via --aivss. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
 | [`aak sbom`](#aak-sbom) | Emit a CycloneDX 1.7 SBOM or AI-BOM (`--format aibom`), an SPDX 2.3 SBOM, or a CycloneDX 1.7 CBOM (`--format cbom`). | No |
 | [`aak vex`](#aak-vex) | Emit an OpenVEX v0.2.0 exploitability document for the scanned project. | Only with `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does |
-| [`aak evidence create`](#aak-evidence-create) | Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip. | Only with `--sign` (Sigstore and an OIDC sign-in) or `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; the config's `verify-secrets` and `llm-scan` are not run |
+| [`aak evidence create`](#aak-evidence-create) | Scan PATH and write its reports, SBOMs, rule bundle and pins into one deterministic zip. | Only with `--sign` (Sigstore and an OIDC sign-in) or `AAK_FETCH_SERVER_CARD_URL` set, which its scan reads as `aak scan` does; an org policy's `verify-secrets` and `llm-scan` are not run |
 | [`aak evidence verify`](#aak-evidence-verify) | Check every file of an evidence bundle against its manifest, and its signature with --signature. | Only with `--signature`, unless `--offline` |
 | [`aak coverage`](#aak-coverage) | Report how many entries of two hand-made lists AAK's rules cover. | No |
 | [`aak export-rules`](#aak-export-rules) | Write a deterministic JSON bundle of every rule (for Sigstore signing). | No |
@@ -158,7 +158,7 @@ and which credential is read.
 | `--include-advisory` | | Also list the findings of [advisory-tier rules](#advisory-findings), posture checks that fire on nearly every config (AAK-MCP-ATTEST-001). Without it the scan counts them and leaves them out of the report, the score and `--fail-on`; their severity is unchanged, and naming such a rule in `--rules` lists it too. Config key `include-advisory` |
 | `--verify-secrets` | | Ask Anthropic, OpenAI, GitHub and GitLab whether leaked keys are live (opt-in, network; AWS and GCP keys are reported but not checked) |
 | `--probe-tls` | | Send one TLS 1.3 ClientHello to each https remote MCP or A2A URL in the project and report an endpoint that chose a classical group over X25519MLKEM768 (opt-in, network; at most 10 endpoints, 5 s each; no config-file key) |
-| `--diff BASE_REF` | | Only report findings in files changed since BASE_REF |
+| `--diff BASE_REF` | | Only report findings in files changed since BASE_REF, and warn when the change [loosens the scan's own config](how-to/org-policy.md#when-a-change-loosens-the-config) |
 | `--llm-scan` | | Ask a model whether each tool's metadata tries to manipulate the agent (opt-in; sends that text to the provider). See [LLM scan](llm-scan.md) |
 | `--llm MODEL` | `ollama/gemma2:2b` | Model for `--llm-scan`: `claude-*` (`ANTHROPIC_API_KEY`), `gpt-*` (`OPENAI_API_KEY`), `gemini-*` (`GEMINI_API_KEY`) or `ollama/<model>` (local) |
 | `--live` | | Start each configured stdio MCP server after you approve it, connect to each https one, list their tools, prompts and resources, and run the tool-poisoning rules on what they return (opt-in, starts processes and makes network connections; never calls a tool; no config-file key). See [Live enumeration](live.md) |

@@ -44,7 +44,7 @@ from agent_audit_kit.malicious_feed import DEFAULT_MAX_FEED_AGE_DAYS, stale_feed
 from agent_audit_kit.models import Finding, ScanResult, Severity
 from agent_audit_kit.output.frameworks import COMPLIANCE_CHOICES
 from agent_audit_kit.output.notices import advisory_hidden_line, no_agent_surface_notice, policy_line
-from agent_audit_kit.policy.merge import layered_config
+from agent_audit_kit.policy.merge import layered_config, operator_settings
 from agent_audit_kit.rules import lookup
 from agent_audit_kit.sarif.fingerprints import LineCache
 
@@ -833,6 +833,7 @@ def _run_scan(
         include_advisory=include_advisory,
         given=given_params(click.get_current_context(silent=True)),
         sources=merged_from,
+        operator=operator_settings(policy_run.policy),
     )
     allow_scanner_failure = _policy_scan.clamp_settings(
         policy_run, config, merged, merged_from, allow_scanner_failure=allow_scanner_failure,
@@ -934,21 +935,29 @@ def _run_scan(
 
     # Diff-aware filtering
     if diff_base:
-        from agent_audit_kit.diff import filter_by_diff
+        from agent_audit_kit.commands import _config_change
+        from agent_audit_kit.diff import _changed_paths, filter_to_paths
 
-        filtered = filter_by_diff(result, project_root, diff_base)
-        # filter_by_diff hands back the same object when git could not list
-        # the changed files. That fallback reports everything, which is the
-        # safe direction, but silently it reads as "these are the findings in
-        # your change" when no diff was taken at all.
-        if filtered is result:
+        changed = _changed_paths(project_root, diff_base)
+        # None: git could not list the changed files. Reporting everything is
+        # the safe direction, but silently it reads as "these are the findings
+        # in your change" when no diff was taken at all.
+        if changed is None:
             click.echo(
                 f"Warning: --diff {diff_base}: git could not list the changed files "
                 "(not a git repository, or the ref does not resolve), so every "
                 "finding is reported.",
                 err=True,
             )
-        result = filtered
+        else:
+            result = filter_to_paths(result, changed)
+            accepted = merged["baseline"]
+            result.notices.extend(_config_change.notices(
+                project_root, diff_base, changed, config=config, config_path=config_path, tree=policy_run.tree,
+                from_cli={param for param, source in merged_from.items() if source == "cli"},
+                baseline=(project_root if merged["baseline_from_config"] else Path()) / accepted if accepted else None,
+                suppressions=not no_suppressions,
+            ))
 
     result.findings.extend(live_found)
     # A rule file the scan could not use: its rules did not run, so the run is INCOMPLETE.
@@ -970,9 +979,9 @@ def _run_scan(
     # what goes out). Placed and filtered like --verify-secrets and --llm-scan:
     # after --diff, and appended after the --rules, --exclude-rules and
     # ignore_paths filters, so only the formatters' severity floor applies. It
-    # has no config-file key, unlike --verify-secrets: .agent-audit-kit.yml can
-    # come with the repository being scanned, and the probe connects to hosts
-    # and ports that repository names.
+    # has no config-file key, as --verify-secrets and --llm-scan have none:
+    # .agent-audit-kit.yml can come with the repository being scanned, and the
+    # probe connects to hosts and ports that repository names.
     if probe_tls:
         from agent_audit_kit.pq_probe import probe_project
 

@@ -11,7 +11,7 @@ modules to register them — see ``agent_audit_kit.commands.__init__``.
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -137,6 +137,7 @@ def _apply_config_defaults(
     *,
     given: Collection[str] | None = None,
     sources: dict[str, str] | None = None,
+    operator: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Merge config file defaults with CLI flags. CLI flags take priority.
 
@@ -167,6 +168,9 @@ def _apply_config_defaults(
     by `scan` parameter: `cli`, `file` or `default` (an org policy's clamp lines
     name who asked, `policy.merge.setting_sources`).
 
+    `operator` is the command-line switches an org policy the operator named turns
+    on (`policy.merge.operator_settings`); `config` never sets one, whatever it holds.
+
     Raises:
         ValueError: The config's `max-feed-age` is not a whole number of days,
             0 or more, nor its `max-scan-time` one of seconds, its `format` names no report (`SCAN_FORMATS`), its
@@ -189,6 +193,12 @@ def _apply_config_defaults(
             continue
         value = cli[key.param]
         from_cli = not key.repo_settable or cli_set(key, value, given)
+        if key.policy_settable and not value:
+            by_policy = operator is not None and operator.get(key.name) is True
+            merged[key.param] = by_policy
+            if sources is not None:
+                sources[key.param] = "file" if by_policy else "default"
+            continue
         if sources is not None:
             sources[key.param] = "cli" if from_cli else "file" if config.get(key.name) is not None else "default"
         checked = _CHECKED.get(key.param)

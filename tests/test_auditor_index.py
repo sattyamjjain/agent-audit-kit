@@ -175,7 +175,7 @@ def test_a_suppressed_finding_is_counted_as_accepted_not_open() -> None:
     assert "1 open (AAK-TRUST-003: 1); 1 accepted by a waiver, comment or baseline" in page
     summary = auditor_index.summary(result, {"scan.json"})["artefacts"]["least-privilege"]
     assert summary == {"files": ["scan.json"], "rules": len(auditor_index.LEAST_PRIVILEGE_RULES),
-                       "openFindings": 1, "suppressed": 1}
+                       "assessed": True, "openFindings": 1, "suppressed": 1}
 
 
 def test_every_listed_rule_is_registered_and_none_is_hidden_by_the_advisory_tier() -> None:
