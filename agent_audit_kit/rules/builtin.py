@@ -25058,7 +25058,7 @@ _r(
     "1.32.0 and `@modelcontextprotocol/server` 2.0.0 up to 2.3.0. stdio-only servers are not affected. "
     "The HTTP transports also put no limit on the size of a POST body or on the number of messages "
     "in a JSON-RPC batch, so a large body could exhaust memory and one long batch could keep the "
-    "server from answering anyone else (GHSA-f897-62hf-6gxq, CVSS 3.1 7.5, no CVE id): "
+    "server from answering anyone else (CVE-2026-160880, CVSS 3.1 7.5, GHSA-f897-62hf-6gxq): "
     "`@modelcontextprotocol/sdk` 1.10.0 up to 1.30.1 and `@modelcontextprotocol/server` 2.0.0, inside "
     "the ranges above, and the `@modelcontextprotocol/node` 2.0.0 and `@modelcontextprotocol/hono` "
     "2.0.0 adapters, which this rule does not read.",
@@ -25072,11 +25072,11 @@ _r(
     "`@modelcontextprotocol/node` to 2.1.0 and `@modelcontextprotocol/hono` to 2.0.1 or later where you "
     "use them, since each reads the request body itself.",
     sarif_name="McpTypeScriptSdkValidationMemory",
-    cve_references=["CVE-2026-111768"],
-    # 2026-11-11 (#1141): GHSA-f897-62hf-6gxq has no CVE id. Its sdk and server
-    # ranges sit inside this rule's, and the releases this rule names as fixed
-    # (1.32.0, 2.3.0) fix it too, so it joins here rather than as a second pin
-    # on the same packages.
+    cve_references=["CVE-2026-111768", "CVE-2026-160880"],
+    # 2026-11-11 (#1141): GHSA-f897-62hf-6gxq's sdk and server ranges sit inside this
+    # rule's, and the releases this rule names as fixed (1.32.0, 2.3.0) fix it too, so it
+    # joins here rather than as a second pin on the same packages. It had no CVE id until
+    # CVE-2026-160880, published 2026-12-28 (#1720).
     incident_references=["GHSA-f897-62hf-6gxq"],
     owasp_mcp_references=["MCP04:2025"],
     owasp_agentic_references=["ASI04", "ASI08"],
@@ -25088,10 +25088,9 @@ _r(
         "reported. It reads the version, not the code: a fixed release without `maxToolInputElements` "
         "set, which the advisory says is still exposed, is not reported, and a stdio-only server on an "
         "affected version is reported without being exposed. `@modelcontextprotocol/node` 2.0.0 and "
-        "`@modelcontextprotocol/hono` 2.0.0, which GHSA-f897-62hf-6gxq also names, are not read: "
-        "AAK-KNOWN-VULN-001 reports them from OSV's record after `aak update`, and not before, so a "
-        "project on either adapter with a fixed `@modelcontextprotocol/server` gets no finding from the "
-        "bundled data. A file over 2 MB, or a lockfile "
+        "`@modelcontextprotocol/hono` 2.0.0, which GHSA-f897-62hf-6gxq also names, are not read here: "
+        "AAK-KNOWN-VULN-001 reports them from OSV's record, which the bundled advisory feed carries. "
+        "A file over 2 MB, or a lockfile "
         "over 32 MiB, is not read."
         " A declaration nested more than 64 levels deep in package.json, a TOML "
         "manifest or an MCP config (an MCP server more than 62) is still judged, and "
@@ -33803,13 +33802,15 @@ _r(
 
 _r(
     "AAK-MCP-LITELLM-CVE-2026-136535-001",
-    "LiteLLM from 1.74.3 below 1.104.0, no fix: a proxy admin's stdio MCP server runs any command its allowlisted runtimes take (ZDI 0-day)",
+    "LiteLLM from 1.74.3 below 1.104.0: a proxy admin's stdio MCP server runs any command its allowlisted runtimes take (ZDI 0-day)",
     "LiteLLM (`litellm` on PyPI; BerriAI/litellm), the LLM gateway proxy that also fronts "
     "MCP servers, starts a stdio MCP server by running the `command` and `args` a proxy "
     "admin saves for it. ZDI reports that the string reaches a system call unvalidated, so "
     "an admin runs code as the proxy's service account (CVE-2026-136535, CVSS 3.0 7.2, "
     "CWE-78, ZDI-26-1031). ZDI published it as a 0-day: LiteLLM said no patch is coming and "
-    "disputed that it is a vulnerability. The command allowlist (`npx`, `uvx`, `python`, "
+    "disputed that it is a vulnerability. On 28 December 2026 LiteLLM published its own advisory "
+    "for stdio servers being on by default (GHSA-c582-j33c-cgm3, CVSS 3.1 7.2), which names "
+    "1.104.0 as the patched release. The command allowlist (`npx`, `uvx`, `python`, "
     "`python3`, `node`, `docker`, `deno`) still takes any arguments, as its own comment says "
     "of `python -c`. The vendor's mitigation, as ZDI gives it: from 1.104.0 stdio servers "
     "stay off unless `LITELLM_ENABLE_MCP_STDIO=true` is set in the environment. Read in the "
@@ -33818,12 +33819,14 @@ _r(
     "1.104.0 adds it, and 1.112.1 keeps it.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
-    "No release is fixed. Upgrade `litellm` to 1.104.0 or later, pin it, and leave "
-    "`LITELLM_ENABLE_MCP_STDIO` unset, the vendor's mitigation. Where stdio MCP servers are "
+    "Upgrade `litellm` to 1.104.0 or later, pin it, and leave `LITELLM_ENABLE_MCP_STDIO` unset: "
+    "with it set, an admin's stdio server still runs any command. Where stdio MCP servers are "
     "needed, give proxy-admin keys only to people who may run commands on the host, and "
     "replace any default or example master key.",
     sarif_name="LiteLLMStdioMcpAdminCommand",
     cve_references=["CVE-2026-136535"],
+    # 2026-12-29 (#1721): LiteLLM's own advisory for the same default, with the same boundary.
+    incident_references=["GHSA-c582-j33c-cgm3"],
     owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI04", "ASI05"],
     adversa_references=["ADV-INJECT-01"],
@@ -33831,12 +33834,13 @@ _r(
         "Reports `litellm` from 1.74.3 below 1.104.0 where a version is stated: a "
         "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at "
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
-        "claude_desktop_config.json, reporting a range that admits an affected version. No "
-        "release is fixed: 1.104.0 is where the vendor's mitigation starts, and the rule reads "
+        "claude_desktop_config.json, reporting a range that admits an affected version. "
+        "1.104.0 turns stdio servers off by default and leaves the command unchecked, and the rule reads "
         "the version, not the environment, so a 1.104.0 or later proxy started with "
         "`LITELLM_ENABLE_MCP_STDIO=true` runs admin-chosen commands again and is not "
         "reported, while an older proxy with no stdio server configured is reported. ZDI's "
-        "record names 1.88.0 alone; the range is the stdio transport's, read in the wheels. "
+        "record names 1.88.0 alone and LiteLLM's advisory everything below 1.104.0; the range is "
+        "the stdio transport's, read in the wheels. "
         "The older lines' patch releases cut after 1.104.0 (1.100.5, 1.101.5, 1.101.6, "
         "1.102.3, 1.102.4 and 1.103.3 to 1.103.11) sort below it and are reported; 1.102.4 and "
         "1.103.11 have no gate. A pre-release reads as its release, so 1.74.3rc1 reads as "

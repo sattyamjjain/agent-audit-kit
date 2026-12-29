@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-28T17:59:44Z",
+  "last_updated": "2026-12-29T04:08:23Z",
   "aak_version": "0.7.17",
   "rule_count": 869,
   "coverage": [
@@ -10986,7 +10986,8 @@
           "id": "AAK-MCP-TSSDK-CVE-2026-111768-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-111768"
+            "CVE-2026-111768",
+            "CVE-2026-160880"
           ],
           "aicm_references": [
             "STA-08"
@@ -15228,7 +15229,8 @@
           "id": "AAK-MCP-TSSDK-CVE-2026-111768-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-111768"
+            "CVE-2026-111768",
+            "CVE-2026-160880"
           ],
           "aicm_references": [
             "STA-08"

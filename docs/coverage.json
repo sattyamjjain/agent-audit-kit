@@ -22258,7 +22258,7 @@
       },
       "rule_id": "AAK-MCP-LITELLM-CVE-2026-136535-001",
       "severity": "high",
-      "title": "LiteLLM from 1.74.3 below 1.104.0, no fix: a proxy admin's stdio MCP server runs any command its allowlisted runtimes take (ZDI 0-day)"
+      "title": "LiteLLM from 1.74.3 below 1.104.0: a proxy admin's stdio MCP server runs any command its allowlisted runtimes take (ZDI 0-day)"
     },
     {
       "category": "supply-chain",
@@ -31968,7 +31968,8 @@
         "MCP-T11"
       ],
       "cve_references": [
-        "CVE-2026-111768"
+        "CVE-2026-111768",
+        "CVE-2026-160880"
       ],
       "detection": "static",
       "eu_ai_act": [
@@ -42695,7 +42696,7 @@
         "reviewed": 0
       }
     },
-    "total_cves_covered": 916,
+    "total_cves_covered": 917,
     "total_rules": 869
   },
   "tool": "agent-audit-kit"

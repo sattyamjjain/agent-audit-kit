@@ -180,6 +180,7 @@ def _written(path: Path) -> dict[str, Any]:
         ("Packagist", "Neuron-Core/neuron-ai", "AGENT_PACKAGES"),
         ("npm", "supergateway", "AGENT_PACKAGES"),   # an MCP gateway; NVD alone publishes its records
         ("PyPI", "aegra-cli", "AGENT_PACKAGES"),   # an agent server that also serves /mcp; NVD alone
+        ("npm", "ccglass", "AGENT_PACKAGES"),   # logs a coding agent's model traffic, with MCP tools; NVD alone
         ("Go", "github.com/charmbracelet/crush", "AGENT_PACKAGES"),   # the Crush coding agent; NVD alone, too
         ("npm", "@charmland/crush", None),   # its npm launcher, which the record does not name
         ("PyPI", "chromadb", None),   # a vector store: `aak update` reads it
