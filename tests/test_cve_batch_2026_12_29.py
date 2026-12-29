@@ -1,6 +1,6 @@
 """The 29 Dec 2026 ledger section, in CHANGELOG.cves.md: the MCP TypeScript SDK's CVE-2026-160880, LiteLLM's
-seven advisories of 28 December, FastMCP's one and `ccglass`'s CVE-2026-160871. Two join a rule; eight are
-left to the advisory feed. The watcher filed five of them as #1720 to #1724.
+seven advisories of 28 December, FastMCP's one and `ccglass`'s CVE-2026-160871. `ccglass` gets a pin, two
+join a rule and eight are left to the advisory feed, Jupyter MCP Server's of 29 December among them. The watcher filed five of them as #1720 to #1724.
 
 The advisories are saved, trimmed, under tests/fixtures/repo_advisories and NVD's records unedited under
 tests/fixtures/nvd_cna. Nothing here touches the network or the shipped feed.
@@ -22,31 +22,34 @@ from agent_audit_kit import advisory_feed, nvd_feed
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
+from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
 from agent_audit_kit.scanners.known_vulns import evidence_ids
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
 FIXTURES = HERE / "fixtures"
 LEDGER = REPO / "CHANGELOG.cves.md"
-NOW = datetime(2026, 12, 29, 4, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 29, 12, 0, tzinfo=timezone.utc)
 KNOWN = "AAK-KNOWN-VULN-001"
 SDK_RULE = "AAK-MCP-TSSDK-CVE-2026-111768-001"
 STDIO_RULE = "AAK-MCP-LITELLM-CVE-2026-136535-001"
+CCGLASS_RULE = "AAK-MCP-CCGLASS-CVE-2026-160871-001"
 SDK, CCGLASS = "CVE-2026-160880", "CVE-2026-160871"
 SDK_GHSA = "GHSA-f897-62hf-6gxq"
 STDIO, SSO, HEALTH, A2A, GUARDRAIL, BATCH_FILE, BATCH_ID = (
     "GHSA-c582-j33c-cgm3", "GHSA-63cq-ff98-f9f4", "GHSA-9phw-h4rp-238j", "GHSA-cg6f-jmwh-j4qj",
     "GHSA-42mp-q53c-99w9", "GHSA-9g8j-2vg9-6qwv", "GHSA-prcw-c8v3-8g7h")
-FASTMCP = "GHSA-fv6q-rxqh-729h"
+FASTMCP, JUPYTER = "GHSA-fv6q-rxqh-729h", "GHSA-f926-mhxh-jmqq"
 LITELLM = {STDIO, SSO, HEALTH, A2A, GUARDRAIL, BATCH_FILE, BATCH_ID}
 ISSUES = {SDK: 1720, STDIO: 1721, SSO: 1722, HEALTH: 1723, A2A: 1724}
 JOINED = {SDK, STDIO}
-ROWS = {SDK, CCGLASS, FASTMCP, *LITELLM}
-REPOS = ("BerriAI/litellm", "PrefectHQ/fastmcp")
+ROWS = {SDK, CCGLASS, FASTMCP, JUPYTER, *LITELLM}
+CCGLASS_GHSA = "GHSA-hrh4-95q4-r3w2"    # ccglass's own advisory, for the same flaw as its CVE
+REPOS = {"BerriAI/litellm": "2026-12-28", "PrefectHQ/fastmcp": "2026-12-28", "datalayer/jupyter-mcp-server": "2026-12-29"}
 
 
 def _page(repo: str) -> list[dict[str, Any]]:
-    path = FIXTURES / "repo_advisories" / f"{repo.replace('/', '_')}_2026-12-28.json"
+    path = FIXTURES / "repo_advisories" / f"{repo.replace('/', '_')}_{REPOS[repo]}.json"
     data: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
     return data
 
@@ -149,6 +152,54 @@ def test_the_stdio_advisory_stands_down_on_the_rule(
     assert (STDIO in _named(root, [KNOWN])) is fires and STDIO not in _named(root, [KNOWN, STDIO_RULE])
 
 
+def test_below_the_stdio_transport_only_the_feed_names_the_advisory(tmp_path: Path, feed: None) -> None:
+    root = _python(tmp_path / "p", "1.74.2")
+    assert not _fires(root, STDIO_RULE) and STDIO in _named(root, [KNOWN, STDIO_RULE])
+
+
+# ---- ccglass: the new pin ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("version", "reported"), [
+    ("0.1.0", False),    # the same unchecked join, below the record's range
+    ("0.2.0", True), ("0.3.0", True), ("1.1.2", True), ("^1.1.0", True),
+    ("1.1.3", False), (">=1.1.3", False), ("latest", False), ("*", False),
+])
+def test_ccglass_versions(tmp_path: Path, feed: None, version: str, reported: bool) -> None:
+    root = _npm(tmp_path / "p", "ccglass", version)
+    findings = run_scan(project_root=root, rules=[KNOWN, CCGLASS_RULE]).findings
+    assert [(f.rule_id, f.severity) for f in findings] == ([(CCGLASS_RULE, Severity.MEDIUM)] if reported else [])
+
+
+@pytest.mark.parametrize("version", ["0.2.0", "1.1.2"])
+def test_the_feed_names_ccglass_when_the_rule_is_off(tmp_path: Path, feed: None, version: str) -> None:
+    assert _named(_npm(tmp_path / "p", "ccglass", version), [KNOWN]) == {CCGLASS}
+
+
+@pytest.mark.parametrize(("package", "reported"), [("ccglass@1.1.2", True), ("ccglass@1.1.3", False), ("ccglass", False)])
+def test_ccglass_launched_from_an_mcp_config(tmp_path: Path, package: str, reported: bool) -> None:
+    (tmp_path / ".mcp.json").write_text(
+        json.dumps({"mcpServers": {"logs": {"command": "npx", "args": ["-y", package, "mcp"]}}}), encoding="utf-8")
+    assert _fires(tmp_path, CCGLASS_RULE) is reported
+
+
+def test_ccglass_is_the_npm_package_s_name_only(tmp_path: Path) -> None:
+    assert not _fires(_python(tmp_path / "p", "1.1.2", "ccglass"), CCGLASS_RULE)
+
+
+@pytest.mark.parametrize(("side", "rules"), [("vulnerable", {CCGLASS_RULE}), ("negative", set())])
+def test_the_ccglass_fixtures(feed: None, side: str, rules: set[str]) -> None:
+    found = run_scan(project_root=FIXTURES / "cves" / "cve-2026-160871-ccglass" / side).findings
+    assert {f.rule_id for f in found if "CVE" in f.rule_id or f.rule_id == KNOWN} == rules
+
+
+def test_the_ccglass_rule() -> None:
+    rule = RULES[CCGLASS_RULE]
+    assert rule.severity is Severity.MEDIUM and rule.cve_references == [CCGLASS]
+    assert [r.rule_id for r in RULES.values() if CCGLASS in r.cve_references] == [CCGLASS_RULE]
+    assert CCGLASS_RULE in PIN_TABLE_FIXABLE
+
+
 # ---- the eight left to the feed --------------------------------------------------------------------
 
 
@@ -172,14 +223,6 @@ def test_litellm_s_six_at_each_end_of_their_ranges(
     assert [f.severity for f in known] == ([Severity.MEDIUM] if named else [])
 
 
-@pytest.mark.parametrize(("version", "reported"), [
-    ("0.1.0", False), ("0.2.0", True), ("1.1.2", True), ("1.1.3", False)])
-def test_ccglass(tmp_path: Path, feed: None, version: str, reported: bool) -> None:
-    findings = run_scan(project_root=_npm(tmp_path / "p", "ccglass", version), rules=[KNOWN]).findings
-    assert [f.severity for f in findings] == ([Severity.MEDIUM] if reported else [])
-    assert all(CCGLASS in evidence_ids(f.evidence) for f in findings)
-
-
 @pytest.mark.parametrize("name", ["fastmcp", "fastmcp-slim"])
 @pytest.mark.parametrize(("version", "reported"), [
     ("3.4.16", False), ("3.4.17", True), ("3.4.18", False), ("4.2.10", False), ("4.2.11", True), ("4.2.12", False)])
@@ -189,15 +232,23 @@ def test_fastmcp_s_two_releases(tmp_path: Path, feed: None, name: str, version: 
     assert all(FASTMCP in evidence_ids(f.evidence) for f in findings)
 
 
+@pytest.mark.parametrize(("version", "reported"), [("2.1.3", False), ("2.2.0", True), ("2.3.7", True), ("2.3.8", False)])
+def test_jupyter_s_range(tmp_path: Path, feed: None, version: str, reported: bool) -> None:
+    root = _python(tmp_path / "p", version, "jupyter-mcp-server")
+    findings = run_scan(project_root=root, rules=[KNOWN]).findings
+    assert [f.severity for f in findings] == ([Severity.MEDIUM] if reported else [])
+    assert _named(root, [KNOWN]) == ({JUPYTER} if reported else set())
+
+
 def test_no_rule_names_the_eight() -> None:
-    for ident in ROWS - JOINED:
+    for ident in ROWS - JOINED - {CCGLASS}:
         assert not [r.rule_id for r in RULES.values() if ident in (*r.cve_references, *r.incident_references)], ident
 
 
 # ---- the ledger and the watcher -------------------------------------------------------------------
 
 
-_HEADING = re.compile(r"\n## 2026-12-29 \((?:unreleased|v\d+\.\d+\.\d+)\): 10 records")
+_HEADING = re.compile(r"\n## 2026-12-29 \((?:unreleased|v\d+\.\d+\.\d+)\): 11 records")
 _IDS = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3})\b")
 
 
@@ -238,8 +289,9 @@ def test_the_watcher_files_these_only_without_the_section(tmp_path: Path) -> Non
 def test_the_rows() -> None:
     section, rest = _split()
     rows = {line.split(" | ")[0][2:]: line for line in section.splitlines() if line.startswith(("| CVE-", "| GHSA-"))}
-    assert set(rows) == ROWS == set(_IDS.findall(section)) and not ROWS & set(_IDS.findall(rest))
+    assert set(rows) == ROWS == set(_IDS.findall(section)) - {CCGLASS_GHSA} and not ROWS & set(_IDS.findall(rest))
     for ident, row in rows.items():
         issue = f"#{ISSUES[ident]}" if ident in ISSUES else "not filed"
         assert row.endswith(f"| {issue} |"), ident
-        assert ("**Joins**" if ident in JOINED else "**Advisory feed**") in row, ident
+        how = "**Joins**" if ident in JOINED else f"**New pin** `{CCGLASS_RULE}`" if ident == CCGLASS else "**Advisory feed**"
+        assert how in row, ident

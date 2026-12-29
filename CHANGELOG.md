@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- AAK-MCP-CCGLASS-CVE-2026-160871-001 (MEDIUM) reports npm `ccglass` from 0.2.0 below 1.1.3. It joined a session name onto its log folder without checking it, so a web page or an MCP tool call could read JSON files outside that folder, and from 0.4.0 overwrite them (CVE-2026-160871).
+- The bundled advisory feed carries four more advisories of 28 December 2026: three for `litellm`, fixed in 1.101.0 and 1.104.0, and one for `fastmcp`, fixed in 3.4.18 and 4.2.12. It also carries one of 29 December for `jupyter-mcp-server`, fixed in 2.3.8.
 - A MegaLinter plugin runs `aak scan` in a MegaLinter job and adds the findings to its report and SARIF file ([how to turn it on](docs/integrations/megalinter.md)). MegaLinter's catalog does not list it.
 - A `NOTICE` file, in the package, the container image and the standalone binaries, credits the sources of the bundled vulnerability data, links their licences and says what was changed. The GitHub Advisory Database, PyPI Advisory Database and Go vulnerability database records are under CC BY 4.0, which asks for this.
 - A privacy page for the documentation site says what the site loads and who sees a request.
@@ -16,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- AAK-MCP-LITELLM-CVE-2026-136535-001 names 1.104.0 as the fixed release. LiteLLM's advisory of 28 December (GHSA-c582-j33c-cgm3) lists it as patched. Leave `LITELLM_ENABLE_MCP_STDIO` unset, since setting it turns stdio servers back on.
+- AAK-MCP-TSSDK-CVE-2026-111768-001 also names CVE-2026-160880, the CVE record of 28 December for GHSA-f897-62hf-6gxq. Its versions stay the same.
 - The README shows a still of the terminal demo, which opens the animation. The animation used to play by itself with no way to pause it.
 - The documentation site no longer loads fonts from Google. It uses the reader's own system fonts.
 - The README and the footer of the documentation site say that AgentAuditKit is an independent project, not affiliated with Anthropic, OWASP, npm, GitHub or the MCP project.
@@ -27,7 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - AAK-SKILL-004 no longer reports a skill named `docker`, `db`, `pr` or `docs` as a hijack of `docx` or `pdf`. It compared letters up to the end of the shorter name and ignored the rest. A name one letter away, such as `pdff`, is still HIGH.
-- Ten advisories of 28 December 2026 are read. The MCP TypeScript SDK's CVE-2026-160880 joins the rule that already reported its releases, and LiteLLM's advisory for stdio MCP servers joins its rule, which now names 1.104.0 as the fix. The bundled advisory feed carries LiteLLM's six others, FastMCP's of that day and `ccglass`'s CVE-2026-160871.
 - Four bundled data files named a source or licence that did not hold up. The OX list and the function-hijacking phrases are AAK's own work, the indirect-injection patterns were written after news reports and not copied from a catalogue, and no Palo Alto Networks source was found for the Prisma AIRS list. Each file now says so, and so do the descriptions of AAK-MCP-FHI-001 and AAK-IPI-WILD-CORPUS-001. No detection changed.
 - The comparison page said Microsoft's Agent Governance Toolkit is not a scanner. Its `mcp-scan` command lists and scans a live server's tools, and the page says so now.
 - `funding.json` listed its GitHub Sponsors plans as active and said PayPal was accepted. The sponsor page is not open, so the plans are inactive, and GitHub Sponsors does not take PayPal.

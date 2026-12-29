@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-29T04:08:23Z",
+  "last_updated": "2026-12-29T12:18:58Z",
   "aak_version": "0.7.17",
-  "rule_count": 869,
+  "rule_count": 870,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -280,7 +280,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 243,
+      "rule_density": 244,
       "detection": [
         {
           "mode": "static",
@@ -1031,6 +1031,18 @@
           "severity": "critical",
           "cve_references": [],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-CCGLASS-CVE-2026-160871-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-160871"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-MCP-CHROMEBRIDGE-CVE-2026-102878-001",
@@ -6062,7 +6074,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 515,
+      "rule_density": 516,
       "detection": [
         {
           "mode": "static",
@@ -7633,6 +7645,18 @@
           "severity": "high",
           "cve_references": [],
           "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-CCGLASS-CVE-2026-160871-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-160871"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
         },
         {
           "id": "AAK-MCP-CCTEMPLATES-CVE-2026-73222-001",

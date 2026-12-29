@@ -20,15 +20,15 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-29 (unreleased): 10 records, 5 filed as #1720 to #1724, 2 join a rule, 8 left to the advisory feed
+## 2026-12-29 (unreleased): 11 records, 5 filed as #1720 to #1724, 1 new pin, 2 join a rule, 8 left to the advisory feed
 
 LiteLLM published seven advisories on its repository on 28 December and FastMCP one, none with a CVE id.
 The watcher filed four of LiteLLM's; the rest waited behind its cap. VulnCheck published two CVE records
-the same day.
+the same day, and Jupyter MCP Server one advisory on 29 December.
 The advisories, as GitHub's API returned them and trimmed, are saved under
 tests/fixtures/repo_advisories, and NVD's two records, unedited, under tests/fixtures/nvd_cna. Each
 claim is measured in tests/test_cve_batch_2026_12_29.py, which also runs the watcher offline on these
-records: with this section it files none. This section adds no rule and moves no pin floor.
+records: with this section it files none. This section adds one rule and moves no pin floor.
 
 ### CVE-2026-160880 (#1720): joins the MCP TypeScript SDK's memory-exhaustion rule of 7 November
 
@@ -46,8 +46,8 @@ to the feed, which reports both at HIGH and neither node 2.1.0 nor hono 2.0.1, m
 **LiteLLM's own advisory for stdio MCP servers being on by default, below 1.104.0.** It is the flaw ZDI
 reported as a 0-day, and 1.104.0, which turns them off, is where the rule's range already ends. ZDI named
 no fixed release and LiteLLM now does, so the rule's title and fix say 1.104.0. The rule starts at 1.74.3,
-the first release with a stdio transport. The feed's finding for the advisory stands down on the rule's
-line, measured on 1.103.11.
+the first release with a stdio transport; the advisory names every release below 1.104.0, so on older ones
+only the feed reports it. The feed's finding stands down on the rule's line, measured on 1.103.11.
 
 ### GHSA-63cq-ff98-f9f4 (#1722), GHSA-9phw-h4rp-238j (#1723), GHSA-cg6f-jmwh-j4qj (#1724), GHSA-42mp-q53c-99w9, GHSA-prcw-c8v3-8g7h and GHSA-9g8j-2vg9-6qwv (not filed): left to the advisory feed
 
@@ -66,17 +66,28 @@ that did not issue it, if the MCP server named that server. The feed reads FastM
 reports exactly those two releases, not 4.2.12 or 3.4.18, measured. Upgrading does not cover logins the
 two releases saved: the advisory says to delete the stored tokens and log in again.
 
-### CVE-2026-160871 (not filed): left to the advisory feed
+### GHSA-f926-mhxh-jmqq (not filed): left to the advisory feed
 
-**`ccglass` from 0.2.0 below 1.1.3 read JSON files outside its log folder.** It logs a coding agent's
-model traffic and gives the agent MCP tools over that log. A session name or entry id from a web page or
-an MCP call was joined to a path unchecked. Read in npm's tarballs: 1.1.3 adds `isSafeSegment`, which 1.1.2
-lacks. NVD's record alone names the package, so this change admits it to the bundled feed's list.
+**`jupyter-mcp-server` from 2.2.0 below 2.3.8: a short `list_files` pattern stops the server answering.**
+The pattern turns into a regular expression that backtracks, so one caller with a read-only token blocks
+everyone else's requests. Its rule of 28 December ends at 2.2.6 and belongs to another flaw, so its floor
+stays, and the feed reports this one as it does the project's four earlier advisories, measured.
+
+### CVE-2026-160871 (not filed): a new pin
+
+**`ccglass` from 0.2.0 below 1.1.3 read JSON files outside its log folder, and from 0.4.0 overwrote them.**
+It logs a coding agent's model traffic and gives the agent MCP tools over that log. A session name or entry
+id from a web page or an MCP call was joined to a path unchecked. Its advisory, GHSA-hrh4-95q4-r3w2, names
+the MCP tools `recent_requests` and `request_detail`, so the flaw is in its own MCP code and gets a rule,
+AAK-MCP-CCGLASS-CVE-2026-160871-001 (MEDIUM). Read in npm's tarballs: `src/mcp.js` first ships in 0.3.0;
+1.1.3 adds `isSafeSegment`, which 1.1.2 lacks; 0.1.0 has the same unchecked join, below the record's range,
+which the rule keeps. NVD's record alone names the package, so the bundled feed's list admits it too, and
+the feed's finding stands down on the rule's line, measured.
 
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
 | CVE-2026-160880 | 7.5 | `@modelcontextprotocol/sdk`, `@modelcontextprotocol/server` (npm) | **Joins** the SDK's memory-exhaustion rule of 7 November (HIGH): sdk 1.10.0 up to 1.30.0 and server 2.0.0, inside its ranges. The node and hono adapters at 2.0.0 are the advisory feed's, at HIGH, measured. | #1720 |
-| GHSA-c582-j33c-cgm3 | 7.2 | `litellm` (PyPI) | **Joins** the stdio MCP server rule of 4 December (HIGH) as an advisory reference: below 1.104.0, where the rule's range ends. | #1721 |
+| GHSA-c582-j33c-cgm3 | 7.2 | `litellm` (PyPI) | **Joins** the stdio MCP server rule of 4 December (HIGH) as an advisory reference: from 1.74.3 below 1.104.0. Below 1.74.3 only the advisory feed names it, measured. | #1721 |
 | GHSA-63cq-ff98-f9f4 | 6.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.108.0; not on 1.108.0, measured. | #1722 |
 | GHSA-9phw-h4rp-238j | 5.7 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.83.9; not on 1.83.9, measured. | #1723 |
 | GHSA-fv6q-rxqh-729h | 5.3 | `fastmcp`, `fastmcp-slim` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM on 3.4.17 and 4.2.11; not on 3.4.18 or 4.2.12, measured. | not filed |
@@ -84,7 +95,8 @@ lacks. NVD's record alone names the package, so this change admits it to the bun
 | GHSA-42mp-q53c-99w9 | 4.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.104.0; not on 1.104.0, measured. | not filed |
 | GHSA-9g8j-2vg9-6qwv | 4.3 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.108.0; not on 1.108.0, measured. | not filed |
 | GHSA-prcw-c8v3-8g7h | 4.2 | `litellm` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM below 1.101.0; not on 1.101.0, measured. | not filed |
-| CVE-2026-160871 | 5.0 | `ccglass` (npm) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 0.2.0 below 1.1.3, from NVD's record; not on 1.1.3, measured. | not filed |
+| GHSA-f926-mhxh-jmqq | 5.3 | `jupyter-mcp-server` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2.2.0 below 2.3.8; not on 2.3.8, measured. | not filed |
+| CVE-2026-160871 | 5.0 | `ccglass` (npm) | **New pin** `AAK-MCP-CCGLASS-CVE-2026-160871-001` (MEDIUM): from 0.2.0 below 1.1.3, read in the tarballs. The feed's MEDIUM finding from NVD's record stands down on its line. | not filed |
 
 ## 2026-12-28 (v0.7.17, b): 11 records the watcher has not filed, 11 left to the advisory feed
 
