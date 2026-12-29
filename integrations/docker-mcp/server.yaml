@@ -1,9 +1,10 @@
 # Draft entry for the Docker MCP Catalog (a pull request to docker/mcp-registry,
-# servers/agent-audit-kit/server.yaml). Kept here until the owner submits it.
-# At submission: set source.commit to the release tag's 40-hex commit, copy
-# tools.json beside this file (`aak mcp tools --docker-json` writes it, so the
-# catalog's build need not start the server), and check the `run` keys against
-# the registry's current schema; the keys below follow its local-server examples.
+# servers/agent-audit-kit/server.yaml). Not listed there: that repository has been
+# archived since 2026-12-16 and takes no pull requests. If a replacement opens, set
+# source.commit to the release tag's 40-hex commit, copy tools.json beside this file
+# (`aak mcp tools --docker-json` writes it, so the catalog's build need not start the
+# server), and check the `run` keys against the new schema; the keys below follow the
+# old registry's local-server examples.
 name: agent-audit-kit
 image: mcp/agent-audit-kit
 type: server
