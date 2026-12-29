@@ -10,7 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 from agent_audit_kit import surfaces
 from agent_audit_kit.discovery import GOOSE_YAML_CONFIGS, MCP_SERVER_CONFIGS
 from agent_audit_kit.models import Finding
-from agent_audit_kit.redaction import shown_arg
+from agent_audit_kit.redaction import is_secret_name, is_secret_option, shown_arg
 from agent_audit_kit.scanners._helpers import (
     find_line_number,
     host_ip,
@@ -38,7 +38,7 @@ from agent_audit_kit.scanners._mcp_dialects import (
     launch_spot,
     load,
 )
-from agent_audit_kit.scanners.secret_exposure import fallback_evidence, key_fallback
+from agent_audit_kit.scanners.secret_exposure import fallback_evidence, key_fallback, reads_as_key
 
 # Patterns for secret-like keys in MCP server env blocks. `AWS_` is not one: on the
 # real-configs study (benchmarks/neutral/real_configs/RESULTS.md) twelve of AAK-MCP-003's
@@ -326,6 +326,91 @@ def _could_be_credential(key: str, value: str) -> bool:
     return not (len(v) < 40 and any(m in v.lower() for m in _DEMO_MARKERS))
 
 
+# --- AAK-MCP-003: a literal credential in a server's arguments or headers ------
+# The `env` block was the only place read, so the same key after `--api-key` or in an
+# `Authorization` header passed. Three argument shapes carry one: an option and the next
+# argument (`--token`, `v`), one argument (`--api-key=v`, or docker's `-e NAME=v`), and a
+# header (`--header`, then its name, a colon and the value, as mcp-remote takes it). The value has
+# to read as a generated key (`reads_as_key`), a higher bar than an env literal's, because
+# an option named `--key` or `--auth` also takes words, modes and file names.
+_NAMED_ARG_RE = re.compile(r"-{0,2}([A-Za-z_][\w.-]{0,63})=")
+_HEADER_ARG_RE = re.compile(r"([A-Za-z][\w-]{0,63}):\s*")
+_AUTH_SCHEME_RE = re.compile(r"(?:bearer|basic|token|apikey|api-key)\s+", re.IGNORECASE)
+# `YOUR` is a placeholder word; `__CONTEXT7_API_KEY__` and `N8N_API_KEY` say the same by
+# naming the variable that belongs there.
+_VARIABLE_NAME_RE = re.compile(r"_{0,4}[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+_{0,4}")
+
+
+def _is_literal_credential(value: str) -> bool:
+    """Whether an argument's or a header's value, its auth scheme dropped, is a key
+    written out: `reads_as_key`, and neither a placeholder nor a variable's name."""
+    v = value.strip()
+    scheme = _AUTH_SCHEME_RE.match(v)
+    if scheme is not None:
+        v = v[scheme.end():]
+    if not reads_as_key(v) or _PLACEHOLDER_VALUE_RE.search(v):
+        return False
+    return not (_VARIABLE_NAME_RE.fullmatch(v) and is_secret_name(v))
+
+
+def _is_credential_header(name: str) -> bool:
+    """A header name AAK-MCP-001 takes for authentication, `X-PAYMENT` (which pays for
+    access and is no secret) and the CSRF headers left out."""
+    lname = name.lower()
+    if len(lname) > 64 or lname == "x-payment" or _NON_AUTH_TOKEN_HEADERS.match(lname):
+        return False
+    return lname in _KNOWN_AUTH_HEADERS or _CUSTOM_AUTH_HEADER_RE.match(lname) is not None
+
+
+def _credential_args(args: Any) -> list[tuple[str, str]]:
+    """`(what it follows, the argument it sits in)` for each literal credential in a
+    server's `args`: an option's name, a variable's or a header's, never the value."""
+    if not isinstance(args, list):
+        return []
+    found: list[tuple[str, str]] = []
+    for i, arg in enumerate(args):
+        if not isinstance(arg, str):
+            continue
+        named = _NAMED_ARG_RE.match(arg)
+        if named is not None:
+            if is_secret_name(named.group(1)) and _is_literal_credential(arg[named.end():]):
+                found.append((named.group(1), arg))
+            if named.group(1).lower() not in ("header", "h"):
+                continue
+        # A header in one argument, or after `--header=` in the same one.
+        header = _HEADER_ARG_RE.match(arg, named.end() if named is not None else 0)
+        if header is not None:
+            if _is_credential_header(header.group(1)) and _is_literal_credential(arg[header.end():]):
+                found.append((header.group(1), arg))
+            continue
+        previous = args[i - 1] if i else None
+        if isinstance(previous, str) and is_secret_option(previous) and _is_literal_credential(arg):
+            found.append((previous.lstrip("-"), arg))
+    return found
+
+
+def _credential_literals(server_name: str, server_cfg: dict[str, Any], file_path: str) -> list[tuple[Finding, str]]:
+    """AAK-MCP-003 on a server's arguments and headers, each with the key its line is
+    found by (`placed`): the argument itself, or the header's name in quotes."""
+    found = [
+        (_make_finding(
+            "AAK-MCP-003", file_path, f"Server '{server_name}' argument {name} = (hardcoded value)",
+        ), arg)
+        for name, arg in _credential_args(server_cfg.get("args"))
+    ]
+    headers = server_cfg.get("headers")
+    if isinstance(headers, dict):
+        found.extend(
+            (_make_finding(
+                "AAK-MCP-003", file_path, f"Server '{server_name}' header {name} = (hardcoded value)",
+            ), f'"{name}"')
+            for name, value in headers.items()
+            if isinstance(name, str) and isinstance(value, str)
+            and _is_credential_header(name) and _is_literal_credential(value)
+        )
+    return found
+
+
 def _is_credential_reference(value: str) -> bool:
     """True when a header value is empty or an env/template/placeholder reference
     (i.e. not a hardcoded literal secret baked into the config)."""
@@ -598,6 +683,9 @@ def _check_server(
                         f"Server '{server_name}' env.{key} = (hardcoded value)",
                     ), key))
 
+    # AAK-MCP-003 again: a literal credential in an argument or a header
+    findings.extend(_credential_literals(server_name, server_cfg, file_path))
+
     # AAK-MCP-005: npx/uvx/dnx package fetcher
     if cmd_bin in PACKAGE_FETCHERS:
         findings.append((_make_finding(
@@ -774,7 +862,8 @@ def _own_spot(field: str, key: str, name: str, server: dict[str, Any], map_key: 
     -006), the argument or command a launched spec was read from (-007), a field's own
     key (-008, CONFIG-MALFORMED-001, quoted for the latter), the URL (-009), the
     argument (-010), the header (OAUTH-011, quoted), the server's own key
-    (ATTEST-001), or the variable and the value it holds (-003). None when the server
+    (ATTEST-001), or the variable and the value it holds, the argument or the header
+    (-003). None when the server
     does not hold it as the text would, so the finding keeps the line it has."""
     command = _as_str(server.get("command"))
     if field == "command":
@@ -791,7 +880,13 @@ def _own_spot(field: str, key: str, name: str, server: dict[str, Any], map_key: 
         return ("server", map_key, name)
     env = server.get("env")
     value = env.get(key) if isinstance(env, dict) else None
-    return ("env", name, key, value) if isinstance(value, str) else None
+    if isinstance(value, str):
+        return ("env", name, key, value)
+    # AAK-MCP-003 outside `env`: a header is keyed in quotes, an argument by its own text.
+    if key.startswith('"') and isinstance(server.get("headers"), dict) and key[1:-1] in server["headers"]:
+        return ("header", name, key[1:-1])
+    args = server.get("args")
+    return ("arg", name, key) if isinstance(args, list) else None
 
 
 def _own_fields(

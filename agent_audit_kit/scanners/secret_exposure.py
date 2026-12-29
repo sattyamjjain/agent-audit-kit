@@ -268,18 +268,20 @@ def key_fallback(value: str) -> tuple[str, str] | None:
     stand-in by) and, under 40 characters, holds none of AAK-MCP-003's demo markers.
     """
     found = reference_fallback(value)
-    if found is None:
-        return None
-    default = found[1]
-    if len(default) < FALLBACK_KEY_MIN or not _ONE_WORD_RE.fullmatch(default):
-        return None
-    if not (_HAS_LETTER_RE.search(default) and _HAS_DIGIT_RE.search(default)) or _PATH_START_RE.match(default):
-        return None
-    if _is_filler(default) or _is_placeholder(default):
-        return None
-    if len(default) < 40 and any(marker in default.lower() for marker in _FALLBACK_DUMMY_MARKERS):
-        return None
-    return found
+    return found if found is not None and reads_as_key(found[1]) else None
+
+
+def reads_as_key(value: str) -> bool:
+    """Whether a value reads as a generated key rather than a word, a path, a reference
+    or a stand-in: the bar `key_fallback` states. AAK-MCP-003 also holds a literal in a
+    server's arguments and headers to it."""
+    if len(value) < FALLBACK_KEY_MIN or not _ONE_WORD_RE.fullmatch(value):
+        return False
+    if not (_HAS_LETTER_RE.search(value) and _HAS_DIGIT_RE.search(value)) or _PATH_START_RE.match(value):
+        return False
+    if _is_filler(value) or _is_placeholder(value):
+        return False
+    return not (len(value) < 40 and any(marker in value.lower() for marker in _FALLBACK_DUMMY_MARKERS))
 
 
 def _is_placeholder(value: str) -> bool:

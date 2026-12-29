@@ -1033,7 +1033,7 @@ _r(
 _r(
     "AAK-MCP-003",
     "MCP server environment exposes secrets",
-    "Hardcoded secrets found in mcpServers env block. "
+    "Hardcoded secrets found in an MCP server's env block, arguments or headers. "
     "Secrets in project-scoped MCP config are committed to git.",
     Severity.HIGH,
     Category.MCP_CONFIG,
@@ -1044,7 +1044,9 @@ _r(
     "`agent-audit-kit fix --unsafe-fixes` makes the substitution (`${env:NAME}` in VS "
     "Code's `servers`) for the variables this rule reports, in an `mcpServers` or "
     "`servers` map of a config that is plain JSON, and leaves a JSONC config with "
-    "comments, or another client's map, for you to edit.",
+    "comments, or another client's map, for you to edit. It does not rewrite a secret in "
+    "an argument or a header: move that one to a reference by hand, or to the server's "
+    "`env` block when the client does not expand references there.",
     sarif_name="McpEnvExposesSecrets",
     owasp_mcp_references=["MCP01:2025"],
     owasp_agentic_references=["ASI03"],
@@ -1055,10 +1057,16 @@ _r(
         "Code's `.vscode/mcp.json`, and flags a value that is not a bare `${VAR}` when "
         "the variable name contains KEY, SECRET, TOKEN, PASSWORD, CREDENTIAL, "
         "ANTHROPIC or OPENAI (an `AWS_` name counts only when it holds one of those "
-        "words, so `AWS_REGION` and `AWS_PROFILE` are not read). A literal secret in "
-        "`headers` (`Authorization: "
-        "Bearer ...`) or inside a connection string under another name "
-        "(`DATABASE_URL=postgres://user:pass@host/db`) is not matched. A value is "
+        "words, so `AWS_REGION` and `AWS_PROFILE` are not read). It also reads a value "
+        "after a secret-named option in `args` (`--token v`, `--api-key=v`, docker's "
+        "`-e NAME=v`, or a header such as `Authorization: Bearer v`), and a value in "
+        "`headers` under an authentication header's name. There a value is reported only "
+        "when it reads as a generated key: at least 16 characters of letters, digits and "
+        "`_+/=.~-`, with a letter and a digit, no placeholder word, no variable's name, "
+        "and, under 40 characters, none of test, demo, password, 1234 or abcd. So a short "
+        "or word-like password there is not reported, and neither is a key passed with no "
+        "option name before it. A password inside a connection URL is AAK-SECRET-004's. "
+        "A value in `env` is "
         "taken for a setting or a dummy, and not reported, when it is under six "
         "characters, holds a `${...}`, `{{...}}` or `<...>` reference or a "
         "placeholder word (your, change-me, placeholder, redacted, dummy, example, "

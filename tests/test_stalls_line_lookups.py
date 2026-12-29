@@ -3282,6 +3282,13 @@ _SHAPES: dict[str, tuple[Callable[[Path], object], Callable[[int], dict[str, str
         "a.py": "x " + ("redis://a:" "Kq7v9mP2xL@h.io ") * k + "\n"}, 3_500, False),
     "secret-url-per-line": (secret_exposure.scan, lambda k: {
         "a.py": ("redis://a:" "Kq7v9mP2xL@h.io\n") * k}, 1_500, True),
+    # AAK-MCP-003 on arguments and headers, before it was released: one server with thousands
+    # of each, all of them credentials.
+    "mcp-credential-args": (mcp_config.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "command": "x", "args": [f"--token=Kq7v9mP2xL4nRwTa{i}" for i in range(k)]}}}, indent=0)}, 1_000, True),
+    "mcp-credential-headers": (mcp_config.scan, lambda k: {".mcp.json": json.dumps({"mcpServers": {"s": {
+        "url": "https://a.example", "headers": {f"x-{i}-token": "Kq7v9mP2xL4nRwTa1" for i in range(k)}}}}, indent=0)},
+        1_000, True),
     # runtime_advisories, before it was released: shlex grew a FROM word one character at a
     # time (900,000 characters, 5.2 s), and a `.tool-versions` value was reported once per
     # repetition (140,000, 14 s). Its per-value line searches are timed by
