@@ -449,12 +449,11 @@ changes.
 
 1. MCP Registry: confirm the entry (the job's summary links it) and that
    GitHub's MCP registry picks it up.
-2. Docker MCP Catalog: open a pull request to `docker/mcp-registry` adding
-   `servers/agent-audit-kit/server.yaml` and `tools.json` from
-   `integrations/docker-mcp/`. Set `source.commit` to the tag's 40-hex commit,
-   set `icon`, and check `run` and `volumes` against the image. Run
-   `task build -- --tools agent-audit-kit` there first (Go 1.24 or later,
-   Docker Desktop and Task). A Docker reviewer approves it.
+2. GitHub Marketplace, on every release: a release the workflow creates is not
+   listed there, so edit it on GitHub, tick "Publish this Action to the GitHub
+   Marketplace", click Update release and confirm access. GitHub's Confirm access
+   page can drop the first save, so check that the release page shows the
+   Marketplace badge and the listing shows X. It stayed on 0.7.4 until 0.7.17.
 3. Anthropic plugin directory: work through
    `claude.com/docs/plugins/pre-submission-checklist`, then submit the mirror
    repository at claude.ai/directory/manage (needs a paid claude.ai plan).
@@ -463,9 +462,10 @@ changes.
    GitHub Release through "Submit desktop-only plugins". The zip carries no
    hooks, which that directory does not accept. Its `mcp.json` starts a local
    stdio server, and OpenAI takes local MCP submissions only from partners an
-   OpenAI representative has allowlisted; a package without `mcp.json`, marked
-   `requires_local_executor`, is the self-serve route, and a skills-only plugin
-   cannot add an MCP server later.
+   OpenAI representative has allowlisted. A package without `mcp.json`, marked
+   `requires_local_executor`, was the self-serve route until OpenAI refused it on
+   29 December 2026: it takes no more skills-only submissions for now. Read its
+   rules again before building one.
 5. Copilot `awesome-copilot`: open an external-plugin issue (not a pull request
    to `plugins/external.json`) naming the mirror repository,
    `source.source: "github"`, tag `vX` and the 40-hex commit the Mirror the

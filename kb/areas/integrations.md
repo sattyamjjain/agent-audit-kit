@@ -183,11 +183,11 @@ All are submitted in Sattyam's name, so each waits for him.
 | Where | State and rules |
 |---|---|
 | Anthropic plugin directory | Submit from the mirror: the main repo is over the 10,000-file limit. Pinned `uvx` launchers are held until a reviewer clears each version, a hold, not a rejection. |
-| OpenAI (Codex) directory | A plugin with a local stdio server is desktop-only and partner-allowlisted. Needs a verified developer identity, a short description of 30 characters or fewer, and an icon. A skills-only package is listed instead ([why](../decisions/2026-12-13-codex-skills-only-package.md)). |
+| OpenAI (Codex) directory | A plugin with a local stdio server is desktop-only and partner-allowlisted. Needs a verified developer identity, a short description of 30 characters or fewer, and an icon. A skills-only package was the way in ([why](../decisions/2026-12-13-codex-skills-only-package.md)), but OpenAI refused it at upload on 29 December 2026: no more skills-only submissions for now. His identity is verified. A hosted MCP version needs his decision. |
 | Grok Build | A PR to `xai-org/plugin-marketplace` pinned by commit, keywords naming the product. Reviewers are told the Cursor-format `beforeShellExecution` hook has no matcher and is fail-open, with an offer to drop it. |
 | Kiro | A registry form; `integrations/plugin` already loads as a Kiro power. |
-| github/awesome-copilot | The External Plugin issue form, not a PR. |
-| Docker MCP Catalog | Draft in `integrations/docker-mcp/`: release commit, icon, `disableNetwork: true`, project mounted read-only. |
+| github/awesome-copilot | The External Plugin issue form, not a PR. Submitted for 0.7.16 on 27 December 2026 (github/awesome-copilot issue 7554), waiting for a maintainer; do not open a second one. |
+| Docker MCP Catalog | Closed: `docker/mcp-registry` has been archived since 16 December 2026, GitHub refuses pull requests to it, and no official replacement was found. The draft stays in `integrations/docker-mcp/`, unsubmitted. |
 | MegaLinter | The plugin is `integrations/megalinter/`, built on his exception to the no-new-features order, for MegaLinter only ([why](../decisions/2026-12-28-megalinter-plugin-is-an-exception.md)). Listing is a PR to `.automation/plugins.yml` there. Their `CLAUDE.md` sets the steps an agent's PR must follow and bars any mention of Claude in it, so whether and how to submit is his call. Released MegaLinter (10.2.0) refuses descriptor keys its development docs already ask for. |
 | Glama, then the punkpeye list | Glama first; the list wants a Glama badge and backlink. |
 | awesome-mcp-security | Tool listings need 50 stars, so the State of MCP report goes in as research. |
