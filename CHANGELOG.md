@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `aak kill` and Ctrl+C always stop `aak proxy`. A signal that arrived just as a connection closed could be lost, so the proxy kept running after `aak kill` said it had stopped it.
 - AAK-MCP-AGENTINFRA-CVE-2026-81735-001 no longer reports `@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` 1.2.30, which reached npm on 30 December 2026 and listen on loopback unless `--host` says otherwise. 0.7.18 says that no release is fixed. If you keep the commands server, move to 1.2.30 and run it over stdio: with `--port` it still asks for no credential.
 - AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001 no longer suggests keeping `@agent-infra/mcp-server-filesystem` with carefully named folders. A symlink inside an allowed folder also gets past its check, in 1.2.30 too. Move to a maintained server.
+- AAK-IPI-WILD-CORPUS-001 no longer reports plain SQL `DROP TABLE` (IPI-2026-04-WILD-06 matched `drop table` in a migration or a `DROP TABLE IF EXISTS` string). The pattern now reads `delete` or `wipe` before `repository` or `repo` as whole words (so `DELETE repos/...` through the GitHub API is not matched), `drop database`, `rm -rf` before a repository or database name, and `drop table` only where the same line holds instruction-like wording that is not negated (a prohibition such as `must not drop table` or `do not drop table users, please` is not reported) (#1754).
 
 ## [0.7.18] - 2026-12-30
 
