@@ -54,6 +54,8 @@ from agent_audit_kit.models import Finding
 from ._helpers import (
     _READ_FLAGS,
     CONFIG_MAX_BYTES,
+    _DshJs,
+    _DshLoader,
     ZCODE_SERVER_KEY,
     find_line_number,
     find_line_numbers,
@@ -113,7 +115,7 @@ BUNDLE_MAX_LZMA_DICTIONARY = 64 * 1024 * 1024
 
 # Dialects read exactly as before this module: no line falls back to its server's.
 _AS_BEFORE = frozenset({"mcp-json", "zcode", "gemini-settings", "goose-yaml"})
-_YAML = frozenset({"goose-yaml", "continue-yaml"})
+_YAML = frozenset({"goose-yaml", "continue-yaml", "dsh-patch"})
 # Parsed by the client with a strict JSON parser, so a comment makes the file one it skips.
 _STRICT_JSON = frozenset({"zcode", "mcpb-manifest", "registry-server-json"})
 # Dialects whose file name is common enough that the content decides.
@@ -957,6 +959,123 @@ def _codex(data: object, _path: Path, _text: str) -> list[ServerMap]:
     return [ServerMap("mcp_servers", servers, anchors=anchors)]
 
 
+DSH_MCP_CLIENT = "@deepseek-ai/dsh-mcp-client"
+_DSH_SERVER_NAME_RE = re.compile(r"^[ \t]*(?:-[ \t]+)?serverName[ \t]*:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
+
+
+def _dsh_server_names(text: str) -> dict[str, list[str]]:
+    """Each `serverName:` value of a DSH patch text, quotes dropped, with the stripped
+    line it is written on: one pass, for the servers' own lines."""
+    found: dict[str, list[str]] = {}
+    for match in _DSH_SERVER_NAME_RE.finditer(text):
+        value = match.group(1).split(" #", 1)[0].strip()
+        if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        found.setdefault(value, []).append(match.group(0).strip())
+    return found
+
+
+_DSH_PROCESS_ENV = re.compile(r"process\.env\.([A-Za-z_][A-Za-z0-9_]*)")
+_DSH_TEMPLATE_ENV = re.compile(r"\$\{process\.env\.([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def _dsh_reference(value: str) -> str:
+    """A DSH `!!js` scalar is JavaScript DSH evaluates when the profile loads: an env
+    read (`process.env.GITHUB_TOKEN`) becomes the `${GITHUB_TOKEN}` reference the rules
+    know. Any other expression keeps its text, so a literal it writes is still read."""
+    if isinstance(value, _DshJs):
+        text = _DSH_TEMPLATE_ENV.sub(r"${\1}", str(value))
+        return _DSH_PROCESS_ENV.sub(r"${\1}", text)
+    return value
+
+
+def _dsh_server(config: dict[str, Any]) -> dict[str, Any]:
+    """A DSH `@deepseek-ai/dsh-mcp-client` row as a `.mcp.json` server: `streamable-http`
+    connects to `url` with `headers`, `stdio` runs `command` with `args`, `env` and `cwd`."""
+    if config.get("transport") == "streamable-http" or "url" in config:
+        server: dict[str, Any] = {"url": config.get("url")}
+        if isinstance(config.get("headers"), dict):
+            server["headers"] = config["headers"]
+    else:
+        server = {key: config[key] for key in ("command", "args", "env", "cwd") if key in config}
+    return _rewritten(server, _dsh_reference)
+
+
+def _dsh_entries(items: object) -> Iterator[dict[str, Any]]:
+    """Every entry a DSH patch layer writes, in the order the loader mounts them: a
+    top-level patch entry, the entries its `insert` list adds (recursively: an insert
+    patch can target a group, and an inserted entry can be a group whose entries are its
+    `config` list)."""
+    if not isinstance(items, list):
+        return
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        yield item
+        yield from _dsh_entries(item.get("insert"))
+        if item.get("group") and isinstance(item.get("config"), list):
+            yield from _dsh_entries(item["config"])
+
+
+def _dsh_patch(data: object, _path: Path, text: str) -> list[ServerMap]:
+    """A DeepSeek Harness `cordis.patch.yml`: a YAML list of loader patch entries
+    (`PatchOptions`: `id`, `name`, `config`, `insert`, `disabled`), applied by
+    `@deepseek-ai/cordis-plugin-include`'s `applyPatches`.
+
+    An entry whose `name` is `@deepseek-ai/dsh-mcp-client` is one MCP server, keyed by
+    its `serverName`. A row a bundle inserted is overridden by an entry naming only its
+    `id`, whose `config` replaces the row's, and `disabled: true` takes a row out. A
+    `!!js` scalar reaches here as its text (`_helpers._DshLoader`), the expression DSH
+    evaluates when the profile loads."""
+    if not isinstance(data, list):
+        return []
+    state: dict[str, dict[str, Any]] = {}
+    anonymous = 0
+    for item in _dsh_entries(data):
+        row_id = item.get("id")
+        if item.get("name") == DSH_MCP_CLIENT:
+            key = row_id if isinstance(row_id, str) and row_id else None
+            if key is None:
+                anonymous += 1
+                key = f"#{anonymous}"
+            current = state.get(key)
+            if current is None:
+                state[key] = {"config": item.get("config"), "disabled": item.get("disabled") is True}
+            else:
+                if "config" in item:
+                    current["config"] = item["config"]
+                if "disabled" in item:
+                    current["disabled"] = item.get("disabled") is True
+        elif "insert" not in item and item.get("name") is None and isinstance(row_id, str) and row_id in state:
+            current = state[row_id]
+            if "config" in item:
+                current["config"] = item["config"]
+            if "disabled" in item:
+                current["disabled"] = item.get("disabled") is True
+    lines = _dsh_server_names(text)
+    servers: dict[str, Any] = {}
+    anchors: dict[str, str] = {}
+    seen: dict[str, int] = {}
+    for key, row in state.items():
+        if row["disabled"]:
+            continue
+        config = row["config"]
+        if not isinstance(config, dict):
+            continue
+        given = config.get("serverName")
+        base = given if isinstance(given, str) and given else key
+        seen[base] = seen.get(base, 0) + 1
+        name = base if seen[base] == 1 else f"{base} #{seen[base]}"
+        servers[name] = _dsh_server(config)
+        written = lines.get(base, [])
+        if written:
+            anchors[name] = written[min(seen[base], len(written)) - 1]
+    if not servers:
+        return []
+    return [ServerMap("mcpServers", servers, anchors=anchors)]
+
+
+
 _READERS: dict[str, Callable[[object, Path, str], list[ServerMap]]] = {
     "mcp-json": _mcp_json,
     "zcode": _mcp_json,
@@ -973,6 +1092,7 @@ _READERS: dict[str, Callable[[object, Path, str], list[ServerMap]]] = {
     "mcpb-archive": _mcpb,
     "registry-server-json": _registry,
     "codex-toml": _codex,
+    "dsh-patch": _dsh_patch,
 }
 
 
@@ -989,6 +1109,10 @@ def parse(text: str, path: Path, dialect: str) -> Any:
     """`text` parsed as the dialect's client parses it; the refusing parse helpers
     raise what a reader catches (`json.JSONDecodeError`, `yaml.YAMLError`,
     `tomllib.TOMLDecodeError`, each a `ValueError` or a `YAMLError`)."""
+    if dialect == "dsh-patch":
+        # A `!!js` scalar is JavaScript DSH evaluates when the profile loads; the
+        # loader keeps its text (`_DshLoader`), so the file parses at all.
+        return load_yaml(text, path, loader_cls=_DshLoader)
     if dialect in _YAML:
         return load_yaml(text, path)
     if dialect == "codex-toml":

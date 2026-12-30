@@ -4,7 +4,7 @@
 
 Every file an agent client loads that AAK knows of: where each client keeps it, in a project, in your home directory or machine-wide, and whether a scanner reads it. A row no scanner reads says why. `aak discover --list-surfaces` prints the same table for your operating system, and `--list-surfaces --all-os --format json` all of it.
 
-The table holds 275 places across 27 clients and the file formats several clients share. AAK reads 252 of them and does not read 23 yet.
+The table holds 280 places across 28 clients and the file formats several clients share. AAK reads 255 of them and does not read 25 yet.
 
 - **Scope**: `project` paths are below the project root (`**/` is any depth); `user` and `system` paths start with an anchor, such as `~` (your home), `{appdata}` (`%APPDATA%`), `{xdg_config}` (`$XDG_CONFIG_HOME`, else `~/.config`), `{codex_home}` (`$CODEX_HOME`, else `~/.codex`). AAK reads a `user` file only under `aak scan --include-user-config`.
 - **Loaded**: whether the client loads the file from that scope: `yes`, `after-trust` (once the folder is trusted), `after-approval`, `legacy` (older client versions), `no`, or `unknown`.
@@ -331,6 +331,16 @@ The table holds 275 places across 27 clients and the file formats several client
 | mcp | system | `{mac_system_app_support}/opencode/opencode.json` | macOS | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://opencode.ai/docs/config` |
 | mcp | system | `/etc/opencode/opencode.json` | Linux | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://opencode.ai/docs/config` |
 | mcp | system | `{programdata}/opencode/opencode.json` | Windows | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (read under `--machine`) | yes | P: `https://opencode.ai/docs/config` |
+
+## DeepSeek Harness
+
+| Kind | Scope | Path | OS | Read by | Loaded | Source |
+|---|---|---|---|---|---|---|
+| mcp | user | `~/.dsh/profiles/*/cordis.patch.yml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (`@deepseek-ai/dsh-mcp-client` rows in the profile's patch layer, applied after every bundle) | yes | P: `https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/mcp-memory.md` |
+| mcp | user | `~/.dsh/cordis.patch.yml` | all | `mcp_config`, `transport_security`, `tool_poisoning`, `supply_chain` (the same patch shape, applied to every profile on the machine) | yes | P: `https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/mcp-memory.md` |
+| instructions | user | `~/.dsh/AGENTS.md` | all | `agent_config` (read under `--include-user-config`) | yes | P: `https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md` |
+| skills | user | `~/.dsh/skills/*/SKILL.md` | all | not read yet: the skill readers read a project tree, not the user's skill folder | yes | P: `https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md` |
+| skills | user | `~/.dsh/skills/*.md` | all | not read yet: the skill readers read a project tree, not the user's skill folder | yes | P: `https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md` |
 
 ## Amp
 

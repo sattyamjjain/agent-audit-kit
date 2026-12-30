@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bundled advisory feed carries `sglang` below 1.0.0 (CVE-2026-15977, CVE-2026-15978) and `google-adk` below 2.5.0 (CVE-2026-18236).
 - A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
 - AAK-MCP-ARTEX-CVE-2026-162819-001 (CRITICAL) reports `ghcr.io/baarai/artex` 0.7.2, fixed in 0.7.3. With the shared browser turned on, a page it scans could get the agent to run code outside the task's sandbox (CVE-2026-162819, CVE-2026-162826).
+- DeepSeek Harness (DSH) is read: the `@deepseek-ai/dsh-mcp-client` rows of `~/.dsh/profiles/*/cordis.patch.yml` and `~/.dsh/cordis.patch.yml` are MCP servers, keyed by `serverName` (a row an `insert` list adds or a top-level entry; an entry naming only the row's `id` overrides its `config`, and `disabled: true` takes it out; a `!!js` `process.env.X` is the `${X}` reference and another expression keeps its text). `~/.dsh/AGENTS.md` is an instruction file. The new `dsh-patch` dialect reads a patch layer, a YAML list of loader patch entries, so the MCP readers also read `--include-user-config` and `--machine` rows (#1752).
 
 ### Changed
 
