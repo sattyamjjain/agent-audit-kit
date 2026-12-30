@@ -27,6 +27,7 @@ CLIENT_PAGES: dict[str, tuple[str, str]] = {
     "cursor": ("cursor", "cursor"),
     "copilot": ("vscode-copilot", "copilot"),
     "gemini-cli": ("gemini-cli", "gemini"),
+    "opencode": ("opencode", "opencode"),
 }
 
 _BLOCK = re.compile(r"<!-- quickstart-files client=(?P<client>[\w-]+) -->\n(?P<body>.*?)<!-- /quickstart-files -->", re.S)
