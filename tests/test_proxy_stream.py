@@ -282,7 +282,9 @@ def test_status_headers_and_body_pass_through_unchanged(upstream: _Upstream, mak
     response, body = _post(proxy, {"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert response.status == 202 and body == b""
 
-    _wait_for(proxy, "end", exchange=3)
+    # Each exchange has its own thread, so the third can end before the second is logged.
+    for exchange in (1, 2, 3):
+        _wait_for(proxy, "end", exchange=exchange)
     text = proxy.events.path.read_text(encoding="utf-8")
     assert RAW_SESSION not in text
     session = next(e for e in _events(proxy) if e["event"] == "response" and e["exchange"] == 1)["session"]

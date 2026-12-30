@@ -21,7 +21,7 @@ from click.testing import CliRunner
 
 from agent_audit_kit.cli import cli
 from agent_audit_kit.commands import proxy as proxy_command
-from agent_audit_kit.proxy.http_proxy import ProxyConfig, start_in_thread
+from agent_audit_kit.proxy.http_proxy import ProxyConfig, ProxyServer, start_in_thread
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -101,6 +101,46 @@ def test_a_live_proxy_is_signalled(signals: list[tuple[int, int]]) -> None:
         proxy.close()
     assert result.exit_code == 0 and f"PID {os.getpid()}, port {proxy.port}" in result.output
     assert signals == [(os.getpid(), signal.SIGTERM)] and not path.exists()
+
+
+@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT])
+def test_a_signal_that_lands_in_a_destructor_still_stops_the_proxy(
+        signum: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Python drops an exception raised there, so a handler that raised left the proxy running."""
+
+    class SignalsWhenFreed:
+        def __del__(self) -> None:
+            signal.raise_signal(signum)
+
+    handed_over: list[int] = []
+
+    class Server(ProxyServer):
+        def process_request(self, request: Any, client_address: Any) -> None:
+            super().process_request(request, client_address)
+            if not handed_over:
+                handed_over.append(1)
+                SignalsWhenFreed()
+
+    monkeypatch.setattr(proxy_command, "pid_file", lambda: tmp_path / "proxy.pid")
+    before = signal.getsignal(signum)
+    server = Server(ProxyConfig(target="http://127.0.0.1:9/mcp", port=0))
+    gave_up: list[int] = []
+
+    def give_up() -> None:
+        gave_up.append(1)
+        server.shutdown()
+
+    timer = threading.Timer(10, give_up)
+    timer.start()
+    client = socket.create_connection(("127.0.0.1", server.port))
+    try:
+        proxy_command._serve(server)
+    finally:
+        timer.cancel()
+        client.close()
+    assert handed_over and not gave_up, "the signal was lost"
+    assert "aak proxy stopped." in capsys.readouterr().out
+    assert signal.getsignal(signum) is before
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM ends a Windows process without running its handlers")

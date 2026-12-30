@@ -79,10 +79,6 @@ def proxy_health(port: int, timeout: float = HEALTH_TIMEOUT) -> dict[str, Any] |
     return payload if isinstance(payload, dict) else None
 
 
-def _stop_on_sigterm(_signum: int, _frame: FrameType | None) -> None:
-    raise KeyboardInterrupt
-
-
 @click.command("proxy", context_settings={"allow_interspersed_args": False})
 @click.version_option(version=__version__)
 @click.option("--target", default=None, metavar="URL",
@@ -228,9 +224,17 @@ def _announce(server: ProxyServer, log: Path, log_bodies: bool) -> None:
 
 
 def _serve(server: ProxyServer) -> None:
-    previous = None
+    # The handler only sets a flag, which the serve loop reads. Raising here loses the
+    # signal when it lands in a destructor or a weakref callback, such as the one that
+    # runs as a finished connection's thread is freed: Python prints that exception and
+    # drops it, and the proxy kept running after `aak kill` had reported it stopped.
+    def _stop(_signum: int, _frame: FrameType | None) -> None:
+        server.stop_requested = True
+
+    previous: dict[int, Any] = {}
     try:
-        previous = signal.signal(signal.SIGTERM, _stop_on_sigterm)
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            previous[signum] = signal.signal(signum, _stop)
     except ValueError:
         pass  # not the main thread (an embedding caller); Ctrl+C still stops it
     try:
@@ -238,8 +242,9 @@ def _serve(server: ProxyServer) -> None:
     except KeyboardInterrupt:
         pass  # the documented way to stop it: Ctrl+C, or SIGTERM from `aak kill`
     finally:
-        if previous is not None:
-            signal.signal(signal.SIGTERM, previous)
+        for changed, handler in previous.items():
+            if handler is not None:  # None: a handler Python did not install
+                signal.signal(changed, handler)
         server.close()
         _remove_own_pid_file(pid_file())
     click.echo("aak proxy stopped.")
