@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The bundled advisory feed carries `sglang` below 1.0.0 (CVE-2026-15977, CVE-2026-15978) and `google-adk` below 2.5.0 (CVE-2026-18236).
 - A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
 - AAK-MCP-ARTEX-CVE-2026-162819-001 (CRITICAL) reports `ghcr.io/baarai/artex` 0.7.2, fixed in 0.7.3. With the shared browser turned on, a page it scans could get the agent to run code outside the task's sandbox (CVE-2026-162819, CVE-2026-162826).
+- A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
 
 ### Changed
 
