@@ -20,6 +20,42 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-30 (unreleased): 3 records, filed as #661, #1737 and #1740, 2 new pins
+
+VulnCheck published all three: two for Pulumi's MCP server on 29 December, and one on 27 August for two MCP
+servers of ByteDance's archived UI-TARS-desktop, which had no row here. NVD's records, unedited, are saved
+under tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2026_12_30.py, which also runs
+the watcher offline on these records: with this section it files none. No existing pin floor moves.
+
+### CVE-2026-82515 (#1737) and CVE-2026-82516 (#1740): one new pin
+
+**Pulumi's MCP server, `@pulumi/mcp-server` from 0.1.6 below 0.3.0.** Started with `http`, it listened on
+every interface, asked for no credential, and passed the caller's provider to a `pulumi` command that
+downloads and runs it. The same argument could also be a flag. Both are fixed in 0.3.0, so one rule cites
+both at the higher score, AAK-MCP-PULUMI-CVE-2026-82515-001 (CRITICAL). It starts at 0.1.6, where the
+CRITICAL record does. The other record covers every release below 0.3.0, so below 0.1.6 only the advisory
+feed names it, after `aak update`, measured on 0.1.5. Read in npm's tarballs: 0.2.0's default host is
+`0.0.0.0` and nothing checks a token; 0.3.0 asks for a bearer token, listens on loopback and puts `--`
+before the provider. A server started with `stdio` opens no port and is still reported at CRITICAL, since
+the rule reads the version.
+
+### CVE-2026-81735 (#661): a new pin, no fixed release
+
+**agent-infra's MCP servers, `@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem`,
+from 1.2.0, started with `--port`.** They listened on every interface and asked for no credential, so anyone
+who reached the port ran commands or read and wrote files. #661 was answered on 1 September with
+AAK-MCP-TRANSPORT-SESSION-UNAUTH-001, which reads the pattern in a server's source. That does not reach a
+config that launches the npm package, so AAK-MCP-AGENTINFRA-CVE-2026-81735-001 (CRITICAL) now does. Read in
+npm's tarballs: 1.1.10 takes mcp-http-server 1.1.5, which listens on loopback; 1.2.0 to 1.2.29, the newest,
+take 1.2.0 to 1.2.4, which listen on `::`. The repository's fix is in no npm release. CISA's catalogue of
+exploited flaws did not list it on 29 December. A launch over stdio opens no port and is not reported.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-82515 | 9.8 | `@pulumi/mcp-server` (npm) | **New pin** `AAK-MCP-PULUMI-CVE-2026-82515-001` (CRITICAL): from 0.1.6 below 0.3.0, read in the tarballs. | #1737 |
+| CVE-2026-82516 | 6.5 | `@pulumi/mcp-server` (npm) | **New pin** `AAK-MCP-PULUMI-CVE-2026-82515-001` (CRITICAL), shared with the record above and at its score. Below 0.1.6 only the advisory feed names it, after `aak update`, measured. | #1740 |
+| CVE-2026-81735 | 10.0 | `@agent-infra/mcp-server-commands`, `@agent-infra/mcp-server-filesystem` (npm) | **New pin** `AAK-MCP-AGENTINFRA-CVE-2026-81735-001` (CRITICAL): from 1.2.0 with `--port`, no fixed release, read in the tarballs. | #661 |
+
 ## 2026-12-29 (unreleased): 11 records, 5 filed as #1720 to #1724, 1 new pin, 2 join a rule, 8 left to the advisory feed
 
 LiteLLM published seven advisories on its repository on 28 December and FastMCP one, none with a CVE id.

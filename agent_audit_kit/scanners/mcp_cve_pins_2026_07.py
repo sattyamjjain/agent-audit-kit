@@ -4689,6 +4689,34 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-CCGLASS-CVE-2026-160871-001", "ccglass", ("ccglass",),
          (1, 1, 3), introduced=(0, 2, 0), fix_label="1.1.3 (affected from 0.2.0)",
          requires_version=True, ecosystem="js"),
+    # --- 2026-12-30: Pulumi's and agent-infra's MCP servers (CHANGELOG.cves.md, 30 December) ---
+    # Pulumi MCP Server (npm `@pulumi/mcp-server`): in HTTP mode it listens on every interface
+    # and opens a session for anyone, and its registry tools hand the caller's provider to
+    # `pulumi package get-schema`, which fetches and runs it (CVE-2026-82515, CVSS 3.1 9.8,
+    # VulnCheck: 0.1.6 below 0.3.0). The same argument has no `--` before it, so one that
+    # starts with `-` is read as a flag (CVE-2026-82516, 6.5, below 0.3.0). Read in npm's
+    # tarballs: the HTTP server arrives in 0.1.3 and never asks for a credential up to 0.2.0;
+    # 0.3.0 asks for a bearer token, listens on loopback, adds the `--` and refuses Git-hosted
+    # providers unless told otherwise. One row, at the higher score, from the CRITICAL record's
+    # first release. `latest` is 0.3.0.
+    _Pin("AAK-MCP-PULUMI-CVE-2026-82515-001", "@pulumi/mcp-server", ("@pulumi/mcp-server",),
+         (0, 3, 0), introduced=(0, 1, 6), fix_label="0.3.0 (affected from 0.1.6)",
+         requires_version=True, ecosystem="js"),
+    # agent-infra's commands and filesystem servers (npm, bytedance/UI-TARS-desktop, archived):
+    # with `--port` they start `mcp-http-server`, whose default address is `::`, and pass it no
+    # authentication (CVE-2026-81735, CVSS 3.1 10.0). Read in npm's tarballs: 1.1.10 takes
+    # mcp-http-server 1.1.5, which defaults to 127.0.0.1; 1.2.0 takes 1.2.0 and 1.2.29, the
+    # newest, takes 1.2.4, both on `::`. The repository's fix, c2ad42e3, is in no npm release.
+    # Over stdio there is no port, so only a launch that passes `--port` is judged. The
+    # filesystem server's path flaw, CVE-2026-150238, keeps its own MEDIUM row above.
+    _Pin("AAK-MCP-AGENTINFRA-CVE-2026-81735-001", "@agent-infra/mcp-server-commands",
+         ("@agent-infra/mcp-server-commands",), None, introduced=(1, 2, 0),
+         fix_label="no fixed release (1.2.29 is the newest); run it over stdio, without --port",
+         requires_arg="--port", ecosystem="js"),
+    _Pin("AAK-MCP-AGENTINFRA-CVE-2026-81735-001", "@agent-infra/mcp-server-filesystem",
+         ("@agent-infra/mcp-server-filesystem",), None, introduced=(1, 2, 0),
+         fix_label="no fixed release (1.2.29 is the newest); run it over stdio, without --port",
+         requires_arg="--port", ecosystem="js"),
 )
 
 # The manifests and lockfiles at the project root, then every MCP server config

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- AAK-MCP-PULUMI-CVE-2026-82515-001 (CRITICAL) reports npm `@pulumi/mcp-server` from 0.1.6 below 0.3.0. Its HTTP mode listened on every interface with no credential, and a caller could make it fetch and run a provider of their choice (CVE-2026-82515, CVE-2026-82516).
+- AAK-MCP-AGENTINFRA-CVE-2026-81735-001 (CRITICAL) reports an MCP config that starts `@agent-infra/mcp-server-commands` or `@agent-infra/mcp-server-filesystem` with `--port`, from 1.2.0. Unless `--host` names another address, they listen on every interface. They ask for no credential, and no npm release is fixed. Run them over stdio or remove them (CVE-2026-81735).
 - Kotlin `langchain4j` tool-handler fixtures under `tests/fixtures/taint/kotlin/langchain4j/` (ported from the Java fixtures) and a matching row in `tests/fixtures/taint/kotlin/README.md` (#1506).
 - AAK-MCP-CCGLASS-CVE-2026-160871-001 (MEDIUM) reports npm `ccglass` from 0.2.0 below 1.1.3. It joined a session name onto its log folder without checking it, so a web page or an MCP tool call could read JSON files outside that folder, and from 0.4.0 overwrite them (CVE-2026-160871).
 - The bundled advisory feed carries four more advisories of 28 December 2026: three for `litellm`, fixed in 1.101.0 and 1.104.0, and one for `fastmcp`, fixed in 3.4.18 and 4.2.12. It also carries one of 29 December for `jupyter-mcp-server`, fixed in 2.3.8.

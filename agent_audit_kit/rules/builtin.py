@@ -498,6 +498,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001": ["IAM-05", "STA-08"],
     "AAK-MCP-MCPORTER-CVE-2026-159434-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-CCGLASS-CVE-2026-160871-001": ["IAM-05", "DSP-17", "STA-08"],
+    "AAK-MCP-PULUMI-CVE-2026-82515-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-AGENTINFRA-CVE-2026-81735-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-STATA-CVE-2026-159269-001": ["AIS-08", "I&S-04", "STA-08"],
     "AAK-MCP-WORKSPACE-CVE-2026-158812-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001": ["IAM-05", "DSP-17", "STA-08"],
@@ -37161,6 +37163,93 @@ _r(
         "over 32 MiB, is not read. A declaration nested more than 64 levels deep in "
         "package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still "
         "judged, and reported without a line; a lockfile entry keeps its line at any depth."
+    ),
+)
+
+_r(
+    "AAK-MCP-PULUMI-CVE-2026-82515-001",
+    "Pulumi MCP Server from 0.1.6 below 0.3.0: in HTTP mode anyone who reaches the port makes it download and run a provider of their choosing",
+    "Pulumi MCP Server (npm `@pulumi/mcp-server`) gives an agent the Pulumi CLI and the "
+    "Pulumi Registry. Started with `http`, it listened on every interface and opened an MCP "
+    "session without asking for a credential. Its registry tools pass the caller's `provider` "
+    "to `pulumi package get-schema`, which fetches and runs the provider named, so anyone who "
+    "reached the port ran code as the server, with its Pulumi access token and cloud "
+    "credentials (CVE-2026-82515, CVSS 3.1 9.8, VulnCheck: 0.1.6 below 0.3.0). The same "
+    "argument had no `--` before it, so a value starting with `-` was read as a `pulumi` flag, "
+    "one that writes a profile to a path of the caller's choosing among them "
+    "(CVE-2026-82516, 6.5, VulnCheck: below 0.3.0). Read in npm's tarballs: the HTTP server "
+    "arrives in 0.1.3 and asks for no credential up to 0.2.0; 0.3.0 asks for a bearer token, "
+    "listens on loopback, adds the `--` and refuses a provider outside the Pulumi Registry "
+    "unless `MCP_ALLOW_REMOTE_PROVIDERS` is `true`.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `@pulumi/mcp-server` to 0.3.0 or later and pin it, or move to Pulumi's hosted "
+    "MCP server: npm marks every release of this package deprecated in its favour. Until then, "
+    "start it with `stdio`, not `http`. If the HTTP port was reachable by others, rotate the Pulumi access "
+    "token and the cloud credentials it could read.",
+    sarif_name="PulumiMcpServerHttpUnauthenticatedRce",
+    cve_references=["CVE-2026-82515", "CVE-2026-82516"],
+    owasp_mcp_references=["MCP07:2025", "MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports npm `@pulumi/mcp-server` from 0.1.6 below 0.3.0 where package.json, a lockfile "
+        "or an `npx` launch in an MCP config at the project root states the version, judging a "
+        "range by the versions it admits. It reads the version, not the launch mode: a server "
+        "started with `stdio` opens no port, so only CVE-2026-82516 applies to it, and it is "
+        "still reported at CRITICAL. `latest` was 0.3.0 on 2026-12-30, fixed, so a reference "
+        "that states no version, `@latest` included, is not reported, and neither is a global "
+        "install. Docker Hub's `mcp/pulumi` image has one tag, `latest`, which states no release, "
+        "so it is not reported. Below 0.1.6 only CVE-2026-82516 applies, and this rule says nothing. NVD's "
+        "records name the npm package, so after `aak update` the advisory feed reports both "
+        "ranges too; on a line this rule reports, that finding stands down for this rule's. A "
+        "file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
+        "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its line "
+        "at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-AGENTINFRA-CVE-2026-81735-001",
+    "@agent-infra commands or filesystem MCP server from 1.2.0 started with --port: it listens on every interface with no credential (no fixed release)",
+    "`@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` (npm) come from "
+    "ByteDance's archived UI-TARS-desktop. Started with `--port`, each serves MCP over HTTP "
+    "through the `mcp-http-server` package, whose default address is `::`, every interface, and "
+    "neither asks for a credential. Anyone who reaches the port runs commands through the "
+    "first server's `run_command`, or reads and writes files through the second "
+    "(CVE-2026-81735, CVSS 3.1 10.0, VulnCheck). Read in npm's tarballs: `mcp-http-server` "
+    "listens on 127.0.0.1 in 1.1.5, which 1.1.10 of both servers takes, and on `::` in 1.2.0 to "
+    "1.2.4, its newest, which 1.2.0 to 1.2.29 of both servers take. The repository's fix, "
+    "c2ad42e3, never reached npm.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Start the server without `--port` and `--host`, so it runs over stdio, or remove it. No npm "
+    "release is fixed and the project is archived. If the port was reachable by others, treat "
+    "the machine as compromised and rotate the credentials on it.",
+    sarif_name="AgentInfraMcpServerOpenPort",
+    cve_references=["CVE-2026-81735"],
+    owasp_mcp_references=["MCP07:2025", "MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports an MCP config or package.json script that launches "
+        "`@agent-infra/mcp-server-commands` or `@agent-infra/mcp-server-filesystem` with "
+        "`--port`, at a stated version from 1.2.0 or with none, since the newest release is "
+        "affected. A launch without `--port` runs over stdio and is not reported, except that "
+        "one passing only `--host 0.0.0.0` also opens a port, and is missed. The address is not "
+        "read, so `--host 127.0.0.1 --port N` is reported though it stays on loopback. A "
+        "package.json dependency or a lockfile records no arguments and is not judged. A launch "
+        "in a sub-project's MCP config (`services/api/.mcp.json`) is not read, nor is a global "
+        "install run by its command name, `mcp-server-commands` or `mcp-server-filesystem`. "
+        "`@agent-infra/mcp-server-browser` uses the same HTTP package, but the record does not "
+        "name it, so this rule does not report it. AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001 "
+        "reports another flaw in the filesystem server, so a launch with `--port` gets both. A "
+        "file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than "
+        "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its line "
+        "at any depth."
     ),
 )
 
