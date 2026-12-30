@@ -49,6 +49,7 @@ nav:
       - Cursor: quickstart/cursor.md
       - GitHub Copilot: quickstart/copilot.md
       - Gemini CLI: quickstart/gemini-cli.md
+      - OpenCode: quickstart/opencode.md
       - CI: quickstart/ci.md
   - How-to guides:
       - Suppress, waive and baseline: how-to/suppress-and-baseline.md

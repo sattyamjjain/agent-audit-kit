@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `NOTICE` file, in the package, the container image and the standalone binaries, credits the sources of the bundled vulnerability data, links their licences and says what was changed. The GitHub Advisory Database, PyPI Advisory Database and Go vulnerability database records are under CC BY 4.0, which asks for this.
 - A privacy page for the documentation site says what the site loads and who sees a request.
 - `aak scan --diff REF` warns when the change edits the scan's own config and loosens it: rules turned off, paths ignored, a lower `fail-on`, a higher `severity`, waivers, another baseline or an edit to the one in use. The warning names what changed, in the console or on stderr, in JSON and SARIF as the notice `config-loosened`, and in the job summary and pull-request comment. It gates nothing.
+- A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
 
 ### Changed
 
