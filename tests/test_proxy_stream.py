@@ -229,6 +229,13 @@ def _wait_for(proxy: ProxyServer, event: str, **match: Any) -> dict[str, Any]:
         time.sleep(0.02)
 
 
+def _wait_for_exchanges(proxy: ProxyServer, count: int) -> None:
+    """Wait until exchanges 1 to `count` have ended. Each has its own thread, so a later one
+    can end before an earlier one is logged."""
+    for exchange in range(1, count + 1):
+        _wait_for(proxy, "end", exchange=exchange)
+
+
 def _read_until(response: http.client.HTTPResponse, marker: bytes) -> bytes:
     data = b""
     while marker not in data:
@@ -282,9 +289,7 @@ def test_status_headers_and_body_pass_through_unchanged(upstream: _Upstream, mak
     response, body = _post(proxy, {"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert response.status == 202 and body == b""
 
-    # Each exchange has its own thread, so the third can end before the second is logged.
-    for exchange in (1, 2, 3):
-        _wait_for(proxy, "end", exchange=exchange)
+    _wait_for_exchanges(proxy, 3)
     text = proxy.events.path.read_text(encoding="utf-8")
     assert RAW_SESSION not in text
     session = next(e for e in _events(proxy) if e["event"] == "response" and e["exchange"] == 1)["session"]
@@ -305,7 +310,7 @@ def test_get_stream_and_delete_are_forwarded(upstream: _Upstream, make_proxy: An
     assert response.status == 204 and response.read() == b""
     methods = [(s["method"], _header(s, SESSION_HEADER)) for s in upstream.seen]
     assert methods == [("GET", RAW_SESSION), ("DELETE", RAW_SESSION)]
-    _wait_for(proxy, "end", exchange=2)
+    _wait_for_exchanges(proxy, 2)
     assert RAW_SESSION not in proxy.events.path.read_text(encoding="utf-8")
 
 
@@ -317,7 +322,7 @@ def test_routing_headers_that_disagree_with_the_body_are_logged(upstream: _Upstr
                        {"Mcp-Method": "tools/call", "Mcp-Name": "other", "MCP-Protocol-Version": "2026-07-28"})
     missing, _ = _post(proxy, _rpc(3, "tools/call", {"name": "echo", "_meta": MODERN_META}))
     assert (accepted.status, refused.status, missing.status) == (200, 400, 200)
-    _wait_for(proxy, "end", exchange=3)
+    _wait_for_exchanges(proxy, 3)
     log = _events(proxy)
     mismatches = {e["id"]: e["problems"] for e in log if e["event"] == "header-mismatch"}
     assert set(mismatches) == {1, 2, 3}
@@ -511,7 +516,7 @@ def test_a_batch_and_a_body_that_is_not_json_are_forwarded_and_logged(upstream: 
     conn.request("POST", "/mcp", body=b"{not json", headers={"Content-Type": "application/json"})
     assert conn.getresponse().status == 400
     assert upstream.seen[1]["body"] == b"{not json"
-    _wait_for(proxy, "end", exchange=2)
+    _wait_for_exchanges(proxy, 2)
     log = _events(proxy)
     batch = [e for e in log if e["event"] == "message" and e["exchange"] == 1]
     assert [(e["direction"], e["id"]) for e in batch] == [
