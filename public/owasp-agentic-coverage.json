@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-30T06:49:29Z",
+  "last_updated": "2026-12-30T06:51:45Z",
   "aak_version": "0.7.17",
-  "rule_count": 872,
+  "rule_count": 876,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -280,7 +280,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 244,
+      "rule_density": 245,
       "detection": [
         {
           "mode": "static",
@@ -1121,6 +1121,17 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-CODER-CVE-2026-162053-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-162053"
+          ],
+          "aicm_references": [
+            "I&S-04",
             "STA-08"
           ]
         },
@@ -2859,7 +2870,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 294,
+      "rule_density": 297,
       "detection": [
         {
           "mode": "static",
@@ -3809,6 +3820,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-CLOUDPODS-CVE-2026-162302-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-162302"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-CONCORD-CVE-2026-154435-001",
           "severity": "low",
           "cve_references": [
@@ -4508,6 +4531,17 @@
           "cve_references": [],
           "aicm_references": [
             "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-MAGPIE-CVE-2026-162057-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-162057"
+          ],
+          "aicm_references": [
+            "IAM-05",
             "STA-08"
           ]
         },
@@ -5402,6 +5436,17 @@
           ]
         },
         {
+          "id": "AAK-MCP-SQLBOT-CVE-2026-161588-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-161588"
+          ],
+          "aicm_references": [
+            "IAM-01",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-STRANDS-SHELL-CVE-2026-150292-001",
           "severity": "high",
           "cve_references": [
@@ -6099,7 +6144,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 518,
+      "rule_density": 522,
       "detection": [
         {
           "mode": "static",
@@ -7819,6 +7864,18 @@
           ]
         },
         {
+          "id": "AAK-MCP-CLOUDPODS-CVE-2026-162302-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-162302"
+          ],
+          "aicm_references": [
+            "DSP-17",
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-CLOUDRUN-CVE-2026-85297-001",
           "severity": "high",
           "cve_references": [
@@ -7883,6 +7940,17 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-CODER-CVE-2026-162053-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-162053"
+          ],
+          "aicm_references": [
+            "I&S-04",
             "STA-08"
           ]
         },
@@ -9334,6 +9402,17 @@
           ]
         },
         {
+          "id": "AAK-MCP-MAGPIE-CVE-2026-162057-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-162057"
+          ],
+          "aicm_references": [
+            "IAM-05",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-MARIMO-CVE-2026-75149-001",
           "severity": "high",
           "cve_references": [
@@ -10766,6 +10845,17 @@
             "AIS-07",
             "AIS-09",
             "IAM-02",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-SQLBOT-CVE-2026-161588-001",
+          "severity": "medium",
+          "cve_references": [
+            "CVE-2026-161588"
+          ],
+          "aicm_references": [
+            "IAM-01",
             "STA-08"
           ]
         },

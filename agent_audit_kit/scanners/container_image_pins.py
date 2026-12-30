@@ -2036,6 +2036,58 @@ _PINS: tuple[_ImagePin, ...] = (
         (0, 3, 0), "below v0.3.0", "Fixed in v0.3.0.",
         ("CVE-2026-158229", "CVE-2026-158230"),
     ),
+    # --- 2026-12-30: four images the watcher's records of 27 to 30 December name ---
+    # Magpie (yetone/magpie), a gateway that serves many model plans and an MCP router to
+    # coding agents. The router's `run_code` ran the Library's skills and saved scripts as new
+    # ones (`save_as`) without asking what the gateway key may do (CVE-2026-162057, CVSS 3.1
+    # 7.1, VulnCheck: 0.1.4629 below 0.1.7844). Read at the tags: `hub_code.go` has no
+    # `save_as` at v0.1.4628 and has it at v0.1.4629; d91d574a adds `hubSaveWhy` and
+    # `hubSkillsGiven`, in v0.1.7844 and not v0.1.7843. GHCR tags every build `0.1.N`, with
+    # `0.1`, `0`, `latest` and `edge` floating; the newest build was 0.1.8055 on 2026-12-30.
+    _ImagePin(
+        "AAK-MCP-MAGPIE-CVE-2026-162057-001", "Magpie", "ghcr.io/yetone/magpie",
+        (0, 1, 7844), "from 0.1.4629 below 0.1.7844", "Fixed in 0.1.7844.",
+        ("CVE-2026-162057",), introduced=(0, 1, 4629),
+    ),
+    # Coder (coder/coder): the guard on MCP OAuth2 discovery, `isBlockedMCPDiscoveryAddr()`,
+    # misses the NAT64, 6to4 and Teredo prefixes (CVE-2026-162053, CVSS 3.1 5.8, VulnCheck:
+    # 2.37.0 through 2.37.15). Read at the tags: `coderd/mcp_ssrf.go` arrives in v2.37.0 with
+    # the same prefix list as v2.37.15, the line's newest; d6b67e8e replaces it with the
+    # safedial library, in v2.38.0. GHCR tags releases `vX.Y.Z` and one per architecture, and
+    # has no v2.37.13; Docker Hub's `codercom/coder` has none of these.
+    _ImagePin(
+        "AAK-MCP-CODER-CVE-2026-162053-001", "Coder", "ghcr.io/coder/coder",
+        (2, 38, 0), "from v2.37.0 below v2.38.0", "Fixed in v2.38.0.",
+        ("CVE-2026-162053",), introduced=(2, 37, 0),
+    ),
+    # SQLBot (dataease/SQLBot): `POST /mcp/mcp_model_list` takes a workspace id and no token
+    # (CVE-2026-161588, CVSS 3.1 5.3, VulDB: 1.10.0 to 1.10.4). Read at the tags: the route
+    # arrives in v1.10.1; d5403090 asks for a token, after v1.10.4. The repository has no
+    # v1.10.5 tag, so the fix was read in the v1.10.5 image, pushed on 2026-12-29. PyPI's
+    # `sqlbot` is AnthusAI's, another project.
+    _ImagePin(
+        "AAK-MCP-SQLBOT-CVE-2026-161588-001", "SQLBot", "dataease/sqlbot",
+        (1, 10, 5), "from v1.10.1 below v1.10.5", "Fixed in v1.10.5.",
+        ("CVE-2026-161588",), introduced=(1, 10, 1),
+    ),
+    # Cloudpods' llm service (yunionio/cloudpods): an MCP agent takes any AI gateway key id,
+    # another user's included, and sends that key to the `llm_url` its creator chose
+    # (CVE-2026-162302, CVSS 3.1 5.3, VulnCheck: through 4.1.0-rc.4). Read at the tags:
+    # `aiproxy_virtual_key_id` is absent at v4.0.3 and present at v4.0.4; the fix, de409293 of
+    # 2026-12-28, is in no tag. Docker Hub's newest is v4.0.4, and the Aliyun registry the
+    # Makefile pushes to adds v4.0.5-rc and v4.1.0 builds. The floor is the next patch, so a
+    # fixed 4.0.5 is never reported.
+    _ImagePin(
+        "AAK-MCP-CLOUDPODS-CVE-2026-162302-001", "Cloudpods llm service", "yunion/llm",
+        (4, 0, 5), "v4.0.4", "No fixed release yet.",
+        ("CVE-2026-162302",), introduced=(4, 0, 4),
+    ),
+    _ImagePin(
+        "AAK-MCP-CLOUDPODS-CVE-2026-162302-001", "Cloudpods llm service",
+        "registry.cn-beijing.aliyuncs.com/yunionio/llm",
+        (4, 0, 5), "v4.0.4", "No fixed release yet.",
+        ("CVE-2026-162302",), introduced=(4, 0, 4),
+    ),
 )
 
 _MAX_FILE_BYTES = 2_000_000
