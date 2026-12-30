@@ -54,7 +54,9 @@ the rulings behind them, who made them, and the traps. Related pages:
   ([why](../decisions/2026-12-11-about-edits-on-owner-yes.md)).
 - Publishing to PyPI waits for his own approval on GitHub since 28 Dec: he is the required reviewer on
   the `pypi` environment. A release run that pauses there is waiting for him, not failing. No session
-  approves it or changes that setting ([why](../decisions/2026-12-28-pypi-publish-needs-owner-approval.md)).
+  approves it or changes that setting ([why](../decisions/2026-12-28-pypi-publish-needs-owner-approval.md)), unless he
+  tells it to in its own chat, for that run, once the run is waiting, as he did for 0.7.18
+  ([why](../decisions/2026-12-30-0718-pypi-approval-submitted-by-the-session.md)).
 - The `distribution` approval (Homebrew, Scoop, winget) is his on each release. On 12 Dec he told the
   session to approve it, but that does not carry over: ask in one line each time. When a newer patch
   supersedes a release before its store jobs run, reject the older run's `distribution` deployment
