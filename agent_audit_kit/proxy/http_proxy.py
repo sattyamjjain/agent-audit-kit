@@ -237,6 +237,7 @@ class ProxyServer(ThreadingHTTPServer):
         self.slots = threading.BoundedSemaphore(config.max_concurrent)
         self._numbers = itertools.count(1)
         self._numbers_lock = threading.Lock()
+        self.stop_requested = False
         super().__init__(("127.0.0.1", config.port), ProxyHandler)
         if config.log_path is not None:
             self.open_log(config.log_path)
@@ -268,6 +269,11 @@ class ProxyServer(ThreadingHTTPServer):
     def next_exchange(self) -> int:
         with self._numbers_lock:
             return next(self._numbers)
+
+    def service_actions(self) -> None:
+        """Run by `serve_forever` on every turn: end it once a signal handler asked."""
+        if self.stop_requested:
+            raise KeyboardInterrupt
 
     def close(self) -> None:
         """Stop accepting, write `stop`, close the log. Call `shutdown()` first
