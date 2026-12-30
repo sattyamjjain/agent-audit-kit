@@ -500,6 +500,10 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-CCGLASS-CVE-2026-160871-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-MCP-PULUMI-CVE-2026-82515-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-AGENTINFRA-CVE-2026-81735-001": ["IAM-01", "AIS-08", "STA-08"],
+    "AAK-MCP-MAGPIE-CVE-2026-162057-001": ["IAM-05", "STA-08"],
+    "AAK-MCP-CODER-CVE-2026-162053-001": ["I&S-04", "STA-08"],
+    "AAK-MCP-SQLBOT-CVE-2026-161588-001": ["IAM-01", "STA-08"],
+    "AAK-MCP-CLOUDPODS-CVE-2026-162302-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-MCP-STATA-CVE-2026-159269-001": ["AIS-08", "I&S-04", "STA-08"],
     "AAK-MCP-WORKSPACE-CVE-2026-158812-001": ["IAM-05", "DSP-17", "STA-08"],
     "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001": ["IAM-05", "DSP-17", "STA-08"],
@@ -37250,6 +37254,136 @@ _r(
         "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
         "than 62) is still judged, and reported without a line; a lockfile entry keeps its line "
         "at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-MAGPIE-CVE-2026-162057-001",
+    "Magpie image from 0.1.4629 below 0.1.7844: a restricted gateway key runs Library skills it may not read and saves new ones the local agent runs",
+    "Magpie (yetone/magpie, the `ghcr.io/yetone/magpie` image) is a gateway that puts several "
+    "model plans, and an MCP router over many MCP servers, behind keys whose rights its owner "
+    "sets. The router's `run_code` tool did not ask what the calling key may do. A key held to "
+    "one tool could run Library skills that `get_skill` refuses it, and `save_as` wrote its "
+    "script into the Library as a new skill, whose description enters the local agent's prompt "
+    "and whose code runs with that agent's tools (CVE-2026-162057, CVSS 3.1 7.1, VulnCheck: "
+    "0.1.4629 below 0.1.7844). Read at the tags: `internal/gateway/hub_code.go` has no "
+    "`save_as` at v0.1.4628 and has it at v0.1.4629; the fix, d91d574a, is in v0.1.7844 and "
+    "not in v0.1.7843.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/yetone/magpie` at 0.1.7844 or later. Then read the skills in the Library and "
+    "remove any you did not add.",
+    sarif_name="MagpieRunCodeSkillBypass",
+    cve_references=["CVE-2026-162057"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        _IMAGE_PIN_LIMITATIONS + " Reads `ghcr.io/yetone/magpie`, one finding per file on its "
+        "first affected reference. `latest` and an untagged reference are not reported: the "
+        "newest build was 0.1.8055 on 2026-12-30, fixed, and neither are the floating `0.1`, "
+        "`0` and `edge`. The rule reads the tag, not whether any key is shared. Magpie also "
+        "ships as a desktop app, a command-line binary and a Nix package, whose version no "
+        "project file states. npm's and PyPI's `magpie` are other projects and are not matched."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-CODER-CVE-2026-162053-001",
+    "Coder image from v2.37.0 below v2.38.0: MCP OAuth2 discovery reaches internal addresses written in NAT64, 6to4 or Teredo form",
+    "Coder (coder/coder, the `ghcr.io/coder/coder` image) hosts development environments, and "
+    "its server connects to the MCP servers an administrator adds. Its guard on MCP OAuth2 "
+    "discovery, `isBlockedMCPDiscoveryAddr()`, refuses private and loopback addresses but not "
+    "the IPv6 forms that carry an IPv4 address: NAT64, 6to4 and Teredo. An administrator, or a "
+    "malicious MCP server through its discovery metadata or DNS answers, could point the "
+    "server at loopback, the private network or a cloud metadata service (CVE-2026-162053, "
+    "CVSS 3.1 5.8, VulnCheck: 2.37.0 through 2.37.15). Read at the tags: "
+    "`coderd/mcp_ssrf.go` arrives in v2.37.0 with the same address list as v2.37.15, the "
+    "newest of that line; v2.38.0 replaces it with the safedial library (d6b67e8e).",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/coder/coder` at v2.38.0 or later. Until then, block the server's outbound "
+    "traffic to 64:ff9b::/96, 2002::/16 and 2001::/32.",
+    sarif_name="CoderMcpDiscoverySsrf",
+    cve_references=["CVE-2026-162053"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04"],
+    adversa_references=["ADV-SSRF-02"],
+    limitations=(
+        _IMAGE_PIN_LIMITATIONS + " Reads `ghcr.io/coder/coder`, one finding per file on its "
+        "first affected reference, the per-architecture tags such as `v2.37.15-amd64` "
+        "included. `latest` and an untagged reference are not reported: the newest release was "
+        "v2.40.4 on 2026-12-30, fixed. v2.36.12 has no such guard on discovery at all; the "
+        "record starts at 2.37.0 and so does this rule. It reads the tag, not whether an MCP "
+        "server is configured or the network routes these addresses. The packages, binaries "
+        "and Helm chart appVersion Coder also publishes are not read, and the Go module is left "
+        "to the advisory feed after `aak update`."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-SQLBOT-CVE-2026-161588-001",
+    "SQLBot image from v1.10.1 below v1.10.5: anyone lists a workspace's AI models through the MCP API without a token",
+    "SQLBot (dataease/SQLBot, the `dataease/sqlbot` image on Docker Hub) answers questions "
+    "over a database and serves an MCP API. `POST /mcp/mcp_model_list` took a workspace id, "
+    "`oid`, and no token, and returned that workspace's AI models to any caller "
+    "(CVE-2026-161588, CVSS 3.1 5.3, VulDB: 1.10.0 to 1.10.4, with a public exploit). Read at "
+    "the tags: the route arrives in v1.10.1. The fix, d5403090, asks for a token and checks "
+    "that its user belongs to the workspace; it comes after v1.10.4, and the v1.10.5 image "
+    "has it.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "Run `dataease/sqlbot` at v1.10.5 or later. Until then, keep the MCP port off every "
+    "network you do not trust.",
+    sarif_name="SqlbotMcpModelListUnauthenticated",
+    cve_references=["CVE-2026-161588"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        _IMAGE_PIN_LIMITATIONS + " Reads `dataease/sqlbot`, one finding per file on its first "
+        "affected reference. `latest`, `v1` and an untagged reference are not reported: all "
+        "three were the v1.10.5 build on 2026-12-30, fixed. The record names 1.10.0 too, whose "
+        "source has no such route, so that tag is not reported. The project had no v1.10.5 tag "
+        "on GitHub that day, so the fix was read in the image. The rule reads the tag, not "
+        "whether the MCP port is reachable. PyPI's `sqlbot` is another project and is not "
+        "matched."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-CLOUDPODS-CVE-2026-162302-001",
+    "Cloudpods llm service image v4.0.4: a project user binds another user's AI gateway key to an MCP agent and receives it in plaintext (no fixed release)",
+    "Cloudpods (yunionio/cloudpods) is a cloud management platform whose llm service, the "
+    "`yunion/llm` image, runs MCP agents. An agent takes the id of an AI gateway key, "
+    "`aiproxy_virtual_key_id`, and nothing checked that the key belonged to the agent's "
+    "creator. A signed-in project user could name another user's key with an `llm_url` of "
+    "their own, start a chat and read the key from the request's Bearer header "
+    "(CVE-2026-162302, CVSS 3.1 5.3, VulnCheck: through 4.1.0-rc.4). Read at the tags: the "
+    "field is absent at v4.0.3 and present at v4.0.4. The fix, de409293 of 2026-12-28, is in no "
+    "tag.",
+    Severity.MEDIUM,
+    Category.SUPPLY_CHAIN,
+    "No release has a fix. Until one does, let only administrators create MCP agents, and "
+    "rotate any gateway key whose id other users could list.",
+    sarif_name="CloudpodsMcpAgentGatewayKeyDisclosure",
+    cve_references=["CVE-2026-162302"],
+    owasp_mcp_references=["MCP01:2025", "MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        _IMAGE_PIN_LIMITATIONS + " Reads `yunion/llm` on Docker Hub and "
+        "`registry.cn-beijing.aliyuncs.com/yunionio/llm`, where the project's Makefile pushes, "
+        "one finding per file on its first affected reference, and reports v4.0.4 alone. The "
+        "record also covers the pre-releases of 4.0.5 and 4.1.0; they read as those releases, "
+        "which may carry the fix, so they are not reported. Neither are `latest` and an "
+        "untagged reference. Earlier releases have no such field, though the record names every "
+        "one. Cloudpods' operator picks the image from the cluster's version, and a deployment "
+        "that states only that version is not read."
     ),
 )
 

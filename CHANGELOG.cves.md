@@ -20,12 +20,13 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-30 (unreleased): 3 records, filed as #661, #1737 and #1740, 2 new pins
+## 2026-12-30 (unreleased): 12 records, 11 filed as #661, #1737 to #1741 and #1743 to #1747, 6 new pins, 1 left to the advisory feed, 4 out of scope
 
-VulnCheck published all three: two for Pulumi's MCP server on 29 December, and one on 27 August for two MCP
-servers of ByteDance's archived UI-TARS-desktop, which had no row here. NVD's records, unedited, are saved
-under tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2026_12_30.py, which also runs
-the watcher offline on these records: with this section it files none. No existing pin floor moves.
+VulnCheck published seven records on 29 and 30 December, and one on 27 August for two MCP servers of
+ByteDance's archived UI-TARS-desktop, which had no row here. VulDB published one. Three Linux kernel records
+matched because their text credits Claude Code. NVD's records, unedited, are saved under
+tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2026_12_30.py, which also runs the
+watcher offline on these records: with this section it files none. No existing pin floor moves.
 
 ### CVE-2026-82515 (#1737) and CVE-2026-82516 (#1740): one new pin
 
@@ -50,11 +51,63 @@ npm's tarballs: 1.1.10 takes mcp-http-server 1.1.5, which listens on loopback; 1
 take 1.2.0 to 1.2.4, which listen on `::`. The repository's fix is in no npm release. CISA's catalogue of
 exploited flaws did not list it on 29 December. A launch over stdio opens no port and is not reported.
 
+### CVE-2026-162057 (#1739): a new pin
+
+**Magpie's image, `ghcr.io/yetone/magpie`, from 0.1.4629 below 0.1.7844.** Its MCP router's `run_code`
+ran and saved Library skills for a key that had no right to them. The flaw is in its own MCP code and GHCR
+tags every build, so the image gets AAK-MCP-MAGPIE-CVE-2026-162057-001 (HIGH). Read at the tags: `save_as`
+is absent at v0.1.4628 and present at v0.1.4629, and the fix is in v0.1.7844 and not in v0.1.7843.
+
+### CVE-2026-162053 (#1741): a new pin
+
+**Coder's image, `ghcr.io/coder/coder`, from v2.37.0 below v2.38.0.** Its guard on MCP OAuth2 discovery let
+NAT64, 6to4 and Teredo addresses through. The image gets AAK-MCP-CODER-CVE-2026-162053-001 (MEDIUM). Read at
+the tags: the guard's file arrives in v2.37.0 and its address list is the same in v2.37.15, the newest of
+that line; v2.38.0 replaces it.
+
+### CVE-2026-162304 (#1745): left to the advisory feed
+
+**The MCP Registry's server, `github.com/modelcontextprotocol/registry`, below 1.8.57.** It read a publisher's
+npm, PyPI and NuGet responses with no size limit. The record names the Go module, so after `aak update`
+AAK-KNOWN-VULN-001 reports a go.mod at v1.8.56 at MEDIUM and v1.8.57 not at all, measured. A deployment of
+its image, `ghcr.io/modelcontextprotocol/registry`, is not reported.
+
+### CVE-2026-161588 (#1744): a new pin
+
+**SQLBot's image, `dataease/sqlbot`, from v1.10.1 below v1.10.5.** Its MCP API listed a workspace's AI models
+with no token. The image gets AAK-MCP-SQLBOT-CVE-2026-161588-001 (MEDIUM). The record starts at 1.10.0, whose
+source has no such route; it arrives in v1.10.1. The project had tagged no v1.10.5 on GitHub, so the fix was
+read in the v1.10.5 image, pushed on 29 December.
+
+### CVE-2026-162302 (#1743): a new pin, no fixed release
+
+**Cloudpods' llm service image, `yunion/llm`, v4.0.4.** An MCP agent took any user's AI gateway key id and
+sent the key to an address its creator chose. The image gets AAK-MCP-CLOUDPODS-CVE-2026-162302-001 (MEDIUM),
+on Docker Hub and on the Aliyun registry the project pushes to. Read at the tags: the field is absent at
+v4.0.3 and present at v4.0.4, and the fix of 28 December is in no tag. The record runs through 4.1.0-rc.4,
+but a pre-release tag reads as its release, which may carry the fix, so v4.0.4 alone is reported.
+
+### CVE-2026-161875 (#1738): out of scope
+
+**Skyphone, below 0.3.5, ships only as release binaries, an Android app and desktop installers.** Its MCP
+tool `launch_app` passed an app name to a shell on the connected phone. The project is on neither crates.io,
+npm nor PyPI and publishes no image, and its install puts a binary's path in the MCP config, so nothing AAK
+reads states the version. A release on a registry, or a versioned image, would reopen it.
+
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
 | CVE-2026-82515 | 9.8 | `@pulumi/mcp-server` (npm) | **New pin** `AAK-MCP-PULUMI-CVE-2026-82515-001` (CRITICAL): from 0.1.6 below 0.3.0, read in the tarballs. | #1737 |
 | CVE-2026-82516 | 6.5 | `@pulumi/mcp-server` (npm) | **New pin** `AAK-MCP-PULUMI-CVE-2026-82515-001` (CRITICAL), shared with the record above and at its score. Below 0.1.6 only the advisory feed names it, after `aak update`, measured. | #1740 |
 | CVE-2026-81735 | 10.0 | `@agent-infra/mcp-server-commands`, `@agent-infra/mcp-server-filesystem` (npm) | **New pin** `AAK-MCP-AGENTINFRA-CVE-2026-81735-001` (CRITICAL): from 1.2.0 with `--port`, no fixed release, read in the tarballs. | #661 |
+| CVE-2026-162057 | 7.1 | `ghcr.io/yetone/magpie` (image) | **New pin** `AAK-MCP-MAGPIE-CVE-2026-162057-001` (HIGH): from 0.1.4629 below 0.1.7844, read at the tags. | #1739 |
+| CVE-2026-162053 | 5.8 | `ghcr.io/coder/coder` (image) | **New pin** `AAK-MCP-CODER-CVE-2026-162053-001` (MEDIUM): from v2.37.0 below v2.38.0, read at the tags. | #1741 |
+| CVE-2026-162304 | 4.3 | `github.com/modelcontextprotocol/registry` (Go) | Left to the advisory feed: MEDIUM on a go.mod below v1.8.57, after `aak update`, measured. No pin. | #1745 |
+| CVE-2026-161588 | 5.3 | `dataease/sqlbot` (image) | **New pin** `AAK-MCP-SQLBOT-CVE-2026-161588-001` (MEDIUM): from v1.10.1 below v1.10.5, read at the tags and in the image. | #1744 |
+| CVE-2026-162302 | 5.3 | `yunion/llm` (image) | **New pin** `AAK-MCP-CLOUDPODS-CVE-2026-162302-001` (MEDIUM): v4.0.4, no fixed release, read at the tags. | #1743 |
+| CVE-2026-161875 | 7.5 | Skyphone (release binaries, qybaihe/skyphone) | **Out of scope**: on no registry and no image, so nothing AAK reads states its version. No pin. | #1738 |
+| CVE-2026-157776 | n/a | Linux kernel (ARM `nwfpe`) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | #1746 |
+| CVE-2026-157844 | n/a | Linux kernel (`max6639` hwmon driver) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | #1747 |
+| CVE-2026-161710 | n/a | Linux kernel (x86 EFI stub) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
 
 ## 2026-12-29 (unreleased): 11 records, 5 filed as #1720 to #1724, 1 new pin, 2 join a rule, 8 left to the advisory feed
 

@@ -1,5 +1,7 @@
 """The 30 Dec 2026 ledger section, in CHANGELOG.cves.md: Pulumi's MCP server gets a pin for its two records,
-and agent-infra's commands and filesystem servers get one for a launch with `--port`.
+agent-infra's commands and filesystem servers get one for a launch with `--port`, and four container images
+get one each. The MCP Registry's record is left to the advisory feed; Skyphone and three Linux kernel records
+are out of scope.
 
 NVD's records are saved, unedited, under tests/fixtures/nvd_cna. Nothing here touches the network or the
 shipped feed.
@@ -20,7 +22,7 @@ from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
 from agent_audit_kit.rules.fixable import PIN_TABLE_FIXABLE
-from agent_audit_kit.scanners import mcp_cve_pins_2026_07
+from agent_audit_kit.scanners import container_image_pins, mcp_cve_pins_2026_07
 from agent_audit_kit.scanners.known_vulns import evidence_ids
 
 HERE = Path(__file__).parent
@@ -32,10 +34,17 @@ PULUMI, PULUMI_FLAG = "CVE-2026-82515", "CVE-2026-82516"
 OPEN_PORT = "CVE-2026-81735"
 PULUMI_PIN, OPEN_PORT_PIN = "AAK-MCP-PULUMI-CVE-2026-82515-001", "AAK-MCP-AGENTINFRA-CVE-2026-81735-001"
 FS_PIN = "AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001"
-PINNED = {PULUMI: PULUMI_PIN, PULUMI_FLAG: PULUMI_PIN, OPEN_PORT: OPEN_PORT_PIN}
-ROWS = {*PINNED}
-ISSUES = {PULUMI: 1737, PULUMI_FLAG: 1740, OPEN_PORT: 661}
-SCORES = {PULUMI: "9.8", PULUMI_FLAG: "6.5", OPEN_PORT: "10.0"}
+MAGPIE, CODER, REGISTRY = "CVE-2026-162057", "CVE-2026-162053", "CVE-2026-162304"
+SQLBOT, CLOUDPODS, SKYPHONE = "CVE-2026-161588", "CVE-2026-162302", "CVE-2026-161875"
+KERNEL = ("CVE-2026-157776", "CVE-2026-157844", "CVE-2026-161710")
+IMAGE_PINS = {MAGPIE: "AAK-MCP-MAGPIE-CVE-2026-162057-001", CODER: "AAK-MCP-CODER-CVE-2026-162053-001",
+              SQLBOT: "AAK-MCP-SQLBOT-CVE-2026-161588-001", CLOUDPODS: "AAK-MCP-CLOUDPODS-CVE-2026-162302-001"}
+PINNED = {PULUMI: PULUMI_PIN, PULUMI_FLAG: PULUMI_PIN, OPEN_PORT: OPEN_PORT_PIN, **IMAGE_PINS}
+ROWS = {*PINNED, REGISTRY, SKYPHONE, *KERNEL}
+ISSUES = {OPEN_PORT: 661, PULUMI: 1737, SKYPHONE: 1738, MAGPIE: 1739, PULUMI_FLAG: 1740, CODER: 1741,
+          CLOUDPODS: 1743, SQLBOT: 1744, REGISTRY: 1745, KERNEL[0]: 1746, KERNEL[1]: 1747}
+SCORES = {PULUMI: "9.8", PULUMI_FLAG: "6.5", OPEN_PORT: "10.0", MAGPIE: "7.1", CODER: "5.8", REGISTRY: "4.3",
+          SQLBOT: "5.3", CLOUDPODS: "5.3", SKYPHONE: "7.5"}
 COMMANDS, FILESYSTEM = "@agent-infra/mcp-server-commands", "@agent-infra/mcp-server-filesystem"
 PULUMI_NAME = "@pulumi/mcp-server"
 
@@ -68,10 +77,15 @@ def _npm(root: Path, version: str) -> Path:
     return root
 
 
+def _images(tmp_path: Path, image: str) -> dict[str, Severity]:
+    (tmp_path / "compose.yaml").write_text(f"services:\n  s:\n    image: {image}\n", encoding="utf-8")
+    return {f.rule_id: f.severity for f in container_image_pins.scan(tmp_path)[0]}
+
+
 def test_the_scores_are_the_records_own() -> None:
     for cve in ROWS:
         metrics = _nvd(cve)["cve"].get("metrics", {}).get("cvssMetricV31", [])
-        assert {str(m["cvssData"]["baseScore"]) for m in metrics} == {SCORES[cve]}, cve
+        assert {str(m["cvssData"]["baseScore"]) for m in metrics} == ({SCORES[cve]} if cve in SCORES else set()), cve
 
 
 # ---- Pulumi --------------------------------------------------------------------------------------
@@ -135,11 +149,50 @@ def test_agent_infra_needs_a_launch_of_a_named_package(tmp_path: Path) -> None:
     assert run_scan(project_root=tmp_path, rules=[OPEN_PORT_PIN]).findings == []
 
 
+# ---- the images ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("cve", "image", "reported"), [
+    (MAGPIE, "ghcr.io/yetone/magpie:0.1.4628", False), (MAGPIE, "ghcr.io/yetone/magpie:0.1.4629", True),
+    (MAGPIE, "ghcr.io/yetone/magpie:0.1.7843", True), (MAGPIE, "ghcr.io/yetone/magpie:0.1.7844", False),
+    (MAGPIE, "ghcr.io/yetone/magpie:0.1", False), (MAGPIE, "ghcr.io/yetone/magpie:latest", False),
+    (MAGPIE, "ghcr.io/yetone/magpie", False), (MAGPIE, "ghcr.io/yetone/magpie-releases:0.1.7000", False),
+    (CODER, "ghcr.io/coder/coder:v2.36.12", False), (CODER, "ghcr.io/coder/coder:v2.37.0", True),
+    (CODER, "ghcr.io/coder/coder:v2.37.15-amd64", True), (CODER, "ghcr.io/coder/coder:v2.37", True),
+    (CODER, "ghcr.io/coder/coder:v2.38.0", False), (CODER, "ghcr.io/coder/coder:latest", False),
+    (CODER, "ghcr.io/coder/coder-preview:v2.37.0", False),
+    (SQLBOT, "dataease/sqlbot:v1.10.0", False), (SQLBOT, "dataease/sqlbot:v1.10.1", True),
+    (SQLBOT, "dataease/sqlbot:v1.10.4", True), (SQLBOT, "dataease/sqlbot:v1.10.5", False),
+    (SQLBOT, "dataease/sqlbot:v1", False),
+    (CLOUDPODS, "yunion/llm:v4.0.3", False), (CLOUDPODS, "yunion/llm:v4.0.4", True),
+    (CLOUDPODS, "yunion/llm:v4.0.4-arm64", True), (CLOUDPODS, "yunion/llm:v4.0.5-rc.8", False),
+    (CLOUDPODS, "yunion/llm:v4.1.0-rc.4", False),
+    (CLOUDPODS, "registry.cn-beijing.aliyuncs.com/yunionio/llm:v4.0.4", True),
+])
+def test_image_tags(tmp_path: Path, cve: str, image: str, reported: bool) -> None:
+    severity = Severity.HIGH if cve == MAGPIE else Severity.MEDIUM
+    assert _images(tmp_path, image) == ({IMAGE_PINS[cve]: severity} if reported else {})
+
+
+def test_the_feed_reports_the_mcp_registry_module(tmp_path: Path, feed: None) -> None:
+    for version, ids in (("v1.8.56", {REGISTRY}), ("v1.8.57", set())):
+        root = tmp_path / version
+        root.mkdir()
+        (root / "go.mod").write_text(
+            f"module example.invalid/x\n\ngo 1.24\n\nrequire github.com/modelcontextprotocol/registry {version}\n",
+            encoding="utf-8")
+        found = run_scan(project_root=root, rules=[KNOWN]).findings
+        assert {i for f in found for i in evidence_ids(f.evidence)} == ids, version
+        assert {f.severity for f in found} <= {Severity.MEDIUM}
+
+
 # ---- fixtures and rules --------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(("fixture", "rule_id"), [
     ("cve-2026-82515-pulumi-mcp-server", PULUMI_PIN), ("cve-2026-81735-agent-infra", OPEN_PORT_PIN),
+    ("cve-2026-162057-magpie", IMAGE_PINS[MAGPIE]), ("cve-2026-162053-coder", IMAGE_PINS[CODER]),
+    ("cve-2026-161588-sqlbot", IMAGE_PINS[SQLBOT]), ("cve-2026-162302-cloudpods-llm", IMAGE_PINS[CLOUDPODS]),
 ])
 def test_fixtures_positive_and_negative(feed: None, fixture: str, rule_id: str) -> None:
     for side, expected in (("vulnerable", [rule_id]), ("negative", [])):
@@ -149,8 +202,8 @@ def test_fixtures_positive_and_negative(feed: None, fixture: str, rule_id: str) 
 
 def test_each_record_is_cited_by_its_rule_alone() -> None:
     for cve in ROWS:
-        assert [r.rule_id for r in RULES.values() if cve in r.cve_references] == [PINNED[cve]], cve
-    assert PULUMI_PIN in PIN_TABLE_FIXABLE and OPEN_PORT_PIN not in PIN_TABLE_FIXABLE
+        assert [r.rule_id for r in RULES.values() if cve in r.cve_references] == ([PINNED[cve]] if cve in PINNED else []), cve
+    assert PULUMI_PIN in PIN_TABLE_FIXABLE and not {OPEN_PORT_PIN, *IMAGE_PINS.values()} & PIN_TABLE_FIXABLE
 
 
 def test_the_rows_of_the_pin_tables() -> None:
@@ -159,12 +212,14 @@ def test_the_rows_of_the_pin_tables() -> None:
     servers = [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == OPEN_PORT_PIN]
     assert [p.names for p in servers] == [(COMMANDS,), (FILESYSTEM,)]
     assert {(p.introduced, p.floor, p.requires_arg) for p in servers} == {((1, 2, 0), None, "--port")}
+    images = [p for p in container_image_pins._PINS if p.rule_id in IMAGE_PINS.values()]
+    assert len(images) == 5 and not any(p.floating_affected for p in images)
 
 
 # ---- the ledger and the watcher ------------------------------------------------------------------
 
 
-_HEADING = re.compile(r"\n## 2026-12-30 \((?:unreleased|v\d+\.\d+\.\d+)\): 3 records, filed as #661, #1737 and #1740")
+_HEADING = re.compile(r"\n## 2026-12-30 \((?:unreleased|v\d+\.\d+\.\d+)\): 12 records, 11 filed as #661, #1737 to #1741 and #1743 to #1747")
 _IDS = re.compile(r"\bCVE-\d{4}-\d{4,}\b")
 
 
@@ -202,6 +257,7 @@ def test_the_rows() -> None:
     rows = {line.split(" | ")[0][2:]: line for line in section.splitlines() if line.startswith("| CVE-")}
     assert set(rows) == ROWS == set(_IDS.findall(section)) and not ROWS & set(_IDS.findall(rest))
     for cve, row in rows.items():
-        assert row.split(" | ")[1] == SCORES[cve], cve
-        assert row.endswith(f"| #{ISSUES[cve]} |"), cve
-        assert f"**New pin** `{PINNED[cve]}`" in row, cve
+        assert row.split(" | ")[1] == SCORES.get(cve, "n/a"), cve
+        assert row.endswith(f"| {f'#{ISSUES[cve]}' if cve in ISSUES else 'not filed'} |"), cve
+        assert (f"**New pin** `{PINNED[cve]}`" if cve in PINNED else "Left to the advisory feed" if cve == REGISTRY
+                else "**Out of scope**") in row, cve
