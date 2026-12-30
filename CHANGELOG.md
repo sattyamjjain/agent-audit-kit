@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.18] - 2026-12-30
+
 ### Added
 
 - AAK-MCP-PULUMI-CVE-2026-82515-001 (CRITICAL) reports npm `@pulumi/mcp-server` from 0.1.6 below 0.3.0. Its HTTP mode listened on every interface with no credential, and a caller could make it fetch and run a provider of their choice (CVE-2026-82515, CVE-2026-82516).
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (`make bundled-feeds`, 2026-12-30): the advisory feed holds 4,941 OSV entries for 797 packages, 1,073 NVD and 41 launch entries and 270 repository advisories read from GitHub (2.4 MB); the KEV catalog is CISA's 2026.12.29; and the malicious-release feed checked the 178 packages named by malware advisories since its last check and kept none, 271 entries in all. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - A GitHub Release appears once every file is attached to it. It used to appear first, and the feed bundle and the CI templates were added about a minute later.
 - Compliance reports say whom each law binds, from when, and when its text was last checked. A control with no findings says NO FINDING where it said PASS, and the total reads "Controls with no finding" where it read "Controls met".
 - AAK-MCP-LITELLM-CVE-2026-136535-001 names 1.104.0 as the fixed release. LiteLLM's advisory of 28 December (GHSA-c582-j33c-cgm3) lists it as patched. Leave `LITELLM_ENABLE_MCP_STDIO` unset, since setting it turns stdio servers back on.

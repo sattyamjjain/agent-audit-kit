@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-30 (unreleased): 12 records, 11 filed as #661, #1737 to #1741 and #1743 to #1747, 6 new pins, 1 left to the advisory feed, 4 out of scope
+## 2026-12-30 (v0.7.18): 12 records, 11 filed as #661, #1737 to #1741 and #1743 to #1747, 6 new pins, 1 left to the advisory feed, 4 out of scope
 
 VulnCheck published seven records on 29 and 30 December, and one on 27 August for two MCP servers of
 ByteDance's archived UI-TARS-desktop, which had no row here. VulDB published one. Three Linux kernel records
@@ -109,7 +109,7 @@ reads states the version. A release on a registry, or a versioned image, would r
 | CVE-2026-157844 | n/a | Linux kernel (`max6639` hwmon driver) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | #1747 |
 | CVE-2026-161710 | n/a | Linux kernel (x86 EFI stub) | **Out of scope**, non-pinnable: matched on a credit line; nothing AAK reads states a kernel version. | not filed |
 
-## 2026-12-29 (unreleased): 11 records, 5 filed as #1720 to #1724, 1 new pin, 2 join a rule, 8 left to the advisory feed
+## 2026-12-29 (v0.7.18): 11 records, 5 filed as #1720 to #1724, 1 new pin, 2 join a rule, 8 left to the advisory feed
 
 LiteLLM published seven advisories on its repository on 28 December and FastMCP one, none with a CVE id.
 The watcher filed four of LiteLLM's; the rest waited behind its cap. VulnCheck published two CVE records

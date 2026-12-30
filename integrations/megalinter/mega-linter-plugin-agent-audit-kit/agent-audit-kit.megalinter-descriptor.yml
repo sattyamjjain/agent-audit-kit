@@ -44,4 +44,4 @@ linters:
       dockerfile:
         # One command on each line: MegaLinter 10.2.0 does not join a line that ends in a backslash.
         - RUN python3 -m venv /venvs/agent-audit-kit
-        - RUN /venvs/agent-audit-kit/bin/pip install --no-cache-dir "agent-audit-kit==0.7.17"
+        - RUN /venvs/agent-audit-kit/bin/pip install --no-cache-dir "agent-audit-kit==0.7.18"
