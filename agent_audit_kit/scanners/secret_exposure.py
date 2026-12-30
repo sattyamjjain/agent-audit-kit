@@ -374,14 +374,15 @@ class LineIndex:
 _WORD_RUN = re.compile(r"\w+")
 _SPACE_RUN = re.compile(r"\s*")
 _NON_SPACE_RUN = re.compile(r"\S*")
-_NON_QUOTE_RUN = re.compile(r"""[^"']*""")
+_NON_QUOTE_RUN = re.compile(r"""(?:[^"'\\]|\\.)*""")
 _QUOTES = frozenset("\"'")
 _ASSIGNERS = frozenset(":=")
 
 
 def _run_end(pattern: re.Pattern[str], line: str, at: int) -> int:
     """Where the run ``pattern`` reads from ``at`` ends. Each pattern passed in is one class
-    followed by ``*``, so it always matches, if only the empty run."""
+    (or an alternation of two disjoint ones) followed by ``*``, so it always matches, if only
+    the empty run."""
     match = pattern.match(line, at)
     return match.end() if match else at
 
@@ -406,14 +407,18 @@ def _quoted_value(line: str, at: int) -> tuple[str, int] | None:
     if line[i : i + 1] not in _QUOTES:
         return None
     close = _run_end(_NON_QUOTE_RUN, line, i + 1)
-    # Empty, or no quote left on the line to close it
-    if close == i + 1 or close >= len(line):
+    # Empty, no quote left on the line to close it, or the run stopped on a backslash
+    # that escapes nothing (a line ending in a lone `\\`): not a quoted literal.
+    if close == i + 1 or close >= len(line) or line[close] not in _QUOTES:
         return None
     return line[i + 1 : close], close + 1
 
 
 #: Languages in which a string is always quoted, so an unquoted value is an expression.
 _EXPRESSION_SUFFIXES = frozenset({".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"})
+#: A line in an expression file longer than this is a minified bundle, not source:
+#: AAK-SECRET-004 does not read it (a secret in it would be buried in the rest of the line).
+_EXPRESSION_LINE_MAX = 1_000
 # A call or an index: a dotted name, then `(` or `[`. No generated key holds either
 # bracket. A dotted name alone is not enough: some keys are written with dots.
 _CALL_OR_INDEX = re.compile(r"[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*[(\[]")
@@ -439,19 +444,43 @@ def _secret_assignments(line: str, code: bool = False) -> list[tuple[str, str]]:
         start, end = word.span()
         if not SECRET_KEY_NAMES.search(line, start, end):
             continue
+        quoted_literal: tuple[str, str] | None = None
         if start >= quoted_from:
             found = _quoted_value(line, end)
             if found is not None:
                 quoted.append((word.group(), found[0]))
                 quoted_from = found[1]
+                quoted_literal = (found[0], line[found[1] - 1])
         if start >= bare_from:
             found = _bare_value(line, end)
             if found is not None:
-                values = [found[0]]
-                if code and _CALL_OR_INDEX.match(found[0]):
-                    values = _KEY_ARGUMENT.findall(found[0])
-                bare.extend((word.group(), value) for value in values)
                 bare_from = found[1]
+                value = found[0]
+                # In a language where a string is quoted, a bare run that opens with `{`
+                # (a JSX expression or an object literal) or `=` (a comparison, not even
+                # an assignment) is code, not a literal secret: `key={job.id}`,
+                # `ctrlKey==!0`. A run that opens with a quote is the quoted literal the
+                # quoted shape already returned, plus whatever follows its closing quote
+                # -- but only when that shape read the whole literal. `_quoted_value`
+                # stops at either quote character, so `"it's..."` comes back as `it` and
+                # this bare run is the only one that sees the literal; keep it then.
+                if code and value[:1] in ("{", "="):
+                    continue
+                if code and value[:1] in ('"', "'"):
+                    if quoted_literal is None and start < quoted_from:
+                        continue
+                    if quoted_literal is not None:
+                        text, close_quote = quoted_literal
+                        if (
+                            close_quote == value[0]
+                            and value[1 : 1 + len(text)] == text
+                            and value[1 + len(text) : 2 + len(text)] == close_quote
+                        ):
+                            continue
+                if code and _CALL_OR_INDEX.match(value):
+                    bare.extend((word.group(), v) for v in _KEY_ARGUMENT.findall(value))
+                else:
+                    bare.append((word.group(), value))
     return quoted + bare
 
 
@@ -568,6 +597,10 @@ def _scan_file_for_secrets(file_path: Path, project_root: Path) -> list[Finding]
     # AAK-SECRET-004: Generic high-entropy secrets. Not in Markdown, where it measured
     # at most 56% precision (see SCANNABLE_EXTENSIONS).
     for line_num, line in enumerate([] if docs else content.splitlines(), 1):
+        # A minified bundle is one line of many thousands of characters; a secret in it
+        # would be buried in the rest of the line anyway.
+        if suffix in _EXPRESSION_SUFFIXES and len(line) > _EXPRESSION_LINE_MAX:
+            continue
         # Most lines name nothing secret-looking; one pass tells them apart
         if not SECRET_KEY_NAMES.search(line):
             continue

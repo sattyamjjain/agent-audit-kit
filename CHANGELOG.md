@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `aak kill` and Ctrl+C always stop `aak proxy`. A signal that arrived just as a connection closed could be lost, so the proxy kept running after `aak kill` said it had stopped it.
 - AAK-MCP-AGENTINFRA-CVE-2026-81735-001 no longer reports `@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` 1.2.30, which reached npm on 30 December 2026 and listen on loopback unless `--host` says otherwise. 0.7.18 says that no release is fixed. If you keep the commands server, move to 1.2.30 and run it over stdio: with `--port` it still asks for no credential.
 - AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001 no longer suggests keeping `@agent-infra/mcp-server-filesystem` with carefully named folders. A symlink inside an allowed folder also gets past its check, in 1.2.30 too. Move to a maintained server.
+- AAK-SECRET-004 no longer reports code in a Python, JavaScript or TypeScript file as a high-entropy value: a bare run that opens with `{` or `=` (a JSX `key={job.id}` attribute, a `ctrlKey==!0` comparison) is not tested, nor one that opens with a quote when the quoted shape already read that literal whole (a literal holding the other quote character is still reported), and a line over 1,000 characters in one of those files is not read (a minified bundle). One repository gave 86 findings, nearly all JSX and minified JS (#1753).
 
 ## [0.7.18] - 2026-12-30
 

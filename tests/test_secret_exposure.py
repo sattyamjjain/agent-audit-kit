@@ -1975,3 +1975,88 @@ def test_the_fallback_dummy_markers_are_mcp_003s() -> None:
     from agent_audit_kit.scanners import mcp_config
 
     assert secret_exposure._FALLBACK_DUMMY_MARKERS == mcp_config._DEMO_MARKERS
+
+
+# ---------------------------------------------------------------------------
+# AAK-SECRET-004: in an expression file a bare run that opens with `{`, `=` or a
+# quote is code, not a literal value (#1753)
+# ---------------------------------------------------------------------------
+
+_JSX_KEY_LINE = "    <span key={job.id}>{job.id}:{formatDateTime(job.next_run_at)}</span>"
+_MINIFIED_JS_LINE = (
+    "function f(e){e.ctrlKey==!0&&(i.button===2||u)&&a.preventDefault()}),onFocusOutside:"
+    "ee(t.onFocusOutside,e=>{const r=e.target;if(r)return!1})}"
+)
+_DOCSTRING_KEY_LINE = '    """key = "{timestamp}\\n{secret}"/HMAC-SHA256/Base64/empty_body_98765"""'
+# Joined from pieces so no scanner reads this test file as holding a key.
+_KEY_VALUE = "aB3dE" + "5fG7hI9jK1lM3nO" + "5pQ7rS9tU1vW3xY" + "5zA7b"
+
+
+@pytest.mark.parametrize(("name", "line"), [
+    ("JobList.tsx", _JSX_KEY_LINE),
+    ("vendor.js", _MINIFIED_JS_LINE),
+    ("sign.py", _DOCSTRING_KEY_LINE),
+])
+def test_secret_004_skips_code_that_opens_with_a_brace_equals_or_quote(
+    tmp_path: Path, name: str, line: str
+) -> None:
+    """Each cleared the 4.5-bit bar before: a JSX `key={...}` attribute (entropy 4.62),
+    a minified `ctrlKey==!0&&...` comparison (4.66), and a docstring whose run after
+    the closing quote is prose (4.85)."""
+    (tmp_path / name).write_text(line + "\n", encoding="utf-8")
+    findings, _ = scan(tmp_path)
+    assert [f for f in findings if f.rule_id == "AAK-SECRET-004"] == []
+
+
+def test_secret_004_still_reports_a_quoted_literal_in_an_expression_file(tmp_path: Path) -> None:
+    (tmp_path / "config.ts").write_text(
+        f'const apiKey = "{_KEY_VALUE}";\n', encoding="utf-8"
+    )
+    findings, _ = scan(tmp_path)
+    assert len([f for f in findings if f.rule_id == "AAK-SECRET-004"]) == 1
+
+
+def test_secret_004_reports_a_quoted_literal_with_an_escaped_inner_quote(tmp_path: Path) -> None:
+    """`_NON_QUOTE_RUN` steps over a backslash-escaped quote, so the quoted shape reads
+    the literal whole (`"aB3dE5fG7hI9jK1\"lM3..."`)."""
+    escaped = _KEY_VALUE[:15] + "\\" + '"' + _KEY_VALUE[15:]
+    (tmp_path / "settings.py").write_text(f'apiKey = "{escaped}"\n', encoding="utf-8")
+    findings, _ = scan(tmp_path)
+    assert len([f for f in findings if f.rule_id == "AAK-SECRET-004"]) == 1
+
+
+def test_secret_004_reports_a_literal_cut_off_by_a_trailing_backslash_once(tmp_path: Path) -> None:
+    """`_quoted_value` needs a real quote to close the run: a line that stops on a lone
+    backslash (`apiKey = "<key>\`) has none, so only the bare shape reports it."""
+    (tmp_path / "settings.py").write_text(
+        f'apiKey = "{_KEY_VALUE}' + "\\" + "\n", encoding="utf-8"
+    )
+    findings, _ = scan(tmp_path)
+    assert len([f for f in findings if f.rule_id == "AAK-SECRET-004"]) == 1
+
+
+@pytest.mark.parametrize(("name", "quote"), [("settings.py", "'"), ("config.js", '"')])
+def test_secret_004_still_reports_a_quoted_literal_that_holds_the_other_quote(
+    tmp_path: Path, name: str, quote: str
+) -> None:
+    """`_quoted_value` closes at either quote character, so a double-quoted literal
+    holding an apostrophe comes back as the prefix before it; the bare run is the
+    only shape that reads the literal whole and is skipped only when the quoted
+    shape returned the whole literal."""
+    outer = '"' if quote == "'" else "'"
+    literal = outer + _KEY_VALUE[:6] + quote + _KEY_VALUE[6:] + outer
+    (tmp_path / name).write_text(f"apiKey = {literal}\n", encoding="utf-8")
+    findings, _ = scan(tmp_path)
+    assert len([f for f in findings if f.rule_id == "AAK-SECRET-004"]) == 1
+
+
+def test_secret_004_does_not_read_a_minified_line_in_an_expression_file(tmp_path: Path) -> None:
+    """A line over `_EXPRESSION_LINE_MAX` characters in a Python, JavaScript or
+    TypeScript file is a minified bundle and is not read; the same value on a short
+    line of another file is reported."""
+    line = "const x = 1;" * 200 + f' const apiKey = "{_KEY_VALUE}";'
+    assert len(line) > secret_exposure._EXPRESSION_LINE_MAX
+    (tmp_path / "bundle.js").write_text(line + "\n", encoding="utf-8")
+    (tmp_path / "app.cfg").write_text(f'apiKey = "{_KEY_VALUE}"\n', encoding="utf-8")
+    findings, _ = scan(tmp_path)
+    assert {f.file_path for f in findings if f.rule_id == "AAK-SECRET-004"} == {"app.cfg"}
