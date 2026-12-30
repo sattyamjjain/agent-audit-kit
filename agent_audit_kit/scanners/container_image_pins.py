@@ -133,6 +133,14 @@ library, whose wheel holds no server, and npm's is another project's SDK.
 Archestra Platform, an MCP gateway and agent platform, ships as the Docker Hub image
 `archestra/platform`, tagged `X.Y.Z` by release with `-rc.N` and `-slim` builds; npm and
 PyPI have no `archestra`, and NVD's record names only the repository.
+Magpie, a gateway that serves many model plans and an MCP router to coding agents, ships
+as `ghcr.io/yetone/magpie`, tagged `0.1.N` by build. Coder, whose server connects to MCP
+servers, ships as `ghcr.io/coder/coder`, tagged `vX.Y.Z` by release; Docker Hub's
+`codercom/coder` has no tag in the affected range and is not read. SQLBot ships as the
+Docker Hub image `dataease/sqlbot`. The packages `magpie`, `coder` and `sqlbot` on npm and
+PyPI are other projects. Cloudpods' llm service, whose agents call MCP servers, ships as
+the Docker Hub image `yunion/llm` and as `registry.cn-beijing.aliyuncs.com/yunionio/llm`;
+npm and PyPI have no `cloudpods`.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
