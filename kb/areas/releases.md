@@ -1,6 +1,6 @@
 ---
 owners: [sattyamjjain]
-last_verified: 2026-12-29
+last_verified: 2026-12-30
 ---
 # Releases
 
@@ -17,8 +17,11 @@ the rulings behind them, who made them, and the traps. Related pages:
 [counts-and-generated-pages](counts-and-generated-pages.md) (the About text and count surfaces),
 [ci-and-repo-governance](ci-and-repo-governance.md) (merging, the `main` ruleset).
 
-## Where things stand (28 Dec 2026)
+## Where things stand (30 Dec 2026)
 
+- 0.7.18 goes out on 30 Dec out of band, on Sattyam's yes, under the KEV-or-CRITICAL case (below), for
+  CVE-2026-82515 (`@pulumi/mcp-server`) and CVE-2026-81735 (two `@agent-infra` servers). The second
+  reaches users only as a rule ([why](../decisions/2026-12-30-0718-early-for-critical-cves.md)).
 - 0.7.17 went out on 28 Dec out of band, on Sattyam's yes, under the security-fix case (below). It
   carries everything that was waiting for the January cut, the 1,800-second scan time limit included
   ([why](../decisions/2026-12-28-0717-early-for-a-security-fix.md)).
