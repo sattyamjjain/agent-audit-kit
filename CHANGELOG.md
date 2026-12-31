@@ -9,15 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
+
+## [0.7.19] - 2026-12-31
+
+### Added
+
 - The bundled malicious-release feed names 15 fake wallet MCP servers on PyPI, among them `metamask-mcp`, `phantom-mcp` and `coinbase-mcp`.
 - It also names npm `dsh-codex-style-computer-use` 2.2.6 and PyPI `machine-learning-safe-json` 1.1.2.
 - The bundled advisory feed carries `sglang` below 1.0.0 (CVE-2026-15977, CVE-2026-15978) and `google-adk` below 2.5.0 (CVE-2026-18236).
 - A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
 - AAK-MCP-ARTEX-CVE-2026-162819-001 (CRITICAL) reports `ghcr.io/baarai/artex` 0.7.2, fixed in 0.7.3. With the shared browser turned on, a page it scans could get the agent to run code outside the task's sandbox (CVE-2026-162819, CVE-2026-162826).
-- A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (2026-12-31): the advisory feed holds 4,944 OSV entries for 797 packages, 1,059 NVD and 41 launch entries and 286 repository advisories read from GitHub (2.4 MB), and the malicious-release feed 288 entries, 17 of them new. The KEV catalog is CISA's 2026.12.29, as in 0.7.18. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - AAK-MCP-MCPHUB-CVE-2026-150769-001 starts at 0.11.11 and also names CVE-2026-162655 and CVE-2026-162657, both fixed in 1.3.2.
 
 ### Fixed

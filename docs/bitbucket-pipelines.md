@@ -15,7 +15,7 @@ pipelines:
   default:
     - step:
         name: AgentAuditKit
-        image: ghcr.io/sattyamjjain/agent-audit-kit:0.7.18
+        image: ghcr.io/sattyamjjain/agent-audit-kit:0.7.19
         script:
           - mkdir -p test-results
           - agent-audit-kit scan . --format sarif -o aak.sarif --extra-report junit=test-results/aak-junit.xml --fail-on high
