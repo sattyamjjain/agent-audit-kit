@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
 - `aak kill` and Ctrl+C always stop `aak proxy`. A signal that arrived just as a connection closed could be lost, so the proxy kept running after `aak kill` said it had stopped it.
 
 ## [0.7.18] - 2026-12-30

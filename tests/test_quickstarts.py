@@ -30,8 +30,12 @@ CLIENT_PAGES: dict[str, tuple[str, str]] = {
     "opencode": ("opencode", "opencode"),
 }
 
+#: The two pages that list every client quickstart by name, in a sentence or a list of links.
+_QUICKSTART_LIST_PAGES = ("start/index.md", "for/developers.md")
+
 _BLOCK = re.compile(r"<!-- quickstart-files client=(?P<client>[\w-]+) -->\n(?P<body>.*?)<!-- /quickstart-files -->", re.S)
 _FIRST_CELL = re.compile(r"^\| `(?P<path>[^`]+)` \|", re.M)
+_QUICKSTART_LINK = re.compile(r"\.\./quickstart/([\w-]+\.md)")
 
 
 def _expected(client_id: str) -> set[str]:
@@ -77,3 +81,20 @@ def test_the_page_names_its_integrate_host_and_the_full_table(page: str) -> None
     text = (QUICKSTART / f"{page}.md").read_text(encoding="utf-8")
     assert f"aak integrate {host}" in text
     assert "](../coverage/clients.md#" in text
+
+
+@pytest.mark.parametrize("page", _QUICKSTART_LIST_PAGES)
+def test_every_quickstart_page_is_linked_from_the_pages_that_list_them(page: str) -> None:
+    """A new quickstart page is added to both lists, not to whichever one the author remembered.
+
+    The Kiro page of #1765 was missing from `docs/for/developers.md` when that PR was opened:
+    the page itself, its CLIENT_PAGES entry and the start page were there, but the sentence in
+    the developers page that names each quickstart was not. The nav entry only proves the page
+    is reachable, not that the pages readers start from name it.
+    """
+    text = (REPO_ROOT / "docs" / page).read_text(encoding="utf-8")
+    linked = set(_QUICKSTART_LINK.findall(text))
+    on_disk = {p.name for p in QUICKSTART.glob("*.md")}
+    assert linked == on_disk, (
+        f"docs/{page} links quickstarts {sorted(linked)}, docs/quickstart/ holds {sorted(on_disk)}"
+    )
