@@ -140,7 +140,8 @@ servers, ships as `ghcr.io/coder/coder`, tagged `vX.Y.Z` by release; Docker Hub'
 Docker Hub image `dataease/sqlbot`. The packages `magpie`, `coder` and `sqlbot` on npm and
 PyPI are other projects. Cloudpods' llm service, whose agents call MCP servers, ships as
 the Docker Hub image `yunion/llm` and as `registry.cn-beijing.aliyuncs.com/yunionio/llm`;
-npm and PyPI have no `cloudpods`.
+npm and PyPI have no `cloudpods`. ARTEX, a penetration-testing agent that guards its shared
+browser's MCP tools, ships as `ghcr.io/baarai/artex` and as release archives.
 NetLicensing MCP is on PyPI
 too, and like obsidian-tc it has rows in both
 readers, here for `ghcr.io/labs64/netlicensing-mcp` and `labs64/netlicensing-mcp`.
@@ -1622,11 +1623,14 @@ _PINS: tuple[_ImagePin, ...] = (
     # configured, a login was matched to the local account whose email or username the
     # identity provider names. Better Auth arrived in 0.12.1 and 1.3.2 matches only the stored
     # `ssoUserId`; Docker Hub holds both tags, each with its `-full` build, and `latest` and
-    # `latest-full` were the 1.3.13 builds on 2026-12-14.
+    # `latest-full` were the 1.3.13 builds on 2026-12-14. The two records that joined the npm
+    # row on 2026-12-31 start at 0.11.11 and 0.12.6, and Docker Hub holds both tags.
     _ImagePin(
         "AAK-MCP-MCPHUB-CVE-2026-150769-001", "MCPHub", "samanhappy/mcphub",
-        (1, 3, 2), "from 0.12.1 below 1.3.2", "Fixed in 1.3.2.",
-        ("CVE-2026-150769",), introduced=(0, 12, 1),
+        (1, 3, 2), "from 0.11.11 below 1.3.2", "Fixed in 1.3.2.",
+        ("CVE-2026-162655", "CVE-2026-150769", "CVE-2026-162657"), introduced=(0, 11, 11),
+        records=(("CVE-2026-162655", (0, 11, 11)), ("CVE-2026-150769", (0, 12, 1)),
+                 ("CVE-2026-162657", (0, 12, 6))),
     ),
     # --- 2026-12-08, held records (group b) ---
     # MCPJungle: CVE-2026-145359 (HIGH), POST /init has no authentication, so whoever reaches
@@ -2095,6 +2099,24 @@ _PINS: tuple[_ImagePin, ...] = (
         "registry.cn-beijing.aliyuncs.com/yunionio/llm",
         (4, 0, 5), "v4.0.4", "No fixed release yet.",
         ("CVE-2026-162302",), introduced=(4, 0, 4),
+    ),
+    # --- 2026-12-31: ARTEX, left as a follow-up on 15 December ---
+    # ARTEX (BaaRai/ARTEX), a penetration-testing agent with an opt-in browser its operator
+    # shares, driven through Playwright's MCP server. Its guard on those tools checked only
+    # the URLs in a call, so a page under test could steer the agent into
+    # `browser_run_code_unsafe`, `browser_file_upload` or `browser_drop` (CVE-2026-162819), or
+    # into a `filename` that writes to the panel's disk and loads as code (CVE-2026-162826);
+    # both CVSS 3.1 9.3, VulnCheck: 0.7.2 below 0.7.3. Read at the tags:
+    # `sandboxCheckBrowserInput` in server/sharedbrowser_guard.go reads only URLs in v0.7.2;
+    # v0.7.3 adds `blockedSharedBrowserTool` and `rejectSharedBrowserFilesystemArgs`. The same
+    # guard follows redirects unchecked from 0.7.1 (CVE-2026-162831, 6.5), named here at 0.7.2
+    # alone: this module cannot lower a finding's severity, and 0.7.1 has that MEDIUM record
+    # only. GHCR holds 0.7.1, 0.7.2, 0.7.3, their `v` forms and `latest`, the 0.7.3 digest on
+    # 2026-12-31.
+    _ImagePin(
+        "AAK-MCP-ARTEX-CVE-2026-162819-001", "ARTEX", "ghcr.io/baarai/artex",
+        (0, 7, 3), "0.7.2", "Fixed in 0.7.3.",
+        ("CVE-2026-162819", "CVE-2026-162826", "CVE-2026-162831"), introduced=(0, 7, 2),
     ),
 )
 

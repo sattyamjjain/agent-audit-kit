@@ -6,7 +6,7 @@ The section of CHANGELOG.cves.md rules on each:
   `AAK-MCP-MEMSERVICE-CVE-2026-151186-001` (HIGH): PyPI, from 12.4.0 below 12.11.0, read in the
   wheels, beside the older 10.67.1 row, whose floor stays;
 * MCPHub's Better Auth account takeover (CVE-2026-150769, #1448) gets
-  `AAK-MCP-MCPHUB-CVE-2026-150769-001` (HIGH): npm and the `samanhappy/mcphub` image from 0.12.1
+  `AAK-MCP-MCPHUB-CVE-2026-150769-001` (HIGH): npm and the `samanhappy/mcphub` image from 0.11.11
   below 1.3.2, read in the tarballs;
 * mcp-tinybird's unauthenticated SSE mode (CVE-2026-150741) gets
   `AAK-MCP-TINYBIRD-CVE-2026-150741-001` (HIGH): PyPI from 1.0.0, no fixed release;
@@ -183,13 +183,13 @@ def test_after_aak_update_the_feed_reports_nvd_s_range(tmp_path: Path, name: str
 
 @pytest.mark.parametrize(("rule_id", "cve", "title_start"), [
     (MEMSERVICE_RULE, MEMSERVICE, "mcp-memory-service from 12.4.0 below 12.11.0: "),
-    (MCPHUB_RULE, MCPHUB, "MCPHub from 0.12.1 below 1.3.2: "),
+    (MCPHUB_RULE, MCPHUB, "MCPHub from 0.11.11 below 1.3.2: "),
     (TINYBIRD_RULE, TINYBIRD, "mcp-tinybird from 1.0.0, no fixed release: "),
 ])
 def test_the_rules(rule_id: str, cve: str, title_start: str) -> None:
     rule = RULES[rule_id]
     assert rule.severity is Severity.HIGH
-    assert rule.cve_references == [cve]
+    assert rule.cve_references[0] == cve  # two records of 30 December joined MCPHub's
     assert rule.title.startswith(title_start)
     assert rule.limitations.endswith(CAP_ENDING)
     assert cve in rule.description
@@ -201,7 +201,7 @@ def test_the_pin_rows() -> None:
     assert (memservice.names, memservice.floor, memservice.introduced, memservice.requires_version,
             memservice.ecosystem) == (("mcp-memory-service",), (12, 11, 0), (12, 4, 0), True, "py")
     assert (mcphub.names, mcphub.floor, mcphub.introduced, mcphub.requires_version,
-            mcphub.ecosystem) == (("@samanhappy/mcphub",), (1, 3, 2), (0, 12, 1), True, "js")
+            mcphub.ecosystem) == (("@samanhappy/mcphub",), (1, 3, 2), (0, 11, 11), True, "js")
     assert (tinybird.names, tinybird.floor, tinybird.introduced, tinybird.requires_version,
             tinybird.ecosystem) == (("mcp-tinybird",), None, (1, 0, 0), False, "py")
 
@@ -215,7 +215,8 @@ def test_the_older_floors_stay() -> None:
 
 def test_the_image_row() -> None:
     (row,) = [p for p in container_image_pins._PINS if p.rule_id == MCPHUB_RULE]
-    assert (row.image, row.floor, row.introduced, row.cves) == ("samanhappy/mcphub", (1, 3, 2), (0, 12, 1), (MCPHUB,))
+    assert (row.image, row.floor, row.introduced) == ("samanhappy/mcphub", (1, 3, 2), (0, 11, 11))
+    assert MCPHUB in row.cves
 
 
 @pytest.mark.parametrize(("line", "reported"), [
@@ -242,7 +243,7 @@ def test_npm_has_no_memory_service_row(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("version", "reported"), [
-    ("0.12.0", False), ("0.12.1", True), ("1.1.7", True), ("1.3.1", True), ("1.3.2", False), ("1.3.13", False),
+    ("0.11.10", False), ("0.12.1", True), ("1.1.7", True), ("1.3.1", True), ("1.3.2", False), ("1.3.13", False),
     ("^1.3.0", True), ("latest", False),
 ])
 def test_mcphub_npm_versions(tmp_path: Path, version: str, reported: bool) -> None:
@@ -251,7 +252,7 @@ def test_mcphub_npm_versions(tmp_path: Path, version: str, reported: bool) -> No
 
 
 @pytest.mark.parametrize(("tag", "reported"), [
-    ("0.12.0", False), ("0.12.1", True), ("1.3.1", True), ("1.3.1-full", True), ("1.3.2", False),
+    ("0.11.10", False), ("0.12.1", True), ("1.3.1", True), ("1.3.1-full", True), ("1.3.2", False),
     ("1.3.2-full", False), ("latest", False),
 ])
 def test_mcphub_image_tags(tmp_path: Path, tag: str, reported: bool) -> None:

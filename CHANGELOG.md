@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
+- AAK-MCP-ARTEX-CVE-2026-162819-001 (CRITICAL) reports `ghcr.io/baarai/artex` 0.7.2, fixed in 0.7.3. With the shared browser turned on, a page it scans could get the agent to run code outside the task's sandbox (CVE-2026-162819, CVE-2026-162826).
+
+### Changed
+
+- AAK-MCP-MCPHUB-CVE-2026-150769-001 starts at 0.11.11 and also names CVE-2026-162655 and CVE-2026-162657, both fixed in 1.3.2.
 
 ### Fixed
 
