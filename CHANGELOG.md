@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.19] - 2026-12-31
+
 ### Added
 
 - The bundled malicious-release feed names 15 fake wallet MCP servers on PyPI, among them `metamask-mcp`, `phantom-mcp` and `coinbase-mcp`.
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (2026-12-31): the advisory feed holds 4,944 OSV entries for 797 packages, 1,059 NVD and 41 launch entries and 286 repository advisories read from GitHub (2.4 MB), and the malicious-release feed 288 entries, 17 of them new. The KEV catalog is CISA's 2026.12.29, as in 0.7.18. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - AAK-MCP-MCPHUB-CVE-2026-150769-001 starts at 0.11.11 and also names CVE-2026-162655 and CVE-2026-162657, both fixed in 1.3.2.
 
 ### Fixed
