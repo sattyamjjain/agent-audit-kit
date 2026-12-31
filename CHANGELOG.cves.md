@@ -20,9 +20,85 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-31 (unreleased): a correction to the 30 December section
+## 2026-12-31 (unreleased): 13 records, 10 filed as #1766 to #1770 and #1772 to #1776, 1 new pin, 2 join a rule, 5 left to the advisory feed, 3 out of scope
 
-### agent-infra's MCP servers have a fixed release
+VulnCheck published eleven records on 30 and 31 December, six of them for ARTEX, a penetration-testing agent.
+GitHub published advisories on 30 December for two SGLang records of July. The watcher held three of ARTEX's
+back behind its cap. NVD's records are saved, unedited, under tests/fixtures/nvd_cna and SGLang's two
+advisories under tests/fixtures/osv. Each claim is measured in tests/test_cve_batch_2026_12_31.py, which also
+runs the watcher offline on these records: with this section it files none. CISA's catalogue of exploited
+flaws, version 2026.12.30, lists none of the thirteen. No existing floor moves; MCPHub's range starts earlier.
+
+### CVE-2026-162819 (#1772), CVE-2026-162826 (#1773) and CVE-2026-162831 (not filed): a new pin
+
+**ARTEX's image, `ghcr.io/baarai/artex`, 0.7.2.** Its operator can turn on a shared browser that the agent
+drives through Playwright's MCP server, inside the panel's container. ARTEX's own guard on those MCP tools
+checked only the URLs in a call. A page under test could steer the agent into a tool that runs code in the
+panel, or into a file name that writes there. The image gets AAK-MCP-ARTEX-CVE-2026-162819-001 (CRITICAL).
+Read at the tags: `sandboxCheckBrowserInput` reads only URLs in v0.7.2, and v0.7.3 blocks the tools and
+refuses file paths. The third record is the same guard not following redirects, from 0.7.1. The rule names it
+on 0.7.2 and does not report 0.7.1, where it is the only one of the three and MEDIUM. This closes the image
+row that the 15 December section left as a follow-up.
+
+### CVE-2026-162655 (#1769) and CVE-2026-162657 (#1770): join MCPHub's SSO rule of 14 December
+
+**`@samanhappy/mcphub` and its image, from 0.11.11 and from 0.12.6, both below 1.3.2.** MCPHub wrote a
+server's proxy password to a temp file any local user could read, and built a regular expression from a
+prompt argument's name, so one signed-in client could stop the server answering. Both are fixed in 1.3.2, the
+release that rule already ends at, so they join it, and its range now starts at 0.11.11 where it started at
+0.12.1. The evidence names only the records a release has: one at 0.11.11, two at 0.12.5, three at 0.12.6.
+Read in npm's tarballs: the `mcphub-proxychains` folder is absent in 0.11.10 and there in 0.11.11; the
+argument goes into `new RegExp` in 0.12.6 and not in 0.12.5; 1.3.2 has neither flaw.
+
+### CVE-2026-147689 (#1774), CVE-2026-162816 and CVE-2026-162840 (not filed): left to the advisory feed
+
+**Three more ARTEX records, in releases with no image or off the browser guard.** A web page could register a
+stdio MCP server through a signed-in operator's cookie (0.4.0 below 0.7.0); GHCR has no image of an affected
+release, so there is nothing to pin. A forbidden tool call wrapped in another tool passed the deny rules
+(0.6.0 below 0.7.3). A redirect took a stored Anthropic key to another host (below 0.7.3). The records name
+the Go module, `github.com/Autumn-27/artex`, so after `aak update` a go.mod at v0.6.0 reports all
+three, v0.7.2 the last two and v0.7.3 none, measured. A scan gives one finding for the module, at the
+highest rating among the records it names. An image at 0.7.1 is not reported.
+
+### CVE-2026-15977 (#1776) and CVE-2026-15978 (#1775): left to the advisory feed
+
+**PyPI `sglang`, from 0.5.8 and from 0.4.0, both below 1.0.0.** Its server returned its API keys from
+`/server_info`, and sent every model weight to an address the caller chose. SGLang is a model runtime and
+neither flaw is in MCP code, so no pin and no floor move. The older CVE records stop at 0.5.15; GitHub's
+advisories of 30 December name 1.0.0 as the fix, and OSV carries them. Built from those advisories, the feed
+reports both on 0.5.23 and neither on 1.0.0, measured.
+
+### CVE-2026-162585 (#1767), CVE-2026-162452 (#1766) and CVE-2026-162667 (#1768): out of scope
+
+**Ycode below 1.45.11 gave a designer role to any account that registered itself.** The flaw is in the app's
+login roles, not its MCP code. It installs from a checkout, and npm's `ycode` is an older name that stops at
+0.0.43 of 2022. A versioned image or an npm release would reopen it.
+
+**Passenger from 0.5.0 below 0.5.12 let extra SQL past its read-only MCP database tool.** It is a desktop IDE
+installed from GitHub release files, so nothing AAK reads states its version. A registry release would reopen
+it.
+
+**capa from 2.1.0 below 3.1.1 sent local files or environment variables to a server named in a project's
+capabilities.yaml.** It installs as a binary from capa.sh, and npm's `capa` is another project's 0.0.1 of 2023. AAK
+does not read capabilities.yaml. A release on a registry would reopen it.
+
+| CVE | CVSS | Package | What changed | Issue |
+|---|---|---|---|---|
+| CVE-2026-162819 | 9.3 | `ghcr.io/baarai/artex` (image) | **New pin** `AAK-MCP-ARTEX-CVE-2026-162819-001` (CRITICAL): 0.7.2, fixed in 0.7.3, read at the tags. | #1772 |
+| CVE-2026-162826 | 9.3 | `ghcr.io/baarai/artex` (image) | **New pin** `AAK-MCP-ARTEX-CVE-2026-162819-001` (CRITICAL), shared with the record above. | #1773 |
+| CVE-2026-162831 | 6.5 | `ghcr.io/baarai/artex` (image) | **New pin** `AAK-MCP-ARTEX-CVE-2026-162819-001` (CRITICAL), named on 0.7.2. On 0.7.1 only the advisory feed names it, on a go.mod, after `aak update`, measured. | not filed |
+| CVE-2026-162655 | 5.5 | `@samanhappy/mcphub` (npm), `samanhappy/mcphub` (image) | **Joins** the SSO rule of 14 December (HIGH), whose range now starts at 0.11.11: below 1.3.2, read in the tarballs. | #1769 |
+| CVE-2026-162657 | 6.5 | `@samanhappy/mcphub` (npm), `samanhappy/mcphub` (image) | **Joins** the SSO rule of 14 December (HIGH): from 0.12.6 below 1.3.2, read in the tarballs. | #1770 |
+| CVE-2026-147689 | 7.5 | `github.com/Autumn-27/artex` (Go) | Left to the advisory feed: on a go.mod from v0.4.0 below v0.7.0, after `aak update`, measured. No pin: no image of an affected release exists. | #1774 |
+| CVE-2026-162816 | 5.4 | `github.com/Autumn-27/artex` (Go) | Left to the advisory feed: on a go.mod from v0.6.0 below v0.7.3, after `aak update`, measured. No pin. | not filed |
+| CVE-2026-162840 | 5.3 | `github.com/Autumn-27/artex` (Go) | Left to the advisory feed: on a go.mod from v0.4.0 below v0.7.3, after `aak update`, measured. No pin. | not filed |
+| CVE-2026-15978 | 7.5 | `sglang` (PyPI) | Left to the advisory feed: from 0.4.0 below 1.0.0, at CRITICAL, GitHub's rating, measured. No pin. | #1775 |
+| CVE-2026-15977 | 7.5 | `sglang` (PyPI) | Left to the advisory feed: from 0.5.8 below 1.0.0, in one finding with the record above, measured. No pin. | #1776 |
+| CVE-2026-162585 | 9.8 | Ycode (a checkout, ycode/ycode) | **Out of scope**: the app's login roles, not its MCP code, and no release on a registry since 2022. No pin. | #1767 |
+| CVE-2026-162452 | 5.3 | Passenger (release files, Zaneris/passenger) | **Out of scope**: a desktop IDE on no registry, so nothing AAK reads states its version. No pin. | #1766 |
+| CVE-2026-162667 | 5.5 | capa (a binary from capa.sh, infragate/capa) | **Out of scope**: on no registry, so nothing AAK reads states its version. No pin. | #1768 |
+
+### A correction to the 30 December section: agent-infra's MCP servers have a fixed release
 
 The 30 December section says that no npm release of agent-infra's commands and filesystem servers is fixed.
 That stopped being true the same day: 1.2.30 of the commands server reached npm at 15:26 UTC and of the

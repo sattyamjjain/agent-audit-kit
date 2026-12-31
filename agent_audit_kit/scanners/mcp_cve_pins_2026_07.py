@@ -4242,9 +4242,17 @@ _PINS: tuple[_Pin, ...] = (
     # `findUserByUsername` on the email, name or id; 1.3.1 still falls back from the id to the
     # email and the username; 1.3.2 (318ae22b) matches only `ssoUserId`. `latest` is 1.3.13.
     # The image is a row in container_image_pins.
+    # Two MEDIUM records of 30 December, both fixed in 1.3.2 by 579f51cc, joined on
+    # 2026-12-31, each from the release its code ships in. The proxychains4 config, proxy
+    # password included, is written world-readable to `<tmpdir>/mcphub-proxychains/`
+    # (CVE-2026-162655, 5.5): the folder is absent in 0.11.10 and there in 0.11.11. A prompt
+    # argument's name goes into `new RegExp` unescaped (CVE-2026-162657, 6.5): in 0.12.6 and
+    # not in 0.12.5. 1.3.2 has neither.
     _Pin("AAK-MCP-MCPHUB-CVE-2026-150769-001", "@samanhappy/mcphub", ("@samanhappy/mcphub",),
-         (1, 3, 2), introduced=(0, 12, 1), fix_label="1.3.2 (affected from 0.12.1)",
-         requires_version=True, ecosystem="js"),
+         (1, 3, 2), introduced=(0, 11, 11), fix_label="1.3.2 (affected from 0.11.11)",
+         requires_version=True, ecosystem="js",
+         records=(("CVE-2026-162655", (0, 11, 11)), ("CVE-2026-150769", (0, 12, 1)),
+                  ("CVE-2026-162657", (0, 12, 6)))),
     # mcp-tinybird (PyPI, tinybirdco): `mcp-tinybird sse` serves the Tinybird tools on
     # 0.0.0.0:3001 with no authentication, with the workspace's admin token behind them
     # (CVE-2026-150741, HIGH, VulDB: 1.0.0 to 1.0.3, unsupported). Read in the wheels: 0.1.8
