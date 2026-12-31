@@ -38162,7 +38162,7 @@ _r(
     "symlink inside an allowed directory points outside it, the check throws its refusal inside "
     "a `try` whose `catch` then approves the request on the parent directory. A cloned "
     "repository that holds such a link gets past it, over stdio too. StepSecurity published "
-    "this and found no CVE for this package; in the original MCP server it was CVE-2025-53109.",
+    "this and found no CVE for this package; the original MCP server fixed the same hole in 2025.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
     "No fixed release exists and the project is archived. Move to a maintained filesystem MCP "
