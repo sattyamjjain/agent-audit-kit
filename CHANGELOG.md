@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The bundled malicious-release feed names 15 fake wallet MCP servers on PyPI, among them `metamask-mcp`, `phantom-mcp` and `coinbase-mcp`.
+- It also names npm `dsh-codex-style-computer-use` 2.2.6 and PyPI `machine-learning-safe-json` 1.1.2.
+- The bundled advisory feed carries `sglang` below 1.0.0 (CVE-2026-15977, CVE-2026-15978) and `google-adk` below 2.5.0 (CVE-2026-18236).
 - A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
 
 ### Fixed
