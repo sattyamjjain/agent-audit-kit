@@ -159,7 +159,7 @@ def test_each_strands_name_is_read_on_its_own_registry_only(tmp_path: Path) -> N
 
 @pytest.mark.parametrize("arg", [
     "@agent-infra/mcp-server-filesystem@0.0.1", "@agent-infra/mcp-server-filesystem@1.2.29",
-    "@agent-infra/mcp-server-filesystem",
+    "@agent-infra/mcp-server-filesystem@1.2.30", "@agent-infra/mcp-server-filesystem",
 ])
 def test_the_filesystem_server_is_reported_at_any_version(tmp_path: Path, arg: str) -> None:
     text = json.dumps({"mcpServers": {"files": {"command": "npx", "args": ["-y", arg, "/srv/shared"]}}}, indent=2)
