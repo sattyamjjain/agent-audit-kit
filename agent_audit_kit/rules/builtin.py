@@ -37217,21 +37217,22 @@ _r(
 
 _r(
     "AAK-MCP-AGENTINFRA-CVE-2026-81735-001",
-    "@agent-infra commands or filesystem MCP server from 1.2.0 started with --port: it listens on every interface with no credential (no fixed release)",
+    "@agent-infra commands or filesystem MCP server from 1.2.0 below 1.2.30 started with --port: it listens on every interface with no credential",
     "`@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` (npm) come from "
     "ByteDance's archived UI-TARS-desktop. Started with `--port`, each serves MCP over HTTP "
-    "through the `mcp-http-server` package, whose default address is `::`, every interface, and "
+    "through the `mcp-http-server` package, whose default address was `::`, every interface, and "
     "neither asks for a credential. Anyone who reaches the port runs commands through the "
     "first server's `run_command`, or reads and writes files through the second "
     "(CVE-2026-81735, CVSS 3.1 10.0, VulnCheck). Read in npm's tarballs: `mcp-http-server` "
     "listens on 127.0.0.1 in 1.1.5, which 1.1.10 of both servers takes, and on `::` in 1.2.0 to "
-    "1.2.4, its newest, which 1.2.0 to 1.2.29 of both servers take. The repository's fix, "
-    "c2ad42e3, never reached npm.",
+    "1.2.4, which 1.2.0 to 1.2.29 of both servers take. 1.2.30 of both, on npm since 30 December "
+    "2026, takes 1.2.5, which listens on 127.0.0.1 again.",
     Severity.CRITICAL,
     Category.SUPPLY_CHAIN,
-    "Start the server without `--port` and `--host`, so it runs over stdio, or remove it. No npm "
-    "release is fixed and the project is archived. If the port was reachable by others, treat "
-    "the machine as compromised and rotate the credentials on it.",
+    "Upgrade to 1.2.30 or later, or start the server without `--port` and `--host`, so it runs "
+    "over stdio. Stdio is the safer choice: with `--port`, 1.2.30 still asks for no credential, "
+    "and the project is archived. If the port was reachable by others, treat the machine as "
+    "compromised and rotate the credentials on it.",
     sarif_name="AgentInfraMcpServerOpenPort",
     cve_references=["CVE-2026-81735"],
     owasp_mcp_references=["MCP07:2025", "MCP05:2025", "MCP04:2025"],
@@ -37240,8 +37241,13 @@ _r(
     limitations=(
         "Reports an MCP config or package.json script that launches "
         "`@agent-infra/mcp-server-commands` or `@agent-infra/mcp-server-filesystem` with "
-        "`--port`, at a stated version from 1.2.0 or with none, since the newest release is "
-        "affected. A launch without `--port` runs over stdio and is not reported, except that "
+        "`--port`, at a stated version from 1.2.0 below 1.2.30, judging a range by the versions "
+        "it admits. `latest` was 1.2.30 for both on 2026-12-31, so a launch that states no "
+        "version, `@latest` included, is not reported. 1.2.30 still asks for no credential, so a "
+        "launch that passes `--host 0.0.0.0` or `--host ::` with `--port` stays open to the "
+        "network, and this rule does not report it. StepSecurity found that 1.2.30 with `--port` "
+        "does not check the Host header either, so DNS rebinding can still reach it on loopback; "
+        "stdio is the safer choice. A launch without `--port` runs over stdio and is not reported, except that "
         "one passing only `--host 0.0.0.0` also opens a port, and is missed. The address is not "
         "read, so `--host 127.0.0.1 --port N` is reported though it stays on loopback. A "
         "package.json dependency or a lockfile records no arguments and is not judged. A launch "
@@ -37389,8 +37395,49 @@ _r(
 
 
 _r(
+    "AAK-MCP-ARTEX-CVE-2026-162819-001",
+    "ARTEX image 0.7.2: a page its shared browser opens can steer the agent into running code outside the task's sandbox",
+    "ARTEX (BaaRai/ARTEX, the `ghcr.io/baarai/artex` image) is a penetration-testing agent. Its "
+    "operator can turn on a shared browser, which the agent drives through Playwright's MCP "
+    "server in the panel's own container. The guard on those tools checked only the URLs in a "
+    "call. So a page under test could steer the agent into `browser_run_code_unsafe`, "
+    "`browser_file_upload` or `browser_drop`, which run in the panel and reach other "
+    "engagements' files (CVE-2026-162819, CVSS 3.1 9.3), or into a `filename` that writes the "
+    "page's bytes to the panel's disk, where Chromium loads them as code (CVE-2026-162826, 9.3). "
+    "VulnCheck gives 0.7.2 below 0.7.3 for both. The guard also did not follow redirects or "
+    "check DNS answers, so a page could reach the management network or a cloud metadata "
+    "service (CVE-2026-162831, 6.5, from 0.7.1). Read at the tags: `sandboxCheckBrowserInput` in "
+    "server/sharedbrowser_guard.go reads only URLs in v0.7.2; v0.7.3 adds "
+    "`blockedSharedBrowserTool`, which blocks the three tools, refuses file paths, and checks "
+    "each connection in a proxy.",
+    Severity.CRITICAL,
+    Category.SUPPLY_CHAIN,
+    "Run `ghcr.io/baarai/artex` at 0.7.3 or later. Until then leave the shared browser off "
+    "(`ARTEX_SHARED_BROWSER`). If it was on, treat the panel's data and the credentials it "
+    "holds as exposed.",
+    sarif_name="ArtexSharedBrowserSandboxEscape",
+    cve_references=["CVE-2026-162819", "CVE-2026-162826", "CVE-2026-162831"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI01", "ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-01"],
+    limitations=(
+        _IMAGE_PIN_LIMITATIONS + " Reads `ghcr.io/baarai/artex`, one finding per file on its "
+        "first affected reference. The shared browser is off by default and the rule reads only "
+        "the tag, so a deployment that never turned it on is reported too. 0.7.1 is not "
+        "reported: of the three records it has only CVE-2026-162831, a MEDIUM one. `latest` and "
+        "an untagged reference are not reported: `latest` was the 0.7.3 digest on 2026-12-31. The "
+        "project's own docker-compose.ghcr.yml takes the tag from `ARTEX_IMAGE_TAG`, so a "
+        "deployment that sets it in `.env` is not reported. Neither is one built with `docker "
+        "compose build` or run from a release archive. The records name the Go module, so "
+        "after `aak update` the advisory feed reports a go.mod that requires "
+        "`github.com/Autumn-27/artex`."
+    ),
+)
+
+
+_r(
     "AAK-MCP-MCPHUB-CVE-2026-150769-001",
-    "MCPHub from 0.12.1 below 1.3.2: a Better Auth SSO login takes over the local account whose email or username the identity provider names",
+    "MCPHub from 0.11.11 below 1.3.2: an SSO login takes over the local account it names, a proxy password sits in a world-readable file, a prompt request hangs the server",
     "MCPHub (`@samanhappy/mcphub` on npm, `samanhappy/mcphub` on Docker Hub) fronts many MCP "
     "servers behind one endpoint. With Better Auth SSO configured, it resolved a login to a "
     "local user by the identity provider's user id, then by the email the provider declares, "
@@ -37401,31 +37448,39 @@ _r(
     "Better Auth; 0.12.1 adds it, matching the session to an existing user by "
     "`findUserByUsername` on the email, name or id; 1.3.1 still falls back from the id to the "
     "email and the username; 1.3.2 (318ae22b) matches only the stored `ssoUserId` and "
-    "refuses a login whose username is already taken.",
+    "refuses a login whose username is already taken. Two MEDIUM records of 30 December share "
+    "that fix release (579f51cc). From 0.11.11, a server set to use a proxy got its proxychains4 "
+    "config, password included, at a predictable path in the temp directory that any local user "
+    "could read (CVE-2026-162655, CVSS 3.1 5.5); the folder is absent in 0.11.10. From 0.12.6, "
+    "the name of a prompt argument went unescaped into a regular expression, so a signed-in "
+    "client could stop the server answering (CVE-2026-162657, CVSS 3.1 6.5); 0.12.5 builds none.",
     Severity.HIGH,
     Category.SUPPLY_CHAIN,
     "Upgrade `@samanhappy/mcphub` to 1.3.2 or later and pin it, and run the image at a 1.3.2 "
     "or later tag. Until then turn Better Auth SSO off, or sign in only through an identity "
-    "provider whose accounts you issue yourself.",
+    "provider whose accounts you issue yourself. If a server used a proxy, delete "
+    "`mcphub-proxychains` from the temp directory and change the proxy's password.",
     sarif_name="McpHubBetterAuthAccountTakeover",
-    cve_references=["CVE-2026-150769"],
+    cve_references=["CVE-2026-150769", "CVE-2026-162655", "CVE-2026-162657"],
     owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI03", "ASI04"],
     adversa_references=["ADV-AUTH-01"],
     limitations=(
-        "Reports npm `@samanhappy/mcphub` from 0.12.1 below 1.3.2 where a version is stated: at "
+        "Reports npm `@samanhappy/mcphub` from 0.11.11 below 1.3.2 where a version is stated: at "
         "the project root only, package.json, the MCP configs AAK-SUPPLY-001 reads, "
         "claude_desktop_config.json and the package-lock.json, pnpm-lock.yaml and yarn.lock "
         "lockfiles, a range that admits an affected version included. It also reports "
-        "`samanhappy/mcphub` tags from 0.12.1 below 1.3.2, the `-full` builds included, in "
+        "`samanhappy/mcphub` tags from 0.11.11 below 1.3.2, the `-full` builds included, in "
         "compose files, Kubernetes manifests, Helm values, Dockerfiles and the `docker run` "
         "arguments of MCP configs. npm's `latest` and the image's `latest` were 1.3.13 on "
         "2026-12-14, so a launch that states no version and an untagged image are not reported "
-        "here. The record lists releases up to 1.3.1; 0.12.0 has no Better Auth and is not "
-        "reported. It reads the version, not whether Better Auth SSO is configured, which the "
-        "flaw needs. A release below 1.1.8 also fires AAK-MCP-MCPHUB-CVE-2026-79748-001, the "
-        "CRITICAL rule for other flaws. NVD's record lists 1.3.0 and 1.3.1 alone, so after "
-        "`aak update` AAK-KNOWN-VULN-001 reports those two and no earlier release. PyPI's "
+        "here. The evidence names the records a release has. From 0.11.11 to 0.12.0 that is "
+        "CVE-2026-162655 alone, a MEDIUM record, and the finding is still HIGH. The rule reads "
+        "the version, not whether Better Auth SSO or a proxy is configured, which two of the "
+        "flaws need. A release below 1.1.8 also fires AAK-MCP-MCPHUB-CVE-2026-79748-001, the "
+        "CRITICAL rule for other flaws. NVD's records map to the npm package, so after "
+        "`aak update` the advisory feed holds them too, and its finding stands down on a line "
+        "this rule reports. PyPI's "
         "`mcphub` is another project. `docker.io/samanhappy/mcphub` and mirrors under another "
         "registry are not matched. The dependency is not read when it is declared in a "
         "sub-directory manifest (`packages/app/package.json`). "
@@ -38149,15 +38204,19 @@ _r(
     "UI-TARS-desktop, checks a requested path with `validatePath()`, which accepts it when the "
     "normalized path `startsWith()` an allowed directory, with no path separator after it. So "
     "with `/home/user/folder` allowed, an MCP client, or an agent following a chat prompt, "
-    "reads `/home/user/folder_backup/...` through `read_file` (CVE-2026-150238, CVSS 3.1 5.1, "
+    "reads `/home/user/folder_backup/...` through `read_file` (CVE-2026-150238, CVSS 3.1 6.7, "
     "VulnCheck: through 1.2.29). Read in npm's tarballs: 0.0.1, the first release, 1.1.0, "
-    "1.2.0 and 1.2.29, the newest (2025-12-15), run the same check, and the repository is "
-    "archived, so no fixed release is expected.",
+    "1.2.0, 1.2.29 and 1.2.30, the newest (2026-12-30), run the same check, and the repository "
+    "is archived, so no fixed release is expected. The function has a second hole. When a "
+    "symlink inside an allowed directory points outside it, the check throws its refusal inside "
+    "a `try` whose `catch` then approves the request on the parent directory. A cloned "
+    "repository that holds such a link gets past it, over stdio too. StepSecurity published "
+    "this and found no CVE for this package; the original MCP server fixed the same hole in 2025.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
     "No fixed release exists and the project is archived. Move to a maintained filesystem MCP "
-    "server, or allow only directories that no sibling's name begins with, such as a "
-    "directory holding nothing else.",
+    "server. Choosing the allowed directories with care does not help: a symlink inside one "
+    "also gets past the check.",
     sarif_name="AgentInfraFilesystemMcpPrefixTraversal",
     cve_references=["CVE-2026-150238"],
     owasp_mcp_references=["MCP05:2025", "MCP04:2025"],

@@ -4242,9 +4242,17 @@ _PINS: tuple[_Pin, ...] = (
     # `findUserByUsername` on the email, name or id; 1.3.1 still falls back from the id to the
     # email and the username; 1.3.2 (318ae22b) matches only `ssoUserId`. `latest` is 1.3.13.
     # The image is a row in container_image_pins.
+    # Two MEDIUM records of 30 December, both fixed in 1.3.2 by 579f51cc, joined on
+    # 2026-12-31, each from the release its code ships in. The proxychains4 config, proxy
+    # password included, is written world-readable to `<tmpdir>/mcphub-proxychains/`
+    # (CVE-2026-162655, 5.5): the folder is absent in 0.11.10 and there in 0.11.11. A prompt
+    # argument's name goes into `new RegExp` unescaped (CVE-2026-162657, 6.5): in 0.12.6 and
+    # not in 0.12.5. 1.3.2 has neither.
     _Pin("AAK-MCP-MCPHUB-CVE-2026-150769-001", "@samanhappy/mcphub", ("@samanhappy/mcphub",),
-         (1, 3, 2), introduced=(0, 12, 1), fix_label="1.3.2 (affected from 0.12.1)",
-         requires_version=True, ecosystem="js"),
+         (1, 3, 2), introduced=(0, 11, 11), fix_label="1.3.2 (affected from 0.11.11)",
+         requires_version=True, ecosystem="js",
+         records=(("CVE-2026-162655", (0, 11, 11)), ("CVE-2026-150769", (0, 12, 1)),
+                  ("CVE-2026-162657", (0, 12, 6)))),
     # mcp-tinybird (PyPI, tinybirdco): `mcp-tinybird sse` serves the Tinybird tools on
     # 0.0.0.0:3001 with no authentication, with the workspace's admin token behind them
     # (CVE-2026-150741, HIGH, VulDB: 1.0.0 to 1.0.3, unsupported). Read in the wheels: 0.1.8
@@ -4419,12 +4427,12 @@ _PINS: tuple[_Pin, ...] = (
     # UI-TARS-desktop, which is archived: `validatePath()` accepts a path when its normalized
     # form `startsWith()` an allowed directory, with no separator boundary, so `read_file`
     # reads a sibling directory whose name begins with an allowed one's (CVE-2026-150238, CVSS
-    # 3.1 5.1, VulnCheck: through 1.2.29, no fix). Read in npm's tarballs: 0.0.1, the first
-    # release, 1.0.1-beta.7, 1.1.0, 1.2.0 and 1.2.29, the newest (2025-12-15), run the same
-    # check. So the row is presence-only and an unversioned reference is reported.
+    # 3.1 6.7, VulnCheck: through 1.2.29, no fix). Read in npm's tarballs: 0.0.1, the first
+    # release, 1.0.1-beta.7, 1.1.0, 1.2.0, 1.2.29 and 1.2.30, the newest (2026-12-30), run the
+    # same check. So the row is presence-only and an unversioned reference is reported.
     _Pin("AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001", "@agent-infra/mcp-server-filesystem",
          ("@agent-infra/mcp-server-filesystem",), None,
-         fix_label="no release: the project is archived, and 1.2.29, the newest, has the same check",
+         fix_label="no release: the project is archived, and 1.2.30, the newest, has the same check",
          ecosystem="js"),
     # --- 2026-12-19: the records the 19 Dec order names ---
     # MemPalace (PyPI `mempalace`, MemPalace/mempalace), an agent memory store whose
@@ -4705,17 +4713,19 @@ _PINS: tuple[_Pin, ...] = (
     # agent-infra's commands and filesystem servers (npm, bytedance/UI-TARS-desktop, archived):
     # with `--port` they start `mcp-http-server`, whose default address is `::`, and pass it no
     # authentication (CVE-2026-81735, CVSS 3.1 10.0). Read in npm's tarballs: 1.1.10 takes
-    # mcp-http-server 1.1.5, which defaults to 127.0.0.1; 1.2.0 takes 1.2.0 and 1.2.29, the
-    # newest, takes 1.2.4, both on `::`. The repository's fix, c2ad42e3, is in no npm release.
-    # Over stdio there is no port, so only a launch that passes `--port` is judged. The
-    # filesystem server's path flaw, CVE-2026-150238, keeps its own MEDIUM row above.
+    # mcp-http-server 1.1.5, which defaults to 127.0.0.1; 1.2.0 takes 1.2.0 and 1.2.29 takes
+    # 1.2.4, both on `::`; 1.2.30 (2026-12-30) takes 1.2.5, back on 127.0.0.1, and is `latest`
+    # for both. It still asks for no credential and does not check the Host header, which the
+    # rule's limitation says. Over stdio there is no port, so only a launch that passes
+    # `--port` is judged. The filesystem server's path flaw, CVE-2026-150238, keeps its own
+    # MEDIUM row above.
     _Pin("AAK-MCP-AGENTINFRA-CVE-2026-81735-001", "@agent-infra/mcp-server-commands",
-         ("@agent-infra/mcp-server-commands",), None, introduced=(1, 2, 0),
-         fix_label="no fixed release (1.2.29 is the newest); run it over stdio, without --port",
+         ("@agent-infra/mcp-server-commands",), (1, 2, 30), introduced=(1, 2, 0),
+         fix_label="1.2.30 (affected from 1.2.0)", requires_version=True,
          requires_arg="--port", ecosystem="js"),
     _Pin("AAK-MCP-AGENTINFRA-CVE-2026-81735-001", "@agent-infra/mcp-server-filesystem",
-         ("@agent-infra/mcp-server-filesystem",), None, introduced=(1, 2, 0),
-         fix_label="no fixed release (1.2.29 is the newest); run it over stdio, without --port",
+         ("@agent-infra/mcp-server-filesystem",), (1, 2, 30), introduced=(1, 2, 0),
+         fix_label="1.2.30 (affected from 1.2.0)", requires_version=True,
          requires_arg="--port", ecosystem="js"),
 )
 

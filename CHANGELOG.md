@@ -7,10 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The bundled malicious-release feed names 15 fake wallet MCP servers on PyPI, among them `metamask-mcp`, `phantom-mcp` and `coinbase-mcp`.
+- It also names npm `dsh-codex-style-computer-use` 2.2.6 and PyPI `machine-learning-safe-json` 1.1.2.
+- The bundled advisory feed carries `sglang` below 1.0.0 (CVE-2026-15977, CVE-2026-15978) and `google-adk` below 2.5.0 (CVE-2026-18236).
+- A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
+- AAK-MCP-ARTEX-CVE-2026-162819-001 (CRITICAL) reports `ghcr.io/baarai/artex` 0.7.2, fixed in 0.7.3. With the shared browser turned on, a page it scans could get the agent to run code outside the task's sandbox (CVE-2026-162819, CVE-2026-162826).
+
+### Changed
+
+- AAK-MCP-MCPHUB-CVE-2026-150769-001 starts at 0.11.11 and also names CVE-2026-162655 and CVE-2026-162657, both fixed in 1.3.2.
+
 ### Fixed
 
 - `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
 - `aak kill` and Ctrl+C always stop `aak proxy`. A signal that arrived just as a connection closed could be lost, so the proxy kept running after `aak kill` said it had stopped it.
+- AAK-MCP-AGENTINFRA-CVE-2026-81735-001 no longer reports `@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` 1.2.30, which reached npm on 30 December 2026 and listen on loopback unless `--host` says otherwise. 0.7.18 says that no release is fixed. If you keep the commands server, move to 1.2.30 and run it over stdio: with `--port` it still asks for no credential.
+- AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001 no longer suggests keeping `@agent-infra/mcp-server-filesystem` with carefully named folders. A symlink inside an allowed folder also gets past its check, in 1.2.30 too. Move to a maintained server.
 
 ## [0.7.18] - 2026-12-30
 
@@ -29,7 +43,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `NOTICE` file, in the package, the container image and the standalone binaries, credits the sources of the bundled vulnerability data, links their licences and says what was changed. The GitHub Advisory Database, PyPI Advisory Database and Go vulnerability database records are under CC BY 4.0, which asks for this.
 - A privacy page for the documentation site says what the site loads and who sees a request.
 - `aak scan --diff REF` warns when the change edits the scan's own config and loosens it: rules turned off, paths ignored, a lower `fail-on`, a higher `severity`, waivers, another baseline or an edit to the one in use. The warning names what changed, in the console or on stderr, in JSON and SARIF as the notice `config-loosened`, and in the job summary and pull-request comment. It gates nothing.
-- A Quickstart page for OpenCode, `docs/quickstart/opencode.md`: the project files OpenCode loads that a scan reads (its `opencode.json(c)` in the project root and under `.opencode/`, agents, commands), what `aak integrate opencode` writes, and its user and machine-wide files. `tests/test_quickstarts.py` holds its file table to `surfaces.CLIENTS` (#1503).
 
 ### Changed
 

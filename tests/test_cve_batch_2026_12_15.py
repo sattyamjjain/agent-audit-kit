@@ -326,7 +326,8 @@ def test_no_rule_names_the_records_with_no_pin() -> None:
 def test_no_pin_or_image_row_names_their_packages() -> None:
     names = {n for pin in mcp_cve_pins_2026_07._PINS for n in pin.names}
     assert not names & {"countbot", "vanna", "agent-orchestrator", "artex", "fastapi-langgraph"}
-    assert not [p for p in container_image_pins._PINS if "artex" in p.image]
+    # ARTEX's image got a row on 31 December, for later records than these.
+    assert not {cve for p in container_image_pins._PINS if "artex" in p.image for cve in p.cves} & set(ARTEX)
 
 
 # ---- the watcher ----------------------------------------------------------------------------

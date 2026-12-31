@@ -1,13 +1,13 @@
 {
   "schema_version": "1",
-  "last_updated": "2026-12-30T08:56:57Z",
+  "last_updated": "2026-12-31T08:23:51Z",
   "aak_version": "0.7.18",
-  "rule_count": 876,
+  "rule_count": 877,
   "coverage": [
     {
       "asi_id": "ASI01",
       "title": "Agent Goal Hijack",
-      "rule_density": 27,
+      "rule_density": 28,
       "detection": [
         {
           "mode": "static",
@@ -155,6 +155,16 @@
             "AIS-12",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-ARTEX-CVE-2026-162819-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-162819",
+            "CVE-2026-162826",
+            "CVE-2026-162831"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-DEPRECATED-002",
@@ -4561,7 +4571,9 @@
           "id": "AAK-MCP-MCPHUB-CVE-2026-150769-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-150769"
+            "CVE-2026-150769",
+            "CVE-2026-162655",
+            "CVE-2026-162657"
           ],
           "aicm_references": []
         },
@@ -6144,7 +6156,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 522,
+      "rule_density": 523,
       "detection": [
         {
           "mode": "static",
@@ -7307,6 +7319,16 @@
             "AIS-07",
             "STA-08"
           ]
+        },
+        {
+          "id": "AAK-MCP-ARTEX-CVE-2026-162819-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-162819",
+            "CVE-2026-162826",
+            "CVE-2026-162831"
+          ],
+          "aicm_references": []
         },
         {
           "id": "AAK-MCP-ASTRBOT-CVE-2026-15501-001",
@@ -9484,7 +9506,9 @@
           "id": "AAK-MCP-MCPHUB-CVE-2026-150769-001",
           "severity": "high",
           "cve_references": [
-            "CVE-2026-150769"
+            "CVE-2026-150769",
+            "CVE-2026-162655",
+            "CVE-2026-162657"
           ],
           "aicm_references": []
         },
@@ -12129,7 +12153,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 203,
+      "rule_density": 204,
       "detection": [
         {
           "mode": "static",
@@ -12928,6 +12952,16 @@
           "severity": "high",
           "cve_references": [
             "CVE-2026-53822"
+          ],
+          "aicm_references": []
+        },
+        {
+          "id": "AAK-MCP-ARTEX-CVE-2026-162819-001",
+          "severity": "critical",
+          "cve_references": [
+            "CVE-2026-162819",
+            "CVE-2026-162826",
+            "CVE-2026-162831"
           ],
           "aicm_references": []
         },

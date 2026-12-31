@@ -130,7 +130,10 @@ def _launch(root: Path, *args: str) -> list[str]:
 @pytest.mark.parametrize(("args", "reported"), [
     (["@1.1.10", "--port", "8089"], False),                       # its HTTP package listens on loopback
     (["@1.2.0", "--port", "8089"], True), (["@1.2.29", "--port", "8089"], True),
-    (["@latest", "--port", "8089"], True), (["", "--port", "8089"], True), (["@1.2.29", "--port=8089"], True),
+    (["@^1.2.0", "--port", "8089"], True), (["@1.2.29", "--port=8089"], True),
+    (["@1.2.30", "--port", "8089"], False),                       # on npm since 30 December, on loopback again
+    (["@1.2.30", "--host", "0.0.0.0", "--port", "8089"], False),  # a stated limitation
+    (["@latest", "--port", "8089"], False), (["", "--port", "8089"], False),
     (["@1.2.29", "--host", "127.0.0.1", "--port", "8089"], True),  # a stated limitation
     (["@1.2.29", "--host", "0.0.0.0"], False),                     # a stated limitation
     (["@1.2.29"], False), ([""], False),                           # stdio
@@ -211,7 +214,8 @@ def test_the_rows_of_the_pin_tables() -> None:
     assert (npm.names, npm.introduced, npm.floor, npm.ecosystem) == ((PULUMI_NAME,), (0, 1, 6), (0, 3, 0), "js")
     servers = [p for p in mcp_cve_pins_2026_07._PINS if p.rule_id == OPEN_PORT_PIN]
     assert [p.names for p in servers] == [(COMMANDS,), (FILESYSTEM,)]
-    assert {(p.introduced, p.floor, p.requires_arg) for p in servers} == {((1, 2, 0), None, "--port")}
+    assert {(p.introduced, p.floor, p.requires_version, p.requires_arg) for p in servers} == {
+        ((1, 2, 0), (1, 2, 30), True, "--port")}
     images = [p for p in container_image_pins._PINS if p.rule_id in IMAGE_PINS.values()]
     assert len(images) == 5 and not any(p.floating_affected for p in images)
 
