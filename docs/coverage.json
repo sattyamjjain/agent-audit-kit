@@ -10867,7 +10867,7 @@
       },
       "rule_id": "AAK-MCP-AGENTINFRA-CVE-2026-81735-001",
       "severity": "critical",
-      "title": "@agent-infra commands or filesystem MCP server from 1.2.0 started with --port: it listens on every interface with no credential (no fixed release)"
+      "title": "@agent-infra commands or filesystem MCP server from 1.2.0 below 1.2.30 started with --port: it listens on every interface with no credential"
     },
     {
       "category": "supply-chain",

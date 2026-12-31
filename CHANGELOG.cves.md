@@ -20,6 +20,23 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
+## 2026-12-31 (unreleased): a correction to the 30 December section
+
+### agent-infra's MCP servers have a fixed release
+
+The 30 December section says that no npm release of agent-infra's commands and filesystem servers is fixed.
+That stopped being true the same day: 1.2.30 of the commands server reached npm at 15:26 UTC and of the
+filesystem server at 15:32 UTC, and both take mcp-http-server 1.2.5. Read in npm's tarballs: 1.2.4 listens on
+`::` when no host is given, and 1.2.5 on 127.0.0.1. So the CRITICAL rule for a launch with `--port` now ends
+at 1.2.30, and a launch that states no version is not reported, since `latest` is 1.2.30 for both. 1.2.30
+still asks for no credential, so a launch that also passes `--host 0.0.0.0` stays open to the network and the
+rule does not report it.
+
+The filesystem server's own MEDIUM rule, answered on 18 December, does not change: `validatePath()` is the
+same in 1.2.29 and 1.2.30, so every release is reported. Its text now gives VulnCheck's score of 6.7, read on
+31 December, where it gave 5.1, and describes a second hole in the same function: a symlink inside an allowed
+directory gets a request past the check. StepSecurity published that one and found no CVE for this package.
+
 ## 2026-12-30 (v0.7.18): 12 records, 11 filed as #661, #1737 to #1741 and #1743 to #1747, 6 new pins, 1 left to the advisory feed, 4 out of scope
 
 VulnCheck published seven records on 29 and 30 December, and one on 27 August for two MCP servers of
