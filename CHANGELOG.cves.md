@@ -20,7 +20,7 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2026-12-31 (unreleased): 13 records, 10 filed as #1766 to #1770 and #1772 to #1776, 1 new pin, 2 join a rule, 5 left to the advisory feed, 3 out of scope
+## 2026-12-31 (v0.7.19): 13 records, 10 filed as #1766 to #1770 and #1772 to #1776, 1 new pin, 2 join a rule, 5 left to the advisory feed, 3 out of scope
 
 VulnCheck published eleven records on 30 and 31 December, six of them for ARTEX, a penetration-testing agent.
 GitHub published advisories on 30 December for two SGLang records of July. The watcher held three of ARTEX's
