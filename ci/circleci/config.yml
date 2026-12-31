@@ -36,7 +36,7 @@ jobs:
       - checkout
       - run:
           name: Install agent-audit-kit
-          command: pip install "agent-audit-kit==0.7.18"
+          command: pip install "agent-audit-kit==0.7.19"
       - run:
           name: AgentAuditKit scan
           command: |

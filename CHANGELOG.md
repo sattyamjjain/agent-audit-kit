@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- AAK-SECRET-004 no longer reports code in a Python, JavaScript or TypeScript file as a high-entropy value: a bare run that opens with `{` or `=` (a JSX `key={job.id}` attribute, a `ctrlKey==!0` comparison) is not tested, nor one that opens with a quote when the quoted shape already read that literal whole (a literal holding the other quote character is still reported), and a line over 1,000 characters in one of those files is not read (a minified bundle). One repository gave 86 findings, nearly all JSX and minified JS (#1753).
+
+## [0.7.19] - 2026-12-31
+
 ### Added
 
 - The bundled malicious-release feed names 15 fake wallet MCP servers on PyPI, among them `metamask-mcp`, `phantom-mcp` and `coinbase-mcp`.
@@ -17,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (2026-12-31): the advisory feed holds 4,944 OSV entries for 797 packages, 1,059 NVD and 41 launch entries and 286 repository advisories read from GitHub (2.4 MB), and the malicious-release feed 288 entries, 17 of them new. The KEV catalog is CISA's 2026.12.29, as in 0.7.18. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - AAK-MCP-MCPHUB-CVE-2026-150769-001 starts at 0.11.11 and also names CVE-2026-162655 and CVE-2026-162657, both fixed in 1.3.2.
 
 ### Fixed
@@ -24,7 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `aak kill` and Ctrl+C always stop `aak proxy`. A signal that arrived just as a connection closed could be lost, so the proxy kept running after `aak kill` said it had stopped it.
 - AAK-MCP-AGENTINFRA-CVE-2026-81735-001 no longer reports `@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` 1.2.30, which reached npm on 30 December 2026 and listen on loopback unless `--host` says otherwise. 0.7.18 says that no release is fixed. If you keep the commands server, move to 1.2.30 and run it over stdio: with `--port` it still asks for no credential.
 - AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001 no longer suggests keeping `@agent-infra/mcp-server-filesystem` with carefully named folders. A symlink inside an allowed folder also gets past its check, in 1.2.30 too. Move to a maintained server.
-- AAK-SECRET-004 no longer reports code in a Python, JavaScript or TypeScript file as a high-entropy value: a bare run that opens with `{` or `=` (a JSX `key={job.id}` attribute, a `ctrlKey==!0` comparison) is not tested, nor one that opens with a quote when the quoted shape already read that literal whole (a literal holding the other quote character is still reported), and a line over 1,000 characters in one of those files is not read (a minified bundle). One repository gave 86 findings, nearly all JSX and minified JS (#1753).
 
 ## [0.7.18] - 2026-12-30
 
