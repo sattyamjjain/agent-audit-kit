@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
+
 ## [0.7.19] - 2026-12-31
 
 ### Added

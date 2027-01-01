@@ -29,6 +29,7 @@ on one pasted file first.
 [GitHub Copilot](../quickstart/copilot.md) ·
 [Gemini CLI](../quickstart/gemini-cli.md) ·
 [OpenCode](../quickstart/opencode.md) ·
+[Kiro](../quickstart/kiro.md) ·
 [CI](../quickstart/ci.md)
 
 Each quickstart lists the files a scan reads for that client and how to put AAK
