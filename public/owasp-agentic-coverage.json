@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2027-01-01T12:15:21Z",
+  "last_updated": "2027-01-01T12:36:24Z",
   "aak_version": "0.7.19",
-  "rule_count": 879,
+  "rule_count": 878,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -2891,7 +2891,7 @@
     {
       "asi_id": "ASI03",
       "title": "Identity and Privilege Abuse",
-      "rule_density": 298,
+      "rule_density": 297,
       "detection": [
         {
           "mode": "static",
@@ -3273,18 +3273,6 @@
           "aicm_references": [
             "CEK-03",
             "I&S-04"
-          ]
-        },
-        {
-          "id": "AAK-JIUWENSWARM-CVE-2026-163655-001",
-          "severity": "high",
-          "cve_references": [
-            "CVE-2026-163655"
-          ],
-          "aicm_references": [
-            "I&S-04",
-            "IAM-05",
-            "STA-08"
           ]
         },
         {
@@ -6179,7 +6167,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 525,
+      "rule_density": 524,
       "detection": [
         {
           "mode": "static",
@@ -6623,18 +6611,6 @@
           "aicm_references": [
             "I&S-04",
             "IAM-01",
-            "STA-08"
-          ]
-        },
-        {
-          "id": "AAK-JIUWENSWARM-CVE-2026-163655-001",
-          "severity": "high",
-          "cve_references": [
-            "CVE-2026-163655"
-          ],
-          "aicm_references": [
-            "I&S-04",
-            "IAM-05",
             "STA-08"
           ]
         },
@@ -12199,7 +12175,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 206,
+      "rule_density": 205,
       "detection": [
         {
           "mode": "static",
@@ -12615,18 +12591,6 @@
           "cve_references": [],
           "aicm_references": [
             "I&S-04",
-            "STA-08"
-          ]
-        },
-        {
-          "id": "AAK-JIUWENSWARM-CVE-2026-163655-001",
-          "severity": "high",
-          "cve_references": [
-            "CVE-2026-163655"
-          ],
-          "aicm_references": [
-            "I&S-04",
-            "IAM-05",
             "STA-08"
           ]
         },

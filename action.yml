@@ -1,5 +1,5 @@
 name: 'AgentAuditKit MCP Security Scan'
-description: 'AgentAuditKit — MCP Security Scan (879 rules: 427 detection rules, 452 per-CVE version pins)'
+description: 'AgentAuditKit — MCP Security Scan (878 rules: 427 detection rules, 451 per-CVE version pins)'
 author: 'sattyamjjain'
 
 branding:

@@ -20,29 +20,30 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2027-01-01 (unreleased): 6 records, filed as #1783 to #1785 and #1787 to #1789, 2 new pins, 3 left to the advisory feed, 1 out of scope
+## 2027-01-01 (unreleased): 16 records, 7 filed as #1782 to #1785 and #1787 to #1789, 1 new pin, 1 joins a rule, 10 left to the advisory feed, 2 out of scope, 1 not reported, 1 deferred
 
-VulnCheck published these on 31 December and 1 January. NVD's records are saved, unedited, under
-tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2027_01_01.py, which also runs the
-watcher offline on them: with this section it files none. CISA's catalogue of exploited flaws, version
-2026.12.31, lists none of the six. No existing floor moves.
+VulnCheck, VulDB and GAdvisory published eight of these between 30 December and 1 January. The other eight
+are the security advisories code-review-graph published on its own repository on 29 December, which the watcher
+reads from today through a new reviewed row in `repo_advisory_sources.json`. NVD's records are saved, unedited,
+under tests/fixtures/nvd_cna, and the repository's advisories under tests/fixtures/repo_advisories. Each claim is
+measured in tests/test_cve_batch_2027_01_01.py, which also runs the watcher offline on them: with this section it
+files none. CISA's catalogue of exploited flaws, version 2026.12.31, lists none of them. No floor moves.
 
 ### CVE-2026-163493 (#1783): a new pin
 
 **StarRocks' MCP server, PyPI `mcp-server-starrocks`, from 0.1.2 below 0.5.0.** Its chart tool passed the
-caller's expression to Python's `eval`, behind a check that misses a function passed by name, so text that
-steers the agent could run a command as the server. It gets AAK-MCP-STARROCKS-CVE-2026-163493-001 (HIGH). Read
-in PyPI's nine wheels: 0.1.0 has no chart tool, 0.1.2 to 0.4.0 evaluate the expression, and 0.5.0 has neither.
-The record starts at 0, so after `aak update` the feed reports 0.1.0 as well.
+caller's expression to Python's `eval`, so text that steers the agent could run a command as the server's user.
+It gets AAK-MCP-STARROCKS-CVE-2026-163493-001 (HIGH). Read in PyPI's wheels: 0.1.0 has no such tool, 0.1.2 has it
+with no check, 0.1.3 adds the check the record says can be bypassed, 0.4.0 still has both, and 0.5.0 removes the
+tool. The record starts at 0, so after `aak update` the feed reports 0.1.0 as well.
 
-### CVE-2026-163655 (#1785): a new pin
+### CVE-2026-162743 (#1782): deferred 2026-12-31 (target 2027-01-15)
 
-**JiuwenSwarm, PyPI `jiuwenswarm` from 0.2.1 and `workswarm` from 0.2.5, both below 0.2.11.** It bundles
-JiuwenBox, a sandbox service whose Unix socket any local account could open, with no credential asked. It gets
-AAK-JIUWENSWARM-CVE-2026-163655-001 (HIGH). The project renamed its package, and the fix is only under the new
-name, `workswarm` 0.2.11. Read in PyPI's 24 wheels: the socket's default mode is 0666 up to `workswarm`
-0.2.10 and 0600 in 0.2.11. The last `jiuwenswarm` release ships no JiuwenBox and is still reported, a stated
-limitation. The record names the GitHub repository and no PyPI package, so the feed cannot report it.
+**Activepieces' MCP tool `ap_run_action`.** `ap_run_action` is the same code from 0.93.0 through current `main`,
+and `validateAuth` in `mcp-utils.ts` rejects special characters in every version read (0.92.3 to 0.95.0), so the
+record's claim could not be confirmed from the source. The record names no fixed version, and the vendor advisory
+is not public. A rule now would be a guess. A vendor or researcher source that shows the injection decides it.
+#1782 stays open with `cve-deferred`, and the record gets its table row when it is disposed.
 
 ### CVE-2026-163505 (#1784), CVE-2026-163682 (#1787) and CVE-2026-163754 (#1789): left to the advisory feed
 
@@ -54,23 +55,55 @@ namespace to a GitHub login and not to the account's number.** Whoever registere
 publish as its former owner. Only someone who runs a registry has this module in a go.mod.
 
 **PyPI `code-review-graph` from 2.0.0 below 2.4.0.1 let a web page read its graph viewer through DNS
-rebinding.** The flaw is in `visualize --serve`, not in the MCP server, so the package's pin keeps its floor of
-2.4.0, and after `aak update` the feed reports 2.4.0.
+rebinding.** The flaw is in `visualize --serve`, not in the MCP server. GHSA-8g6f-57px-5772 below is the
+project's own advisory for it.
 
-### CVE-2026-163758 (#1788): out of scope
+### code-review-graph's eight advisories of 29 December (not filed): one joins the package's pin, seven are left to the advisory feed
+
+**2.4.0 has seven of these flaws, three of them HIGH, and 2.4.0.1 fixes them all.** In the HIGH ones, a tool
+marked read-only runs git inside a folder the model chose, `embed_graph_tool` loads any Hugging Face model the
+caller names, and a build imports Python modules from the repository it reads. The last is CVE-2026-152889, read at
+the advisory: NVD had no record of it on 1 January. A pin cannot tell 2.4.0 from 2.4.0.1, since versions compare
+on three numbers, so the bundled feed carries these from its next refresh: 2.4.0 is then HIGH and 2.4.0.1 is not
+reported. `aak update` does not read a repository's advisories. GHSA-7fw4-2xhw-8m89 is the project's advisory for
+the flaw the package's pin of 26 December names, so it joins that rule and its copy in the feed stands down.
+
+### CVE-2026-163655 (#1785) and CVE-2026-163758 (#1788): out of scope
+
+**JiuwenSwarm below 0.2.11 left its sandbox service's Unix socket open to every local account.** The flaw is a
+socket's file mode, not MCP code. The record names only the GitHub repository, and PyPI's `jiuwenswarm` has no
+0.2.11: releases 0.2.5 to 0.2.11 are under `workswarm`, a name the record does not give. There the socket's mode is
+0666 in the 0.2.10 wheel and 0600 in 0.2.11. The feed does not report it. A record that names a package would
+reopen it.
 
 **Kensaku below 1.0.21 let an MCP client read a credential file through an indexed symlink with a harmless
 name.** It is a desktop search app, installed from GitHub release files, winget or Scoop, so nothing AAK reads
 states its version. npm's and PyPI's `kensaku` are other projects. A release on a registry would reopen it.
 
+### CVE-2027-1972 (not filed): not reported
+
+**Postiz's MCP endpoints, from 2.26.1 below 2.27.0, let an organization without a subscription call the paid AI
+agent.** Only an installation with Stripe billing set up is affected. The record names no package, so the feed
+does not report it, and Postiz's image rule stops at v2.26.1, where this range starts. An image row from v2.26.1
+below v2.27.0 is the follow-up.
+
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
 | CVE-2026-163493 | 7.5 | `mcp-server-starrocks` (PyPI) | **New pin** `AAK-MCP-STARROCKS-CVE-2026-163493-001` (HIGH): from 0.1.2 below 0.5.0, read in the wheels. | #1783 |
-| CVE-2026-163655 | 7.8 | `jiuwenswarm`, `workswarm` (PyPI) | **New pin** `AAK-JIUWENSWARM-CVE-2026-163655-001` (HIGH): below 0.2.11, from 0.2.1 and 0.2.5, read in the wheels. | #1785 |
-| CVE-2026-163505 | 7.0 | `ripgrepy` (PyPI) | Left to the advisory feed: below 2.3.0, after `aak update`, measured. No pin. | #1784 |
-| CVE-2026-163682 | 6.8 | `github.com/modelcontextprotocol/registry` (Go) | Left to the advisory feed: on a go.mod below v1.8.44, after `aak update`, measured. No pin. | #1787 |
-| CVE-2026-163754 | 5.3 | `code-review-graph` (PyPI) | Left to the advisory feed: from 2.0.0 below 2.4.0.1, after `aak update`, measured. No floor moves. | #1789 |
+| CVE-2026-163505 | 7.0 | `ripgrepy` (PyPI) | **Advisory feed**: below 2.3.0, after `aak update`, measured. No pin. | #1784 |
+| CVE-2026-163682 | 6.8 | `github.com/modelcontextprotocol/registry` (Go) | **Advisory feed**: on a go.mod below v1.8.44, after `aak update`, measured. No pin. | #1787 |
+| CVE-2026-163754 | 5.3 | `code-review-graph` (PyPI) | **Advisory feed**: from 2.0.0 below 2.4.0.1, after `aak update`, measured. No pin. | #1789 |
+| CVE-2026-152889 (GHSA-3crj-ppw3-9qcp) | 7.8 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH from 2.2.0 below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| GHSA-3f7x-vxfm-4x9r | 7.5 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| GHSA-5h3g-hqq9-42wf | 7.0 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at HIGH below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| GHSA-36pm-9j93-7h2m | 5.5 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2.3.7 below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| GHSA-7fw4-2xhw-8m89 | 5.5 | `code-review-graph` (PyPI) | **Joins** the package's pin of 26 December (MEDIUM) as an advisory reference: below 2.4.0. | not filed |
+| GHSA-8g6f-57px-5772 | 5.3 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at MEDIUM from 2.0.0 below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| GHSA-788v-pfj2-w3m5 | 3.9 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW from 2.3.3 below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| GHSA-chjm-935c-cx8p | 3.1 | `code-review-graph` (PyPI) | **Advisory feed**: AAK-KNOWN-VULN-001 at LOW below 2.4.0.1; not on 2.4.0.1, measured. | not filed |
+| CVE-2026-163655 | 7.8 | JiuwenSwarm (openJiuwen-ai/jiuwenswarm) | **Out of scope**: a local socket's file mode, not MCP code, and the record names no package. No pin. | #1785 |
 | CVE-2026-163758 | 5.5 | Kensaku (release files, yjid/kensaku) | **Out of scope**: a desktop app, so nothing AAK reads states its version. No pin. | #1788 |
+| CVE-2027-1972 | 5.4 | Postiz (`ghcr.io/gitroomhq/postiz-app` image) | **Not reported**: the Postiz image rule stops at v2.26.1. An image row from v2.26.1 below v2.27.0 is the follow-up. | not filed |
 
 ## 2026-12-31 (v0.7.19): 13 records, 10 filed as #1766 to #1770 and #1772 to #1776, 1 new pin, 2 join a rule, 5 left to the advisory feed, 3 out of scope
 

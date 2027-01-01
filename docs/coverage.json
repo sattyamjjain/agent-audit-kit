@@ -7463,61 +7463,6 @@
     },
     {
       "category": "supply-chain",
-      "cosai_mcp": [
-        "MCP-T1",
-        "MCP-T2",
-        "MCP-T11"
-      ],
-      "cve_references": [
-        "CVE-2026-163655"
-      ],
-      "detection": "static",
-      "eu_ai_act": [
-        "Art. 9 - Risk Management",
-        "Art. 10 - Data Governance",
-        "Art. 15 - Robustness & Security"
-      ],
-      "maestro": [
-        "MAESTRO-L3"
-      ],
-      "mitre_atlas": [],
-      "nist_ai_600_1": [
-        "NIST-600-1-12"
-      ],
-      "nsa_mcp_csi": [
-        "Choose supported MCP projects when possible (p.10)",
-        "Design for boundaries (p.10)",
-        "Validate parameters (p.11)",
-        "Constrain and sandbox tool execution (p.11)",
-        "Sign and verify MCP messages (p.12)",
-        "Filter and monitor output pipelines and chained execution (p.12)",
-        "Track and patch MCP related vulnerabilities (p.13)",
-        "Scan local network for open or vulnerable MCP servers (p.14)"
-      ],
-      "owasp_agentic": [
-        "ASI03 Identity and Privilege Abuse",
-        "ASI04 Agentic Supply Chain Vulnerabilities",
-        "ASI05 Unexpected Code Execution (RCE)"
-      ],
-      "owasp_llm_2025": [
-        "LLM03:2025"
-      ],
-      "owasp_mcp": [
-        "MCP04:2025 Software Supply Chain Attacks & Dependency Tampering",
-        "MCP07:2025 Insufficient Authentication & Authorization"
-      ],
-      "reference_provenance": {
-        "cosai_mcp_references": "derived",
-        "maestro_references": "derived",
-        "nist_ai_600_1_references": "derived",
-        "owasp_llm_references": "derived"
-      },
-      "rule_id": "AAK-JIUWENSWARM-CVE-2026-163655-001",
-      "severity": "high",
-      "title": "JiuwenSwarm and WorkSwarm below 0.2.11: any local user can drive the JiuwenBox sandbox service through its world-writable socket"
-    },
-    {
-      "category": "supply-chain",
       "cosai_mcp": [],
       "cve_references": [
         "CVE-2026-62678"
@@ -43101,18 +43046,18 @@
       "mcp-config": 83,
       "mcp-server-card": 4,
       "secret-exposure": 28,
-      "supply-chain": 494,
+      "supply-chain": 493,
       "taint-analysis": 49,
       "tool-poisoning": 43,
       "transport-security": 27,
       "trust-boundary": 50
     },
     "by_cosai_mcp": {
-      "MCP-T1": 251,
+      "MCP-T1": 250,
       "MCP-T10": 7,
-      "MCP-T11": 389,
+      "MCP-T11": 388,
       "MCP-T12": 5,
-      "MCP-T2": 238,
+      "MCP-T2": 237,
       "MCP-T3": 232,
       "MCP-T4": 28,
       "MCP-T5": 35,
@@ -43122,16 +43067,16 @@
       "MCP-T9": 1
     },
     "by_eu_ai_act": {
-      "Art. 10 - Data Governance": 531,
+      "Art. 10 - Data Governance": 530,
       "Art. 13 - Transparency": 51,
       "Art. 14 - Human Oversight": 33,
-      "Art. 15 - Robustness & Security": 698,
-      "Art. 9 - Risk Management": 465
+      "Art. 15 - Robustness & Security": 697,
+      "Art. 9 - Risk Management": 464
     },
     "by_maestro": {
       "MAESTRO-L1": 7,
       "MAESTRO-L2": 3,
-      "MAESTRO-L3": 634,
+      "MAESTRO-L3": 633,
       "MAESTRO-L4": 142,
       "MAESTRO-L5": 9,
       "MAESTRO-L6": 21,
@@ -43168,25 +43113,25 @@
       "NIST-600-1-07": 32,
       "NIST-600-1-08": 2,
       "NIST-600-1-09": 359,
-      "NIST-600-1-12": 545
+      "NIST-600-1-12": 544
     },
     "by_nsa_mcp_csi": {
-      "Choose supported MCP projects when possible (p.10)": 527,
-      "Constrain and sandbox tool execution (p.11)": 439,
-      "Design for boundaries (p.10)": 687,
-      "Filter and monitor output pipelines and chained execution (p.12)": 227,
+      "Choose supported MCP projects when possible (p.10)": 526,
+      "Constrain and sandbox tool execution (p.11)": 438,
+      "Design for boundaries (p.10)": 686,
+      "Filter and monitor output pipelines and chained execution (p.12)": 226,
       "Instrument for logging and detection (p.13)": 40,
-      "Scan local network for open or vulnerable MCP servers (p.14)": 630,
-      "Sign and verify MCP messages (p.12)": 657,
-      "Track and patch MCP related vulnerabilities (p.13)": 532,
-      "Validate parameters (p.11)": 443
+      "Scan local network for open or vulnerable MCP servers (p.14)": 629,
+      "Sign and verify MCP messages (p.12)": 656,
+      "Track and patch MCP related vulnerabilities (p.13)": 531,
+      "Validate parameters (p.11)": 442
     },
     "by_owasp_agentic": {
       "ASI01": 28,
       "ASI02": 246,
-      "ASI03": 298,
-      "ASI04": 525,
-      "ASI05": 206,
+      "ASI03": 297,
+      "ASI04": 524,
+      "ASI05": 205,
       "ASI06": 22,
       "ASI07": 43,
       "ASI08": 25,
@@ -43196,7 +43141,7 @@
     "by_owasp_llm_2025": {
       "LLM01:2025": 54,
       "LLM02:2025": 109,
-      "LLM03:2025": 525,
+      "LLM03:2025": 524,
       "LLM04:2025": 1,
       "LLM05:2025": 236,
       "LLM06:2025": 264,
@@ -43208,28 +43153,28 @@
       "MCP01:2025": 75,
       "MCP02:2025": 53,
       "MCP03:2025": 26,
-      "MCP04:2025": 391,
+      "MCP04:2025": 390,
       "MCP05:2025": 236,
       "MCP06:2025": 7,
-      "MCP07:2025": 211,
+      "MCP07:2025": 210,
       "MCP08:2025": 5,
       "MCP09:2025": 10,
       "MCP10:2025": 35
     },
     "by_severity": {
       "critical": 156,
-      "high": 383,
+      "high": 382,
       "info": 15,
       "low": 47,
       "medium": 278
     },
     "reference_provenance": {
       "cosai_mcp": {
-        "derived": 1217,
+        "derived": 1214,
         "reviewed": 0
       },
       "maestro": {
-        "derived": 891,
+        "derived": 890,
         "reviewed": 0
       },
       "mitre_atlas": {
@@ -43237,16 +43182,16 @@
         "reviewed": 0
       },
       "nist_ai_600_1": {
-        "derived": 982,
+        "derived": 981,
         "reviewed": 0
       },
       "owasp_llm_2025": {
-        "derived": 1221,
+        "derived": 1220,
         "reviewed": 0
       }
     },
-    "total_cves_covered": 932,
-    "total_rules": 879
+    "total_cves_covered": 931,
+    "total_rules": 878
   },
   "tool": "agent-audit-kit"
 }

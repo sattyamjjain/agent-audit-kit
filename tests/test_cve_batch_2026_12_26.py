@@ -23,8 +23,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from click.testing import CliRunner
 
 from agent_audit_kit import advisory_feed, nvd_feed
+from agent_audit_kit.cli import cli
 from agent_audit_kit.engine import run_scan
 from agent_audit_kit.models import Severity
 from agent_audit_kit.rules.builtin import RULES
@@ -243,8 +245,8 @@ def test_the_six_rules() -> None:
         for cve in cves:
             assert cve in rule.description, (rule_id, cve)
             assert [r for r, d in RULES.items() if cve in d.cve_references] == [rule_id], cve
-    assert set(PACKAGE_PINS) <= PIN_TABLE_FIXABLE
-    assert not {ONEMCP_PIN, MESH_PIN} & PIN_TABLE_FIXABLE
+    assert set(PACKAGE_PINS) - {GRAPH_PIN} <= PIN_TABLE_FIXABLE
+    assert not {GRAPH_PIN, ONEMCP_PIN, MESH_PIN} & PIN_TABLE_FIXABLE
     for ident in (QUARKUS, WORDPRESS, GIT_ADVISORY, *N8N_CVES, *N8N_CVES.values(), *N8N_GHSA):
         assert not [r for r, d in RULES.items() if ident in (*d.cve_references, *d.incident_references)], ident
 
@@ -255,7 +257,7 @@ def test_the_pin_rows() -> None:
     assert rows[MCPORTER_PIN] == (("mcporter",), (0, 20, 1), (0, 11, 0), (), True, "js", False)
     assert rows[STATA_PIN] == (("stata-mcp",), (1, 23, 0), (1, 13, 41), (), True, "py", False)
     assert rows[WORKSPACE_PIN] == (("mcp-workspace",), (0, 1, 13), None, (), True, "py", False)
-    assert rows[GRAPH_PIN] == (("code-review-graph",), (2, 4, 0), None, (), True, "py", False)
+    assert rows[GRAPH_PIN] == (("code-review-graph",), (2, 4, 0), None, (), True, "py", True)
     # The 1.19.0 rule for the other two stata-mcp records keeps its floor.
     assert rows[OLD_STATA_PIN][1] == (1, 19, 0)
 
@@ -385,6 +387,36 @@ def test_stata_aak_update_adds_nothing(tmp_path: Path) -> None:
 ])
 def test_workspace_and_graph_requirements(tmp_path: Path, line: str, rule_id: str, fires: bool) -> None:
     assert (rule_id in _pins(_write(tmp_path, "requirements.txt", line + "\n"))) is fires
+
+
+def test_code_review_graph_names_2_4_0_1_and_aak_fix_leaves_it(tmp_path: Path) -> None:
+    """2.4.0 ends the pin's flaw and has three later HIGH advisories, fixed in 2.4.0.1. `aak fix`
+    writes a pin's floor, which three numbers cannot move past 2.4.0, so it leaves the line alone;
+    mcp-workspace beside it shows the raise ran."""
+    root = _write(tmp_path, "requirements.txt", "code-review-graph==2.3.9\nmcp-workspace==0.1.12\n")
+    (finding,) = [f for f in mcp_cve_pins_2026_07.scan(root)[0] if f.rule_id == GRAPH_PIN]
+    assert "take 2.4.0.1" in finding.evidence and "2.4.0.1 or later" in RULES[GRAPH_PIN].remediation
+    result = CliRunner().invoke(cli, ["fix", "--unsafe-fixes", str(root)])
+    assert result.exit_code == 0, result.output
+    text = (root / "requirements.txt").read_text(encoding="utf-8")
+    assert text.splitlines()[0] == "code-review-graph==2.3.9" and "mcp-workspace==0.1.12" not in text
+
+
+def test_the_projects_own_advisory_stands_down_beside_the_pin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """GHSA-7fw4-2xhw-8m89 is the project's advisory for the pin's record and has no CVE on it."""
+    ghsa = "GHSA-7fw4-2xhw-8m89"
+    entry = {"id": ghsa, "aliases": [], "ecosystem": "PyPI", "name": "code-review-graph",
+             "ranges": [{"introduced": "0", "fixed": "2.4.0"}], "versions": [], "fixed": ["2.4.0"],
+             "severity": "MEDIUM", "score": 5.5, "scored_by": "GitHub", "modified": "2026-12-29T23:46:23Z",
+             "source": "repo", "repo": "tirth8205/code-review-graph",
+             "url": f"https://github.com/tirth8205/code-review-graph/security/advisories/{ghsa}"}
+    path = _write(tmp_path / "feed", "advisories.json", json.dumps({
+        "generated_at": "2026-12-31T00:00:00Z", "source": "test", "entries": [], "nvd": [], "launch": [],
+        "repo_advisories": [entry]})) / "advisories.json"
+    monkeypatch.setattr(advisory_feed, "BUNDLED_FEED", path)
+    root = _write(tmp_path / "p", "requirements.txt", "code-review-graph==2.3.9\n")
+    assert _known(root) == {ghsa: "medium"}
+    assert {f.rule_id for f in run_scan(project_root=root, rules=[KNOWN, GRAPH_PIN]).findings} == {GRAPH_PIN}
 
 
 @pytest.mark.parametrize(("line", "cve", "rule_id", "level"), [
