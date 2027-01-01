@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- AAK-MCP-STARROCKS-CVE-2026-163493-001 (HIGH) reports PyPI `mcp-server-starrocks` from 0.1.2 below 0.5.0. Its chart tool ran the caller's expression through `eval()`, so a prompt injection could run commands as the server's user.
 - A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
 
 ### Fixed
 
 - `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
 - The README states the measured precision on real public configs, 36 of 74 findings right (48.6%), and its benchmark badge no longer says "0 false" where there was no finding to judge.
+- AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001 now tells you to take `code-review-graph` 2.4.0.1. It used to say 2.4.0 or later, and 2.4.0 has three HIGH advisories the project published on 29 December 2026. `aak fix --unsafe-fixes` no longer raises the package to 2.4.0.
 - AAK-SECRET-004 no longer reports code in a Python, JavaScript or TypeScript file as a high-entropy value: a bare run that opens with `{` or `=` (a JSX `key={job.id}` attribute, a `ctrlKey==!0` comparison) is not tested, nor one that opens with a quote when the quoted shape already read that literal whole (a literal holding the other quote character is still reported), and a line over 1,000 characters in one of those files is not read (a minified bundle). One repository gave 86 findings, nearly all JSX and minified JS (#1753).
 
 ## [0.7.19] - 2026-12-31
