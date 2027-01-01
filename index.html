@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>MCP Security Index — agent-audit-kit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: -apple-system, Segoe UI, Inter, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color:#0c0c0d; }
+  h1 { font-size: 1.6rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  th, td { padding: .55rem .7rem; border-bottom: 1px solid #e6e6e9; font-size: .95rem; text-align: left; }
+  th { background: #f6f6f8; font-weight: 600; }
+  .grade { display: inline-block; padding: 2px 8px; border-radius: 4px; color: white; font-weight: 600; }
+  .grade-A { background: #16a34a; } .grade-B { background: #65a30d; } .grade-C { background: #ca8a04; }
+  .grade-D { background: #ea580c; } .grade-F { background: #dc2626; }
+  .muted { color: #6b7280; font-size: .85rem; }
+  .badge { font-size: .75rem; padding: 1px 6px; border-radius: 3px; background:#f3f4f6; color:#374151; margin-left:.4rem; }
+</style>
+</head><body>
+<h1>MCP Security Index</h1>
+<p class="muted">Weekly grade across 139 public MCP servers. Scanner:
+<a href="https://github.com/sattyamjjain/agent-audit-kit">agent-audit-kit</a>. Snapshot: 2026-12-28T17:56+00:00.</p>
+<p class="muted">Grades and severity counts are public from a server's first scan. We publish rule IDs and
+per-rule counts 90 days after we privately tell the maintainer, or sooner if a fix ships. A server graded
+D or F is shown unnamed, with no link to its repository, until we have privately told its maintainer. See our
+<a href="https://github.com/sattyamjjain/agent-audit-kit/blob/main/docs/disclosure-policy.md">disclosure policy</a>.</p>
+
+<h2 style="margin-top:1.5rem;font-size:1.1rem">Week-over-week grade distribution</h2>
+<svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="grade distribution trend">
+<line x1="50" y1="150" x2="705" y2="150" stroke="#9ca3af" />
+<line x1="50" y1="20" x2="50" y2="150" stroke="#9ca3af" />
+<text x="5" y="30" font-size="9" fill="#374151">147</text>
+<text x="5" y="150" font-size="9" fill="#374151">0</text>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="50.0,110.2 109.5,113.7 169.1,112.9 228.6,109.3 288.2,111.1 347.7,107.6 407.3,99.6 466.8,113.7 526.4,84.6 585.9,84.6 645.5,96.1 705.0,39.5" />
+<text x="708" y="43.455782312925166" font-size="10" fill="#16a34a">A</text>
+<polyline fill="none" stroke="#65a30d" stroke-width="2" points="50.0,134.1 109.5,118.2 169.1,114.6 228.6,116.4 288.2,116.4 347.7,113.7 407.3,121.7 466.8,119.0 526.4,129.7 585.9,124.4 645.5,135.0 705.0,143.8" />
+<text x="708" y="147.8095238095238" font-size="10" fill="#65a30d">B</text>
+<polyline fill="none" stroke="#ca8a04" stroke-width="2" points="50.0,130.5 109.5,132.3 169.1,133.2 228.6,131.4 288.2,128.8 347.7,127.9 407.3,132.3 466.8,127.9 526.4,135.9 585.9,135.9 645.5,137.6 705.0,148.2" />
+<text x="708" y="152.2312925170068" font-size="10" fill="#ca8a04">C</text>
+<polyline fill="none" stroke="#ea580c" stroke-width="2" points="50.0,135.9 109.5,139.4 169.1,139.4 228.6,139.4 288.2,139.4 347.7,144.7 407.3,142.0 466.8,137.6 526.4,144.7 585.9,146.5 645.5,140.3 705.0,149.1" />
+<text x="708" y="153.1156462585034" font-size="10" fill="#ea580c">D</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="50.0,112.9 109.5,118.2 169.1,119.9 228.6,125.2 288.2,126.1 347.7,127.9 407.3,129.7 466.8,127.0 526.4,133.2 585.9,134.1 645.5,127.0 705.0,146.5" />
+<text x="708" y="150.4625850340136" font-size="10" fill="#dc2626">F</text>
+<text x="50" y="170" font-size="9" fill="#374151">2026-10-12</text>
+<text x="650" y="170" font-size="9" fill="#374151">2026-12-28</text>
+</svg>
+
+<table>
+<thead><tr><th>#</th><th>Server</th><th>Grade</th><th>Score</th><th>Criticals</th><th>Highs</th><th>Last scanned</th></tr></thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="server/0xquantech__solana-mcp.html">0xquantech/solana-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="server/aderavi__zotero-mcp-claude-codex.html">ADeravi/zotero-mcp-claude-codex/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="server/arokroberth__selenium_mcp.html">ArokRoberth/Selenium_Mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="server/conacademy__buttplug-mcp.html">ConAcademy/buttplug-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="server/corporatesmalltalkconsultingltd__claudesmalltalk.html">CorporateSmalltalkConsultingLtd/ClaudeSmalltalk/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="server/evexsi__evez-platform.html">EVEXSI/evez-platform/plugin/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="server/ja1denis__kronos.html">Ja1Denis/Kronos/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="server/la3d__mcp_vocabulary_service.html">LA3D/mcp_vocabulary_service/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="server/matt2012__mcpnotificationserver.html">Matt2012/MCPNotificationServer/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="server/opendqv__opendqv.html">OpenDQV/OpenDQV/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="server/shadowmindai__shadow-ai-core.html">ShadowMindAI/shadow-ai-core/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="server/skyfall-research__world-of-workflows.html">Skyfall-Research/world-of-workflows/submodules/servicenow-mcp/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="server/timholden__figma-mcp-server.html">TimHolden/figma-mcp-server/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>14</td>
+<td><a href="server/tomaslucasutn__godot-mcp-bridge.html">TomasLucasUTN/godot-mcp-bridge/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>15</td>
+<td><a href="server/vibecodingnights__reverse-engineering.html">VibeCodingNights/reverse-engineering/setup/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>16</td>
+<td><a href="server/wallisking1991__outlook-mcp-server.html">Wallisking1991/outlook-mcp-server/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>17</td>
+<td><a href="server/ximilalaxiang__delive.html">XimilalaXiang/DeLive/mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>18</td>
+<td><a href="server/ycse__nanobanana-mcp.html">YCSE/nanobanana-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>19</td>
+<td><a href="server/abarrac__mcp-selenium.html">abarrac/mcp-selenium/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>20</td>
+<td><a href="server/adi2355__mcp-resume-editor.html">adi2355/MCP-Resume-Editor/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>21</td>
+<td><a href="server/agentify-sh__cursor-proxmox-mcp.html">agentify-sh/cursor-proxmox-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>22</td>
+<td><a href="server/alejandroballesterosc__document-edit-mcp.html">alejandroBallesterosC/document-edit-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>23</td>
+<td><a href="server/anshupriyan__enheduanna-meta-submission.html">anshupriyan/enheduanna-meta-submission/memvison/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>24</td>
+<td><a href="server/anshupriyan__enheduanna.html">anshupriyan/enheduanna/memvison/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>25</td>
+<td><a href="server/armand0e__perplexica-mcp.html">armand0e/perplexica-mcp/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>26</td>
+<td><a href="server/axcel-blade__audition-mcp.html">axcel-blade/Audition-MCP/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>27</td>
+<td><a href="server/benmoggee__sre-agent.html">benmoggee/sre-agent/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>28</td>
+<td><a href="server/blake365__options-chain.html">blake365/options-chain/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>29</td>
+<td><a href="server/bountyyfi__projectmemory.html">bountyyfi/ProjectMemory/config/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>30</td>
+<td><a href="server/brunoborges__java-project-starter-mcp.html">brunoborges/java-project-starter-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>31</td>
+<td><a href="server/brunoborges__jvm-diagnostics-mcp.html">brunoborges/jvm-diagnostics-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>32</td>
+<td><a href="server/carquiza__roslynmcp.html">carquiza/RoslynMCP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>33</td>
+<td><a href="server/chris-enea__indesign-mcp.html">chris-enea/indesign-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>34</td>
+<td><a href="server/cryptoleek-team__awesome-solana-mcp.html">cryptoleek-team/awesome-solana-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>35</td>
+<td><a href="server/dschuler36__reaper-mcp-server.html">dschuler36/reaper-mcp-server/setup/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>36</td>
+<td><a href="server/edujbarrios__multi-api-bench-mcp.html">edujbarrios/multi-api-bench-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>37</td>
+<td><a href="server/georgevetticaden__multi-agent-health-insight-system.html">georgevetticaden/multi-agent-health-insight-system/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>38</td>
+<td><a href="server/glaucia86__swapi-mcp-server-app.html">glaucia86/swapi-mcp-server-app/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>39</td>
+<td><a href="server/guillaumegay13__fieldflow.html">guillaumegay13/fieldflow/claude_config_example/claude_desktop_config.json.bak</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>40</td>
+<td><a href="server/happycastle114__dorico-mcp-server.html">happycastle114/dorico-mcp-server/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>41</td>
+<td><a href="server/jegelstaff__formulize.html">jegelstaff/formulize/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>42</td>
+<td><a href="server/jwangkun__baymax-agent.html">jwangkun/baymax-agent/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>43</td>
+<td><a href="server/keshavjha123__dockerhubmcp.html">keshavjha123/DockerhubMCP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>44</td>
+<td><a href="server/kunal12203__swafra.html">kunal12203/swafra/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>45</td>
+<td><a href="server/lastbattle__wzimg-mcp-server.html">lastbattle/WzImg-MCP-Server/example_claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>46</td>
+<td><a href="server/lnbits__lnbits-mcp-server.html">lnbits/LNbits-MCP-Server/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>47</td>
+<td><a href="server/mlobo2012__claude_desktop_api_use_via_mcp.html">mlobo2012/Claude_Desktop_API_USE_VIA_MCP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>48</td>
+<td><a href="server/mukul975__mcp-windows-automation.html">mukul975/mcp-windows-automation/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>49</td>
+<td><a href="server/mukul975__mcp-windows-automation.html">mukul975/mcp-windows-automation/config/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>50</td>
+<td><a href="server/pmarkowsky__santa-mcp.html">pmarkowsky/santa-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>51</td>
+<td><a href="server/prabureddy__ai-research-agent-mcp.html">prabureddy/ai-research-agent-mcp/config/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>52</td>
+<td><a href="server/ramakrishnanwt__tempo-mcp-server-v4.html">ramakrishnanWT/tempo-mcp-server-v4/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>53</td>
+<td><a href="server/rishigundakaram__cadquery-mcp-server.html">rishigundakaram/cadquery-mcp-server/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>54</td>
+<td><a href="server/seggit__tempo-mcp-server.html">seggit/tempo-mcp-server/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>55</td>
+<td><a href="server/sendaifun__solana-mcp.html">sendaifun/solana-mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>56</td>
+<td><a href="server/shubham-s-pandey__wiresharkmcp.html">shubham-s-pandey/WiresharkMCP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>57</td>
+<td><a href="server/sirheeb__mcpsol.html">sirheeb/mcpsol/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>58</td>
+<td><a href="server/sparesparrow__rust-network-mgr.html">sparesparrow/rust-network-mgr/mcp-config/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>59</td>
+<td><a href="server/srujan07reddy__pep.html">srujan07reddy/PEP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>60</td>
+<td><a href="server/tdiderich__runzero-scripts.html">tdiderich/runZero-scripts/mcp/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>61</td>
+<td><a href="server/tornikegomareli__macos-tools-mcp-server.html">tornikegomareli/macos-tools-mcp-server/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>62</td>
+<td><a href="server/trace-cortex__cortex-app.html">trace-cortex/cortex-app/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>63</td>
+<td><a href="server/tse-wei-chen__hs-sql-agent.html">tse-wei-chen/hs-sql-agent/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>64</td>
+<td><a href="server/vinit1009__pg-readonly-mcp.html">vinit1009/pg-readonly-mcp/examples/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>65</td>
+<td><a href="server/wsekete__pybaseball-mcp.html">wsekete/pybaseball-MCP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>66</td>
+<td><a href="server/wwwzhouhui__jimeng-mcp-server.html">wwwzhouhui/jimeng-mcp-server/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>67</td>
+<td><a href="server/zhewenzhang__tushare_mcp.html">zhewenzhang/tushare_MCP/claude_desktop_config.json</a> <span class="badge">no-findings</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>100/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>68</td>
+<td><a href="server/94aharris__coach-ai.html">94aharris/coach-ai/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>69</td>
+<td><a href="server/ciscodevnet__radkit-mcp-server-community.html">CiscoDevNet/radkit-mcp-server-community/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>70</td>
+<td><a href="server/halxdocs__reqit.html">HalxDocs/reqit/claude_desktop_config.json.example</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>71</td>
+<td><a href="server/heetvekariya__mcphackathon.html">HeetVekariya/MCPHackathon/example_claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>72</td>
+<td><a href="server/surajadsul__mcp-server-salesforce.html">SurajAdsul/mcp-server-salesforce/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>73</td>
+<td><a href="server/the-thought-magician__enhanced-browser-mcp.html">The-Thought-Magician/enhanced-browser-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>74</td>
+<td><a href="server/unstructured-io__uns-mcp.html">Unstructured-IO/UNS-MCP/example_claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>75</td>
+<td><a href="server/vikas9793__androjack-mcp.html">VIKAS9793/AndroJack-mcp/config/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>76</td>
+<td><a href="server/angrysky56__ast-mcp-server.html">angrysky56/ast-mcp-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>77</td>
+<td><a href="server/baguskto__saham-mcp.html">baguskto/saham-mcp/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>78</td>
+<td><a href="server/chrishayuk__chuk-mcp-lazarus.html">chrishayuk/chuk-mcp-lazarus/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>79</td>
+<td><a href="server/czirakim__f5_mcp_server.html">czirakim/F5.MCP.server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>80</td>
+<td><a href="server/czirakim__f5_mcp_server.html">czirakim/F5.MCP.server/docker_claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>81</td>
+<td><a href="server/dreamfactorysoftware__df-mcp.html">dreamfactorysoftware/df-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>82</td>
+<td><a href="server/event4u-app__agent-config.html">event4u-app/agent-config/src/templates/claude_desktop_config.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>83</td>
+<td><a href="server/finstacklabs__finstack-mcp.html">finstacklabs/finstack-mcp/claude_desktop_config.json.example</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>84</td>
+<td><a href="server/gg1i__agenticnet.html">gg1i/agenticnet/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>85</td>
+<td><a href="server/hellotinah__mcp.html">hellotinah/MCP/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>86</td>
+<td><a href="server/huyouare__manus-mcp.html">huyouare/manus-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>87</td>
+<td><a href="server/jeannier__homebrew-mcp.html">jeannier/homebrew-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>88</td>
+<td><a href="server/joshylchen__zettelkasten.html">joshylchen/zettelkasten/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>89</td>
+<td><a href="server/jsebgiraldo__openwrt_ssh_mcp.html">jsebgiraldo/openwrt_ssh_mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>90</td>
+<td><a href="server/lenwood__cfbd-mcp-server.html">lenwood/cfbd-mcp-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>91</td>
+<td><a href="server/lior-ps__multi-llm-cross-check-mcp-server.html">lior-ps/multi-llm-cross-check-mcp-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>92</td>
+<td><a href="server/maxgerlach1__granola-ai-mcp-server.html">maxgerlach1/granola-ai-mcp-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>93</td>
+<td><a href="server/peikuo__china-stock-mcp-server.html">peikuo/china-stock-mcp-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>94</td>
+<td><a href="server/phuetz__code-buddy.html">phuetz/code-buddy/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>95</td>
+<td><a href="server/proofsh__granola-mcp-server.html">proofsh/granola-mcp-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>96</td>
+<td><a href="server/radcrew__real-estate-consultant.html">radcrew/real-estate-consultant/.claude/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>97</td>
+<td><a href="server/renato0307__go-mcp-rest.html">renato0307/go-mcp-rest/claude_desktop_config.json.sample</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>98</td>
+<td><a href="server/rlopez133__mcp.html">rlopez133/mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>99</td>
+<td><a href="server/sacahan__casualmarket.html">sacahan/CasualMarket/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>100</td>
+<td><a href="server/spektre-labs__creation-os.html">spektre-labs/creation-os/config/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>101</td>
+<td><a href="server/sylweriusz__mcp-neo4j-memory-server.html">sylweriusz/mcp-neo4j-memory-server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>102</td>
+<td><a href="server/tianzizhiming-svg__agentbridge.html">tianzizhiming-svg/agentbridge/mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>103</td>
+<td><a href="server/timothywarner-org__context-engineering.html">timothywarner-org/context-engineering/config/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>104</td>
+<td><a href="server/tky0065__springdocs-mcp.html">tky0065/springdocs-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>105</td>
+<td><a href="server/ttjslbz001__akshare_mcp_server.html">ttjslbz001/akshare_mcp_server/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>106</td>
+<td><a href="server/varshith-git__valori-kernel.html">varshith-Git/Valori-Kernel/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>107</td>
+<td><a href="server/vireshsolanki__aws-calculator-mcp.html">vireshsolanki/aws-calculator-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>108</td>
+<td><a href="server/vouchdev__vouch.html">vouchdev/vouch/adapters/claude-desktop/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>95/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>109</td>
+<td><a href="server/bobnewz__multivolatility.html">BoBNewz/MultiVolatility/MCP/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>110</td>
+<td><a href="server/colemurray__aws-athena-mcp.html">ColeMurray/aws-athena-mcp/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>111</td>
+<td><a href="server/jiraiya8__memos-mcp.html">Jiraiya8/memos-mcp/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>112</td>
+<td><a href="server/packtpublishing__python-automation-cookbook-third-edition.html">PacktPublishing/Python-Automation-Cookbook-Third-Edition/ch12/mcp-sqlite-server/claude_desktop_config.json.sample</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>113</td>
+<td><a href="server/projectailiberation__tactus.html">ProjectAILiberation/tactus/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>114</td>
+<td><a href="server/sonnyc56__openroad.html">SonnyC56/openroad/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>115</td>
+<td><a href="server/akornmeier__dotfiles.html">akornmeier/dotfiles/claude/claude_desktop_config.json.template</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>116</td>
+<td><a href="server/ballcheung__china-company-check-mcp.html">ballcheung/china-company-check-mcp/config/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>117</td>
+<td><a href="server/format37__ssh-mcp.html">format37/ssh-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>118</td>
+<td><a href="server/glaucia86__weather-mcp-server.html">glaucia86/weather-mcp-server/claude_desktop_config.json.text</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>119</td>
+<td><a href="server/gpt-cmdr__ras-commander-mcp.html">gpt-cmdr/ras-commander-mcp/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>120</td>
+<td><a href="server/mlobo2012__claude_desktop_api_use_via_mcp.html">mlobo2012/Claude_Desktop_API_USE_VIA_MCP/config/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>121</td>
+<td><a href="server/mnemox-ai__idea-reality-mcp.html">mnemox-ai/idea-reality-mcp/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>122</td>
+<td><a href="server/prayanks__mcp-sqlite-server.html">prayanks/mcp-sqlite-server/claude_desktop_config.json.sample</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>123</td>
+<td><a href="server/r488it__claude_hands.html">r488it/claude_hands/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>124</td>
+<td><a href="server/robbrad__homeassistant-mcp.html">robbrad/homeassistant-mcp/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>125</td>
+<td><a href="server/writerslogic__warm.html">writerslogic/warm/integrations/editors/claude-desktop/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-A">A</span></td>
+<td>90/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>126</td>
+<td><a href="server/kubedev__maratona-devops-ia.html">KubeDev/maratona-devops-ia/03-ia/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>127</td>
+<td><a href="server/maherd18__sap-mcp-server.html">Maherd18/sap-mcp-server/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>128</td>
+<td><a href="server/daffy0208__ai-dev-standards.html">daffy0208/ai-dev-standards/.claude/claude_desktop_config.json.new</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>129</td>
+<td><a href="server/efij__secure-claude-code.html">efij/secure-claude-code/runtimes/claude-desktop/claude_desktop_config.json.tmpl</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>130</td>
+<td><a href="server/matthewhand__mcp-openapi-proxy.html">matthewhand/mcp-openapi-proxy/examples/elevenlabs-claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>131</td>
+<td><a href="server/sstarzh__medical-doctor.html">sstarzh/medical-doctor/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>85/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>132</td>
+<td><a href="server/gujord__openapi-mcp.html">gujord/OpenAPI-MCP/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-B">B</span></td>
+<td>80/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>133</td>
+<td><a href="server/gabrimatic__mcp-web-search-tool.html">gabrimatic/mcp-web-search-tool/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>134</td>
+<td><a href="server/miharu8686__mutual-review-mcp.html">miharu8686/mutual-review-mcp/examples/claude_desktop_config.json</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-C">C</span></td>
+<td>70/100</td>
+<td>0</td>
+<td>2</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>135</td>
+<td><a href="server/_unnamed-1.html">Server #1 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-D">D</span></td>
+<td>65/100</td>
+<td>1</td>
+<td>1</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>136</td>
+<td><a href="server/_unnamed-2.html">Server #2 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>55/100</td>
+<td>1</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>137</td>
+<td><a href="server/_unnamed-3.html">Server #3 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>55/100</td>
+<td>0</td>
+<td>3</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>138</td>
+<td><a href="server/_unnamed-4.html">Server #4 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>35/100</td>
+<td>0</td>
+<td>1</td>
+<td class="muted">2026-12-28</td>
+</tr>
+<tr>
+<td>139</td>
+<td><a href="server/_unnamed-5.html">Server #5 (unnamed until notified)</a> <span class="badge">withheld</span></td>
+<td><span class="grade grade-F">F</span></td>
+<td>30/100</td>
+<td>0</td>
+<td>0</td>
+<td class="muted">2026-12-28</td>
+</tr>
+</tbody>
+</table>
+<p class="muted" style="margin-top:2rem">
+Data: <a href="data/index.json">index.json</a> (weekly).
+Prior snapshots: <a href="data/history.json">history.json</a>.
+Index code: <a href="https://github.com/sattyamjjain/agent-audit-kit/tree/main/benchmarks">benchmarks/</a>.
+</p>
+</body></html>
