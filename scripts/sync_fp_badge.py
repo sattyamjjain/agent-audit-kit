@@ -69,7 +69,10 @@ def badge_markup(slice_n: int, false_positives: int, adjudicated: int) -> str:
     # Saying how many HIGH/CRITICAL findings were adjudicated, and how many of
     # them were false, is the same data without the misleading shape.
     noun = "finding" if adjudicated == 1 else "findings"
-    message = f"{adjudicated} HIGH/CRIT {noun}, {false_positives} false"
+    # With nothing to judge, "0 false" in green would claim a result, so the badge
+    # states the count alone in a neutral colour.
+    message = f"{adjudicated} HIGH/CRIT {noun}" + (f", {false_positives} false" if adjudicated else "")
+    colour = _colour(rate) if adjudicated else "blue"
     # shields.io: a literal dash in a label/message is escaped by doubling it, and
     # `/` must be percent-encoded or it is read as a path separator and splits the
     # badge into the wrong fields. `quote` defaults to `safe="/"`, so the empty
@@ -78,7 +81,7 @@ def badge_markup(slice_n: int, false_positives: int, adjudicated: int) -> str:
         "https://img.shields.io/badge/"
         f"{quote(label.replace('-', '--'), safe='')}-"
         f"{quote(message.replace('-', '--'), safe='')}-"
-        f"{_colour(rate)}.svg"
+        f"{colour}.svg"
     )
     if adjudicated:
         alt = (

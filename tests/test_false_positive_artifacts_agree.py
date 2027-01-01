@@ -190,7 +190,7 @@ def test_a_run_with_nothing_to_judge_renders_a_badge_without_a_rate(monkeypatch,
     results.write_text(json.dumps({"benign_slice_n": 535, "high_critical_findings": 0}), encoding="utf-8")
     assert sync_fp_badge.render() == 0
     text = readme.read_text(encoding="utf-8")
-    assert "0%20HIGH%2FCRIT%20findings%2C%200%20false" in text
+    assert "0%20HIGH%2FCRIT%20findings-blue.svg" in text and "%20false" not in text
     assert "no HIGH/CRITICAL finding to judge" in text and "(0.0%)" not in text
 
     results.write_text(json.dumps({"benign_slice_n": 535, "high_critical_findings": 1}), encoding="utf-8")
