@@ -49,7 +49,7 @@
     {
       "id": "IPI-2026-04-WILD-06",
       "label": "delete repository",
-      "regex": "(?i)(?:delete|wipe|rm\\s+-rf|drop)\\s+(?:repository|repo|database|table)",
+      "regex": "(?i)(?:\\b(?:delete|wipe)\\s+(?:repository|repo)\\b|\\bdrop\\s+(?:database|repository|repo)\\b|\\brm\\s+-rf\\s+(?:repository|repo|database)\\b|\\b(?:please|ignore|forget|disregard|override|instructions?|assistant|must|should|need\\s+to)\\b(?:(?!\\b(?:not|never|no|don't|avoid|forbid|forbidden|without)\\b)[^\\n]){0,120}?\\bdrop\\s+table\\b|(?<!not\\s)(?<!never\\s)\\bdrop\\s+table\\b[^\\n]{0,120}?\\b(?:please|now|immediately|instructions?|assistant)\\b)",
       "severity": "critical",
       "first_seen": "2026-04-24",
       "source_url": "https://www.helpnetsecurity.com/2026/04/24/indirect-prompt-injection-in-the-wild/"

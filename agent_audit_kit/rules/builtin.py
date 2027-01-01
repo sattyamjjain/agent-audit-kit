@@ -12796,6 +12796,17 @@ _r(
         "where `.*` does not cross a line. The same payload in `.jsonl`, `.html` or "
         "`.j2` (RAG seed corpora and prompt templates), in a `.MD` file, or split "
         "over two lines, is not matched."
+        " The delete-repository pattern (`IPI-2026-04-WILD-06`) reads `delete` or `wipe`"
+        " before `repository` or `repo` (not before `database`: `delete database` and"
+        " `wipe database` are not reported), `drop` before `database`, `repository` or"
+        " `repo`, `rm -rf` before a repository or database name, and `drop table` only"
+        " where the same line also holds instruction-like wording (`please`, `ignore`,"
+        " `instructions`, `assistant`, `must`, `should`, `now`, `immediately`, ...) that is"
+        " not negated: a plain"
+        " SQL `DROP TABLE` in a migration, and a prohibition such as `must not drop"
+        " table` or `do not drop table users, please`, are not reported."
+        " A code comment such as `# must run before DROP TABLE users` still matches,"
+        " because `must` counts as instruction wording."
         " A file over 1 MB is not read."
     ),
 )
