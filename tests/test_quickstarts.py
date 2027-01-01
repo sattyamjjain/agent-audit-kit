@@ -28,6 +28,7 @@ CLIENT_PAGES: dict[str, tuple[str, str]] = {
     "copilot": ("vscode-copilot", "copilot"),
     "gemini-cli": ("gemini-cli", "gemini"),
     "opencode": ("opencode", "opencode"),
+    "kiro": ("kiro", "kiro"),
 }
 
 #: The two pages that list every client quickstart by name, in a sentence or a list of links.

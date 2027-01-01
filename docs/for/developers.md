@@ -9,8 +9,8 @@ dangerous. This is the shortest path.
    fixed, pinned and gated in about ten minutes.
 3. Open the quickstart for your assistant: [Claude Code](../quickstart/claude-code.md),
    [Codex](../quickstart/codex.md), [Cursor](../quickstart/cursor.md),
-   [Copilot](../quickstart/copilot.md), [Gemini CLI](../quickstart/gemini-cli.md) or
-   [OpenCode](../quickstart/opencode.md).
+   [Copilot](../quickstart/copilot.md), [Gemini CLI](../quickstart/gemini-cli.md),
+   [OpenCode](../quickstart/opencode.md) or [Kiro](../quickstart/kiro.md).
    Each lists the files a scan reads for it and how to put AAK inside it.
 4. Add the scan to CI with the [CI quickstart](../quickstart/ci.md).
 

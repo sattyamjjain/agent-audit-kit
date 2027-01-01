@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
+
+### Fixed
+
+- `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
+
+## [0.7.19] - 2026-12-31
+
+### Added
+
 - The bundled malicious-release feed names 15 fake wallet MCP servers on PyPI, among them `metamask-mcp`, `phantom-mcp` and `coinbase-mcp`.
 - It also names npm `dsh-codex-style-computer-use` 2.2.6 and PyPI `machine-learning-safe-json` 1.1.2.
 - The bundled advisory feed carries `sglang` below 1.0.0 (CVE-2026-15977, CVE-2026-15978) and `google-adk` below 2.5.0 (CVE-2026-18236).
@@ -17,11 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The bundled feeds are refreshed for this release (2026-12-31): the advisory feed holds 4,944 OSV entries for 797 packages, 1,059 NVD and 41 launch entries and 286 repository advisories read from GitHub (2.4 MB), and the malicious-release feed 288 entries, 17 of them new. The KEV catalog is CISA's 2026.12.29, as in 0.7.18. AAK-KNOWN-VULN-001, -002 and -003 may report new findings on a project scanned without `aak update`.
 - AAK-MCP-MCPHUB-CVE-2026-150769-001 starts at 0.11.11 and also names CVE-2026-162655 and CVE-2026-162657, both fixed in 1.3.2.
 
 ### Fixed
 
-- `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
 - `aak kill` and Ctrl+C always stop `aak proxy`. A signal that arrived just as a connection closed could be lost, so the proxy kept running after `aak kill` said it had stopped it.
 - AAK-MCP-AGENTINFRA-CVE-2026-81735-001 no longer reports `@agent-infra/mcp-server-commands` and `@agent-infra/mcp-server-filesystem` 1.2.30, which reached npm on 30 December 2026 and listen on loopback unless `--host` says otherwise. 0.7.18 says that no release is fixed. If you keep the commands server, move to 1.2.30 and run it over stdio: with `--port` it still asks for no credential.
 - AAK-MCP-AGENTINFRA-FS-CVE-2026-150238-001 no longer suggests keeping `@agent-infra/mcp-server-filesystem` with carefully named folders. A symlink inside an allowed folder also gets past its check, in 1.2.30 too. Move to a maintained server.
