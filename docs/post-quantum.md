@@ -69,6 +69,23 @@ on 15 March 2027, and CERT-In advisory CIAD-2026-0063 told operators to move web
 P-256. No break has been published. AAK names curves in its evidence so you can act on that guidance, and its
 remediation never suggests P-256, X25519 or Ed25519 as a stronger fallback. It does not call any of them broken.
 
+### What US guidance says to replace first
+
+On 30 December 2026 the US government published
+[follow-up guidance](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography)
+naming the algorithms to move to post-quantum cryptography on a faster timeline. It is advice to the private
+sector and sets no date. It covers signatures as well as key exchange, in two groups:
+
+| Guidance | Algorithms | What AAK reads |
+|---|---|---|
+| Mitigate immediately | DSA | DSA key generation and DSA certificates are listed in the CBOM; no rule reports them |
+| Mitigate immediately | Deprecated Diffie-Hellman groups, such as IKE groups 22, 23 and 24 | Not read: AAK does not parse IPsec or IKE settings |
+| Mitigate immediately | Elliptic-curve pairing-based cryptography, such as BLS signatures | Not read |
+| Transition quickly | Prime-field elliptic curves other than P-384 and P-521, such as P-256 and Ed25519 | Listed in the CBOM; `AAK-PQC-CERT-001` reports a committed CA certificate on P-256 or a smaller curve, and not one on Ed25519 |
+
+A clean scan therefore does not show that a project avoids the first group. For high-value and internet-facing
+systems, search for those algorithms yourself.
+
 ## The cryptographic bill of materials
 
 `aak sbom --format cbom` writes a CycloneDX 1.7 CBOM: one `cryptographic-asset` component per algorithm,
