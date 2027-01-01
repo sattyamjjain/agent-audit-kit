@@ -1,6 +1,6 @@
 """The 1 Jan 2027 ledger section, in CHANGELOG.cves.md: StarRocks' MCP server and JiuwenSwarm's sandbox
 service get a pin each; ripgrepy, the MCP Registry's server and code-review-graph's graph viewer are left to
-the advisory feed.
+the advisory feed, and Kensaku is out of scope.
 
 NVD's records are saved, unedited, under tests/fixtures/nvd_cna. Nothing here touches the network or the
 shipped feed.
@@ -34,9 +34,10 @@ RIPGREP, REGISTRY, VIEWER = "CVE-2026-163505", "CVE-2026-163682", "CVE-2026-1637
 STARROCKS, JIUWEN = "AAK-MCP-STARROCKS-CVE-2026-163493-001", "AAK-JIUWENSWARM-CVE-2026-163655-001"
 PINNED = {CHART: STARROCKS, SOCKET: JIUWEN}
 FEED = {RIPGREP, REGISTRY, VIEWER}
-ROWS = {*PINNED, *FEED}
-ISSUES = {CHART: 1783, RIPGREP: 1784, SOCKET: 1785}
-SCORES = {CHART: "7.5", SOCKET: "7.8", RIPGREP: "7.0", REGISTRY: "6.8", VIEWER: "5.3"}
+KENSAKU = "CVE-2026-163758"
+ROWS = {*PINNED, *FEED, KENSAKU}
+ISSUES = {CHART: 1783, RIPGREP: 1784, SOCKET: 1785, REGISTRY: 1787, KENSAKU: 1788, VIEWER: 1789}
+SCORES = {CHART: "7.5", SOCKET: "7.8", RIPGREP: "7.0", REGISTRY: "6.8", VIEWER: "5.3", KENSAKU: "5.5"}
 NOW = datetime(2027, 1, 1, 6, tzinfo=timezone.utc)
 
 
@@ -141,7 +142,7 @@ def test_each_record_is_cited_by_its_rule_alone() -> None:
     assert STARROCKS in PIN_TABLE_FIXABLE and JIUWEN not in PIN_TABLE_FIXABLE  # jiuwenswarm has no fixed release
 
 
-_HEADING = re.compile(r"\n## 2027-01-01 \((?:unreleased|v\d+\.\d+\.\d+)\): 5 records, 3 filed as #1783 to #1785")
+_HEADING = re.compile(r"\n## 2027-01-01 \((?:unreleased|v\d+\.\d+\.\d+)\): 6 records, filed as #1783 to #1785 and #1787 to #1789")
 _IDS = re.compile(r"\bCVE-\d{4}-\d{4,}\b")
 
 
@@ -183,5 +184,6 @@ def test_the_rows() -> None:
     assert set(rows) == ROWS == set(_IDS.findall(section)) and not ROWS & set(_IDS.findall(rest))
     for cve, row in rows.items():
         assert row.split(" | ")[1] == SCORES[cve], cve
-        assert row.endswith(f"| {f'#{ISSUES[cve]}' if cve in ISSUES else 'not filed'} |"), cve
-        assert (f"**New pin** `{PINNED[cve]}`" if cve in PINNED else "Left to the advisory feed") in row, cve
+        assert row.endswith(f"| #{ISSUES[cve]} |"), cve
+        assert (f"**New pin** `{PINNED[cve]}`" if cve in PINNED else "Left to the advisory feed" if cve in FEED
+                else "**Out of scope**") in row, cve

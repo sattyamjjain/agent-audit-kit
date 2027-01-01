@@ -20,12 +20,12 @@ while any such issue is open.
 > issue. The per-CVE latency figures in the tables are **measurements recorded at
 > the time**, kept as dated facts, not a standing promise.
 
-## 2027-01-01 (unreleased): 5 records, 3 filed as #1783 to #1785, 2 new pins, 3 left to the advisory feed
+## 2027-01-01 (unreleased): 6 records, filed as #1783 to #1785 and #1787 to #1789, 2 new pins, 3 left to the advisory feed, 1 out of scope
 
 VulnCheck published these on 31 December and 1 January. NVD's records are saved, unedited, under
 tests/fixtures/nvd_cna. Each claim is measured in tests/test_cve_batch_2027_01_01.py, which also runs the
 watcher offline on them: with this section it files none. CISA's catalogue of exploited flaws, version
-2026.12.31, lists none of the five. No existing floor moves.
+2026.12.31, lists none of the six. No existing floor moves.
 
 ### CVE-2026-163493 (#1783): a new pin
 
@@ -44,7 +44,7 @@ name, `workswarm` 0.2.11. Read in PyPI's 24 wheels: the socket's default mode is
 0.2.10 and 0600 in 0.2.11. The last `jiuwenswarm` release ships no JiuwenBox and is still reported, a stated
 limitation. The record names the GitHub repository and no PyPI package, so the feed cannot report it.
 
-### CVE-2026-163505 (#1784), CVE-2026-163682 and CVE-2026-163754 (not filed): left to the advisory feed
+### CVE-2026-163505 (#1784), CVE-2026-163682 (#1787) and CVE-2026-163754 (#1789): left to the advisory feed
 
 **PyPI `ripgrepy` below 2.3.0 read a search pattern starting with a dash as a ripgrep option.** It is a
 general search library, not MCP code. Read at the tags: 2.3.0 puts `--` before the pattern and 2.2.0 does not.
@@ -57,13 +57,20 @@ publish as its former owner. Only someone who runs a registry has this module in
 rebinding.** The flaw is in `visualize --serve`, not in the MCP server, so the package's pin keeps its floor of
 2.4.0, and after `aak update` the feed reports 2.4.0.
 
+### CVE-2026-163758 (#1788): out of scope
+
+**Kensaku below 1.0.21 let an MCP client read a credential file through an indexed symlink with a harmless
+name.** It is a desktop search app, installed from GitHub release files, winget or Scoop, so nothing AAK reads
+states its version. npm's and PyPI's `kensaku` are other projects. A release on a registry would reopen it.
+
 | CVE | CVSS | Package | What changed | Issue |
 |---|---|---|---|---|
 | CVE-2026-163493 | 7.5 | `mcp-server-starrocks` (PyPI) | **New pin** `AAK-MCP-STARROCKS-CVE-2026-163493-001` (HIGH): from 0.1.2 below 0.5.0, read in the wheels. | #1783 |
 | CVE-2026-163655 | 7.8 | `jiuwenswarm`, `workswarm` (PyPI) | **New pin** `AAK-JIUWENSWARM-CVE-2026-163655-001` (HIGH): below 0.2.11, from 0.2.1 and 0.2.5, read in the wheels. | #1785 |
 | CVE-2026-163505 | 7.0 | `ripgrepy` (PyPI) | Left to the advisory feed: below 2.3.0, after `aak update`, measured. No pin. | #1784 |
-| CVE-2026-163682 | 6.8 | `github.com/modelcontextprotocol/registry` (Go) | Left to the advisory feed: on a go.mod below v1.8.44, after `aak update`, measured. No pin. | not filed |
-| CVE-2026-163754 | 5.3 | `code-review-graph` (PyPI) | Left to the advisory feed: from 2.0.0 below 2.4.0.1, after `aak update`, measured. No floor moves. | not filed |
+| CVE-2026-163682 | 6.8 | `github.com/modelcontextprotocol/registry` (Go) | Left to the advisory feed: on a go.mod below v1.8.44, after `aak update`, measured. No pin. | #1787 |
+| CVE-2026-163754 | 5.3 | `code-review-graph` (PyPI) | Left to the advisory feed: from 2.0.0 below 2.4.0.1, after `aak update`, measured. No floor moves. | #1789 |
+| CVE-2026-163758 | 5.5 | Kensaku (release files, yjid/kensaku) | **Out of scope**: a desktop app, so nothing AAK reads states its version. No pin. | #1788 |
 
 ## 2026-12-31 (v0.7.19): 13 records, 10 filed as #1766 to #1770 and #1772 to #1776, 1 new pin, 2 join a rule, 5 left to the advisory feed, 3 out of scope
 
