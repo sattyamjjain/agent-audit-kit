@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
+- AAK-SECRET-004 no longer reports code in a Python, JavaScript or TypeScript file as a high-entropy value: a bare run that opens with `{` or `=` (a JSX `key={job.id}` attribute, a `ctrlKey==!0` comparison) is not tested, nor one that opens with a quote when the quoted shape already read that literal whole (a literal holding the other quote character is still reported), and a line over 1,000 characters in one of those files is not read (a minified bundle). One repository gave 86 findings, nearly all JSX and minified JS (#1753).
 
 ## [0.7.19] - 2026-12-31
 
