@@ -98,6 +98,13 @@
       "repo": "https://github.com/datalayer/jupyter-mcp-server",
       "reviewed": "2026-12-28",
       "checked": "pypi.org's record for jupyter-mcp-server names https://github.com/datalayer/jupyter-mcp-server as its Home project URL."
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "code-review-graph",
+      "repo": "https://github.com/tirth8205/code-review-graph",
+      "reviewed": "2027-01-01",
+      "checked": "pypi.org's record for code-review-graph names https://github.com/tirth8205/code-review-graph as its Repository project URL."
     }
   ]
 }

@@ -346,15 +346,16 @@ def test_the_reviewed_rows_and_a_bad_row(tmp_path: Path) -> None:
         ("npm", "eve", "vercel/eve"),
         ("npm", "n8n", "n8n-io/n8n"),
         ("npm", "vibe-kanban", "BloopAI/vibe-kanban"),
-        ("PyPI", "jupyter-mcp-server", "datalayer/jupyter-mcp-server")]
+        ("PyPI", "jupyter-mcp-server", "datalayer/jupyter-mcp-server"),
+        ("PyPI", "code-review-graph", "tirth8205/code-review-graph")]
     rows = json.loads(advisory_feed.REPO_SOURCES.read_text(encoding="utf-8"))["rows"]
     # Each row is dated the day its registry record was read: the first six on 21 Dec, awslabs/mcp on
-    # 22 Dec, mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec, n8n on 24 Dec, and vibe-kanban and
-    # jupyter-mcp-server on 28 Dec.
-    days = ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28")
+    # 22 Dec, mcp-gitlab, fastmcp, fastmcp-slim and eve on 23 Dec, n8n on 24 Dec, vibe-kanban and
+    # jupyter-mcp-server on 28 Dec, and code-review-graph on 1 Jan.
+    days = ("2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2027-01-01")
     assert all(row["checked"] and row["reviewed"] in days for row in rows)
     dates = [row["reviewed"] for row in rows]
-    assert tuple(dates.count(day) for day in days) == (6, 1, 4, 1, 2)
+    assert tuple(dates.count(day) for day in days) == (6, 1, 4, 1, 2, 1)
     bad = tmp_path / "rows.json"
     bad.write_text(json.dumps({"rows": [
         {"ecosystem": "PyPI", "name": "a", "repo": "https://gitlab.com/o/a", "reviewed": "2026-12-21"},

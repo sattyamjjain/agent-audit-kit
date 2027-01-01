@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "last_updated": "2027-01-01T12:21:23Z",
+  "last_updated": "2027-01-01T12:36:24Z",
   "aak_version": "0.7.19",
-  "rule_count": 877,
+  "rule_count": 878,
   "coverage": [
     {
       "asi_id": "ASI01",
@@ -290,7 +290,7 @@
     {
       "asi_id": "ASI02",
       "title": "Tool Misuse and Exploitation",
-      "rule_density": 245,
+      "rule_density": 246,
       "detection": [
         {
           "mode": "static",
@@ -2094,6 +2094,17 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-STARROCKS-CVE-2026-163493-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-163493"
+          ],
+          "aicm_references": [
+            "AIS-08",
             "STA-08"
           ]
         },
@@ -6156,7 +6167,7 @@
     {
       "asi_id": "ASI04",
       "title": "Agentic Supply Chain Vulnerabilities",
-      "rule_density": 523,
+      "rule_density": 524,
       "detection": [
         {
           "mode": "static",
@@ -10907,6 +10918,17 @@
           ]
         },
         {
+          "id": "AAK-MCP-STARROCKS-CVE-2026-163493-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-163493"
+          ],
+          "aicm_references": [
+            "AIS-08",
+            "STA-08"
+          ]
+        },
+        {
           "id": "AAK-MCP-STATA-CVE-2026-159269-001",
           "severity": "high",
           "cve_references": [
@@ -12153,7 +12175,7 @@
     {
       "asi_id": "ASI05",
       "title": "Unexpected Code Execution (RCE)",
-      "rule_density": 204,
+      "rule_density": 205,
       "detection": [
         {
           "mode": "static",
@@ -13898,6 +13920,17 @@
           ],
           "aicm_references": [
             "AIS-07",
+            "STA-08"
+          ]
+        },
+        {
+          "id": "AAK-MCP-STARROCKS-CVE-2026-163493-001",
+          "severity": "high",
+          "cve_references": [
+            "CVE-2026-163493"
+          ],
+          "aicm_references": [
+            "AIS-08",
             "STA-08"
           ]
         },
