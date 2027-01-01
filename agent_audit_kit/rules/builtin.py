@@ -498,6 +498,8 @@ _AICM_TAGS: dict[str, list[str]] = {
     "AAK-MCP-CONTEXTFORGE-CVE-2026-156321-001": ["IAM-05", "STA-08"],
     "AAK-MCP-MCPORTER-CVE-2026-159434-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-CCGLASS-CVE-2026-160871-001": ["IAM-05", "DSP-17", "STA-08"],
+    "AAK-MCP-STARROCKS-CVE-2026-163493-001": ["AIS-08", "STA-08"],
+    "AAK-JIUWENSWARM-CVE-2026-163655-001": ["IAM-05", "I&S-04", "STA-08"],
     "AAK-MCP-PULUMI-CVE-2026-82515-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-AGENTINFRA-CVE-2026-81735-001": ["IAM-01", "AIS-08", "STA-08"],
     "AAK-MCP-MAGPIE-CVE-2026-162057-001": ["IAM-05", "STA-08"],
@@ -37213,6 +37215,81 @@ _r(
         "64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
         "than 62) is still judged, and reported without a line; a lockfile entry keeps its line "
         "at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-MCP-STARROCKS-CVE-2026-163493-001",
+    "StarRocks MCP server from 0.1.2 below 0.5.0: a crafted chart expression runs operating-system commands as the server",
+    "The StarRocks MCP server (PyPI `mcp-server-starrocks`, StarRocks/mcp-server-starrocks) lets "
+    "an agent query a database and draw the result. Its `query_and_plotly_chart` tool passes the "
+    "`plotly_expr` argument to Python's `eval`. The check before it, `validate_plotly_expr()`, "
+    "refuses a nested call but not a function passed by name, so `trendline_options` can hand "
+    "pandas' `DataFrame.eval` to Plotly and run a command. Text that steers the agent is enough "
+    "to supply the argument (CVE-2026-163493, CVSS 3.1 7.5, VulnCheck: below 0.5.0). Read in "
+    "PyPI's wheels: 0.1.0 has no such tool, 0.1.2 to 0.4.0 evaluate the expression, and 0.5.0 "
+    "(89797b51) drops the tool and the `eval`.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Upgrade `mcp-server-starrocks` to 0.5.0 or later and pin it. 0.5.0 no longer has "
+    "`query_and_plotly_chart`. If you cannot upgrade, deny that tool in the client and run the "
+    "server under an account that can reach only the database.",
+    sarif_name="StarRocksMcpPlotlyExprEval",
+    cve_references=["CVE-2026-163493"],
+    owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI02", "ASI04", "ASI05"],
+    adversa_references=["ADV-INJECT-01"],
+    limitations=(
+        "Reports PyPI `mcp-server-starrocks` from 0.1.2 below 0.5.0 where a version is stated: a "
+        "requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the "
+        "project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
+        "claude_desktop_config.json, a range that admits an affected version included. `latest` "
+        "was 0.5.0 on 2027-01-01, fixed, so a reference that states no version is not reported. "
+        "That covers the project's own example, `uv run --with mcp-server-starrocks`. It reads the "
+        "version, not whether the client blocks the tool. NVD's record names the package, so "
+        "after `aak update` the advisory feed reports it too, 0.1.0 included; on a line this rule "
+        "reports, that finding stands down for this rule's. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its "
+        "line at any depth."
+    ),
+)
+
+
+_r(
+    "AAK-JIUWENSWARM-CVE-2026-163655-001",
+    "JiuwenSwarm and WorkSwarm below 0.2.11: any local user can drive the JiuwenBox sandbox service through its world-writable socket",
+    "JiuwenSwarm (openJiuwen-ai/jiuwenswarm, PyPI `jiuwenswarm`, renamed `workswarm` from 0.2.5) "
+    "runs agents and bundles JiuwenBox, the service that holds their sandboxes. Served on a Unix "
+    "socket, JiuwenBox set the socket's mode to 0666 and its API asked for no credential by "
+    "default. Any account on the machine could run commands in any sandbox, create or delete "
+    "sandboxes, and change their policy, proxy and MCP servers (CVE-2026-163655, CVSS 3.1 7.8, "
+    "VulnCheck: below 0.2.11). Read in PyPI's wheels: `jiuwenswarm` 0.2.1b1 to 0.2.4b3.post2 and "
+    "`workswarm` 0.2.5 to 0.2.10 default to 0666; `workswarm` 0.2.11 (56b5fdd0) defaults to 0600.",
+    Severity.HIGH,
+    Category.SUPPLY_CHAIN,
+    "Install `workswarm` 0.2.11 or later; `jiuwenswarm` has no fixed release. Until then set "
+    "`JIUWENBOX_UDS_MODE=0600` for the JiuwenBox server and restart it.",
+    sarif_name="JiuwenSwarmSandboxSocketWorldWritable",
+    cve_references=["CVE-2026-163655"],
+    owasp_mcp_references=["MCP07:2025", "MCP04:2025"],
+    owasp_agentic_references=["ASI03", "ASI04", "ASI05"],
+    adversa_references=["ADV-AUTH-01"],
+    limitations=(
+        "Reports PyPI `jiuwenswarm` from 0.2.1 and `workswarm` from 0.2.5, both below 0.2.11, "
+        "where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, "
+        "Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs "
+        "AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected "
+        "version included. It reads the version, not whether JiuwenBox runs, listens on a Unix "
+        "socket or has `JIUWENBOX_UDS_MODE` set. `jiuwenswarm` 0.2.4b3.post3 is reported though "
+        "its wheel holds no JiuwenBox: releases are compared without their beta and post numbers. "
+        "A reference that states no version is not reported, although every `jiuwenswarm` release "
+        "since 0.2.1b1 but that one has the flaw. A source checkout is not read. NVD's record "
+        "names the GitHub repository and no PyPI package. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 "
+        "levels deep in package.json, a TOML manifest or an MCP config (an MCP server more "
+        "than 62) is still judged, and reported without a line; a lockfile entry keeps its "
+        "line at any depth."
     ),
 )
 

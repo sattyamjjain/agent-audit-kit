@@ -4697,6 +4697,26 @@ _PINS: tuple[_Pin, ...] = (
     _Pin("AAK-MCP-CCGLASS-CVE-2026-160871-001", "ccglass", ("ccglass",),
          (1, 1, 3), introduced=(0, 2, 0), fix_label="1.1.3 (affected from 0.2.0)",
          requires_version=True, ecosystem="js"),
+    # --- 2027-01-01: StarRocks' MCP server and JiuwenSwarm's sandbox service ---
+    # StarRocks (PyPI `mcp-server-starrocks`): `query_and_plotly_chart` evaluates the chart
+    # expression a caller sends, and its check misses a function passed by name
+    # (CVE-2026-163493, CVSS 3.1 7.5, VulnCheck: below 0.5.0). Read in PyPI's nine wheels:
+    # 0.1.0 has no such tool; 0.1.2 to 0.4.0 call `eval(plotly_expr`; 0.5.0 (89797b51,
+    # 2026-12-30) has neither. `latest` is 0.5.0.
+    _Pin("AAK-MCP-STARROCKS-CVE-2026-163493-001", "mcp-server-starrocks", ("mcp-server-starrocks",),
+         (0, 5, 0), introduced=(0, 1, 2), fix_label="0.5.0 (affected from 0.1.2)",
+         requires_version=True, ecosystem="py"),
+    # JiuwenSwarm (PyPI `jiuwenswarm`, `workswarm` from 0.2.5): JiuwenBox, the sandbox service it
+    # bundles, makes its Unix socket 0666 with API authentication off (CVE-2026-163655, CVSS 3.1
+    # 7.8, VulnCheck: below 0.2.11). Read in PyPI's 24 wheels: 0.2.0 has no JiuwenBox; 0.2.1b1 to
+    # 0.2.4b3.post2, and workswarm 0.2.5 to 0.2.10, default to 0666; workswarm 0.2.11 (56b5fdd0,
+    # 2026-12-22) to 0600. `jiuwenswarm` stops at 0.2.4b3.post3, which ships no JiuwenBox.
+    _Pin("AAK-JIUWENSWARM-CVE-2026-163655-001", "jiuwenswarm", ("jiuwenswarm",),
+         (0, 2, 11), introduced=(0, 2, 1), fix_label="workswarm 0.2.11 (jiuwenswarm has no fixed release)",
+         requires_version=True, ecosystem="py", no_release=True),
+    _Pin("AAK-JIUWENSWARM-CVE-2026-163655-001", "workswarm", ("workswarm",),
+         (0, 2, 11), introduced=(0, 2, 5), fix_label="0.2.11", requires_version=True,
+         ecosystem="py"),
     # --- 2026-12-30: Pulumi's and agent-infra's MCP servers (CHANGELOG.cves.md, 30 December) ---
     # Pulumi MCP Server (npm `@pulumi/mcp-server`): in HTTP mode it listens on every interface
     # and opens a session for anyone, and its registry tools hand the caller's provider to

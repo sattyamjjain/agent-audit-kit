@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- AAK-MCP-STARROCKS-CVE-2026-163493-001 (HIGH) reports StarRocks' MCP server, PyPI `mcp-server-starrocks`, from 0.1.2 below 0.5.0. Its chart tool could be made to run operating-system commands.
+- AAK-JIUWENSWARM-CVE-2026-163655-001 (HIGH) reports PyPI `jiuwenswarm` and its new name `workswarm` below 0.2.11. Any local user could drive the sandbox service they bundle.
 - A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
 
 ### Fixed
