@@ -13963,7 +13963,7 @@
         "STA-08"
       ],
       "atlas_references": [],
-      "auto_fixable": true,
+      "auto_fixable": false,
       "category": "supply-chain",
       "cosai_mcp_references": [
         "MCP-T3",
@@ -13973,8 +13973,10 @@
         "CVE-2026-158880"
       ],
       "description": "code-review-graph (PyPI `code-review-graph`, tirth8205/code-review-graph) builds a code graph of a repository and offers it to agents as MCP tools. Its `get_review_context()` joined each `changed_files` entry to the repository root and read it with no containment check, so an entry with `..` or an absolute path returns files outside the repository, SSH keys and tokens among them, to whoever steers the tool, a reviewed repository's own content included (CVE-2026-158880, CVSS 3.1 6.5, CWE-22, VulnCheck: below 2.4.0). Read in PyPI's wheels: 1.2.0, the first release, and 2.3.9 read the joined path unchecked; 2.4.0 (d5698790, PR 1179) adds `path_within_repo`.",
-      "incident_references": [],
-      "limitations": "Reports PyPI `code-review-graph` below 2.4.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. `latest` was 2.4.0.1 on 2026-12-26, fixed, so a reference that states no version is not reported. Every release below 2.4.0 has the flaw. It reads the version, not whether the MCP server runs. NVD's record names the package, so the bundled advisory feed also reports the range, at MEDIUM; on a line this rule reports, that finding stands down for this rule's. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
+      "incident_references": [
+        "GHSA-7fw4-2xhw-8m89"
+      ],
+      "limitations": "Reports PyPI `code-review-graph` below 2.4.0 where a version is stated: a requirements*.txt entry at any depth, a pyproject.toml, Pipfile or lockfile entry at the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or claude_desktop_config.json, a range that admits an affected version included. `latest` was 2.4.0.1 on 2026-12-26, fixed, so a reference that states no version is not reported. Every release below 2.4.0 has the flaw. 2.4.0 is not reported by this rule, since versions are compared on three numbers and 2.4.0.1 would be reported with it; the advisory feed is what reports 2.4.0. `aak fix` does not raise this package, since it could write only 2.4.0. It reads the version, not whether the MCP server runs. NVD's record names the package, so the bundled advisory feed also reports the range, at MEDIUM; on a line this rule reports, that finding stands down for this rule's. A file over 2 MB, or a lockfile over 32 MiB, is not read. A declaration nested more than 64 levels deep in package.json, a TOML manifest or an MCP config (an MCP server more than 62) is still judged, and reported without a line; a lockfile entry keeps its line at any depth.",
       "maestro_references": [
         "MAESTRO-L3"
       ],
@@ -14001,7 +14003,7 @@
         "nist_ai_600_1_references": "derived",
         "owasp_llm_references": "derived"
       },
-      "remediation": "Upgrade `code-review-graph` to 2.4.0 or later and pin it.",
+      "remediation": "Upgrade `code-review-graph` to 2.4.0.1 or later and pin it. 2.4.0 ends this flaw but has three HIGH advisories the project published on 29 December 2026: a read-only tool that runs a cloned repository's git command, a tool that loads any Hugging Face model the caller names, and a build that imports Python modules from the repository. 2.4.0.1 fixes all three.",
       "rule_id": "AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001",
       "sarif_name": "CodeReviewGraphChangedFilesTraversal",
       "severity": "medium",

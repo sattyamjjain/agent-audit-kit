@@ -36753,9 +36753,13 @@ _r(
     "joined path unchecked; 2.4.0 (d5698790, PR 1179) adds `path_within_repo`.",
     Severity.MEDIUM,
     Category.SUPPLY_CHAIN,
-    "Upgrade `code-review-graph` to 2.4.0 or later and pin it.",
+    "Upgrade `code-review-graph` to 2.4.0.1 or later and pin it. 2.4.0 ends this flaw but has "
+    "three HIGH advisories the project published on 29 December 2026: a read-only tool that runs "
+    "a cloned repository's git command, a tool that loads any Hugging Face model the caller "
+    "names, and a build that imports Python modules from the repository. 2.4.0.1 fixes all three.",
     sarif_name="CodeReviewGraphChangedFilesTraversal",
     cve_references=["CVE-2026-158880"],
+    incident_references=["GHSA-7fw4-2xhw-8m89"],
     owasp_mcp_references=["MCP05:2025", "MCP04:2025"],
     owasp_agentic_references=["ASI02", "ASI04"],
     adversa_references=["ADV-INJECT-06"],
@@ -36765,8 +36769,11 @@ _r(
         "the project root, or a `uvx` launch in the MCP configs AAK-SUPPLY-001 reads or "
         "claude_desktop_config.json, a range that admits an affected version included. "
         "`latest` was 2.4.0.1 on 2026-12-26, fixed, so a reference that states no version is "
-        "not reported. Every release below 2.4.0 has the flaw. It reads the version, not "
-        "whether the MCP server runs. NVD's record names the package, so the bundled advisory "
+        "not reported. Every release below 2.4.0 has the flaw. 2.4.0 is not reported by this "
+        "rule, since versions are compared on three numbers and 2.4.0.1 would be reported with "
+        "it; the advisory feed is what reports 2.4.0. `aak fix` does not raise this package, "
+        "since it could write only 2.4.0. It reads the version, not whether the MCP server runs. "
+        "NVD's record names the package, so the bundled advisory "
         "feed also reports the range, at MEDIUM; on a line this rule reports, that finding "
         "stands down for this rule's. A file over 2 MB, or a lockfile over 32 MiB, is not "
         "read. A declaration nested more than 64 levels deep in package.json, a TOML manifest "
