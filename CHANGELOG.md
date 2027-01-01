@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A Kiro quickstart page (`docs/quickstart/kiro.md`) lists the project files a scan reads and how `aak integrate kiro` puts AAK into a project (#1502).
 
+### Fixed
+
+- `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
+
 ## [0.7.19] - 2026-12-31
 
 ### Added
