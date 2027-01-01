@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `aak update` and the CVE watcher try an NVD page again after HTTP 524, a timeout at the proxy in front of NVD, which used to end the read at once.
 - `tests/test_quickstarts.py` fails when a client quickstart page is missing from either page that names every quickstart: the start page's "By assistant" list and the sentence in `docs/for/developers.md`. A new quickstart page had been added to the nav, the start page and `CLIENT_PAGES` while the developers page still named the older clients only.
 - The README states the measured precision on real public configs, 36 of 74 findings right (48.6%), and its benchmark badge no longer says "0 false" where there was no finding to judge.
 - AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001 now tells you to take `code-review-graph` 2.4.0.1. It used to say 2.4.0 or later, and 2.4.0 has three HIGH advisories the project published on 29 December 2026. `aak fix --unsafe-fixes` no longer raises the package to 2.4.0.

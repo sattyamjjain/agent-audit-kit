@@ -693,8 +693,10 @@ def test_an_api_key_is_sent_as_a_header_and_shortens_the_pause() -> None:
     assert sleeps == [nvd_feed.REQUEST_INTERVAL_WITH_KEY]
 
 
-def test_a_rate_limit_is_retried_with_a_back_off() -> None:
-    opener = _Opener(_http_error(429), _http_error(503), _page([_record(OPEN_CVE)], 1))
+@pytest.mark.parametrize("second", [503, 524])
+def test_a_rate_limit_or_a_server_error_is_retried_with_a_back_off(second: int) -> None:
+    """524 is the proxy in front of NVD timing out, which ended the read until it was listed."""
+    opener = _Opener(_http_error(429), _http_error(second), _page([_record(OPEN_CVE)], 1))
     sleeps: list[float] = []
     fetched = nvd_feed.fetch(30, opener=opener, sleep=sleeps.append, now=NOW)
     assert len(fetched.entries) == 3 and sleeps == [nvd_feed.BACKOFF, nvd_feed.BACKOFF * 2]

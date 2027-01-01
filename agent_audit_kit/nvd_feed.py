@@ -250,7 +250,8 @@ MAX_PAGES = 500
 #: next runs only when one spans more than one page (`_top_up`).
 TOP_UPS = 3
 TIMEOUT = 180.0
-_RETRY_STATUSES = frozenset({403, 429, 500, 502, 503, 504})
+#: 524 is the proxy in front of NVD giving up on a slow answer; the next try usually gets one.
+_RETRY_STATUSES = frozenset({403, 429, 500, 502, 503, 504, 524})
 _PURL_REGISTRIES = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
                     "nuget": "NuGet", "gem": "RubyGems", "composer": "Packagist", "swift": "SwiftURL"}
 # What a Go module path is made of (golang.org/x/mod/module), so a stray space is no module.
