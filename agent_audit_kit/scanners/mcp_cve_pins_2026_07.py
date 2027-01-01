@@ -877,7 +877,9 @@ class _Pin:
     requires_arg: str | None = None
     # The floor marks where the range ends but names no release of this registry: NocoDB
     # fixed CVE-2026-47388 only in an image tag, above every npm version. `aak fix` would
-    # write a floor npm cannot resolve, so the rule is left out of the raise.
+    # write a floor npm cannot resolve, so the rule is left out of the raise. Set too where the
+    # release to take is one three numbers cannot name: code-review-graph 2.4.0.1 compares equal
+    # to 2.4.0, which has flaws of its own, and the raise can write only the floor.
     no_release: bool = False
     # The records a rule carries, each with the release it begins at, when they share the
     # fix but not the start. The evidence then names only the records a declaration
@@ -4628,10 +4630,14 @@ _PINS: tuple[_Pin, ...] = (
     # file a `changed_files` entry names, by `..` or an absolute path (CVE-2026-158880, CVSS
     # 3.1 6.5, VulnCheck: below 2.4.0). Read in PyPI's wheels: 1.2.0, the first release, joins
     # the entry to the repository root unchecked, as 2.3.9 does; 2.4.0 (d5698790) adds
-    # `path_within_repo`. `latest` is 2.4.0.1.
+    # `path_within_repo`. `latest` is 2.4.0.1. On 2026-12-29 the project published seven
+    # advisories 2.4.0 still has, three of them HIGH, all fixed in 2.4.0.1. Versions compare on
+    # three numbers, so the floor stays this flaw's own and the label names the release to take;
+    # the advisory feed is what reports 2.4.0.
     _Pin("AAK-MCP-CODEREVIEWGRAPH-CVE-2026-158880-001", "code-review-graph",
-         ("code-review-graph",), (2, 4, 0), fix_label="2.4.0", requires_version=True,
-         ecosystem="py"),
+         ("code-review-graph",), (2, 4, 0),
+         fix_label="2.4.0 for this flaw, but take 2.4.0.1, as 2.4.0 has three later HIGH advisories",
+         requires_version=True, ecosystem="py", no_release=True),
     # toolbox-core (PyPI, googleapis/mcp-toolbox-sdk-python): the Google ID token helpers keep
     # one module-level token whatever the audience, so a process that signs in to two services
     # sends the second the token minted for the first (CVE-2026-19202, CVSS 4.0 9.1, Google:
