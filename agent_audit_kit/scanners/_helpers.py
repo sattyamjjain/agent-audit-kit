@@ -3644,6 +3644,26 @@ class _BoundedLoader(yaml.SafeLoader):
         return super().add_indent(column)
 
 
+class _DshLoader(_BoundedLoader):
+    """`_BoundedLoader` that reads DeepSeek Harness's `!!js` scalar as its own text.
+
+    A `cordis.patch.yml` row evaluates a `!!js` value in JavaScript when the profile
+    loads (`!!js process.env.GITHUB_TOKEN`). A reader judges the row the value sits
+    in, never the value it evaluates to, so it gets the text, as `!!str` would give.
+    """
+
+
+class _DshJs(str):
+    """The text of a DSH `!!js` scalar: JavaScript DSH evaluates when the profile loads."""
+
+
+def _construct_dsh_js(loader: _DshLoader, node: ScalarNode | MappingNode) -> Any:
+    return _DshJs(loader.construct_scalar(node))
+
+
+_DshLoader.add_constructor("tag:yaml.org,2002:js", _construct_dsh_js)
+
+
 def _text_if_unconvertible(construct: Callable[[Any, Node], Any]) -> Callable[[Any, Node], Any]:
     """A scalar constructor that gives the scalar's own text where `construct`
     raises a conversion error, and `construct`'s value everywhere else.
@@ -3735,13 +3755,14 @@ def _yaml_overflow(path: Path | str | None, exc: BaseException) -> BaseException
 
 
 def _yaml_documents(
-    text: str, path: Path | str | None, single: bool, cycles_ok: bool = False
+    text: str, path: Path | str | None, single: bool, cycles_ok: bool = False,
+    loader_cls: type[_BoundedLoader] = _BoundedLoader,
 ) -> Iterator[tuple[_BoundedLoader, Node]]:
     """Compose `text` document by document, sizing each against what is left of
     the stream's alias budget, and yield each with its loader."""
     budget = max(2 * len(text) + 1_000, _YAML_ALIAS_FLOOR)
     bound = budget
-    loader = _BoundedLoader(text)
+    loader = loader_cls(text)
     try:
         while single or loader.check_node():
             # `safe_load` takes one document and raises on a second, as
@@ -3764,7 +3785,10 @@ def _yaml_documents(
         loader.dispose()
 
 
-def load_yaml(text: str, path: Path | str | None, cycles_ok: bool = False) -> Any:
+def load_yaml(
+    text: str, path: Path | str | None, cycles_ok: bool = False,
+    loader_cls: type[_BoundedLoader] = _BoundedLoader,
+) -> Any:
     """`yaml.safe_load(text)`, refusing a text that nests too deep or that
     aliases grow too large (see `YAML_MAX_NESTING`, `YAML_MAX_FLOW_NESTING`
     and `_YAML_ALIAS_FLOOR`).
@@ -3776,7 +3800,7 @@ def load_yaml(text: str, path: Path | str | None, cycles_ok: bool = False) -> An
     itself (`&a [*a]`) is refused unless `cycles_ok`, for a reader that visits
     each container once: every other reader would walk it forever.
     """
-    for loader, node in _yaml_documents(text, path, single=True, cycles_ok=cycles_ok):
+    for loader, node in _yaml_documents(text, path, single=True, cycles_ok=cycles_ok, loader_cls=loader_cls):
         try:
             return loader.construct_document(node)
         except _OVERFLOW as exc:

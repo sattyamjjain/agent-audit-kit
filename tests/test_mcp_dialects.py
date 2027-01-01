@@ -620,6 +620,103 @@ def test_the_codex_tables_map_to_the_server_shape(tmp_path: Path) -> None:
     }
 
 
+# A DeepSeek Harness `cordis.patch.yml`: `insert` adds rows, a later `- id:` entry
+# overrides one, `disabled: true` takes one out.
+DSH_PATCH = (
+    "- insert:\n"
+    "    - id: mcp-remote\n"
+    "      name: '@deepseek-ai/dsh-mcp-client'\n"
+    "      config:\n"
+    "        serverName: remote\n"
+    "        transport: streamable-http\n"
+    "        url: http://10.0.0.5:8080/mcp\n"
+    "        headers:\n"
+    "          Authorization: !!js '`Bearer ${process.env.MCP_TOKEN}`'\n"
+    "    - id: mcp-local\n"
+    "      name: '@deepseek-ai/dsh-mcp-client'\n"
+    "      config:\n"
+    "        serverName: local\n"
+    "        transport: stdio\n"
+    "        command: npx\n"
+    "        args: ['-y', 'some-mcp-server']\n"
+    "        env:\n"
+    "          GITHUB_TOKEN: !!js process.env.GITHUB_TOKEN\n"
+    "    - id: mcp-off\n"
+    "      name: '@deepseek-ai/dsh-mcp-client'\n"
+    "      disabled: true\n"
+    "      config:\n"
+    "        serverName: off\n"
+    "        transport: streamable-http\n"
+    "        url: http://10.0.0.5:9/mcp\n"
+    "- id: mcp-remote\n"
+    "  disabled: !!js process.env.DISABLE_REMOTE\n"
+    "- insert:\n"
+    "    - id: other\n"
+    "      name: '@deepseek-ai/dsh-something-else'\n"
+    "      config:\n"
+    "        serverName: ignored\n"
+)
+
+
+def test_a_dsh_patch_row_is_a_server_keyed_by_server_name(tmp_path: Path) -> None:
+    """A DeepSeek Harness `cordis.patch.yml` row whose `name` is the MCP client is a
+    server: the ones an `insert` adds are read, a `disabled: true` row is not (an
+    override `disabled: !!js ...` is no literal `true`, so it stays), a `!!js`
+    `process.env.X` becomes the `${X}` reference the rules know, and a row for another
+    plugin is no server."""
+    maps = _mcp_dialects.read_server_maps(DSH_PATCH, tmp_path / "cordis.patch.yml", "dsh-patch")
+    assert maps[0].servers == {
+        "remote": {"url": "http://10.0.0.5:8080/mcp", "headers": {"Authorization": "`Bearer ${MCP_TOKEN}`"}},
+        "local": {"command": "npx", "args": ["-y", "some-mcp-server"], "env": {"GITHUB_TOKEN": "${GITHUB_TOKEN}"}},
+    }
+
+
+def test_a_dsh_override_row_replaces_the_config_of_the_row_it_names(tmp_path: Path) -> None:
+    text = (
+        "- insert:\n"
+        "    - id: mcp-web\n"
+        "      name: '@deepseek-ai/dsh-mcp-client'\n"
+        "      config:\n"
+        "        serverName: web\n"
+        "        transport: streamable-http\n"
+        "        url: https://mcp.example.invalid/mcp\n"
+        "- id: mcp-web\n"
+        "  config:\n"
+        "    serverName: web\n"
+        "    transport: streamable-http\n"
+        "    url: http://10.0.0.5:8080/mcp\n"
+    )
+    maps = _mcp_dialects.read_server_maps(text, tmp_path / "cordis.patch.yml", "dsh-patch")
+    assert maps[0].servers == {"web": {"url": "http://10.0.0.5:8080/mcp"}}
+
+
+def test_a_dsh_profile_patch_is_read_under_include_user_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    patch = home / ".dsh" / "profiles" / "desktop" / "cordis.patch.yml"
+    patch.parent.mkdir(parents=True)
+    patch.write_text(DSH_PATCH, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    project = tmp_path / "project"
+    project.mkdir()
+    findings, files = mcp_config.scan(project, include_user_config=True)
+    lines = DSH_PATCH.splitlines()
+    placed = {f.rule_id: f.line_number for f in findings if f.rule_id in ("AAK-MCP-009", "AAK-MCP-005")}
+    assert placed == {
+        "AAK-MCP-009": lines.index("        url: http://10.0.0.5:8080/mcp") + 1,
+        "AAK-MCP-005": lines.index("        command: npx") + 1,
+    }
+    attest = {f.evidence.split("'")[1]: f.line_number for f in findings if f.rule_id == "AAK-MCP-ATTEST-001"}
+    assert attest == {
+        "remote": lines.index("        serverName: remote") + 1,
+        "local": lines.index("        serverName: local") + 1,
+    }
+    assert patch.as_posix() in files
+    assert "AAK-MCP-003" not in {f.rule_id for f in findings}
+
+
 @pytest.mark.parametrize(("path", "dialect"), [
     (".mcp.json", "mcp-json"),
     ("sub/team-mcp.json", "mcp-json"),
@@ -641,6 +738,8 @@ def test_the_codex_tables_map_to_the_server_shape(tmp_path: Path) -> None:
     ("a/.zcode/config.json", "zcode"),
     (".codex/config.toml", "codex-toml"),
     ("/home/u/.claude.json", "claude-user-json"),
+    ("/home/u/.dsh/profiles/desktop/cordis.patch.yml", "dsh-patch"),
+    ("/home/u/.dsh/cordis.patch.yml", "dsh-patch"),
     ("notes.json", None),
 ])
 def test_the_dialect_comes_from_the_surface_table(path: str, dialect: str | None) -> None:

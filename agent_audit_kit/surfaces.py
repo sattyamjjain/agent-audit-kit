@@ -192,6 +192,7 @@ DIALECTS: dict[str, str] = {
     "server-card": "an MCP server card",
     "a2a-card": "an A2A agent card",
     "yaml": "a YAML configuration file",
+    "dsh-patch": "a DeepSeek Harness `cordis.patch.yml` loader patch layer: `@deepseek-ai/dsh-mcp-client` rows",
 }
 
 #: Anchors a user or system pattern may start with (see `expand`).
@@ -394,6 +395,9 @@ _KILO_MEMORY = "https://kilo.ai/docs/customize/agents-md"
 _ROO_MCP = "https://docs.roocode.com/features/mcp/using-mcp-in-roo"
 _CONTINUE_MCP = "https://docs.continue.dev/customize/deep-dives/mcp"
 _ZED_MCP = "https://zed.dev/docs/ai/mcp"
+_DSH_ARCHITECTURE = "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md"
+_DSH_MCP = "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/mcp-memory.md"
+_DSH_SKILLS = "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md"
 _OPENCODE_CONFIG = "https://opencode.ai/docs/config"
 _OPENCODE_PERMISSIONS = "https://opencode.ai/docs/permissions"
 _CURSOR_PERMISSIONS = "https://docs.grok.com/build/agents-window/reference/permissions"
@@ -931,6 +935,19 @@ CLIENTS: tuple[Client, ...] = (
              os=_WIN, note=_MACHINE_READ),
     ),
     _client(
+        "deepseek-harness", "DeepSeek Harness", "active",
+        _u("mcp", "~/.dsh/profiles/*/cordis.patch.yml", "dsh-patch", _MCP_HOST, source="P", source_url=_DSH_MCP,
+           note="`@deepseek-ai/dsh-mcp-client` rows in the profile's patch layer, applied after every bundle"),
+        _u("mcp", "~/.dsh/cordis.patch.yml", "dsh-patch", _MCP_HOST, source="P", source_url=_DSH_MCP,
+           note="the same patch shape, applied to every profile on the machine"),
+        _u("instructions", "~/.dsh/AGENTS.md", "markdown", ("agent_config",), source="P", source_url=_DSH_ARCHITECTURE,
+           note="read under `--include-user-config`"),
+        _u("skills", "~/.dsh/skills/*/SKILL.md", "skill", source="P", source_url=_DSH_SKILLS,
+           not_read_reason="not read yet: the skill readers read a project tree, not the user's skill folder"),
+        _u("skills", "~/.dsh/skills/*.md", "skill", source="P", source_url=_DSH_SKILLS,
+           not_read_reason="not read yet: the skill readers read a project tree, not the user's skill folder"),
+    ),
+    _client(
         "amp", "Amp", "active",
         _p("mcp", ".amp/settings.json", "amp-settings", _MCP_ROOT, source="P", source_url=_AMP_WORKSPACE_SETTINGS,
            loaded="after-approval", discover=True, note=_AMP_WORKSPACE),
@@ -1173,7 +1190,7 @@ def filekind_of(surface: Surface) -> str:
 MCP_SERVER_DIALECTS: frozenset[str] = frozenset({
     "mcp-json", "claude-user-json", "gemini-settings", "gemini-extension", "codex-toml", "zed-settings",
     "opencode", "amp-settings", "continue-yaml", "goose-yaml", "vscode-settings", "mcpb-manifest",
-    "mcpb-archive", "registry-server-json", "zcode",
+    "mcpb-archive", "registry-server-json", "zcode", "dsh-patch",
 })
 
 #: Dialects of a manifest a client installs a server from, not one it loads: a

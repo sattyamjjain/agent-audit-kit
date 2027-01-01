@@ -833,7 +833,9 @@ def scan(
 
         rel_path = _rel(config_path, project_root)
         scanned_files.add(rel_path)
-        if not isinstance(config.data, dict):
+        # A DSH patch file is a YAML list of entries, not a map: its servers are read
+        # from the list by the dialect (`_mcp_dialects._dsh_patch`).
+        if not isinstance(config.data, dict) and config.dialect != "dsh-patch":
             continue
 
         findings.extend(_config_findings(config, rel_path))
